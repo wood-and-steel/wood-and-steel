@@ -27,10 +27,7 @@ The railroad tie value comes from a 6×6 matrix of destination region (row) vs. 
 | **SC**                  | 3  | 2  | 3  | 2  | 1  | 2  |
 | **SE**                  | 4  | 3  | 2  | 3  | 2  | 1  |
 
-- Same region (e.g., NW→NW): 1 railroad tie  
-- Adjacent regions: 2 railroad ties
-- Two regions away: 3 railroad ties
-- Distant regions (e.g., NW→SE): 4 railroad ties  
+Each value is **1 + rows apart + columns apart** on the grid (NW→NW: 1, NC→SW: 3, NW→SE: 4).
 
 If a commodity is produced in multiple regions, the **minimum** value across those regions is used (representing the closest viable source region).
 
@@ -38,7 +35,7 @@ If a commodity is produced in multiple regions, the **minimum** value across tho
 
 ## City value (valueOfCity)
 
-City value is used to weight destination selection. Higher-value cities are more likely to be chosen. Values are small integers that are not exposed to players. At the start of the game, the cities start with different values to reflect the major cities that grew historically, but gameplay increases the value of cities.
+City value weights destination selection (higher value = higher chance). Players never see it. Cities start with different values, reflecting the cities that grew historically, and values rise as contracts are fulfilled.
 
 Formula:
 
@@ -53,6 +50,12 @@ When the city is the current player's hub, its selection weight also includes th
 
 ---
 
+## $6,000 floor
+
+A commodity meets the floor for a destination when its nearest producing city is at least 2 segments from the destination, so the contract is worth at least $6,000. Market contracts always require it; private contracts require it only once a player has 3 fulfilled contracts (step 4 below).
+
+---
+
 ## Private contract
 
 Private contracts are offered to a player just after they fulfill a prior private contract. The logic uses the **current city** (the city where the private contract was just fulfilled, i.e. the last city in their active cities) as the origin for direction selection.
@@ -62,11 +65,13 @@ Private contracts are offered to a player just after they fulfill a prior privat
    - Cities near the **west** coast (city.nearWestCoast == true): N 15%, S 15%, E 55%, W 15%
    - All other cities: N 15%, S 15%, E 35%, W 35%
 
-2. **Select destination city**: Within 2 segments of any of the player’s active cities, in the chosen direction. The current city (where the prior contract was fulfilled) is excluded from the candidate list; selection is weighted by city value (higher value = higher chance). If the player has a hub city, that city's weight includes the value of cities within 1 segment.
+2. **Select destination city**: Within 2 segments of any of the player’s active cities, in the chosen direction, and not one of the player's active cities. Weighted by city value. If the player's hub city is a candidate, its weight includes the value of cities within 1 segment.
 
-3. **Select commodity**: Available in cities that are within 1 segment of the player’s active cities. Excludes commodities produced in the destination city. Chosen at random with equal probability. When generating multiple private contract offers, one offer may be generated with commodity restricted to the player's regional office region (if any).
+3. **Select commodity**: Produced in the player's active cities or cities within 1 segment of them, and not produced in the destination city. Chosen at random with equal probability.
 
-4. **Minimum value floor**: If the current player has 3 or more fulfilled contracts (private or market, combined), the commodity choice in step 3 is restricted to commodities whose nearest producing city is at least 2 segments from the destination (i.e. worth at least $6,000). If this restriction would leave fewer than 2 eligible commodities, the restriction is skipped and the full candidate list from step 3 is used instead. The same floor applies to regional-office offers.
+4. **$6,000 floor**: If the current player has 3 or more fulfilled contracts (private or market, combined), the commodity must meet the floor. If that would leave fewer than 2 eligible commodities, the floor is skipped.
+
+**Offers**: The player chooses from 2 offers, plus 1 with a hub, plus 1 with a regional office. The regional-office offer is generated first; its commodity pool in step 3 is instead every commodity whose `regions` include the office's region, wherever on the map it is produced (still excluding the destination's commodities, and still subject to step 4). Offers never duplicate each other's commodity and destination (up to 50 attempts), but are not checked against the player's active contracts.
 
 ---
 
@@ -78,13 +83,13 @@ Starting contracts are a special kind of private contract given to players durin
    - From the two starting cities, collect all cities within **2 segments** (excluding the starting cities themselves), where those segments are **not** mountainous routes.
    - Group candidates by cardinal direction (N, S, E, W) from either starting city; a candidate may appear in multiple directions.
    - Choose direction:
-     - If **no candidates are to the north or south**: choose between east and west, 50/50.
-     - If **no candidates are to the east or west**: choose between north and south, 50/50.
-     - If **all four directions** have cities: N 15%, S 15%, E 35%, W 35%.
+     - If there are candidates **neither north nor south**: choose between east and west, 50/50.
+     - Otherwise, if there are candidates **neither east nor west**: choose between north and south, 50/50.
+     - Otherwise: N 15%, S 15%, E 35%, W 35%.
    - If there are no cities in the chosen direction, use the opposite direction instead.
 
 2. **Choose commodity**
-   - Commodities present in either starting city that are **not** available in every candidate destination city.
+   - Commodities present in either starting city that are **not** available in every candidate in the chosen direction.
    - One chosen at random, equal probability.
 
 3. **Choose destination city**
@@ -95,20 +100,19 @@ Starting contracts are a special kind of private contract given to players durin
 
 ## Market contract
 
-Each new market contract is aimed at one player, the **anchor**, so that over time every player finds market contracts they can reach. Players don't see this.
+The open market holds 3 contracts (`MARKET_TABLEAU_SIZE`); how they expire and are replaced is in [Game rules](Game%20rules.md). Each new market contract is aimed at one player, the **anchor**, so that over time every player finds market contracts they can reach. Players don't see this.
 
-1. **Choose the anchor**: the player the open market serves worst. For each player, take the shortest distance (in segments) from any of their active cities to a city that produces the commodity of an open market contract; the anchor is the player with the largest distance (no open contracts counts as infinitely far). Ties are broken at random. Every player with active cities counts, including players who can't claim market contracts yet (no Mogul) and players who already hold a claimed one. Only open (unclaimed) contracts count, and a contract that is expiring this round-end doesn't count toward the replacement drawn for it. When several contracts are drawn at once (opening the market), the anchor is chosen again before each one, counting the ones just drawn.
+1. **Choose the anchor**: the player the open market serves worst. For each player, take the shortest distance (in segments) from any of their active cities to a city that produces the commodity of an open market contract; the anchor is the player with the largest distance (no open contracts counts as infinitely far). Ties are broken at random. Every player with active cities counts (if none has any, there is no anchor), including players who can't claim market contracts yet (no Mogul) and players who already hold a claimed one. Only open (unclaimed) contracts count, and a contract that is expiring this round-end doesn't count toward the replacement drawn for it. When several contracts are drawn at once (opening the market), the anchor is chosen again before each one, counting the ones just drawn.
 
 2. **Select destination city**: Within 2 segments of any active city (of any player), but **not** an active city itself. Active cities are combined into one set first, so a city near several players is one candidate, with its usual weight. Selection weighted by city value. Only destinations for which step 3 has at least one valid commodity are candidates.
 
 3. **Select commodity**
-   - Must be available in the anchor's active cities or cities within 1 segment of them.
-   - Must **not** be produced in the destination city.
-   - Must have **distance ≥ 2** from the destination (shortest path to any city that produces the commodity). This ensures a minimum cash reward of $6,000 (2 segments × $3,000). Market and private generation share this distance rule; market always requires it, while private applies it only under the minimum-value floor in step 4 of Private contract above.
+   - Must be produced in the anchor's active cities or cities within 1 segment of them.
+   - Must meet the [$6,000 floor](#6000-floor) (which also rules out commodities produced in the destination).
    - Chosen at random with equal probability among valid commodities.
 
-4. **Fallback**: if no destination has a valid commodity from near the anchor (or there is no anchor), the commodity is drawn from cities within 1 segment of **any** player's active cities instead, as above.
+4. **Fallback**: if no destination has a valid commodity from near the anchor (or there is no anchor), the destination is drawn first from all candidates in step 2, then the commodity from those produced in or within 1 segment of **any** player's active cities, still meeting the floor. If that destination has no valid commodity, the draw fails.
 
-A new contract never duplicates the commodity and destination of an active (unfulfilled) contract; generation is retried up to 50 times with the same anchor.
+A new contract never duplicates the commodity and destination of an active (unfulfilled) contract; generation is retried up to 50 times with the same anchor, but stops at the first failed draw.
 
 The bot tournament (`npm run bots:tournament`) reports market fairness: each seat's access distance, sampled once a round, the gap between the worst- and best-served seats, and how market deliveries are spread across seats.

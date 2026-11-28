@@ -651,7 +651,7 @@ export function moneyValue(contract: Pick<Contract, "destinationKey" | "commodit
 
 /**
  * Railroad tie value of this contract if fulfilled.
- * The value is based on the shortest distance between the destination city and any city that provides the commodity.
+ * The value is based on the destination city's region and the closest region that produces the commodity.
  *
  * @param contract - The contract or spec (needs destinationKey and commodity)
  * @returns Railroad tie value (1–4)
