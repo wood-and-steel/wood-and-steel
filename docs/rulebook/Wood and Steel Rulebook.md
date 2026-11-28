@@ -73,7 +73,7 @@ It's the age of steam. You own a two-city railroad on the East Coast, and the re
 
 | | Component | Used for |
 |---|---|---|
-| A | Map board | Cities, Routes, Commodities, Regions, Regional Office spaces |
+| A | Map board | Cities, Routes, Commodities, Regions |
 | B | Black erasable marker | Drawing the Independent Railroads' Routes |
 
 **For each player**
@@ -82,7 +82,7 @@ It's the age of steam. You own a two-city railroad on the East Coast, and the re
 |---|---|---|
 | C | 2 engine tokens, one light and one dark | Where your Engines are |
 | D | Erasable marker in your color | Drawing your track |
-| E | 3 discs: Hub, Railyard, Regional Office | Marking those Upgrades on the map |
+| E | 2 discs: Hub, Railyard | Marking those Upgrades on the map |
 
 **Not in the box**
 
@@ -102,7 +102,7 @@ Wood and Steel is played on a board where the track is drawn and Engine and othe
 |---|---|
 | Your track (drawn on the map) | Your Cash and Debt |
 | Where your Engines are | Your Engine types (which is on the light token, which on the dark), cargo, Contracts, and the Market |
-| Your Hub, Railyard and Regional Office discs | Your Upgrades |
+| Your Hub and Railyard discs | Your Upgrades |
 | The Independent Railroads' Routes | Railroad Ties, rounds, whose turn it is |
 | | The Independent Railroads, their Routes and prices |
 
@@ -119,7 +119,7 @@ The app does not know about your track or where your Engines are.
 ### Table
 
 1. Put the map board in the middle of the table, where everyone can reach it **(A)**.
-2. Each player chooses a color and takes the 2 engine tokens, marker pen, and 3 upgrade discs of their color.
+2. Each player chooses a color and takes the 2 engine tokens, marker pen, and 2 upgrade discs of their color.
 
 ### App
 
@@ -480,7 +480,7 @@ Each Upgrade is bought with the [Buy an Upgrade](#buy-an-upgrade) Action and las
 | [Railyard](#railyard) | $10,000 | A City in your Network with no Railyard | Railyard disc |
 | [Hub](#hub) | $15,000 | A City in your Network that isn't another player's Hub | Hub disc |
 | [Timetable](#timetable) | $15,000 | — | — |
-| [Regional Office](#regional-office) | $20,000 | See below | Regional Office disc |
+| [Regional Office](#regional-office) | $20,000 | See below | — |
 | [Commodities Exchange](#commodities-exchange) | $20,000 | See below | — |
 
 ### Service Yard
@@ -543,7 +543,7 @@ You may buy it if **both** are true:
 - At least 5 Cities in one Region are in your Network, and
 - No other player has a Route in that Region. A Route is in a Region when both its Cities are. ⚑Q16
 
-Put your Regional Office disc on that Region's space on the map, and choose the same Region in the app.
+Choose that Region in the app.
 
 Your Regional Office gives you two things:
 

@@ -202,7 +202,7 @@ ${t(450, 372, 'Cover art brief: a 4-4-0 American crossing a timber trestle at da
   const box = (x, y, w, h, letter, title, sub) =>
     `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="#fff" stroke="${C.soft}"/>${callout(x + 18, y + 18, letter)}${t(x + 36, y + 23, title, { size: 14, weight: 'bold' })}${sub ? t(x + 12, y + h - 12, sub, { size: 11.5, fill: C.note, italic: true }) : ''}`;
   // A map
-  b += box(20, 40, 420, 250, 'A', 'Map board', 'Cities, Routes, Regions and Regional Office spaces');
+  b += box(20, 40, 420, 250, 'A', 'Map board', 'Cities, Routes and Regions');
   const m = mapCrop({ cities: Object.keys(PTS), width: 400, pad: 60, margin: 10, showPrices: false });
   b += `<g transform="translate(65,62)"><svg viewBox="0 0 ${m.w} ${m.h}" width="320" height="${(320 * m.h) / m.w}">${m.body.replace(/<text[^>]*>[^<]*<\/text>/g, '')}</svg></g>`;
   // B black marker
@@ -221,8 +221,8 @@ ${t(450, 372, 'Cover art brief: a 4-4-0 American crossing a timber trestle at da
   b += engineToken(100, 410, C.red, false, 1.8) + engineToken(200, 410, C.red, true, 1.8);
   b += box(310, 340, 230, 140, 'D', 'Marker in your color', 'Draws your track');
   b += `<g transform="translate(345,415) rotate(-12)"><rect width="120" height="18" rx="5" fill="${C.red}"/><path d="M120,3 l20,6 l-20,6 z" fill="${C.red}"/></g>`;
-  b += box(560, 340, 320, 140, 'E', '3 discs', 'Placed on the map when bought');
-  [['HUB', 620], ['RAIL\nYARD', 715], ['REG.\nOFFICE', 810]].forEach(([s, x]) => {
+  b += box(560, 340, 320, 140, 'E', '2 discs', 'Placed on the map when bought');
+  [['HUB', 670], ['RAIL\nYARD', 770]].forEach(([s, x]) => {
     b += `<circle cx="${x}" cy="410" r="32" fill="${C.red}" stroke="${C.ink}"/>`;
     s.split('\n').forEach((line, i, arr) => (b += t(x, 414 + (i - (arr.length - 1) / 2) * 14, line, { size: 12, anchor: 'middle', fill: '#fff', weight: 'bold', family: 'Arial, sans-serif' })));
   });
