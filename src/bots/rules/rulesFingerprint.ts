@@ -4,6 +4,6 @@
  * docs/BOT_AGENT_GUIDE.md (Rule changes), then run `npm run bots:ack-rules`.
  *
  * What changed since the last review:
- *   git diff $(git log -1 --format=%H -- src/bots/rules/rulesFingerprint.ts) -- "docs/Game rules.md" src/stores/moveValidation.ts src/data src/rules/playerBoard.ts
+ *   git diff $(git log -1 --format=%H -- src/bots/rules/rulesFingerprint.ts) -- docs/rulebook docs/RULES_AGENT_GUIDE.md src/stores/moveValidation.ts src/data src/rules/playerBoard.ts
  */
-export const RULES_FINGERPRINT = '0e32fcd1fdb5b30718d1c43988e184c0f4bb0edd7ba2df784443784116b79057';
+export const RULES_FINGERPRINT = '77d7e567625489b781b0bc2a37cb67d17eac35c8bc8f79981450a3b364996e38';

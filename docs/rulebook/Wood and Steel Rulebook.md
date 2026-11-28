@@ -702,7 +702,7 @@ No. Only Railroad Ties from Contracts end the game.
 | **Mountain Route** | A Route with a mountain symbol; its price is doubled. | [Cities and Routes](#cities-and-routes) |
 | **Network** | Your track plus your acquired Independent Railroads. | [Your Network](#your-network) |
 | **Parallel track** | A Route you build that another player has already built. | [Build Track](#build-track) |
-| **Private Contract** | Your secret Contract. You always have one. | [Contracts](#contracts) |
+| **Private Contract** | A Contract only you may fulfill. Everyone can see it. You always have one. | [Contracts](#contracts) |
 | **Railroad Ties** | Victory points. | [Railroad Ties](#railroad-ties) |
 | **Range** | How many Routes an Engine moves when it runs. | [Engines](#engines) |
 | **Region** | One of six areas of the map. | [Regions](#regions) |
