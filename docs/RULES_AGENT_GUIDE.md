@@ -40,7 +40,7 @@ Design principles that follow from this, all decided by the designer:
 - **Cash never goes negative.** A move the player can't afford is refused; the Loans button is the way out. Never combine borrowing with a purchase.
 - **The app doesn't count actions.** It doesn't enforce two actions per turn or once-per-turn limits.
 - **No track cost calculator.** Players type what their track cost (Pay for track).
-- **Money is public.** Every player's cash and debt shows to everyone. Whether held Private Contracts are public is unsettled (see [Gaps](#gaps-between-the-rulebook-and-the-code)); unchosen offers are always hidden.
+- **Almost everything is public.** Every player's cash, debt, engines, upgrades and held contracts (Private Contracts included) show to everyone; tapping a player opens them (`PlayerSheet.tsx`). Private means only that player may fulfill it, not that it's secret. The only hidden information is the Private Contract offers a player doesn't take.
 
 ### The bots
 
@@ -175,7 +175,6 @@ Rules the rulebook describes that the code doesn't do, or does differently. Chec
 | West Coast bonus (+3 at game end for building to a West Coast city) | Not computed by the app or the bots' scorer |
 | Monopoly contract weighting (40/50/60%) | Not built (⚑Q13) |
 | Hub destinations: "your Hub City and the Cities next to it show up more often" | Only the Hub city is boosted; its neighbors aren't. |
-| Whether held Private Contracts are public | Unsettled. Fine Print says everything is public except unchosen offers, and `PlayerSheet.tsx` shows another player's unfulfilled contracts, private ones included. The Glossary calls a Private Contract "your secret Contract", and the redesign plan says private contracts stay private. Ask before changing either. |
 | Connection bonuses | Dropped from the rulebook; not built (⚑Q4) |
 | Discarding a claimed Market Contract | The app's contract menu allows it (`deleteContract`); the rules don't mention it (⚑Q8). |
 | John Bull effect text | `playerBoard.ts` still says it must be traded in for the American; the rules let you keep it. |

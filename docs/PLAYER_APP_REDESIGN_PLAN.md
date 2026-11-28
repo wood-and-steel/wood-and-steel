@@ -11,7 +11,7 @@ From the design review (2026-11-23):
 - **Nothing gets recorded twice.** Players never report track, engine positions or Railyard cities. Recording cargo is optional; a contract can be fulfilled without it.
 - **Cash never goes negative.** A purchase the player can't afford is refused with an explanation. A Loans button on every screen is the way out; nothing combines borrowing with buying.
 - **A delivery the player can't pay for is blocked.** When debt service is more than the payout plus cash, the receipt says to borrow first. Bankruptcy stays unimplemented; `Game rules.md` will say so.
-- **Board data is public.** Every player's cash and debt shows on Home; tapping a player shows their engines, cargo and upgrades. Private contracts stay private.
+- **Board data is public.** Every player's cash and debt shows on Home; tapping a player shows their engines, cargo, upgrades and contracts. Private contracts are public knowledge too (decided 2026-11-28); only unchosen offers are hidden.
 - **The app doesn't count actions.**
 - **No track cost calculator.** "Pay for track" takes a typed amount in thousands, using the phone's own numeric keyboard.
 - **Bonus ties come at game end.** Commodities Exchange monopoly ties (like Regional Office and Challenger ties) are awarded at the end of the game. Only contract ties count toward the 30 that end it. End-of-game screens are out of scope.
