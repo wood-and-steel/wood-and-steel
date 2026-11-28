@@ -1,12 +1,12 @@
 import React from "react";
-import { railroadTieValue, type Contract } from "../Contract";
+import type { Contract } from "../Contract";
 import type { PlayerProps } from "../stores/gameStore";
-import { defaultDeliveringEngine, deliveringEngineMatters, deliveryBreakdown, serviceOn } from "../rules/finance";
+import { defaultDeliveringEngine, deliveringEngineMatters, deliveryBreakdown } from "../rules/finance";
 import { getEngineType, type EngineSlot } from "../rules/playerBoard";
-import { formatMoney, formatMoneyChange } from "../utils/money";
 import { CommoditySources } from "./CommoditySources";
+import { DeliverySummary } from "./DeliverySummary";
 import { EngineSlotIcon } from "./EngineIcon";
-import { BeforeAfter, RadioOption, Sheet, ShortOfCash } from "./Sheet";
+import { RadioOption, Sheet, ShortOfCash } from "./Sheet";
 
 export interface DeliveryReceiptProps {
   contract: Contract;
@@ -30,7 +30,6 @@ export function DeliveryReceipt({ contract, player, playerID, ties, onDeliver, o
   const [slot, setSlot] = React.useState<EngineSlot | undefined>(askEngine ? slots[0] : undefined);
   const engine = slot !== undefined ? player.engines[slot] : defaultDeliveringEngine(player.engines);
   const receipt = deliveryBreakdown(player, contract, engine);
-  const contractTies = railroadTieValue(contract);
   const commodity = contract.commodity;
 
   return (
@@ -50,44 +49,7 @@ export function DeliveryReceipt({ contract, player, playerID, ties, onDeliver, o
           </div>
         </div>
       )}
-      <div className="sheet__box receipt">
-        <div className="sheet__row">
-          <span>Contract value</span>
-          <span>{formatMoney(receipt.value)}</span>
-        </div>
-        {receipt.engineBonus > 0 && engine && (
-          <div className="sheet__row">
-            <span>{getEngineType(engine).name} ×1⅓</span>
-            <span>{formatMoneyChange(receipt.engineBonus)}</span>
-          </div>
-        )}
-        {receipt.stationsBonus > 0 && (
-          <div className="sheet__row">
-            <span>Upgraded Stations</span>
-            <span>{formatMoneyChange(receipt.stationsBonus)}</span>
-          </div>
-        )}
-        {receipt.debtService > 0 && (
-          <>
-            <div className="sheet__row receipt__charge">
-              <span>Debt service</span>
-              <span>{formatMoneyChange(-receipt.debtService)}</span>
-            </div>
-            <p className="sheet__note">
-              {receipt.debtServiceReason === "firstCentral" ? "First Central delivery: one-time" : "Due on every delivery now:"}{" "}
-              {formatMoney(serviceOn(5000))} for every $5K of your {formatMoney(player.debt)} debt.
-            </p>
-          </>
-        )}
-        <div className="sheet__row receipt__total">
-          <span>To your cash</span>
-          <span>{formatMoneyChange(receipt.net)}</span>
-        </div>
-      </div>
-      <div className="sheet__box">
-        <BeforeAfter label="Cash" before={formatMoney(player.cash)} after={formatMoney(player.cash + receipt.net)} />
-        <BeforeAfter label="Railroad ties" before={String(ties)} after={String(ties + contractTies)} />
-      </div>
+      <DeliverySummary contract={contract} player={player} receipt={receipt} engine={engine} ties={ties} />
       <CommoditySources commodity={contract.commodity} />
       {receipt.affordable ? (
         <button
