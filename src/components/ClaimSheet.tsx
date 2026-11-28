@@ -1,9 +1,11 @@
 import React from "react";
-import { railroadTieValue, type Contract } from "../Contract";
+import type { Contract } from "../Contract";
 import type { PlayerProps } from "../stores/gameStore";
+import { defaultDeliveringEngine, deliveringEngineMatters, deliveryBreakdown } from "../rules/finance";
 import { formatCommodity, getEngineType, type EngineSlot } from "../rules/playerBoard";
-import { payoutFor } from "./ContractRows";
+import { CommodityIcon } from "./CommodityIcon";
 import { CommoditySources } from "./CommoditySources";
+import { DeliverySummary } from "./DeliverySummary";
 import { EngineSlotIcon } from "./EngineIcon";
 import { RadioOption, Sheet } from "./Sheet";
 
@@ -12,6 +14,8 @@ export interface ClaimSheetProps {
   player: PlayerProps;
   /** The player's seat, for their engine token colors. */
   playerID: string;
+  /** Earned so far from contracts, for the before/after line. */
+  ties: number;
   /** Why the player can't claim it (no Mogul, already holds a claim), or null if they can. */
   refusal: string | null;
   /** `cargoSlot` records the commodity on that engine; undefined claims without recording cargo. */
@@ -19,56 +23,57 @@ export interface ClaimSheetProps {
   onClose: () => void;
 }
 
+/** "Contract will expire and be removed from the market in 2 rounds.", or nothing before its timer starts. */
+function expiryText(contract: Contract): string | null {
+  if (contract.roundsLeft === undefined) return null;
+  const rounds = Math.max(1, contract.roundsLeft);
+  return `Contract will expire and be removed from the market in ${rounds} ${rounds === 1 ? "round" : "rounds"}.`;
+}
+
 /**
  * Claim an open market contract, optionally recording its commodity on one of the player's
- * engines (cargo is optional; contracts can be fulfilled without it).
+ * engines (cargo is optional; contracts can be fulfilled without it). Shows what delivering it
+ * would pay, counting the bonus of the engine picked for the cargo.
  */
-export function ClaimSheet({ contract, player, playerID, refusal, onClaim, onClose }: ClaimSheetProps): React.ReactElement {
+export function ClaimSheet({ contract, player, playerID, ties, refusal, onClaim, onClose }: ClaimSheetProps): React.ReactElement {
   const slots = ([0, 1] as EngineSlot[]).filter((slot) => player.engines[slot] !== null);
   // An engine already carrying this commodity comes first, then an empty one.
   const carryingSlot = slots.find((slot) => player.cargo[slot] === contract.commodity);
   const emptySlot = slots.find((slot) => player.cargo[slot] === null);
   const [cargoSlot, setCargoSlot] = React.useState<EngineSlot | null>(carryingSlot ?? emptySlot ?? null);
-  const payout = payoutFor(contract, player);
-  const ties = railroadTieValue(contract);
+  const engine = cargoSlot !== null ? player.engines[cargoSlot] : defaultDeliveringEngine(player.engines);
+  const receipt = deliveryBreakdown(player, contract, engine);
+  const expiry = expiryText(contract);
   const commodity = formatCommodity(contract.commodity);
 
   return (
     <Sheet title={`Claim ${contract.commodity} to ${contract.destinationKey}`} onClose={onClose}>
-      <div className="sheet__box">
-        <div className="sheet__row">
-          <span className="sheet__label">Worth to you</span>
-          <span>
-            <strong>{payout.net}</strong> · {ties} {ties === 1 ? "tie" : "ties"}
-          </span>
-        </div>
-        {payout.byEngine && <p className="sheet__note">Depends on which engine delivers.</p>}
-      </div>
+      <DeliverySummary contract={contract} player={player} receipt={receipt} engine={engine} ties={ties} />
+      {deliveringEngineMatters(player.engines) && <p className="sheet__note">Depends on which engine delivers.</p>}
       {refusal ? (
         <>
           <CommoditySources commodity={contract.commodity} />
-          <p className="sheet__warning" role="alert">
+          <p className="sheet__message" role="alert">
             {refusal}
+            {expiry && ` ${expiry}`}
           </p>
         </>
       ) : (
         <>
-          <span className="sheet__label">Record the {contract.commodity} on an engine? This is optional.</span>
           <div className="sheet__options" role="radiogroup" aria-label="Record cargo">
             {slots.map((slot) => {
               const current = player.cargo[slot];
               return (
                 <RadioOption key={slot} name="claimCargo" checked={cargoSlot === slot} onSelect={() => setCargoSlot(slot)}>
-                  <span className="engineLabel">
-                    <EngineSlotIcon playerID={playerID} avatarColor={player.avatarColor} slot={slot} />
-                    {getEngineType(player.engines[slot]!).name}
-                  </span>
-                  <span className="sheet__label">
-                    {!current
-                      ? "No cargo recorded"
-                      : current === contract.commodity
-                        ? `Carrying ${formatCommodity(current).toLowerCase()}`
-                        : `Replaces ${formatCommodity(current).toLowerCase()}`}
+                  <span className="claimSheet__engine">
+                    <span className="engineLabel">
+                      <EngineSlotIcon playerID={playerID} avatarColor={player.avatarColor} slot={slot} />
+                      {getEngineType(player.engines[slot]!).name}
+                    </span>
+                    <span className={`engines__cargo${current ? "" : " engines__cargo--none"}`}>
+                      {current && <CommodityIcon commodity={current} />}
+                      <span>{current ? formatCommodity(current) : "No cargo"}</span>
+                    </span>
                   </span>
                 </RadioOption>
               );
@@ -89,7 +94,7 @@ export function ClaimSheet({ contract, player, playerID, refusal, onClaim, onClo
           </button>
           <p className="sheet__note">
             A new market contract replaces this one for everyone. {commodity} still has to reach{" "}
-            {contract.destinationKey} to fulfill it.
+            {contract.destinationKey} to fulfill it.{expiry && ` ${expiry}`}
           </p>
         </>
       )}

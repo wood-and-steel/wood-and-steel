@@ -247,6 +247,7 @@ export function WoodAndSteelState({
               contract={claimContract}
               player={myProps}
               playerID={playerID ?? ''}
+              ties={myTies}
               refusal={claimRefusal}
               onClaim={(cargoSlot) => moves.claimMarketContract(claimContract.id, cargoSlot)}
               onClose={() => setClaimContractId(null)}
