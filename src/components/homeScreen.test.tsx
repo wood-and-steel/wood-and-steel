@@ -10,7 +10,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { moneyValue, type Contract } from '../Contract';
 import { newPlayerProps } from '../stores/playerDefaults';
 import type { GameContext, GameState, PlayerProps } from '../stores/gameStore';
-import { formatMoney } from '../utils/money';
+import { formatMoney, formatMoneyChange } from '../utils/money';
+import { deliveryBreakdown } from '../rules/finance';
 import { ContractRows } from './ContractRows';
 import { ClaimSheet } from './ClaimSheet';
 import { PlayerSheet } from './PlayerSheet';
@@ -149,6 +150,29 @@ describe('ClaimSheet', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('needs a Mogul');
     expect(screen.getByRole('alert')).toHaveClass('sheet__message');
     expect(screen.queryByRole('button', { name: 'Claim contract' })).toBeNull();
+  });
+
+  test('counts the bonus of the engine picked for the cargo, and none without cargo', () => {
+    const owner = player({ engines: ['prairie', 'mountain'], cargo: [null, null] });
+    render(<ClaimSheet playerID="0" ties={3} contract={market} player={owner} refusal={null} onClaim={() => true} onClose={() => {}} />);
+    const options = screen.getByRole('radiogroup', { name: 'Record cargo' });
+    const shows = (engine: 'prairie' | 'mountain' | null) => {
+      const net = deliveryBreakdown(owner, market, engine).net;
+      expect(screen.getByText('To your cash').nextSibling).toHaveTextContent(formatMoneyChange(net));
+      expect(screen.getByText('Cash').nextSibling).toHaveTextContent(formatMoney(owner.cash + net));
+    };
+
+    expect(within(options).getByRole('radio', { name: /Prairie/ })).toBeChecked();
+    expect(screen.queryByText(/×1⅓/)).toBeNull();
+    shows('prairie');
+
+    fireEvent.click(within(options).getByRole('radio', { name: /Mountain/ }));
+    expect(screen.getByText('4-8-2 Mountain ×1⅓')).toBeInTheDocument();
+    shows('mountain');
+
+    fireEvent.click(within(options).getByRole('radio', { name: "Don't record cargo" }));
+    expect(screen.queryByText(/×1⅓/)).toBeNull();
+    shows(null);
   });
 
   test('summarizes the delivery, debt service included, with cash and ties before and after', () => {
