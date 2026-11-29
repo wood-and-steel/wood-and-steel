@@ -74,6 +74,12 @@
   color: var(--color-text-subtle);
 }
 
+.sheet__message {
+  margin: 0;
+  font-size: var(--font-size-body);
+  color: var(--color-text);
+}
+
 .sheet__warning {
   margin: 0;
   font-size: var(--font-size-body);
@@ -392,8 +398,17 @@
 
 .sheet__optionText {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 0.125rem;
+}
+
+/* Claim sheet cargo choice: engine on the left, its current cargo right-aligned, one line */
+.claimSheet__engine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
 }
 
 /* Round report */
