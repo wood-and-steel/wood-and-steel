@@ -1,25 +1,23 @@
 # Wood and Steel — Quick Reference
 
-*One per player. Numbers and terms match the [Rulebook](Wood%20and%20Steel%20Rulebook.md).*
-
 ## Your turn
 
-1. Take **up to 2 Actions**. Only **Run Trains** may be taken twice.
-2. Take **Free Actions** any time in your turn.
-3. Press **End Turn**.
+1. Take up to 2 Actions. Only Run Trains may be taken twice.
+2. Take Free Actions any time in your turn.
+3. Press End Turn.
 
-| Action | Cost |
+| Action | Summary |
 |---|---|
-| Run Trains | — · each Engine runs once per turn |
-| Build Track | Printed price; up to 2 Routes (3 with Employment Office) |
+| Run Trains | Engine runs once per Action |
+| Build Track | Pay printed price; up to 2 Routes, 3 with Employment Office |
 | Buy an Engine | Next level up, less trade-in |
 | Buy an Upgrade | $10,000 – $20,000 |
 | Acquire an Independent Railroad | $3,000 per Route ($4,000 after any Western delivery) · +1 Railroad Tie |
 | Borrow Money | Multiples of $5,000 |
 | Repay Debt | $5,000 or $10,000, from $20,000+ Debt, never below $15,000 |
-| Discard and Draw a New Contract | — |
+| Discard and Draw a New Private Contract | — |
 
-**Free Actions:** pick up a Commodity · claim a Market Contract (Mogul or better, 1 at a time) · record Cargo · Undo.
+Free Actions: pick up a Commodity · claim a Market Contract (Mogul or better, 1 at a time) · record Cargo · Undo.
 
 ## Track
 
@@ -37,7 +35,7 @@ Hub: $1,000 less if either City is your Hub or one Route from it.
 3. Collect the Railroad Ties.
 4. Private: choose a new one (2 offers; +1 Hub; +1 Regional Office). Market: you may claim another.
 
-**Debt Service** = $1,000 per $5,000 of Debt. Due: never while you've delivered only in the East · once, on your first Central delivery · on every delivery from your first Western one.
+Debt Service = $1,000 per $5,000 of Debt. Due: never while you've delivered only in the East · once, on your first Central delivery · on every delivery from your first Western one.
 
 ## Engines
 
@@ -77,12 +75,13 @@ One level above your best (two with a Hub, +$5,000). At most 2 Engines.
 
 ## End of the game
 
-Ends at **30 Railroad Ties from Contracts**. Add:
+Ends at 30 Railroad Ties from Contracts. Add:
 
 | Bonus | Railroad Ties |
 |---|---|
 | Breadth | 1 each for the first 8 Commodities, 2 each for the next 4, 3 each after |
 | Depth | 1 + deliveries of your most-delivered Commodity |
-| Monopoly | 2 / 3 / 4 (4 / 5 / 6 supplying Cities) |
+| Monopoly | 2, 3, or 4 (4, 5, or 6 supplying Cities) |
+| West Coast | 3 |
 | Regional Office | 2 |
 | Challenger | 2 |
