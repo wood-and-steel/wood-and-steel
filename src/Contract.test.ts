@@ -105,6 +105,18 @@ describe('generatePrivateContractSpec', () => {
     expect(spec).toBeUndefined();
   });
 
+  test('can offer an active city (such as the hub) but never the current city', () => {
+    // New York is the current city (last active city); the hub is on another active city.
+    const { G, ctx } = makeGameState(['Philadelphia', 'Pittsburgh', 'New York'], { hubCity: 'Pittsburgh' });
+    const destinations = new Set<string>();
+    for (let i = 0; i < 300; i++) {
+      const spec = generatePrivateContractSpec(G, ctx);
+      if (spec) destinations.add(spec.destinationKey);
+    }
+    expect(destinations.has('Pittsburgh')).toBe(true);
+    expect(destinations.has('New York')).toBe(false);
+  });
+
   test('with fewer than 3 fulfilled contracts, can still generate specs worth less than $6000', () => {
     const { G, ctx } = makeGameState(['New York', 'Philadelphia'], {
       contracts: makeFulfilledContracts('0', 2),

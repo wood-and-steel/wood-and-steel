@@ -65,7 +65,7 @@ Private contracts are offered to a player just after they fulfill a prior privat
    - Cities near the **west** coast (city.nearWestCoast == true): N 15%, S 15%, E 55%, W 15%
    - All other cities: N 15%, S 15%, E 35%, W 35%
 
-2. **Select destination city**: Within 2 segments of any of the player’s active cities, in the chosen direction, and not one of the player's active cities. Weighted by city value. If the player's hub city is a candidate, its weight includes the value of cities within 1 segment.
+2. **Select destination city**: The player's active cities and the cities within 2 segments of them, in the chosen direction, except the current city. Weighted by city value. The player's hub city's weight includes the value of cities within 1 segment (it can't be drawn while it is the current city).
 
 3. **Select commodity**: Produced in the player's active cities or cities within 1 segment of them, and not produced in the destination city. Chosen at random with equal probability.
 

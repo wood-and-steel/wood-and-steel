@@ -168,10 +168,11 @@ export function generatePrivateContractSpec(
     weightedDirections.set("east", 7).set("west", 7);
   }
 
-  // Get all cities within 2 hops of active cities, split by direction
+  // Get the active cities and all cities within 2 hops of them, split by direction from the current
+  // city (which citiesByDirection leaves out). Active cities stay in so the hub city can be drawn.
   const candidatesByDirection = citiesByDirection(
     [currentCityKey],
-    Array.from(citiesConnectedTo(activeCitiesKeys, { distance: 2 }))
+    Array.from(citiesConnectedTo(activeCitiesKeys, { distance: 2, includeFromCities: true }))
   );
 
   // Pick a direction and a city
