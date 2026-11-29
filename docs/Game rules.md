@@ -346,7 +346,7 @@ Railyards allow the short-term storage of commodities. When building a railyard,
 If you have connections to at least 5 of the cities in a region and no one else has routes in that region, you can build a Regional Office. A route is considered in a region when both its cities are in that region. This benefits the railroad in two ways:
 
 1. The railroad receives 2 railroad ties at the end of the game.  
-2. When a private contract is fulfilled, the railroad is offered an additional contract that names one of the commodities from this region. (Not yet implemented)
+2. When a private contract is fulfilled, the railroad is offered an additional contract that names one of the commodities from this region.
 
 #### Commodities Exchange Office – $20,000
 
