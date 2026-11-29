@@ -1,9 +1,9 @@
 /**
  * Player display data for the board, derived read-only from G/ctx.
  * Physical tokens come in a light and a dark version of each player color (engines use both;
- * Hub, Railyard and Regional Office upgrade discs use the dark one). Dark is the player color itself.
+ * Hub and Railyard discs use the dark one). Dark is the player color itself.
  */
-import type { GameContext, GameState, RegionCode } from '../stores/gameStore';
+import type { GameContext, GameState } from '../stores/gameStore';
 import { getPlayerAvatarColor, getPlayerLightColor } from '../utils/playerAvatar';
 
 export { shadeColor } from '../utils/playerAvatar';
@@ -15,7 +15,6 @@ export interface BoardPlayer {
   light: string;
   dark: string;
   hubCity: string | null;
-  regionalOffice: RegionCode | null;
 }
 
 /** Players in play order (falling back to G order), with display colors. */
@@ -32,7 +31,6 @@ export function getBoardPlayers(G: GameState, ctx: GameContext): BoardPlayer[] {
       light: getPlayerLightColor(color),
       dark: color,
       hubCity: props.hubCity ?? null,
-      regionalOffice: props.regionalOffice ?? null,
     };
   });
 }

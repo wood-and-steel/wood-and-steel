@@ -39,7 +39,7 @@ Debt Service = $1,000 per $5,000 of Debt. Due: never while you've delivered only
 
 ## Engines
 
-| Engine | Range | Price | Trade-in |
+| Engine | Range | Price | Trade-in value |
 |---|---|---|---|
 | 2-4-0 John Bull | 1 | start | $0 |
 | 4-4-0 American | 2 | $5,000 | $2,000 |

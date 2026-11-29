@@ -25,7 +25,7 @@ describe('getBoardPlayers', () => {
     const ctx = { playOrder: ['1', '0'] } as GameContext;
     const players = getBoardPlayers(G, ctx);
     expect(players.map((p) => p.name)).toEqual(['Ben', 'Ada']);
-    expect(players[0]).toMatchObject({ color: '#000000', dark: '#000000', regionalOffice: 'NE' });
+    expect(players[0]).toMatchObject({ color: '#000000', dark: '#000000' });
     expect(players[1]).toMatchObject({ color: PLAYER_AVATAR_COLORS[0], hubCity: 'Atlanta' });
   });
 

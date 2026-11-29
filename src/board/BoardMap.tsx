@@ -1,13 +1,13 @@
 /**
  * The board SVG, drawn in board pixel space (6660x4173) (docs/archived/BOARD_APP_PLAN.md, Rendering).
- * Layers bottom to top: art, indie routes, player track, hubs, Regional Office discs, route hit
- * areas, then Railyard and engine tokens (above the hit areas so they stay grabbable at cities).
+ * Layers bottom to top: art, indie routes, player track, hubs, route hit areas, then Railyard
+ * and engine tokens (above the hit areas so they stay grabbable at cities).
  */
 import React from 'react';
 import boardImageUrl from './assets/map-board.webp';
 import { routes } from '../data/routes';
-import type { GameState, RegionCode } from '../stores/gameStore';
-import { BOARD_HEIGHT, BOARD_WIDTH, CITY_POINTS, REGIONAL_OFFICE_POINTS } from '../data/cityPoints';
+import type { GameState } from '../stores/gameStore';
+import { BOARD_HEIGHT, BOARD_WIDTH, CITY_POINTS } from '../data/cityPoints';
 import { ROUTE_PATHS } from '../map/routePaths';
 import { ownerSlots, trackPathD } from '../map/trackPaths';
 import { getIndieRouteOwners, MapRoutes } from '../map/MapRoutes';
@@ -77,13 +77,6 @@ function routeTooltip(
   return parts.join(' · ');
 }
 
-/** Lay out n discs side by side inside a Regional Office space of radius r. */
-function regionalOfficeDiscs(n: number, r: number): { dx: number; r: number }[] {
-  const discR = n === 1 ? r * 0.55 : r * 0.38;
-  const step = discR * 1.6;
-  return Array.from({ length: n }, (_, i) => ({ dx: (i - (n - 1) / 2) * step, r: discR }));
-}
-
 export function BoardMap({
   G,
   players,
@@ -107,13 +100,9 @@ export function BoardMap({
   };
 
   const hubsByCity = new Map<string, BoardPlayer[]>();
-  const officesByRegion = new Map<RegionCode, BoardPlayer[]>();
   for (const player of players) {
     if (player.hubCity && CITY_POINTS[player.hubCity]) {
       hubsByCity.set(player.hubCity, [...(hubsByCity.get(player.hubCity) ?? []), player]);
-    }
-    if (player.regionalOffice && REGIONAL_OFFICE_POINTS[player.regionalOffice]) {
-      officesByRegion.set(player.regionalOffice, [...(officesByRegion.get(player.regionalOffice) ?? []), player]);
     }
   }
 
@@ -175,25 +164,6 @@ export function BoardMap({
               stroke={player.dark}
             >
               <title>{`${player.name}'s Hub: ${city}`}</title>
-            </circle>
-          ));
-        })}
-      </g>
-
-      <g className="boardMap__regionalOffices">
-        {[...officesByRegion.entries()].flatMap(([region, owners]) => {
-          const p = REGIONAL_OFFICE_POINTS[region];
-          const discs = regionalOfficeDiscs(owners.length, p.r);
-          return owners.map((player, i) => (
-            <circle
-              key={`${region}-${player.id}`}
-              className="boardMap__regionalOffice"
-              cx={p.x + discs[i].dx}
-              cy={p.y}
-              r={discs[i].r}
-              fill={player.dark}
-            >
-              <title>{`${player.name}'s Regional Office: ${region}`}</title>
             </circle>
           ));
         })}

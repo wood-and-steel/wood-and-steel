@@ -8,7 +8,7 @@
 import React from 'react';
 import boardImageUrl from '../../../docs/map-board-full.jpg';
 import { routes } from '../../data/routes';
-import { BOARD_HEIGHT, BOARD_WIDTH, CITY_POINTS, REGIONAL_OFFICE_POINTS } from '../../data/cityPoints';
+import { BOARD_HEIGHT, BOARD_WIDTH, CITY_POINTS } from '../../data/cityPoints';
 import { EDITED_ROUTES, FLAGGED_ROUTES, ROUTE_PATHS } from '../../map/routePaths';
 import { formatPathD, parsePathD, type BezierPath, type Point } from '../../map/pathData';
 import {
@@ -384,9 +384,6 @@ export function EditPathsPage(): React.ReactElement {
 
         {Object.entries(CITY_POINTS).map(([name, p]) => (
           <circle key={name} className="editPaths__city" cx={p.x} cy={p.y} r={p.r} />
-        ))}
-        {Object.entries(REGIONAL_OFFICE_POINTS).map(([code, p]) => (
-          <circle key={code} className="editPaths__city" cx={p.x} cy={p.y} r={p.r} />
         ))}
 
         {(Object.entries(paths) as [string, BezierPath][])

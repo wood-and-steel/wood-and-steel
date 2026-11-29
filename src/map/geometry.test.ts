@@ -1,5 +1,5 @@
 import { routes } from '../data/routes';
-import { CITY_POINTS, REGIONAL_OFFICE_POINTS } from '../data/cityPoints';
+import { CITY_POINTS } from '../data/cityPoints';
 import { EDITED_ROUTES, FLAGGED_ROUTES, ROUTE_PATHS } from './routePaths';
 import { formatPathD, parsePathD } from './pathData';
 
@@ -9,10 +9,6 @@ describe('map geometry', () => {
   it('has a city point for every city on a route', () => {
     const cities = routeEntries.flatMap(([, route]) => route.cities);
     expect(cities.filter((city) => !CITY_POINTS[city])).toEqual([]);
-  });
-
-  it('has the six Regional Office discs', () => {
-    expect(Object.keys(REGIONAL_OFFICE_POINTS).sort()).toEqual(['NC', 'NE', 'NW', 'SC', 'SE', 'SW']);
   });
 
   it('has a path for every route', () => {

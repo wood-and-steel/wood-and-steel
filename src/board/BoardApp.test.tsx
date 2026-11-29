@@ -161,7 +161,6 @@ describe('BoardApp (/board)', () => {
     expect(container.querySelectorAll('.mapRoute--indie')).toHaveLength(2);
     expect(container.querySelectorAll('.boardMap__hub')).toHaveLength(1);
     expect(container.querySelector('.boardMap__hub title')).toHaveTextContent("Ada's Hub: Atlanta");
-    expect(container.querySelector('.boardMap__regionalOffice title')).toHaveTextContent("Ada's Regional Office: SE");
     expect(container.querySelector('[data-route="Chicago-Detroit"] title')).toHaveTextContent(
       'Chicago-Detroit · length 2 · Erie'
     );

@@ -150,11 +150,6 @@
   pointer-events: visiblePainted;
 }
 
-.boardMap__regionalOffice {
-  stroke: var(--board-token-outline);
-  stroke-width: 8;
-}
-
 /* Player track: a dark casing under each owner's stroke (stroke color is an attribute). */
 .boardMap__trackCasing,
 .boardMap__trackStroke {

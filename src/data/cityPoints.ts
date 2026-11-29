@@ -72,12 +72,3 @@ export const CITY_POINTS: Record<string, BoardPoint> = {
   'Winnipeg': { x: 3247.2, y: 503.3, r: 33.1 },
 };
 
-/** Discs in the printed Regional Offices panel, keyed by region code. */
-export const REGIONAL_OFFICE_POINTS: Record<string, BoardPoint> = {
-  NW: { x: 407.5, y: 3519.5, r: 149.0 },
-  NC: { x: 729.5, y: 3520.5, r: 148.9 },
-  NE: { x: 1048.5, y: 3519.5, r: 148.9 },
-  SW: { x: 408.5, y: 3832.5, r: 148.9 },
-  SC: { x: 728.5, y: 3831.5, r: 149.1 },
-  SE: { x: 1049.5, y: 3833.5, r: 149.8 },
-};

@@ -4,7 +4,7 @@
 **Purpose:** Where the board's code lives, the invariants it must keep, and how to change it safely.
 Design history and decisions: [BOARD_APP_PLAN.md](archived/BOARD_APP_PLAN.md) and [BOARD_APP_PHASE_2_PLAN.md](archived/BOARD_APP_PHASE_2_PLAN.md) (archived).
 
-The board is a shared, playtest-only digital copy of the physical map board and player boards: player track, engine and Railyard tokens, Hubs, Regional Offices, independent railroads, and each player's money, engine types, cargo, and upgrades. It runs on one shared screen or several synced browsers. Money, engine types, cargo, and upgrades are read from `G` (players set them in the player app); the board shows them read-only.
+The board is a shared, playtest-only digital copy of the physical map board and player boards: player track, engine and Railyard tokens, Hubs, independent railroads, and each player's money, engine types, cargo, and upgrades. It runs on one shared screen or several synced browsers. Money, engine types, cargo, and upgrades are read from `G` (players set them in the player app); the board shows them read-only.
 
 ---
 
@@ -106,7 +106,7 @@ upgrades: Record<string, UpgradeId[]>;                                   // upgr
 - **Ops set absolute values and touch one slot or one upgrade.** A toggle would flip back when re-applied after a conflict, and writing a whole pair would overwrite another screen's edit to the other slot.
 - **Clearing an engine clears that slot's cargo.** Changing to another engine type keeps it.
 - **Service Yard is display only.** `engineDistance` adds 1 for a Consolidation or later, and nothing limits how far a token moves.
-- Hub, Railyard, and Regional Office purchases are not tracked here.
+- Hub, Railyard, and Regional Office purchases are not tracked here. The printed board has no Regional Office spaces, so the board app doesn't show Regional Offices; the player app tracks them.
 
 ---
 
@@ -116,9 +116,8 @@ upgrades: Record<string, UpgradeId[]>;                                   // upgr
 2. Indie routes (black, trimmed at cities)
 3. Player track (casing + player-color stroke per owner; primary at slot 0, parallels at ±1, ±2; slot 0 is left free when an indie also owns the route)
 4. Hub rings
-5. Regional Office discs
-6. Route hit areas (invisible wide strokes; click, hover, tooltip)
-7. Snap-target ring and tokens. These sit **above** the hit areas so tokens stay grabbable where routes meet at a city.
+5. Route hit areas (invisible wide strokes; click, hover, tooltip)
+6. Snap-target ring and tokens. These sit **above** the hit areas so tokens stay grabbable where routes meet at a city.
 
 SVG coordinates and colors are attributes, never style objects. The HTML overlays placed at screen coordinates (`RoutePopover`, `TokenGhost`) are positioned with CSS custom properties set from a ref, not inline `style={}`.
 

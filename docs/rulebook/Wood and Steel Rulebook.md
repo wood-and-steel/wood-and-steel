@@ -1,10 +1,6 @@
 # Wood and Steel
 
-### Rulebook — playtest draft
-
-*2 to 5 players · playing time ⚑Q1*
-
-![Cover sketch: a 4-4-0 American crossing a trestle at dawn, the continent behind it](illustrations/fig-00-cover.svg)
+2 to 5 players
 
 ---
 
@@ -35,31 +31,25 @@ The [Quick Reference](Quick%20reference.md) is a separate sheet: one copy per pl
 
 Read sections 1 to 7 before your first game. That's enough to play. Look up [Upgrades](#upgrades) when someone first buys one, and [End of the Game](#end-of-the-game) when someone nears 30 Railroad Ties.
 
-This book uses four kinds of callout. Each has its own look, and you can skip all of them on a first read: every rule is in the main text.
+Terms with a capital letter, like Route or Private Contract are game terms that are listed in the [Glossary](#glossary).
 
-> **KEY CONCEPT.** An idea the rest of the rules build on.
-
-> **EXAMPLE.** A worked example of the rule beside it. The same three players, **Red**, **Blue** and **Orange**, appear in every example.
-
-> **IN THE APP.** Where to tap. The app does the arithmetic; the rule is always in the main text.
-
-> **TIP.** Advice for your first games, and rules people often forget.
-
-Terms with a capital letter, like **Route** or **Private Contract**, are game terms. Each is defined in bold where it first appears and listed in the [Glossary](#glossary).
-
-⚑ marks a question for the designer. The [editor's notes](EDITOR_NOTES.md) list them all. They'll be gone from the finished book.
+⚑ marks an open design issue for the designers.
 
 ---
 
 ## Welcome, Rail Baron
 
-It's the age of steam. You own a two-city railroad on the East Coast, and the rest of the continent is wide open, dotted with small independent lines.
+It's the dawn of the Age of Steam. You own a two-city railroad on the East Coast, and the rest of the continent is wide open, dotted with small independent lines.
 
-**You win by having the most Railroad Ties at the end of the game.** You earn them mostly by delivering goods under contract. The farther goods travel across the map's six regions, the more Railroad Ties a delivery earns. More come from buying out independent railroads and, at the end, from the variety and volume of what you've delivered.
+You win by having the most Railroad Ties at the end of the game. You will earn them mostly by delivering goods under contract. The farther goods travel across the map's six regions, the more Railroad Ties a delivery earns. More come from buying out independent railroads and, at the end of the game from special bonuses.
 
-**The game ends** when one player has 30 Railroad Ties from deliveries. Then everyone adds their end-of-game bonuses.
+The game ends when one player has 30 Railroad Ties from deliveries and all players have taken the same number of turns.
 
-**The loop.** Every turn you take two Actions. You run your engines to pick up goods and deliver them, which pays cash and Railroad Ties. You spend that cash, and money you borrow, on new track, faster engines and Upgrades, so that you can make bigger deliveries. Between rounds, the independent railroads grow and new contracts appear.
+The core of the game is a lightweight series of choices that support each other, building your rail network and your company. Every turn you take Actions. Running your engines lets you pick up Commodities and deliver them. The pays you cash and rewards Railroad Ties. 
+
+You spend that cash along with money you borrow to build new tracks, buy faster engines, and upgrade your company. As you play, you will be able to make deliveries over longer distances, increasing your ability to make money and gain Railroad Ties. 
+
+Between rounds, the independent railroads grow and new market contracts may appear.
 
 ![Fig. 1 — The loop: deliver, earn, build, deliver farther](illustrations/fig-01-loop.svg)
 
@@ -67,34 +57,32 @@ It's the age of steam. You own a two-city railroad on the East Coast, and the re
 
 ## Components
 
-![Fig. 2 — Components, laid out and labeled](illustrations/fig-02-components.svg)
-
 **Shared**
 
-| | Component | Used for |
-|---|---|---|
-| A | Map board | Cities, Routes, Commodities, Regions |
-| B | Black erasable marker | Drawing the Independent Railroads' Routes |
+Component | Used for |
+|---|---|
+| Map board | Cities, Routes, Commodities, Regions |
+| Black erasable marker | Drawing the Independent Railroads' Routes |
 
 **For each player**
 
-| | Component | Used for |
-|---|---|---|
-| C | 2 engine tokens, one light and one dark | Where your Engines are |
-| D | Erasable marker in your color | Drawing your track |
-| E | 2 discs: Hub, Railyard | Marking those Upgrades on the map |
+| Component | Used for |
+|---|---|
+| 2 engine tokens, one light and one dark | Where your Engines are |
+| Erasable marker in your color | Drawing your track |
+| 2 discs: Hub, Railyard | Marking those Upgrades on the map |
 
 **Not in the box**
 
-| | Item | Used for |
-|---|---|---|
-| F | A phone, tablet, or laptop for each player to run the Wood and Steel player page | Money, Contracts, Engines, Upgrades, Railroad Ties, and the Independent Railroads |
+| Item | Used for |
+|---|---|
+| A phone, tablet, or laptop for each player to run the Wood and Steel player page | Money, Contracts, Engines, Upgrades, Railroad Ties, and the Independent Railroads |
 
 ---
 
 ## The Table and the App
 
-> **KEY CONCEPT.** *The table tracks where things are. The app tracks what you own.*
+The table tracks where things are. The app tracks what you own.
 
 Wood and Steel is played on a board where the track is drawn and Engine and other tokens are moved. Each player also has the app open on their own phone.
 
@@ -118,13 +106,13 @@ The app does not know about your track or where your Engines are.
 
 ### Table
 
-1. Put the map board in the middle of the table, where everyone can reach it **(A)**.
-2. Each player chooses a color and takes the 2 engine tokens, marker pen, and 2 upgrade discs of their color.
+Put the map board in the middle of the table, where everyone can reach it.
 
 ### App
 
-3. One player, the host, opens the app at woodandsteel.pettiross.com, chooses the number of players, and shares the 5-letter game code or QR code so other players can join the game.
-4. The app chooses the player order at random. This order stays the same all game.
+2. One player, the host, opens the app at woodandsteel.pettiross.com, chooses the number of players, and shares the 5-letter game code or QR code so other players can join the game.
+3. The app chooses the player order at random. This order stays the same all game.
+4. Each player chooses a color and takes the 2 engine tokens, marker pen, and 2 upgrade discs of their color.
 5. In player order, each player chooses a Starting Route in the app:
 
    | Starting Route | Note |
@@ -138,15 +126,16 @@ The app does not know about your track or where your Engines are.
 
    No two players may share a Starting Route or a City, so only one player can take a Route through Philadelphia.
 
-6. Draw your Starting Route on the map with your marker, and put your lighter-colored engine token on either of its two Cities **(C)**.
+6. Draw your Starting Route on the map with your marker.
 7. When everyone has chosen, the app places the Independent Railroads. Draw each of their Routes on the map with the black marker.
-8. The app deals each player a Private Contract **(E)**, which they can see in their app.
+8. The app deals each player a Private Contract, which they can see in their app.
+9. Put your lighter-colored engine token on either of its two Cities
 
 ### Starting state
 
 Each player begins with:
 
-- $10,000 Cash and $0 Debt
+- $10,000 Cash
 - One Engine, the 2-4-0 John Bull (Range 1), on the lighter-colored token
 - One Private Contract
 
