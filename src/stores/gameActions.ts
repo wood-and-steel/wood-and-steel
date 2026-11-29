@@ -396,11 +396,16 @@ export function addContract(
 }
 
 /**
- * Fulfil one of the current player's unfulfilled contracts: their private contract or the
- * market contract they claimed. Open market contracts must be claimed first, and a fulfilled
- * contract can't be unfulfilled (Undo restores the start-of-turn state instead).
- * The name is historical; the move only ever fulfils.
+ * Active cities with `cities` added (those not already active) just before the current (last)
+ * city, so a Hub or an acquired railroad doesn't change the current city that private contract
+ * offers start from and skip. Only a delivery changes the current city.
  */
+function withCitiesActive(activeCities: string[], cities: Iterable<string>): string[] {
+  const added = [...new Set(cities)].filter((c) => !activeCities.includes(c));
+  if (added.length === 0) return activeCities;
+  return [...activeCities.slice(0, -1), ...added, ...activeCities.slice(-1)];
+}
+
 export function toggleContractFulfilled(contractID: string, engineSlot?: EngineSlot): boolean {
   const { G, ctx } = useGameStore.getState();
 
@@ -462,9 +467,9 @@ export function toggleContractFulfilled(contractID: string, engineSlot?: EngineS
 
   const updatedPlayer: PlayerProps = {
     ...player,
-    activeCities: player.activeCities.includes(contract.destinationKey)
-      ? player.activeCities
-      : [...player.activeCities, contract.destinationKey],
+    // The delivery city goes last, even if it was already active: private contract offers treat
+    // the last active city as the current city and never offer it.
+    activeCities: [...player.activeCities.filter((c) => c !== contract.destinationKey), contract.destinationKey],
     cash: player.cash + receipt.net,
     centralDebtServicePaid: receipt.centralDebtServicePaid,
     westernDeliveryMade: receipt.westernDeliveryMade,
@@ -626,8 +631,8 @@ export function acquireIndependentRailroad(railroadName: string): boolean {
         ctx.currentPlayer,
         {
           ...player,
-          // Add all cities from the railroad to the player's active cities (Set avoids duplicates)
-          activeCities: Array.from(new Set([...player.activeCities, ...citiesInRailroad])),
+          // Add the railroad's cities to the player's active cities, keeping the current city last
+          activeCities: withCitiesActive(player.activeCities, citiesInRailroad),
           cash: player.cash - price,
           railroadsAcquired: player.railroadsAcquired + 1,
         },
@@ -692,9 +697,7 @@ export function claimHubCity(cityKey: string): boolean {
     return false;
   }
 
-  const updatedActiveCities = playerProps.activeCities.includes(cityKey)
-    ? playerProps.activeCities
-    : [...playerProps.activeCities, cityKey];
+  const updatedActiveCities = withCitiesActive(playerProps.activeCities, [cityKey]);
 
   useGameStore.setState((state) => ({
     G: {
@@ -1017,7 +1020,7 @@ export function buyUpgrade(upgrade: UpgradeKey, choice?: string): boolean {
     updated = {
       ...updated,
       hubCity: city,
-      activeCities: player.activeCities.includes(city) ? player.activeCities : [...player.activeCities, city],
+      activeCities: withCitiesActive(player.activeCities, [city]),
     };
   } else if (upgrade === 'regional-office') {
     updated = { ...updated, regionalOffice: choice as RegionCode };

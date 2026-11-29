@@ -58,7 +58,7 @@ A commodity meets the floor for a destination when its nearest producing city is
 
 ## Private contract
 
-Private contracts are offered to a player just after they fulfill a prior private contract. The logic uses the **current city** (the city where the private contract was just fulfilled, i.e. the last city in their active cities) as the origin for direction selection.
+Private contracts are offered to a player just after they fulfill a prior private contract, or when they discard one. The logic uses the **current city**, the last city in their active cities, as the origin for direction selection. Fulfilling any contract moves its destination to the end of the list, so the current city is where the player last delivered (or a starting city, before any delivery).
 
 1. **Choose direction** from the current city using these odds. If there are no cities in the selected direction, the opposite direction is used instead.
    - Cities near the **east** coast (city.nearEastCoast == true): N 15%, S 15%, E 15%, W 55%
@@ -100,7 +100,7 @@ Starting contracts are a special kind of private contract given to players durin
 
 ## Market contract
 
-The open market holds 3 contracts (`MARKET_TABLEAU_SIZE`); how they expire and are replaced is in [Game rules](Game%20rules.md). Each new market contract is aimed at one player, the **anchor**, so that over time every player finds market contracts they can reach. Players don't see this.
+The open market holds 3 contracts (`MARKET_TABLEAU_SIZE`); how they expire and are replaced is in the [rulebook](rulebook/Wood%20and%20Steel%20Rulebook.md#end-of-the-round). Each new market contract is aimed at one player, the **anchor**, so that over time every player finds market contracts they can reach. Players don't see this.
 
 1. **Choose the anchor**: the player the open market serves worst. For each player, take the shortest distance (in segments) from any of their active cities to a city that produces the commodity of an open market contract; the anchor is the player with the largest distance (no open contracts counts as infinitely far). Ties are broken at random. Every player with active cities counts (if none has any, there is no anchor), including players who can't claim market contracts yet (no Mogul) and players who already hold a claimed one. Only open (unclaimed) contracts count, and a contract that is expiring this round-end doesn't count toward the replacement drawn for it. When several contracts are drawn at once (opening the market), the anchor is chosen again before each one, counting the ones just drawn.
 
@@ -111,7 +111,7 @@ The open market holds 3 contracts (`MARKET_TABLEAU_SIZE`); how they expire and a
    - Must meet the [$6,000 floor](#6000-floor) (which also rules out commodities produced in the destination).
    - Chosen at random with equal probability among valid commodities.
 
-4. **Fallback**: if no destination has a valid commodity from near the anchor (or there is no anchor), the destination is drawn first from all candidates in step 2, then the commodity from those produced in or within 1 segment of **any** player's active cities, still meeting the floor. If that destination has no valid commodity, the draw fails.
+4. **Fallback**: if no destination has a valid commodity from near the anchor (or there is no anchor), the destination is drawn first from every city in step 2's area (within 2 segments of an active city, not itself active), without step 2's valid-commodity filter, then the commodity from those produced in or within 1 segment of **any** player's active cities, still meeting the floor. If that destination has no valid commodity, the draw fails.
 
 A new contract never duplicates the commodity and destination of an active (unfulfilled) contract; generation is retried up to 50 times with the same anchor, but stops at the first failed draw.
 
