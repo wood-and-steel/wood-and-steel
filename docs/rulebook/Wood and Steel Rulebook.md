@@ -41,13 +41,13 @@ Terms with a capital letter, like Route or Private Contract are game terms that 
 
 It's the dawn of the Age of Steam. You own a two-city railroad on the East Coast, and the rest of the continent is wide open, dotted with small independent lines.
 
-You win by having the most Railroad Ties at the end of the game. You will earn them mostly by delivering goods under contract. The farther goods travel across the map's six regions, the more Railroad Ties a delivery earns. More come from buying out independent railroads and, at the end of the game from special bonuses.
+You win by having the most Railroad Ties (victory points) at the end of the game. You will earn them mostly by delivering goods under contract. The farther goods travel across the map's six regions, the more Railroad Ties a delivery earns. More come from buying out independent railroads and, at the end of the game from special bonuses.
 
 The game ends when one player has 30 Railroad Ties from deliveries and all players have taken the same number of turns.
 
-The core of the game is a lightweight series of choices that support each other, building your rail network and your company. Every turn you take Actions. Running your engines lets you pick up Commodities and deliver them. The pays you cash and rewards Railroad Ties. 
+The core of the game is a lightweight series of choices that support each other, building your rail network and your company. Every turn you take Actions. Running your engines lets you pick up Commodities and deliver them, paying you cash and rewarding Railroad Ties.
 
-You spend that cash along with money you borrow to build new tracks, buy faster engines, and upgrade your company. As you play, you will be able to make deliveries over longer distances, increasing your ability to make money and gain Railroad Ties. 
+You spend that cash along with money you borrow to build new tracks, buy faster engines, and upgrade your company. As you play, you will be able to make deliveries over longer distances, increasing your ability to make money and gain Railroad Ties.
 
 Between rounds, the independent railroads grow and new market contracts may appear.
 
@@ -70,31 +70,24 @@ Component | Used for |
 |---|---|
 | 2 engine tokens, one light and one dark | Where your Engines are |
 | Erasable marker in your color | Drawing your track |
-| 2 discs: Hub, Railyard | Marking those Upgrades on the map |
+| 2 discs: Hub, Railyard | Marking those Upgrades on their cities on the map |
 
-**Not in the box**
-
-| Item | Used for |
-|---|---|
-| A phone, tablet, or laptop for each player to run the Wood and Steel player page | Money, Contracts, Engines, Upgrades, Railroad Ties, and the Independent Railroads |
+In addition to the components in the box, each player needs a phone, tablet, or laptop to run the Wood and Steel player app at https://woodandsteel.pettiross.com. This site tracks Money, Contracts, Engines, Upgrades, and Railroad Ties for each player as well as the Independent Railroads.
 
 ---
 
-## The Table and the App
+## The Map Board and the App
 
-The table tracks where things are. The app tracks what you own.
+The map board tracks where things are. The app tracks what you own.
 
-Wood and Steel is played on a board where the track is drawn and Engine and other tokens are moved. Each player also has the app open on their own phone.
+On the map board, you will draw tracks, move your Engines, and place city-specific Upgrades—the Hub and the Railyard. You will also mark the Independent Railroads on the map as the app manages their growth.
 
-| On the table | In the app |
-|---|---|
-| Your track (drawn on the map) | Your Cash and Debt |
-| Where your Engines are | Your Engine types (which is on the light token, which on the dark), cargo, Contracts, and the Market |
-| Your Hub and Railyard discs | Your Upgrades |
-| The Independent Railroads' Routes | Railroad Ties, rounds, whose turn it is |
-| | The Independent Railroads, their Routes and prices |
-
-The app does not know about your track or where your Engines are.
+Each player also has a website app open on their own device. For each player, the app tracks:
+- Cash and Debt
+- Engine types and the commodity each carries
+- Contracts
+- Upgrades
+- Railroad Ties
 
 > **IN THE APP.** Your Cash, Debt and Railroad Ties are always at the top of every screen, with a **Loans** button. Tap or click another player to see a summary of their status. On your turn, take two actions using the app and the board, and then press **End Turn** to pass play to the next player.
 
@@ -106,7 +99,7 @@ The app does not know about your track or where your Engines are.
 
 ### Table
 
-Put the map board in the middle of the table, where everyone can reach it.
+1. Put the map board in the middle of the table, where everyone can reach it.
 
 ### App
 
@@ -115,21 +108,19 @@ Put the map board in the middle of the table, where everyone can reach it.
 4. Each player chooses a color and takes the 2 engine tokens, marker pen, and 2 upgrade discs of their color.
 5. In player order, each player chooses a Starting Route in the app:
 
-   | Starting Route | Note |
-   |---|---|
-   | Montreal – Quebec City | |
-   | Boston – Portland ME | |
-   | New York – Philadelphia | *shares Philadelphia with the next one* |
-   | Philadelphia – Washington | *shares Philadelphia with the one above* |
-   | Norfolk – Raleigh | |
-   | Charleston – Savannah | |
+   -  Montreal – Quebec City
+   - Boston – Portland ME
+   - New York – Philadelphia*
+   - Philadelphia* – Washington
+   - Norfolk – Raleigh
+   - Charleston – Savannah
 
-   No two players may share a Starting Route or a City, so only one player can take a Route through Philadelphia.
+   *No two players may share a Starting Route or a City, so only one player can take a Route through Philadelphia.
 
 6. Draw your Starting Route on the map with your marker.
 7. When everyone has chosen, the app places the Independent Railroads. Draw each of their Routes on the map with the black marker.
 8. The app deals each player a Private Contract, which they can see in their app.
-9. Put your lighter-colored engine token on either of its two Cities
+9. Put your lighter-colored engine token on either of your two Cities.
 
 ### Starting state
 
@@ -165,21 +156,25 @@ An Engine carries at most one Commodity at a time: its Cargo. Picking up Cargo i
 
 ### Engines
 
-An Engine is one of your two engine tokens plus the engine type the app shows for it. Its Range is how many Routes it can move each time it runs. You start with one Engine and may own two. See [Buy an Engine](#buy-an-engine).
+You start with one Engine and may own two. Each Engine is represented by one of your two engine tokens, and the type of each Engine is tracked in the app. See [Buy an Engine](#buy-an-engine).
 
 ### Contracts
 
-A Contract names a Commodity and a destination City. Deliver that Commodity there and you fulfill the Contract: it pays Cash and Railroad Ties.
+A Contract names a Commodity and a destination City. Deliver that Commodity there and you fulfill the Contract, paying you Cash and awarding Railroad Ties.
 
-- A Private Contract is yours alone. You always have exactly one.
-- A Market Contract is open to everyone, in the Market of 3 Contracts shown on everyone's Home. The Market opens the first time any player buys a 2-6-0 Mogul or better. You must claim a Market Contract before you can fulfill it, and you may hold one claimed Market Contract at a time. See [Claiming a Market Contract](#claiming-a-market-contract).
+A **Private Contract** is yours alone. You always have exactly one.
 
-> **KEY CONCEPT: How a Contract is valued.** The app works this out and shows it on every Contract.
->
-> - **Cash:** $3,000 for every Route between the destination and the nearest City that supplies the Commodity, counted along the map's shortest path, not your track.
-> - **Railroad Ties:** 1, plus 1 for each Region border between the destination and the nearest Region that supplies the Commodity, up to a maximum of 4. See Fig. 5.
->
-> The amount the app shows you is **net**: it already takes off any [Debt Service](#debt-service) you'd owe.
+**Market Contracts** may be claimed by anyone from the Market of Contracts shown in the app. The Market opens the first time any player buys a 2-6-0 Mogul or better Engine. Once a player has claimed a Market Contract, they may fulfill it.
+
+Each player may hold only one claimed Market Contract at a time.
+
+Market Contracts age out of the market, reflecting the changing tastes of the world and keeping the market fresh for players. Older contracts will will start to count down when they have only 5 rounds remaining before they expire.
+
+**Contract Value:** Contracts have a value in both Cash and Railroad Ties.
+
+- **Cash:** $3,000 for every Route between the destination and the nearest City that supplies the Commodity, counted along the map's shortest path, not your track. The Cash amount the app shows you reflects any [Debt Service](#debt-service) you will owe or Engine bonuses.
+
+- **Railroad Ties:** One, plus 1 for each Region border between the destination and the nearest Region that supplies the Commodity, up to a maximum of 4. See Fig. 5.
 
 ### Regions
 
@@ -191,9 +186,9 @@ Regions matter for Railroad Ties (above), for [Debt Service](#debt-service), for
 
 ### Money
 
-Cash is the money you have. Debt is the money you've borrowed. Both are public, and the app tracks both.
+Cash is the money you have; debt is the money you've borrowed. The app tracks both of them.
 
-> **KEY CONCEPT.** Your Cash can never go below $0. If you can't afford something, you must borrow first. Borrowing is itself an Action, so plan ahead. See [Borrow Money](#borrow-money).
+Your Cash can never go below $0. If you can't afford something, you must borrow first. Borrowing is itself an Action, so plan ahead.
 
 ### Railroad Ties
 
@@ -205,13 +200,11 @@ Railroad Ties are victory points. You earn them during the game by fulfilling Co
 
 On your turn:
 
-1. **Take up to 2 Actions**, in any order, from the list below. You may take the same Action twice only if it is **Run Trains**.
+1. **Take up to 2 Actions**, in any order, from the list below. Run Trains can be used for both actions, but all other Actions can only be taken once per turn.
 2. **Take any Free Actions** you want, at any time during your turn.
 3. **Press End Turn** in the app.
 
-When the last player in order ends their turn, the round ends: see [End of the Round](#end-of-the-round).
-
-![Fig. 6 — A turn at a glance](illustrations/fig-06-turn.svg)
+When the last player in order ends their turn, the round ends.
 
 ### Actions
 
@@ -232,9 +225,9 @@ When the last player in order ends their turn, the round ends: see [End of the R
 Free Actions don't count toward your 2 Actions. You may take them any time during your own turn, including in the middle of an Action, but never during another player's turn.
 
 - **Pick up a Commodity** with an empty Engine that is in a City supplying it: where it starts, any City it passes through, where it stops, or where it was just placed.
-- **Claim a Market Contract** when you pick up its Commodity. See [Claiming a Market Contract](#claiming-a-market-contract).
+- **Claim a Market Contract** when you pick up its Commodity.
 - **Record Cargo** in the app. This is optional: it's a reminder to help you keep track.
-- **Undo** in the app, which takes the whole turn back to its start. Put the table back the same way.
+- **Undo** in the app, which takes the whole turn back to its start.
 
 > **TIP.** The app doesn't count your Actions. It's helpful (and friendly) to narrate your actions out loud as you take them.
 
@@ -244,15 +237,14 @@ Free Actions don't count toward your 2 Actions. You may take them any time durin
 
 ### Run Trains
 
-*The whistle blows, and freight rolls.*
+*Move one or both of your Engines along your Network, each up to its Range.*
 
 **Cost:** None.
 
-This Action lets you move one or both of your Engines along your Network, each up to its Range.
-
 - Each Engine may run only once per turn. To run both Engines in different Actions (say, run one, build track, then run the other), take Run Trains twice.
 - An Engine may stop short of its Range.
-- Engines move only along Routes in your Network. Any number of Engines may be in a City.
+- Engines move only along Routes in your Network. 
+- Any number of Engines may be in a City.
 - As an Engine moves, it may pick up and deliver: see [Free Actions](#free-actions) and [Fulfilling a Contract](#fulfilling-a-contract).
 
 ![Fig. 7 — Red runs an American from Boston to Philadelphia and delivers Machinery](illustrations/fig-07-run-trains.svg)
@@ -263,12 +255,15 @@ This Action lets you move one or both of your Engines along your Network, each u
 
 #### Claiming a Market Contract
 
-This lets you reserve a Market Contract for yourself.
+*Reserve a Market Contract for yourself.*
+
+**Cost:** None.
 
 - You may claim only if you own a 2-6-0 Mogul or better.
 - You claim when one of your Engines picks up the Commodity the Market Contract names. Claiming is a Free Action.
 - You may hold only one claimed Market Contract at a time.
-- A claimed Market Contract leaves the Market and is yours alone. The app deals a new one into the Market right away. If the claimed one was counting down to expire, its countdown stops.
+- A claimed Market Contract leaves the Market and is yours alone. The Market is refilled with a new contract.
+- Claiming a Market Contract prevents it from expiring.
 
 > **EXAMPLE.** Blue owns a 2-6-0 Mogul in Norfolk. The Market shows *Tobacco to Chicago: $9,000, 3 Railroad Ties*. Norfolk supplies Tobacco, so Blue's Mogul picks some up and Blue claims the Contract in the app. A new Contract fills the Market. Blue can't claim another until this one is fulfilled.
 
@@ -278,7 +273,7 @@ This lets you reserve a Market Contract for yourself.
 
 When an Engine carrying a Commodity is in the destination City of one of your Contracts for that Commodity, you may fulfill that Contract. "Your Contracts" means your Private Contract and your claimed Market Contract.
 
-1. **The Engine stops.** Its movement ends in that City, even if it has Range left (unless you own a [Timetable](#timetable)). The Commodity is used up; the Engine is now empty.
+1. **The Engine stops.** Its movement ends in that City, even if it has Range left (unless you own a [Timetable](#timetable)). The Commodity is unloaded and the Engine is now carrying no cargo.
 2. **Collect the payment and Railroad Ties.** You receive the Contract's value, plus any Engine and Upgrade bonuses, minus any [Debt Service](#debt-service) due. If Debt Service is more than the payment, you pay the difference from your Cash.
 3. **Choose a new Private Contract.** If you are fulfilling your Private Contract, the app offers new Private Contracts. You must choose one. You get 2 offers, plus 1 with a [Hub](#hub), plus 1 with a [Regional Office](#regional-office).
 
