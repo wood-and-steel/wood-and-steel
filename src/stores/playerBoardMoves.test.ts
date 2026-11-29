@@ -4,7 +4,7 @@
  * and Undo and End turn behave.
  */
 import { beforeEach, describe, expect, test } from 'vitest';
-import { moneyValue, type Contract } from '../Contract';
+import { generatePrivateContractOffers, moneyValue, type Contract } from '../Contract';
 import {
   acquireIndependentRailroad,
   borrow,
@@ -171,7 +171,7 @@ describe('buying an upgrade', () => {
     expect(buyUpgrade('hub', 'Raleigh')).toBe(false);
     expect(buyUpgrade('hub', 'New York')).toBe(true);
     expect(me()).toMatchObject({ hubCity: 'New York', cash: 15000 });
-    expect(me().activeCities).toContain('New York');
+    expect(me().activeCities).toEqual(['Boston', 'New York', 'Portland ME']);
     expect(ledger()?.entries).toEqual([{ label: 'Bought Hub (New York)', amount: -15000 }]);
   });
 
@@ -262,6 +262,18 @@ describe('fulfilling a contract', () => {
     expect(toggleContractFulfilled(c.id)).toBe(true);
     expect(me().cargo).toEqual([null, null]);
     expect(me().activeCities).toContain('Boston');
+  });
+
+  test('makes an already-active delivery city the current city, so the next offers skip it', () => {
+    const c = holdContract({ commodity: 'coal', destinationKey: 'Boston' });
+    expect(toggleContractFulfilled(c.id)).toBe(true);
+    expect(me().activeCities).toEqual(['Portland ME', 'Boston']);
+    const { G, ctx } = useGameStore.getState();
+    for (let i = 0; i < 100; i++) {
+      for (const offer of generatePrivateContractOffers(G, ctx)) {
+        expect(offer.destinationKey).not.toBe('Boston');
+      }
+    }
   });
 
   test('is blocked when debt service would take more than the payout plus cash', () => {

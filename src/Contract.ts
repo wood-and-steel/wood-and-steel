@@ -168,10 +168,11 @@ export function generatePrivateContractSpec(
     weightedDirections.set("east", 7).set("west", 7);
   }
 
-  // Get all cities within 2 hops of active cities, split by direction
+  // Get the active cities and all cities within 2 hops of them, split by direction from the current
+  // city (which citiesByDirection leaves out). Active cities stay in so the hub city can be drawn.
   const candidatesByDirection = citiesByDirection(
     [currentCityKey],
-    Array.from(citiesConnectedTo(activeCitiesKeys, { distance: 2 }))
+    Array.from(citiesConnectedTo(activeCitiesKeys, { distance: 2, includeFromCities: true }))
   );
 
   // Pick a direction and a city
@@ -651,7 +652,7 @@ export function moneyValue(contract: Pick<Contract, "destinationKey" | "commodit
 
 /**
  * Railroad tie value of this contract if fulfilled.
- * The value is based on the shortest distance between the destination city and any city that provides the commodity.
+ * The value is based on the destination city's region and the closest region that produces the commodity.
  *
  * @param contract - The contract or spec (needs destinationKey and commodity)
  * @returns Railroad tie value (1–4)
