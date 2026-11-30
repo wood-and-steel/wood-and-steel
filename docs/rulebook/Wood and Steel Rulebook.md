@@ -43,22 +43,20 @@ Spend that cash along with money you borrow to build new tracks, buy faster engi
 
 ## Components
 
-**Shared**
+### Shared
 
 Component | Used for |
 |---|---|
 | Map board | Cities, Routes, Commodities, Regions |
 | Black erasable marker | Drawing the Independent Railroads' Routes |
 
-**For each player**
+### For each player
 
 | Component | Used for |
 |---|---|
 | 2 engine tokens, one light and one dark | Where your Engines are |
 | Erasable marker in your color | Drawing your track |
 | 2 discs: Hub, Railyard | Marking those Upgrades on their cities on the map |
-
----
 
 ## The Map Board and the App
 
@@ -243,13 +241,14 @@ When an Engine carrying a Commodity is in the destination City of one of your Co
 3. **Choose a new Private Contract.** If you are fulfilling your Private Contract, the app offers new Private Contracts. You must choose one. At the start of the game, you will get two offers. The [Hub](#hub) and  [Regional Office](#regional-office) Upgrades each add another choice of Private Contract offers.
 
 > 📲 Press the Contract. The receipt shows the payment line by line. Confirm to collect.
-![Fig. 7 — Red runs an American from Boston to Philadelphia and delivers Machinery](illustrations/fig-07-run-trains.svg)
 
-> **EXAMPLE.** Red's Network includes the routes along Portland ME – Boston – New York. Red's 2-6-0 Mogul (Range 3) is empty in Portland, and Red's Private Contract is *Machinery to New York: $3,000, 1 Railroad Tie*.
+![Fig. 7 — Red runs an American from Boston to Philadelphia and delivers Machinery](illustrations/fig-xx-run-trains.png)
+
+> **EXAMPLE.** Red's Network includes the routes along Portland ME – Boston – New York. Red's 2-6-0 Mogul (Range 3) **(1)** is empty in Portland, and Red's Private Contract is *Machinery to New York: $3,000, 1 Railroad Tie*.
 >
-> Red takes the Run Trains action. Boston supplies Machinery, so the Mogul picks it up for free **(1)** when it moves to Boston. It then moves Boston → New York **(2)** where Red fulfills the Contract: +$3,000 and +1 Railroad Tie. Because this fulfilled the Contract (and Red does not have the Timetable upgrade), the Mogul must stop here even though it has a Range of 3.
+> At the start of their turn, Red takes the Run Trains action. Boston supplies Machinery, so the Mogul picks it up for free **(2)** when it moves to Boston. It then moves Boston → New York **(3)** where Red fulfills the Contract. Because this fulfilled the Contract (and Red does not have the Timetable upgrade), the Mogul must stop here even though it has a Range of 3.
 >
-> No Debt Service is due, since New York is in the Northeast. Red chooses a new Private Contract, finishing the Action.
+> Red gains+$3,000 and +1 Railroad Tie and then chooses a new Private Contract, finishing their Action.
 
 #### Claiming a Market Contract
 
@@ -423,7 +422,7 @@ Debt Service is $1,000 for every $5,000 of Debt you have. Whether it's due on a 
 
 ## Upgrades
 
-Each Upgrade is bought with the [Buy an Upgrade](#buy-an-upgrade) Action and lasts all game.
+Each Upgrade is bought with the [Buy an Upgrade](#buy-an-upgrade) Action and lasts the rest of the game.
 
 | Upgrade | Price | Condition | Marker on the map |
 |---|---|---|---|
@@ -491,7 +490,7 @@ On the board, put your Railyard disc on a City in your Network. A City can have 
 Your Regional Office gives you two things:
 
 1. **End of game:** +2 Railroad Ties.
-2. **Offers:** each time you're offered Private Contracts, one extra offer is for a Commodity from that Region.
+2. **More Contract offers:** each time you're offered Private Contracts, one extra offer is for a Commodity from that Region.
 
 You may buy it if:
 
@@ -512,32 +511,26 @@ You may buy it for a Commodity once your Network reaches every city that supplie
 | 5 | Grain, Imports | 3 |
 | 6 | Coal, Machinery, Wood | 4 |
 
-⚑Q3 ⚑Q13
-
-> 📲 The app asks which Commodity.
-
 ---
 
 ## End of the Round
 
-After the last player in order ends their turn, the app ends the round:
+After the last player in order ends their turn, the round ends and the app reports changes in the Market and the Independent Railroads.
 
-1. **The Market ages.** Once the Market is open, each Market Contract that is counting down loses a round. One that runs out leaves the Market, and the app deals a replacement. Then the app may start one unclaimed Market Contract counting down from 5. If none has started in the last two rounds, one always does. A countdown shows on the Contract ("3 rounds left").
-2. **Independent Railroads grow**, from the end of round 2 on. The app adds new Routes; one player draws them on the map with the black marker. Independent Railroads will never take a Mountain Route printed $10,000 or more.
-3. **The Round Report** opens for everyone: a small map of each Independent Railroad that grew, with its new Routes in bold, and the Market Contracts that left and arrived.
-4. **The next round starts.**
+1. **The Market ages.** Any Market Contracts that have expired leaves the Market, and a new one replaces it. Another unclaimed Market Contract may start expiring, counting down 5 rounds.
+2. **Independent Railroads grow.** From the end of round 2 on, each Independent Railroad has a chance to add new Routes. Draw the new routes on the map using the black market. Independent Railroads will never take a Mountain Route printed $10,000 or more.
 
 ![Fig. 14 — The Round Report](illustrations/fig-14-round-report.svg)
 
-> 📲 The round label in the top bar opens the latest Round Report. A dot means there's one you haven't seen.
+> 📲 The round label in the top bar opens the latest Round Report.
 
 ---
 
 ## End of the Game
 
-The game ends when a player has 30 or more Railroad Ties from fulfilled Contracts. When that happens, any players who have not yet played during the round take their turn.
+The game ends when a player has 30 or more Railroad Ties from fulfilled Contracts and buying Independent Railroads. When that happens, any players who have not yet played during the round take their turn.
 
-Then every player adds these end-of-game bonuses to the Railroad Ties they earned during play:
+Then every player adds these end-of-game bonuses to the Railroad Ties they earned during plsay:
 
 | Bonus | Railroad Ties |
 |---|---|

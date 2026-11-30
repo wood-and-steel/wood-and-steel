@@ -7,7 +7,6 @@ Notes on the playtest-draft rulebook, written to [RULEBOOK_WRITING_GUIDE.md](../
 | [Wood and Steel Rulebook.md](Wood%20and%20Steel%20Rulebook.md) | The rulebook |
 | [Quick reference.md](Quick%20reference.md) | One-page player aid |
 | [illustrations/](illustrations/) | 15 draft figures (SVG), each stamped `DRAFT · FIG. n` |
-| [illustrations/make-figures.mjs](illustrations/make-figures.mjs) | Redraws the figures from the game's real map data: `node docs/rulebook/illustrations/make-figures.mjs .` from the repo root |
 
 **Sources.** `Game rules.md` (since replaced: the rulebook is now the rules source, and [RULES_AGENT_GUIDE.md](../RULES_AGENT_GUIDE.md) covers implementation), [Contract generation.md](../Contract%20generation.md), the rules numbers in `src/rules/`, the player app (`src/components/ActionsSheet.tsx` for action labels), and the redesign decisions in [PLAYER_APP_REDESIGN_PLAN.md](../PLAYER_APP_REDESIGN_PLAN.md). Where they disagreed, the book follows the code and the newest decision, and the disagreement is listed below.
 
@@ -27,7 +26,6 @@ Each is marked ⚑Qn in the book. The book doesn't invent an answer to any of th
 | Q10 | Now that the app tracks money, Engine types, Cargo and Upgrades, do the player boards, engine cards, commodity tokens and upgrade tokens stay in the box? | [Components](Wood%20and%20Steel%20Rulebook.md#components) | Lists only map, tokens, markers, discs and the app |
 | Q11 | "Route" or "segment"? The rules and app use both: "per route" for Independent Railroads, "segments" on engine cards and for movement. The book uses **Route** throughout and notes the synonym in the Glossary. Pick one for the components and app. | Glossary | Route |
 | Q12 | May a player take no Actions and just end the turn? | [Your Turn](Wood%20and%20Steel%20Rulebook.md#your-turn) | "Up to 2", so yes |
-| Q13 | `Game rules.md` says a Monopoly also makes its Commodity more likely (40/50/60%) in private offers after deliveries near it. The app doesn't do this yet. Keep it in the rules? | [Commodities Exchange](Wood%20and%20Steel%20Rulebook.md#commodities-exchange) | Not mentioned |
 | Q14 | Hub track discount: `Game rules.md` says the Route must be "connected to the hub city or either of the segment's ends has a connection to the hub city". The rules code reads it as "either City is the Hub or one Route from it on the map". The book uses the code's reading. Confirm. | [Hub](Wood%20and%20Steel%20Rulebook.md#hub) | The code's reading |
 | Q17 | Railyard: "within two segments" on the map, or along the owner's Network? | [Railyard](Wood%20and%20Steel%20Rulebook.md#railyard) | Not stated; the example reads it as on the map |
 | Q18 | Roundhouse: the relay uses both Engines, but each Engine runs once per turn, so how can it be used "even if you do it twice in one turn"? Is the second Engine's 4-Route approach along the owner's Network? Is it one Action? | [Roundhouse](Wood%20and%20Steel%20Rulebook.md#roundhouse) | The rule as written, once per Run Trains |
