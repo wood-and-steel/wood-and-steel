@@ -81,16 +81,9 @@ Each round, the app will inform you how Independent Railroads grow and which con
 
 ## Setup
 
-![Fig. 3 — A 3-player game, set up. Letters match the steps below.](illustrations/fig-03-setup.svg)
-
-### Table
-
 1. Put the map board in the middle of the table where everyone can reach it.
-
-### App
-
 2. One player, the host, opens the app at woodandsteel.pettiross.com, chooses the number of players, and shares the 5-letter game code or QR code so other players can join the game. When all other players have joined and typed in a name, the host starts the game.
-3. The app randomly assigns the player order and color. This order stays the same all game.
+3. The app randomly assigns the player order and color. This order stays the same all game, so this is a good time to change seats if you'd like.
 4. Each player takes the 2 engine tokens, marker pen, and 2 upgrade discs of their color. Then, each player is prompted to choose one of the Starting Routes:
 
    - Montreal – Quebec City
@@ -103,7 +96,7 @@ Each round, the app will inform you how Independent Railroads grow and which con
    *No two players may share a Starting Route or a City, so only one player can take one of the two Routes including Philadelphia.
 
 5. Draw your Starting Route on the map with your marker.
-6. When everyone has chosen, the app places the Independent Railroads. 7raw each of their Routes on the map with the black marker.
+6. When everyone has chosen, the app places the Independent Railroads. draw each of their Routes on the map with the black marker.
 7. The app deals each player a Private Contract, which they can see in their app.
 8. Put your lighter-colored engine token on either of your two Cities.
 
