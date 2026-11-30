@@ -587,40 +587,6 @@ These are planned but not in the playtest yet. Don't play them unless the design
 
 ---
 
-## Questions and Answers
-
-**Can I run the same Engine twice in one turn?**
-No. Each Engine runs once per turn. You may take Run Trains twice to run each Engine in a separate Action. See [Run Trains](#run-trains).
-
-**Does picking up a Commodity use some of my Range?**
-No. Picking up is a Free Action. See [Free Actions](#free-actions).
-
-**My Engine passes through the destination City. Do I have to deliver?**
-No, fulfilling is optional. If you do, the Engine stops there, unless you have a [Timetable](#timetable).
-
-**Can my Engines use other players' track?**
-No, only your own Network.
-
-**Can I build on a Route an Independent Railroad owns?**
-No. You can acquire the railroad instead. See [Acquire an Independent Railroad](#acquire-an-independent-railroad).
-
-**Can I keep my John Bull when I buy an American?**
-Yes. Put the American on your empty token. See [Buy an Engine](#buy-an-engine).
-
-**I have $5,000 of Debt. Can I repay it?**
-No. You may repay only from $20,000 of Debt, and never below $15,000. See [Repay Debt](#repay-debt).
-
-**A delivery would cost me more in Debt Service than it pays. Can I still make it?**
-Yes, if your Cash covers the difference. If it doesn't, borrow first.
-
-**The Market is empty. Why?**
-It opens when the first player buys a 2-6-0 Mogul or better.
-
-**Do Railroad Ties from Independent Railroads count toward 30?**
-No. Only Railroad Ties from Contracts end the game.
-
----
-
 ## Glossary
 
 | Term | Meaning | See |
@@ -654,22 +620,3 @@ No. Only Railroad Ties from Contracts end the game.
 | **Trade-in Value** | Half an Engine's price, rounded down to $1,000. | [Buy an Engine](#buy-an-engine) |
 | **Upgrade** | A permanent advantage you buy. | [Upgrades](#upgrades) |
 | **Western Regions** | Northwest and Southwest. | [Regions](#regions) |
-
----
-
-## Index
-
-**A** Actions, [list](#actions) · Acquire an Independent Railroad, [rule](#acquire-an-independent-railroad); price after a Western delivery, [rule](#acquire-an-independent-railroad)
-**B** Bankruptcy, [in development](#rules-in-development) · Borrow Money, [rule](#borrow-money) · Breadth bonus, [scoring](#end-of-the-game) · Build Track, [rule](#build-track)
-**C** Cargo, [defined](#commodities-and-cargo); recording, [Free Actions](#free-actions) · Challenger, [ladder](#buy-an-engine), [scoring](#end-of-the-game) · Claiming, [rule](#claiming-a-market-contract) · Commodities Exchange, [rule](#commodities-exchange) · Contracts, [defined](#contracts); value, [Key Concept](#contracts)
-**D** Debt Service, [rule](#debt-service) · Depth bonus, [scoring](#end-of-the-game) · Discard and Draw a New Contract, [rule](#discard-and-draw-a-new-contract)
-**E** Employment Office, [rule](#employment-office) · End of the Game, [rule](#end-of-the-game) · End of the Round, [rule](#end-of-the-round) · Engines, [ladder](#buy-an-engine)
-**F** Free Actions, [list](#free-actions) · Fulfilling a Contract, [rule](#fulfilling-a-contract)
-**H** Hub, [rule](#hub); engine skip, [Buy an Engine](#buy-an-engine); track discount, [Hub](#hub)
-**M** Market, [defined](#contracts); opening, [Buy an Engine](#buy-an-engine); expiring, [End of the Round](#end-of-the-round) · Mistakes, [Fine Print](#fine-print) · Mogul, [ladder](#buy-an-engine) · Monopoly, [Commodities Exchange](#commodities-exchange) · Mountain (engine), [ladder](#buy-an-engine) · Mountain Route, [defined](#cities-and-routes); cost, [Build Track](#build-track)
-**N** Network, [defined](#your-network)
-**P** Parallel track, [Build Track](#build-track) · Player order, [Setup](#setup) · Private Contract, [defined](#contracts)
-**R** Railroad Ties, [defined](#railroad-ties); per Contract, [Key Concept](#contracts) · Railyard, [rule](#railyard) · Regional Office, [rule](#regional-office) · Regions, [defined](#regions) · Repay Debt, [rule](#repay-debt) · Round Report, [End of the Round](#end-of-the-round) · Roundhouse, [rule](#roundhouse) · Run Trains, [rule](#run-trains)
-**S** Service Yard, [rule](#service-yard) · Setup, [rule](#setup) · Starting Routes, [Setup](#setup)
-**T** Timetable, [rule](#timetable) · Trade-in Value, [Buy an Engine](#buy-an-engine)
-**U** Undo, [Free Actions](#free-actions) · Upgraded Stations, [rule](#upgraded-stations) · Upgrades, [table](#upgrades)
