@@ -435,7 +435,7 @@ Each Upgrade is bought with the [Buy an Upgrade](#buy-an-upgrade) Action and las
 
 ### Service Yard
 
-Your 2-8-0 Consolidation and better Engines have +1 Range. You may only buy this upgrade once a player has purchased a Consolidation.
+Your 2-8-0 Consolidation and better Engines have +1 Range. You may only buy this upgrade once a player has purchased a Consolidation or better engine.
 
 ### Upgraded Stations
 
