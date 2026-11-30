@@ -70,11 +70,17 @@ export function canClaimMarket(world: BotWorld): boolean {
 
 /** Engines that can run now: they have a type, are on the board, and haven't run this turn. */
 export function runnableSlots(world: BotWorld): EngineSlot[] {
+  return relaySlots(world).filter((slot) => !world.turnState.enginesRun.includes(slot));
+}
+
+/**
+ * Engines that can take part in a Roundhouse relay: they have a type and are on the board. A relay
+ * may be made with each Run Trains action, so it may use engines that already ran this turn.
+ */
+export function relaySlots(world: BotWorld): EngineSlot[] {
   const types = engineTypes(world);
   const placed = engineCities(world);
-  return ([0, 1] as EngineSlot[]).filter(
-    (slot) => types[slot] !== null && placed[slot] !== null && !world.turnState.enginesRun.includes(slot)
-  );
+  return ([0, 1] as EngineSlot[]).filter((slot) => types[slot] !== null && placed[slot] !== null);
 }
 
 // --- Generating runs -------------------------------------------------------------
@@ -169,7 +175,7 @@ export function runOptions(world: BotWorld, slot: EngineSlot): EngineRun[] {
 /** Roundhouse runs that end in a delivery: the loaded engine moves, the empty one meets it and carries on. */
 export function roundhouseOptions(world: BotWorld): RunTrains[] {
   if (!hasUpgrade(world, 'roundhouse')) return [];
-  const slots = runnableSlots(world);
+  const slots = relaySlots(world);
   if (slots.length < 2) return [];
   const loads = cargo(world);
   const carrier = slots.find((s) => loads[s] !== null);

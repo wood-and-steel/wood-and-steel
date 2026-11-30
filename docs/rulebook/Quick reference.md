@@ -75,7 +75,7 @@ One level above your best (two with a Hub, +$5,000). At most 2 Engines.
 
 ## End of the game
 
-Ends at 30 Railroad Ties from Contracts. Add:
+Ends at 30 Railroad Ties from Contracts and Independent Railroads. Add:
 
 | Bonus | Railroad Ties |
 |---|---|
