@@ -4,7 +4,7 @@
  */
 import { cities } from '../../data';
 import { BORROW_STEP, CENTRAL_REGIONS, GAME_END_TIES, WESTERN_REGIONS } from '../engine/rulesData';
-import { fulfillmentTies } from '../engine/scoring';
+import { gameEndTies } from '../engine/scoring';
 import type { BotWorld } from '../engine/world';
 import type { RegionCode } from '../../stores/gameStore';
 import type { Weights } from './weights';
@@ -28,16 +28,16 @@ export interface Params {
   band: number;
   /** Utility multiplier for a destination's region (reach). */
   regionFactor: (city: string) => number;
-  /** The game is nearly over: someone is close to 30 fulfillment ties. */
+  /** The game is nearly over: someone is close to 30 game-end ties. */
   endgame: boolean;
 }
 
-/** Fulfillment ties at which the bot starts playing for the end of the game. */
+/** Game-end ties (contracts and acquisitions) at which the bot starts playing for the end of the game. */
 export const ENDGAME_TIES = GAME_END_TIES - 6;
 
 export function params(world: BotWorld): Params {
   const w = world.bot.weights;
-  const endgame = world.players.some(([id]) => fulfillmentTies(world, id) >= ENDGAME_TIES);
+  const endgame = world.players.some(([id]) => gameEndTies(world, id) >= ENDGAME_TIES);
   return paramsFromWeights(w, endgame);
 }
 

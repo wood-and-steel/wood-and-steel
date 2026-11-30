@@ -25,7 +25,7 @@ import {
   MONOPOLY_TIES,
   UPGRADED_STATIONS_BONUS,
 } from '../engine/rulesData';
-import { fulfillmentTies } from '../engine/scoring';
+import { gameEndTies } from '../engine/scoring';
 import { engineTypes, fulfilledContracts, hasUpgrade, openMarketContracts, type BotWorld } from '../engine/world';
 import { MARKET_TABLEAU_SIZE, moneyValue, railroadTieValue } from '../../Contract';
 import { engineLevel } from '../engine/world';
@@ -56,11 +56,11 @@ export const TYPICAL_DELIVERIES_PER_ROUND = 0.35;
 const PRIOR_ROUNDS = 8;
 
 /**
- * Rounds the game likely has left: the leader's fulfillment ties against the leader's pace so far,
+ * Rounds the game likely has left: the leader's game-end ties (contracts and acquisitions) against the leader's pace so far,
  * blended toward a typical game's pace while the record is short.
  */
 export function roundsLeft(world: BotWorld): number {
-  const leader = Math.max(0, ...world.players.map(([id]) => fulfillmentTies(world, id)));
+  const leader = Math.max(0, ...world.players.map(([id]) => gameEndTies(world, id)));
   const pace = (leader + (GAME_END_TIES / TYPICAL_GAME_ROUNDS) * PRIOR_ROUNDS) / (Math.max(0, world.turn) + PRIOR_ROUNDS);
   return Math.min(TYPICAL_GAME_ROUNDS + 8, Math.max(1, (GAME_END_TIES - leader) / pace));
 }

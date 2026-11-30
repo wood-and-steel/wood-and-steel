@@ -26,6 +26,7 @@ import {
   canClaimMarket,
   checkPath,
   engineReach,
+  relaySlots,
   roundhouseOptions,
   runOptions,
   runnableSlots,
@@ -260,7 +261,7 @@ export function listActions(world: BotWorld): Action[] {
   const used = new Set(ts.actions);
   const cash = world.bot.cash;
   if (actionsLeft(world) > 0) {
-    // Run trains (may repeat, each engine once a turn)
+    // Run trains (may repeat, each engine once a turn, except in a Roundhouse relay)
     // Generated runs are checked in full, so e.g. a delivery that would bankrupt the bot is left out.
     const legal = (a: Action) => applyAction(world, a).ok;
     const slots = runnableSlots(world);
@@ -624,7 +625,8 @@ function applyRuns(world: BotWorld, next: BotWorld, action: RunTrains, effects: 
   const narrate = (text: string) => effects.push({ kind: 'narrate', line: line(text) });
   if (action.runs.length === 0 || action.runs.length > 2) return 'run one or two engines';
   if (new Set(action.runs.map((r) => r.slot)).size !== action.runs.length) return 'an engine is listed twice';
-  const runnable = runnableSlots(world);
+  // A Roundhouse relay may reuse engines that already ran this turn; other runs may not.
+  const runnable = action.roundhouse ? relaySlots(world) : runnableSlots(world);
   for (const run of action.runs) if (!runnable.includes(run.slot)) return `the ${slotLabel(run.slot)} engine can't run`;
 
   if (action.roundhouse) {

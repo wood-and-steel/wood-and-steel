@@ -405,6 +405,26 @@ describe('running trains and contracts', () => {
     expect(lines(effects)).toContain('Used Roundhouse to hand wood to dark engine in Boston');
   });
 
+  test('a Roundhouse relay may reuse engines that already ran this turn; a plain run may not', () => {
+    const world = makeWorld({
+      board: {
+        engineTypes: { '0': ['john-bull', 'american'] },
+        engines: { '0': ['Portland ME', 'New York'] },
+        cargo: { '0': ['wood', null] },
+        upgrades: { '0': ['roundhouse'] },
+      },
+      contracts: [{ id: 'k3', commodity: 'wood', destinationKey: 'Philadelphia' }],
+      turnState: { actions: ['runTrains'], enginesRun: [0, 1] },
+    });
+    const runs = listActions(world).filter((a) => a.type === 'runTrains');
+    expect(runs.length).toBeGreaterThan(0);
+    expect(runs.every((a) => a.type === 'runTrains' && a.roundhouse)).toBe(true);
+    const { world: next } = apply(world, runs[0]);
+    expect(next.contracts.find((c) => c.id === 'k3')!.fulfilled).toBe(true);
+    const plain = applyAction(world, { type: 'runTrains', runs: [{ slot: 0, path: ['Portland ME', 'Boston'], events: [] }] });
+    expect(plain.ok).toBe(false);
+  });
+
   test('discard and redraw a private contract', () => {
     const world = makeWorld({ contracts: [{ id: 'k9', commodity: 'coal', destinationKey: 'Boston' }] });
     const { world: next, effects } = apply(world, { type: 'redrawPrivateContract', contractId: 'k9' });
