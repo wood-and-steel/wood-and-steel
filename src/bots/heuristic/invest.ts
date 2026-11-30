@@ -160,8 +160,12 @@ function upgradeValue(
     case 'regional-office':
       return 2 * p.tieDollars * (1 + p.competition);
     case 'commodities-exchange': {
-      const size = commodities.get(purchase.commodity!)?.cities.length ?? 0;
-      return (MONOPOLY_TIES[size] ?? 0) * p.tieDollars * (1 + p.competition) + perTurn * p.horizon * 0.05;
+      const commodity = commodities.get(purchase.commodity!);
+      const size = commodity?.cities.length ?? 0;
+      // Each round of private offers names the commodity with its monopolyChance, and the bot
+      // reaches every supplier, so those offers are easier to fill (like the Hub's extra offer).
+      const offers = perTurn * p.horizon * 0.15 * (commodity?.monopolyChance ?? 0);
+      return (MONOPOLY_TIES[size] ?? 0) * p.tieDollars * (1 + p.competition) + offers;
     }
   }
 }

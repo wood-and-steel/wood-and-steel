@@ -137,13 +137,24 @@ export function generateStartingContract(
  * @param G - Game state object
  * @param ctx - Game context
  * @param commodityRegion - Optional region code of a regional office. If provided, commodity will be from that region.
+ * @param monopolyCommodity - Optional Commodities Exchange commodity. If it is in the commodity pool, it is
+ *   chosen with its monopolyChance; otherwise the commodity is drawn from the rest of the pool.
+ *   Cannot be combined with commodityRegion.
  * @returns A spec with commodity and destinationKey, or undefined
  */
 export function generatePrivateContractSpec(
   G: GameState,
   ctx: GameContext,
-  commodityRegion?: CommodityRegionCode
+  commodityRegion?: CommodityRegionCode,
+  monopolyCommodity?: string
 ): PrivateContractSpec | undefined {
+  if (commodityRegion !== undefined && monopolyCommodity !== undefined) {
+    console.error(
+      `generatePrivateContractSpec: commodityRegion (${commodityRegion}) and monopolyCommodity (${monopolyCommodity}) cannot both be given`
+    );
+    return undefined;
+  }
+
   const player = G.players.find(([id]) => id === ctx.currentPlayer);
   if (!player) {
     console.error(`generatePrivateContractSpec: player ${ctx.currentPlayer} not found`);
@@ -221,6 +232,17 @@ export function generatePrivateContractSpec(
     }
   }
 
+  // A Commodities Exchange commodity in the pool wins with its monopolyChance; otherwise it is
+  // left out and the commodity is drawn from the rest of the pool.
+  const monopolyChance = monopolyCommodity !== undefined ? commodities.get(monopolyCommodity)?.monopolyChance : undefined;
+  if (monopolyCommodity !== undefined && monopolyChance !== undefined && commodityPool.has(monopolyCommodity)) {
+    if (Math.random() < monopolyChance) {
+      return { commodity: monopolyCommodity, destinationKey: contractCity };
+    }
+    commodityPool = new Set(commodityPool);
+    commodityPool.delete(monopolyCommodity);
+  }
+
   // Pick a commodity for the contract
   const contractCommodity = randomSetItem(commodityPool);
   if (!contractCommodity) return undefined;
@@ -232,6 +254,8 @@ export function generatePrivateContractSpec(
  * Returns unique private contract specs. Deduplicates by commodity|destinationKey;
  * retries generation until the offer count is reached or max attempts reached.
  * Players get 2 offers, plus 1 with a hub city and 1 (from its region) with a regional office.
+ * With a Commodities Exchange, the first non-regional offer may use the Exchange's commodity
+ * (see generatePrivateContractSpec's monopolyCommodity).
  *
  * @param G - Game state object
  * @param ctx - Game context
@@ -256,15 +280,24 @@ export function generatePrivateContractOffers(
     }
   }
 
+  // With a Commodities Exchange, pass its commodity until one offer is generated
+  let monopolyCommodity =
+    currentPlayer?.upgrades.includes("commodities-exchange") && currentPlayer.exchangeCommodity
+      ? currentPlayer.exchangeCommodity
+      : undefined;
+
   // Generate remaining specs while avoiding duplicates
   for (let attempts = 0; attempts < maxAttempts && offers.length < offerCount; attempts++) {
-    const spec = generatePrivateContractSpec(G, ctx);
+    const spec = monopolyCommodity !== undefined
+      ? generatePrivateContractSpec(G, ctx, undefined, monopolyCommodity)
+      : generatePrivateContractSpec(G, ctx);
     if (!spec) continue;
 
     const key = `${spec.commodity}|${spec.destinationKey}`;
     if (seen.has(key)) continue;
     seen.add(key);
     offers.push(spec);
+    monopolyCommodity = undefined;
   }
 
   return offers;
