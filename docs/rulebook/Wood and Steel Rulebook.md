@@ -6,10 +6,9 @@
 
 ## Contents
 
-0. [How to Use This Book](#how-to-use-this-book)
-1. [Welcome, Rail Baron](#welcome-rail-baron)
+1. [Welcome aboard!](#welcome-aboard)
 2. [Components](#components)
-3. [The Table and the App](#the-table-and-the-app)
+3. [The Map Board and the App](#the-map-board-and-the-app)
 4. [Setup](#setup)
 5. [Core Concepts](#core-concepts)
 6. [Your Turn](#your-turn)
@@ -19,9 +18,7 @@
 10. [End of the Game](#end-of-the-game)
 11. [Fine Print](#fine-print)
 12. [Rules in Development](#rules-in-development)
-13. [Questions and Answers](#questions-and-answers)
-14. [Glossary](#glossary)
-15. [Index](#index)
+13. [Glossary](#glossary)
 
 ---
 
