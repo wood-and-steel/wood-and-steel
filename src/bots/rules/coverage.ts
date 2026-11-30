@@ -88,5 +88,8 @@ export const UPGRADE_COVERAGE: Record<string, Coverage> = {
     status: 'used',
     where: 'engine/costs.ts regionalOfficeRegions; end-of-game ties in engine/scoring.ts. Its extra contract offer is not in the app.',
   },
-  'Commodities Exchange': { status: 'used', where: 'engine/costs.ts connectedToAllSuppliers, engine/scoring.ts monopoly' },
+  'Commodities Exchange': {
+    status: 'used',
+    where: 'engine/costs.ts connectedToAllSuppliers, engine/scoring.ts monopoly, heuristic/invest.ts offer weighting (offers come from the app)',
+  },
 };
