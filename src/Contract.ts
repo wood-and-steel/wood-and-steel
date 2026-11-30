@@ -169,7 +169,8 @@ export function generatePrivateContractSpec(
   }
 
   // Get the active cities and all cities within 2 hops of them, split by direction from the current
-  // city (which citiesByDirection leaves out). Active cities stay in so the hub city can be drawn.
+  // city (which citiesByDirection leaves out). Active cities stay in, so a contract can send the
+  // player to any city already on their network, including their hub.
   const candidatesByDirection = citiesByDirection(
     [currentCityKey],
     Array.from(citiesConnectedTo(activeCitiesKeys, { distance: 2, includeFromCities: true }))
@@ -229,11 +230,11 @@ export function generatePrivateContractSpec(
 
 /**
  * Returns unique private contract specs. Deduplicates by commodity|destinationKey;
- * retries generation until the requested count is reached or max attempts reached.
+ * retries generation until the offer count is reached or max attempts reached.
+ * Players get 2 offers, plus 1 with a hub city and 1 (from its region) with a regional office.
  *
  * @param G - Game state object
  * @param ctx - Game context
- * @param count - Number of offers to generate (default 2)
  */
 export function generatePrivateContractOffers(
   G: GameState,
@@ -358,31 +359,23 @@ export function generateMarketContract(G: GameState, anchorPlayerID?: string): C
     }
   }
 
-  // No anchor, or nothing near the anchor works: draw from the whole market area.
-  const contractCity = weightedRandomCity(G, candidatesSet);
-  if (!contractCity) return undefined;
+  // No anchor, or nothing near the anchor works: draw from the whole market area. The commodity
+  // comes from within 1 segment of any active city and is worth $6k or more (2+ segments) to the
+  // destination, so only destinations with at least one such commodity are drawn.
+  const nearbyCommodities = [...commoditiesNear(activeCitiesKeys)];
+  const choicesByDestination = new Map<string, Set<string>>();
+  candidatesSet.forEach((cityKey: string) => {
+    const choices = filterCommoditiesByMinDistance(new Set(nearbyCommodities), cityKey, 2);
+    if (choices.size > 0) choicesByDestination.set(cityKey, choices);
+  });
 
-  // Choose a commodity at random from those that are:
-  //  - not available in the destination city
-  //  - available within any active city or 1 away from them
-  //  - at least distance 2 from the destination (to ensure $6k or more value)
-  const destCity = cities.get(contractCity);
-  if (!destCity) return undefined;
-  const possibleCommodities = new Set(
-    [...commoditiesNear(activeCitiesKeys)].filter((commodity) => !destCity.commodities.includes(commodity))
-  );
-
-  // Filter out commodities that are too close to the destination (distance < 2).
-  // This ensures all market contracts are worth at least $6k (2 segments × $3k)
-  const validCommodities = filterCommoditiesByMinDistance(possibleCommodities, contractCity, 2);
-
-  if (validCommodities.size === 0) {
-    console.error(`generateMarketContract: no valid commodities with distance >= 2`);
+  const contractCity = weightedRandomCity(G, choicesByDestination.keys());
+  if (!contractCity) {
+    console.error(`generateMarketContract: no destination has a commodity with distance >= 2`);
     return undefined;
   }
 
-  // Pick a commodity for the contract
-  const contractCommodity = randomSetItem(validCommodities);
+  const contractCommodity = randomSetItem(choicesByDestination.get(contractCity) ?? new Set<string>());
   if (!contractCommodity) return undefined;
 
   return newContract(contractCity, contractCommodity, { type: "market" });
