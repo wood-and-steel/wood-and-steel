@@ -1,4 +1,4 @@
-import { describe, test, expect } from 'vitest';
+import { describe, test, expect, vi } from 'vitest';
 import {
   type Contract,
   commodityDistanceFrom,
@@ -28,6 +28,7 @@ function makeGameState(
     contracts?: Contract[];
     regionalOffice?: RegionCode | null;
     hubCity?: string | null;
+    exchangeCommodity?: string | null;
   } = {}
 ): {
   G: GameState;
@@ -38,13 +39,17 @@ function makeGameState(
     contracts = [],
     regionalOffice = null,
     hubCity = null,
+    exchangeCommodity = null,
   } = options;
+  const exchange: Partial<PlayerProps> = exchangeCommodity
+    ? { exchangeCommodity, upgrades: ['commodities-exchange'] }
+    : {};
   return {
     G: {
       contracts,
       independentRailroads: {},
       players: [
-        ['0', { ...startingPlayerBoard(), name: 'P0', activeCities, hubCity, regionalOffice }],
+        ['0', { ...startingPlayerBoard(), name: 'P0', activeCities, hubCity, regionalOffice, ...exchange }],
         ['1', { ...startingPlayerBoard(), name: 'P1', activeCities: ['Chicago', 'Detroit'], hubCity: null, regionalOffice: null }],
       ],
     },
@@ -166,7 +171,85 @@ describe('generatePrivateContractSpec', () => {
   });
 });
 
+describe('generatePrivateContractSpec monopolyCommodity', () => {
+  // Pittsburgh produces coal, so coal is in the pool for any destination that doesn't produce it.
+  const active = ['New York', 'Philadelphia', 'Pittsburgh'];
+  const producesCoal = (cityKey: string) => cities.get(cityKey)!.commodities.includes('coal');
+
+  test('fails when given both commodityRegion and monopolyCommodity', () => {
+    const { G, ctx } = makeGameState(active);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(generatePrivateContractSpec(G, ctx, 'SW', 'coal')).toBeUndefined();
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  test('uses the monopoly commodity when the roll is under its monopolyChance', () => {
+    const { G, ctx } = makeGameState(active);
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      const spec = generatePrivateContractSpec(G, ctx, undefined, 'coal');
+      expect(spec).toBeDefined();
+      if (!producesCoal(spec!.destinationKey)) expect(spec!.commodity).toBe('coal');
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  test('never uses the monopoly commodity when the roll is at or over its monopolyChance', () => {
+    const { G, ctx } = makeGameState(active);
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    try {
+      const spec = generatePrivateContractSpec(G, ctx, undefined, 'coal');
+      expect(spec).toBeDefined();
+      expect(spec!.commodity).not.toBe('coal');
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  test('uses the monopoly commodity about monopolyChance of the time when it is in the pool', () => {
+    const { G, ctx } = makeGameState(active);
+    let eligible = 0;
+    let coal = 0;
+    for (let i = 0; i < 1000; i++) {
+      const spec = generatePrivateContractSpec(G, ctx, undefined, 'coal');
+      if (!spec || producesCoal(spec.destinationKey)) continue;
+      eligible++;
+      if (spec.commodity === 'coal') coal++;
+    }
+    // coal's monopolyChance is 0.6; the pool always holds coal here, so the share sits near it
+    expect(coal / eligible).toBeGreaterThan(0.5);
+    expect(coal / eligible).toBeLessThan(0.7);
+  });
+});
+
 describe('generatePrivateContractOffers', () => {
+  test('with a Commodities Exchange, the first offer can use the Exchange commodity', () => {
+    const { G, ctx } = makeGameState(['New York', 'Philadelphia', 'Pittsburgh'], { exchangeCommodity: 'coal' });
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      const offers = generatePrivateContractOffers(G, ctx);
+      const first = offers[0];
+      if (!cities.get(first.destinationKey)!.commodities.includes('coal')) expect(first.commodity).toBe('coal');
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  test('with a Commodities Exchange, only the first offer gets the monopoly boost', () => {
+    const { G, ctx } = makeGameState(['New York', 'Philadelphia', 'Pittsburgh'], { exchangeCommodity: 'coal' });
+    let firstCoal = 0;
+    let secondCoal = 0;
+    const runs = 1000;
+    for (let i = 0; i < runs; i++) {
+      const offers = generatePrivateContractOffers(G, ctx);
+      if (offers[0]?.commodity === 'coal') firstCoal++;
+      if (offers[1]?.commodity === 'coal') secondCoal++;
+    }
+    expect(firstCoal).toBeGreaterThan(secondCoal + runs / 5);
+  });
+
   test('returns array of specs, each with commodity and destinationKey', () => {
     const { G, ctx } = makeGameState(['New York', 'Philadelphia', 'Pittsburgh']);
     for (let i = 0; i < 20; i++) {
@@ -248,6 +331,44 @@ describe('generateMarketContract', () => {
 
         expect(value).toBeGreaterThanOrEqual(6000);
       }
+    }
+  });
+
+  test('without an anchor, never draws a destination that has no $6k commodity', () => {
+    const activeCities = ['Montreal', 'Quebec City'];
+    const G: GameState = {
+      contracts: [],
+      independentRailroads: {},
+      players: [['0', { ...startingPlayerBoard(), name: 'P0', activeCities, hubCity: null, regionalOffice: null }]],
+    };
+
+    // Commodities from within 1 segment of the active cities, and the destinations within 2 segments
+    const nearby = new Set<string>();
+    citiesConnectedTo(activeCities, { distance: 1, includeFromCities: true }).forEach((key: string) =>
+      cities.get(key)?.commodities.forEach((c) => nearby.add(c))
+    );
+    const destinations: string[] = [...citiesConnectedTo(activeCities, { distance: 2 })];
+    const worthIt = (destinationKey: string) =>
+      [...nearby].some((commodity) => moneyValue({ destinationKey, commodity }) >= 6000);
+
+    // The setup must include destinations with no $6k commodity, or this test proves nothing.
+    expect(destinations.filter((d) => !worthIt(d)).length).toBeGreaterThan(0);
+    expect(destinations.filter(worthIt).length).toBeGreaterThan(0);
+
+    // Sweep Math.random evenly across [0, 1) so every weighted destination, eligible or not, gets drawn.
+    const steps = 200;
+    const random = vi.spyOn(Math, 'random');
+    try {
+      for (let i = 0; i < steps; i++) {
+        random.mockReturnValue(i / steps);
+        const contract = generateMarketContract(G);
+        expect(contract, `Math.random() = ${i / steps}`).toBeDefined();
+        expect(worthIt(contract!.destinationKey)).toBe(true);
+        expect(nearby.has(contract!.commodity)).toBe(true);
+        expect(moneyValue(contract!)).toBeGreaterThanOrEqual(6000);
+      }
+    } finally {
+      random.mockRestore();
     }
   });
 });

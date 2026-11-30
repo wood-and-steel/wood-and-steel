@@ -137,13 +137,24 @@ export function generateStartingContract(
  * @param G - Game state object
  * @param ctx - Game context
  * @param commodityRegion - Optional region code of a regional office. If provided, commodity will be from that region.
+ * @param monopolyCommodity - Optional Commodities Exchange commodity. If it is in the commodity pool, it is
+ *   chosen with its monopolyChance; otherwise the commodity is drawn from the rest of the pool.
+ *   Cannot be combined with commodityRegion.
  * @returns A spec with commodity and destinationKey, or undefined
  */
 export function generatePrivateContractSpec(
   G: GameState,
   ctx: GameContext,
-  commodityRegion?: CommodityRegionCode
+  commodityRegion?: CommodityRegionCode,
+  monopolyCommodity?: string
 ): PrivateContractSpec | undefined {
+  if (commodityRegion !== undefined && monopolyCommodity !== undefined) {
+    console.error(
+      `generatePrivateContractSpec: commodityRegion (${commodityRegion}) and monopolyCommodity (${monopolyCommodity}) cannot both be given`
+    );
+    return undefined;
+  }
+
   const player = G.players.find(([id]) => id === ctx.currentPlayer);
   if (!player) {
     console.error(`generatePrivateContractSpec: player ${ctx.currentPlayer} not found`);
@@ -169,7 +180,8 @@ export function generatePrivateContractSpec(
   }
 
   // Get the active cities and all cities within 2 hops of them, split by direction from the current
-  // city (which citiesByDirection leaves out). Active cities stay in so the hub city can be drawn.
+  // city (which citiesByDirection leaves out). Active cities stay in, so a contract can send the
+  // player to any city already on their network, including their hub.
   const candidatesByDirection = citiesByDirection(
     [currentCityKey],
     Array.from(citiesConnectedTo(activeCitiesKeys, { distance: 2, includeFromCities: true }))
@@ -220,6 +232,17 @@ export function generatePrivateContractSpec(
     }
   }
 
+  // A Commodities Exchange commodity in the pool wins with its monopolyChance; otherwise it is
+  // left out and the commodity is drawn from the rest of the pool.
+  const monopolyChance = monopolyCommodity !== undefined ? commodities.get(monopolyCommodity)?.monopolyChance : undefined;
+  if (monopolyCommodity !== undefined && monopolyChance !== undefined && commodityPool.has(monopolyCommodity)) {
+    if (Math.random() < monopolyChance) {
+      return { commodity: monopolyCommodity, destinationKey: contractCity };
+    }
+    commodityPool = new Set(commodityPool);
+    commodityPool.delete(monopolyCommodity);
+  }
+
   // Pick a commodity for the contract
   const contractCommodity = randomSetItem(commodityPool);
   if (!contractCommodity) return undefined;
@@ -229,11 +252,13 @@ export function generatePrivateContractSpec(
 
 /**
  * Returns unique private contract specs. Deduplicates by commodity|destinationKey;
- * retries generation until the requested count is reached or max attempts reached.
+ * retries generation until the offer count is reached or max attempts reached.
+ * Players get 2 offers, plus 1 with a hub city and 1 (from its region) with a regional office.
+ * With a Commodities Exchange, the first non-regional offer may use the Exchange's commodity
+ * (see generatePrivateContractSpec's monopolyCommodity).
  *
  * @param G - Game state object
  * @param ctx - Game context
- * @param count - Number of offers to generate (default 2)
  */
 export function generatePrivateContractOffers(
   G: GameState,
@@ -255,15 +280,24 @@ export function generatePrivateContractOffers(
     }
   }
 
+  // With a Commodities Exchange, pass its commodity until one offer is generated
+  let monopolyCommodity =
+    currentPlayer?.upgrades.includes("commodities-exchange") && currentPlayer.exchangeCommodity
+      ? currentPlayer.exchangeCommodity
+      : undefined;
+
   // Generate remaining specs while avoiding duplicates
   for (let attempts = 0; attempts < maxAttempts && offers.length < offerCount; attempts++) {
-    const spec = generatePrivateContractSpec(G, ctx);
+    const spec = monopolyCommodity !== undefined
+      ? generatePrivateContractSpec(G, ctx, undefined, monopolyCommodity)
+      : generatePrivateContractSpec(G, ctx);
     if (!spec) continue;
 
     const key = `${spec.commodity}|${spec.destinationKey}`;
     if (seen.has(key)) continue;
     seen.add(key);
     offers.push(spec);
+    monopolyCommodity = undefined;
   }
 
   return offers;
@@ -358,31 +392,23 @@ export function generateMarketContract(G: GameState, anchorPlayerID?: string): C
     }
   }
 
-  // No anchor, or nothing near the anchor works: draw from the whole market area.
-  const contractCity = weightedRandomCity(G, candidatesSet);
-  if (!contractCity) return undefined;
+  // No anchor, or nothing near the anchor works: draw from the whole market area. The commodity
+  // comes from within 1 segment of any active city and is worth $6k or more (2+ segments) to the
+  // destination, so only destinations with at least one such commodity are drawn.
+  const nearbyCommodities = [...commoditiesNear(activeCitiesKeys)];
+  const choicesByDestination = new Map<string, Set<string>>();
+  candidatesSet.forEach((cityKey: string) => {
+    const choices = filterCommoditiesByMinDistance(new Set(nearbyCommodities), cityKey, 2);
+    if (choices.size > 0) choicesByDestination.set(cityKey, choices);
+  });
 
-  // Choose a commodity at random from those that are:
-  //  - not available in the destination city
-  //  - available within any active city or 1 away from them
-  //  - at least distance 2 from the destination (to ensure $6k or more value)
-  const destCity = cities.get(contractCity);
-  if (!destCity) return undefined;
-  const possibleCommodities = new Set(
-    [...commoditiesNear(activeCitiesKeys)].filter((commodity) => !destCity.commodities.includes(commodity))
-  );
-
-  // Filter out commodities that are too close to the destination (distance < 2).
-  // This ensures all market contracts are worth at least $6k (2 segments × $3k)
-  const validCommodities = filterCommoditiesByMinDistance(possibleCommodities, contractCity, 2);
-
-  if (validCommodities.size === 0) {
-    console.error(`generateMarketContract: no valid commodities with distance >= 2`);
+  const contractCity = weightedRandomCity(G, choicesByDestination.keys());
+  if (!contractCity) {
+    console.error(`generateMarketContract: no destination has a commodity with distance >= 2`);
     return undefined;
   }
 
-  // Pick a commodity for the contract
-  const contractCommodity = randomSetItem(validCommodities);
+  const contractCommodity = randomSetItem(choicesByDestination.get(contractCity) ?? new Set<string>());
   if (!contractCommodity) return undefined;
 
   return newContract(contractCity, contractCommodity, { type: "market" });

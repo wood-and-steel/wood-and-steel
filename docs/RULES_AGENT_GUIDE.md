@@ -122,7 +122,7 @@ The app records each upgrade and its cash; most effects happen on the table.
 | Employment Office | — | 3 routes per Build Track |
 | Railyard | — (no city recorded; contract generation ignores Railyards) | Supplies nearby commodities |
 | Regional Office | +1 private offer naming a commodity from its region | +2 ties at game end (not computed) |
-| Commodities Exchange | Records the commodity and keeps it exclusive | Monopoly ties (not computed); the contract weighting isn't built (⚑Q13) |
+| Commodities Exchange | Records the commodity and keeps it exclusive; the first non-Regional-Office private offer uses it with its `monopolyChance` (40/50/60% for 4/5/6 supplying cities) when it can | Monopoly ties (not computed) |
 
 The Mountain and Challenger 1⅓× bonus is in `deliveryBreakdown`. When the player's two engines would pay differently, the delivery receipt asks which engine delivered (`deliveringEngineMatters`).
 
@@ -173,7 +173,7 @@ Rules the rulebook describes that the code doesn't do, or does differently. Chec
 | Bankruptcy | Not built. A delivery the player can't pay for is refused; they must borrow first. |
 | End of the game, end-of-game bonuses, tiebreakers | Not built (see above) |
 | West Coast bonus (+3 at game end for building to a West Coast city) | Not computed by the app or the bots' scorer |
-| Monopoly contract weighting (40/50/60%) | Not built (⚑Q13) |
+| Monopoly contract weighting (40/50/60%) | Built as a chance on the first non-Regional-Office private offer every time, not only "after deliveries near it" (⚑Q13) |
 | Hub destinations: "your Hub City and the Cities next to it show up more often" | Only the Hub city is boosted; its neighbors aren't. |
 | Connection bonuses | Dropped from the rulebook; not built (⚑Q4) |
 | Discarding a claimed Market Contract | The app's contract menu allows it (`deleteContract`); the rules don't mention it (⚑Q8). |

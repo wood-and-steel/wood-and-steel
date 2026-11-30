@@ -3,12 +3,13 @@ import type { Action } from '../engine/actions';
 import { makeWorld } from '../engine/world.testHelper';
 import { createRng } from '../rng';
 import { createBotRecord } from '../state/botStates';
-import { TYPICAL_GAME_ROUNDS, investments, roundsLeft, worthwhile } from './invest';
+import { TYPICAL_GAME_ROUNDS, incomeEstimate, investments, roundsLeft, worthwhile } from './invest';
 import { chooseWithinBand, params, paramsFromWeights } from './params';
 import { cheapestPath, planDelivery, rankPlans } from './plans';
 import { EMERGENCY_DEBT, advance, heuristicPolicy } from './policy';
 import { affinity, type StrategyId } from './strategies';
 import { defaultWeights } from './weights';
+import { MONOPOLY_TIES } from '../engine/rulesData';
 
 const decide = (world: ReturnType<typeof makeWorld>, seed = 1) => heuristicPolicy(world, createRng(seed));
 const lowVariability = (strategy: StrategyId = 'builder') => ({ ...defaultWeights(strategy), variability: 0 });
@@ -199,6 +200,25 @@ describe('signature purchases', () => {
     expect(stations(start).value).toBeGreaterThan(30000);
     expect(stations(start).payback).toBeLessThan(10);
     expect(stations(late).value).toBeLessThan(10000);
+  });
+
+  test('a Commodities Exchange is worth its monopoly ties plus its weighted private offers', () => {
+    const track: Record<string, string[]> = {};
+    for (const key of ['Boston-Syracuse', 'Syracuse-Toronto', 'Detroit-Toronto', 'Chicago-Detroit', 'Chicago-Milwaukee']) track[key] = ['0'];
+    const world = makeWorld({
+      bot: { ...createBotRecord({ name: 'Avery', strategy: 'builder' }, 1), weights: defaultWeights('builder'), cash: 30000 },
+      board: { track },
+      contracts: [{ commodity: 'machinery', destinationKey: 'Philadelphia' }],
+    });
+    const p = params(world);
+    const best = rankPlans(world, p)[0];
+    const exchange = investments(world, p, best).find((i) => i.label === 'upgrade commodities-exchange')!;
+    const { perTurn } = incomeEstimate(world, p, best);
+    expect(affinity('builder', 'exchange')).toBe(1);
+    expect(perTurn).toBeGreaterThan(0);
+    // Machinery has 6 suppliers: 4 monopoly ties, and a 0.6 monopolyChance on private offers.
+    const ties = MONOPOLY_TIES[6] * p.tieDollars * (1 + p.competition);
+    expect(exchange.value).toBeCloseTo(ties + perTurn * p.horizon * 0.15 * 0.6);
   });
 
   test('a purchase must pay back within the bot’s patience, longer with idle cash', () => {

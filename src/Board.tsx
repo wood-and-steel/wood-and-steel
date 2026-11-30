@@ -235,7 +235,6 @@ export function WoodAndSteelState({
               report={G.roundReport}
               G={G}
               ctx={ctx}
-              player={myProps}
               autoOpen={roundReport.autoOpen}
               onAutoOpenChange={roundReport.setAutoOpen}
               onClose={roundReport.close}
