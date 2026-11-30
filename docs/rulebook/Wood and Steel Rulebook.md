@@ -93,12 +93,12 @@ Each round, the app will inform you how Independent Railroads grow and which con
    - Norfolk – Raleigh
    - Charleston – Savannah
 
-   *No two players may share a Starting Route or a City, so only one player can take one of the two Routes including Philadelphia.
+   *No two players may share a Starting Route or a city, so only one player can take one of the two Routes including Philadelphia.
 
 5. Draw your Starting Route on the map with your marker.
 6. When everyone has chosen, the app places the Independent Railroads. draw each of their Routes on the map with the black marker.
 7. The app deals each player a Private Contract, which they can see in their app.
-8. Put your lighter-colored engine token on either of your two Cities.
+8. Put your lighter-colored engine token on either of your two cities.
 
 ### Starting state
 
@@ -116,7 +116,7 @@ Each player begins with:
 
 A Route is the line between two neighboring cities. Each Route has its build price printed on it. A mountain symbol marks a Mountain Route; these are more expensive to build. Larger cities are more likely to have contracts assigned to them. Some cities start larger than others, but delivering to a city or delivering a commodity supplied by a city make that city grow.
 
-![Fig. 4 — Reading the map: a City, its Commodities, a Route with its price, a Mountain Route, and a Region border](illustrations/fig-04-map-anatomy.svg)
+![Fig. 4 — Reading the map: a city, its Commodities, a Route with its price, a Mountain Route, and a Region border](illustrations/fig-04-map-anatomy.svg)
 
 Movement and building count Routes: an Engine with Range 3 moves along up to 3 Routes in a single Action. Route price does not affect how far an Engine can travel.
 
@@ -126,7 +126,7 @@ Your Network is every Route you've built or acquired as part of an Independent R
 
 ### Commodities and Cargo
 
-A Commodity is a good like coal or cattle. The icons next to a City show which Commodities it supplies. There are 25 Commodities; their colors do not have any meaning beyond helping distinguish them from each other.
+A Commodity is a good like coal or cattle. The icons next to a city show which Commodities it supplies. There are 25 Commodities; their colors do not have any meaning beyond helping distinguish them from each other.
 
 An Engine carries at most one Commodity at a time: its Cargo. Picking up Cargo is a Free Action.
 
@@ -136,7 +136,7 @@ You start with one Engine and may own two. Each Engine is represented by one of 
 
 ### Contracts
 
-A Contract names a Commodity and a destination City. Deliver that Commodity there and you fulfill the Contract, paying you Cash and awarding Railroad Ties.
+A Contract names a Commodity and a destination city. Deliver that Commodity there and you fulfill the Contract, paying you Cash and awarding Railroad Ties.
 
 A **Private Contract** is yours alone. You always have exactly one.
 
@@ -148,7 +148,7 @@ Market Contracts age out of the market tableau, reflecting the changing tastes o
 
 **Contract Value:** Contracts have a value in both Cash and Railroad Ties.
 
-- **Cash:** $3,000 for every Route between the destination and the nearest City that supplies the Commodity, counted along the map's shortest path, not your track.
+- **Cash:** $3,000 for every Route between the destination and the nearest city that supplies the Commodity, counted along the map's shortest path, not your track.
 
 - **Railroad Ties:** One, plus 1 for each Region border between the destination and the nearest Region that supplies the Commodity, up to a maximum of 4. See Fig. 5.
 
@@ -219,14 +219,14 @@ Free Actions don't count toward your two Actions. You may take them any time dur
 - Each Engine may run only once per turn. To run both Engines in different Actions (say, run one, build track, then run the other), take Run Trains twice.
 - An Engine may stop short of its Range.
 - Engines move only along Routes in your Network. 
-- Any number of Engines may be in a City.
+- Any number of Engines may be in a city.
 - As an Engine moves, it may pick up and deliver: see [Free Actions](#free-actions) and [Fulfilling a Contract](#fulfilling-a-contract).
 
 #### Fulfilling a Contract
 
-When an Engine carrying a Commodity is in the destination City of one of your Contracts for that Commodity, you may fulfill that Contract. "Your Contracts" means your Private Contract and your claimed Market Contract.
+When an Engine carrying a Commodity is in the destination city of one of your Contracts for that Commodity, you may fulfill that Contract. "Your Contracts" means your Private Contract and your claimed Market Contract.
 
-1. **The Engine stops.** Its movement ends in that City, even if it has Range left (unless you own a [Timetable](#timetable)). The Commodity is unloaded and the Engine is now carrying no cargo.
+1. **The Engine stops.** Its movement ends in that city, even if it has Range left (unless you own a [Timetable](#timetable)). The Commodity is unloaded and the Engine is now carrying no cargo.
 2. **Collect the payment and Railroad Ties.** You receive the Contract's value, plus any Engine and Upgrade bonuses, minus any [Debt Service](#debt-service) due. If Debt Service is more than the payment, you pay the difference from your Cash.
 3. **Choose a new Private Contract.** If you are fulfilling your Private Contract, the app offers new Private Contracts. You must choose one. At the start of the game, you will get two offers. The [Hub](#hub) and  [Regional Office](#regional-office) Upgrades each add another choice of Private Contract offers.
 
@@ -313,7 +313,7 @@ Debt Service is $1,000 for every $5,000 of Debt you have. Whether it's due on a 
 
 - You may buy only the Engine one level above the best Engine you own. With the [Hub Upgrade](#hub), you may instead buy two levels above for $5,000 more.
 - If you have one Engine, you may either trade in your Engine or buy a second one with this action. If you have two Engines, you may only trade one of them in.
-- When you buy a second Engine, assign it to your darker-colored Engine token and place it in any City in your Network. It may immediately pick up a Commodity there.
+- When you buy a second Engine, assign it to your darker-colored Engine token and place it in any city in your Network. It may immediately pick up a Commodity there.
 - When you trade in an Engine, you get its trade-in value (half its price, rounded down to the nearest $1,000) discounted from the new one. The token stays where it is, with its Cargo; only the engine type changes.
 
 | Level | Engine | Range | Price | Trade-in Value | Notes |
@@ -339,11 +339,11 @@ Debt Service is $1,000 for every $5,000 of Debt you have. Whether it's due on a 
 
 ### Acquire an Independent Railroad
 
-*Buy one Independent Railroad whose Cities touch your Network.*
+*Buy one Independent Railroad whose cities touch your Network.*
 
 **Cost:** $3,000 per Route the Independent Railroad owns. Once any player has fulfilled a Contract in a Western Region, $4,000 per Route.
 
-- At least one of its Cities must be in your Network.
+- At least one of its cities must be in your Network.
 - Its Routes become part of your Network. On the board, erase the black routes of the Independent Railroad and redraw them with your color.
 - You gain 1 Railroad Tie right away.
 
@@ -438,14 +438,14 @@ You receive $3,000 more for every Contract you fulfill. The $3,000 is added afte
 
 ### Hub
 
-Put your Hub disc on a City in your Network, and choose the same City in the app. A City can be only one player's Hub.
+Put your Hub disc on a city in your Network, and choose the same city in the app. A city can be only one player's Hub.
 
 Your Hub gives you four things:
 
 1. **Improved Engine choices:** you may buy an Engine two levels above your best, for $5,000 more.
 2. **More Contract offers:** you get one more Private Contract offer each time you're offered new ones.
-3. **Destination focus:** your Hub City and the Cities next to it show up more often in your Private Contracts.
-4. **Track discount:** each Route you build costs $1,000 less if either of its Cities is your Hub, or is one Route from your Hub on the map. Take the $1,000 off last, after parallel and Mountain costs. ⚑Q14
+3. **Destination focus:** your Hub city and the cities next to it show up more often in your Private Contracts.
+4. **Track discount:** each Route you build costs $1,000 less if either of its cities is your Hub, or is one Route from your Hub on the map. Take the $1,000 off last, after parallel and Mountain costs. ⚑Q14
 
 ### Timetable
 
@@ -456,8 +456,8 @@ When an Engine fulfills a Contract, it doesn't have to stop. It may keep moving,
 Once each time you take Run Trains, your two Engines may relay a Commodity. This ability may be used with each Run Trains action; the Roundhouse lets you potentially run both engines twice in one turn.
 
 1. Your first Engine carries a Commodity as far as you like, up to its Range.
-2. Your second Engine must be empty. Move it **up to 4 Routes** to the City where the first Engine stopped.
-3. The Commodity moves to the second Engine, which then runs normally from that City, up to its Range.
+2. Your second Engine must be empty. Move it **up to 4 Routes** to the city where the first Engine stopped.
+3. The Commodity moves to the second Engine, which then runs normally from that city, up to its Range.
 
 ![Fig. 13 — A Roundhouse relay from Pittsburgh to Omaha](illustrations/fig-13-roundhouse.svg)
 
@@ -469,9 +469,9 @@ Each Build Track Action, you may build 3 Routes instead of 2.
 
 ### Railyard
 
-Your Railyard City supplies you with every Commodity supplied within 2 Routes of it, regardless of whether any tracks—player or independent—are built there or not.
+Your Railyard city supplies you with every Commodity supplied within 2 Routes of it, regardless of whether any tracks—player or independent—are built there or not.
 
-On the board, put your Railyard disc on a City in your Network. A City can have only one Railyard.
+On the board, put your Railyard disc on a city in your Network. A city can have only one Railyard.
 
 > **EXAMPLE.** Orange's Railyard is in Kansas City. For Orange, in addition to cattle and grain, Kansas City also supplies bauxite, coal, copper, cotton, fish, iron ore, lead, machinery, oil, pork, rice, sheep, steel, and tourists.
 
@@ -545,7 +545,7 @@ tie, the player with the most upgrades wins. If they are still tied, they share 
 > | 2 Independent Railroads acquired | 2 |
 > | Breadth: 10 different Commodities (8 × 1, then 2 × 2) | 12 |
 > | Depth: Coal, delivered 4 times (1 + 4) | 5 |
-> | Monopoly in Coal (6 Cities) | 4 |
+> | Monopoly in Coal (6 cities) | 4 |
 > | Regional Office | 2 |
 > | **Total** | **55** |
 
@@ -585,10 +585,9 @@ These are planned but not in the playtest yet. Don't play them unless the design
 | **Cargo** | The Commodity an Engine is carrying (at most 1). | [Core Concepts](#commodities-and-cargo) |
 | **Cash** | Money you have. Never below $0. | [Money](#money) |
 | **Central Regions** | North Central and South Central. | [Regions](#regions) |
-| **City** | A circle on the map. | [Cities and Routes](#cities-and-routes) |
 | **Claim** | Reserve a Market Contract for yourself. | [Claiming a Market Contract](#claiming-a-market-contract) |
-| **Commodity** | A good a City supplies. | [Commodities and Cargo](#commodities-and-cargo) |
-| **Contract** | A Commodity and a destination City; pays Cash and Railroad Ties when fulfilled. | [Contracts](#contracts) |
+| **Commodity** | A good a city supplies. | [Commodities and Cargo](#commodities-and-cargo) |
+| **Contract** | A Commodity and a destination city; pays Cash and Railroad Ties when fulfilled. | [Contracts](#contracts) |
 | **Debt** | Money you've borrowed. A multiple of $5,000. | [Borrow Money](#borrow-money) |
 | **Debt Service** | $1,000 per $5,000 of Debt, due on some deliveries. | [Debt Service](#debt-service) |
 | **Engine** | A token plus its engine type in the app. | [Buy an Engine](#buy-an-engine) |
@@ -605,7 +604,7 @@ These are planned but not in the playtest yet. Don't play them unless the design
 | **Railroad Ties** | Victory points. | [Railroad Ties](#railroad-ties) |
 | **Range** | How many Routes an Engine moves when it runs. | [Engines](#engines) |
 | **Region** | One of six areas of the map. | [Regions](#regions) |
-| **Route** | The line between two neighboring Cities. Engine cards and the app call it a *segment*. | [Cities and Routes](#cities-and-routes) |
+| **Route** | The line between two neighboring cities. Engine cards and the app call it a *segment*. | [Cities and Routes](#cities-and-routes) |
 | **Starting Route** | Your first Route, chosen in setup. | [Setup](#setup) |
 | **Trade-in Value** | Half an Engine's price, rounded down to $1,000. | [Buy an Engine](#buy-an-engine) |
 | **Upgrade** | A permanent advantage you buy. | [Upgrades](#upgrades) |
