@@ -6,7 +6,8 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
-import type { Contract } from '../Contract';
+import { moneyValue, type Contract } from '../Contract';
+import { formatMoney } from '../utils/money';
 import { newPlayerProps } from '../stores/playerDefaults';
 import type { GameContext, GameState, RoundReport } from '../stores/gameStore';
 import { useRoundReport } from '../hooks/useRoundReport';
@@ -77,6 +78,12 @@ describe('RoundReportSheet', () => {
     expect(screen.getByText('New: Cleveland – Detroit')).toBeInTheDocument();
     expect(within(screen.getByText('Cattle to Boston').parentElement!).getByText('Expired')).toBeInTheDocument();
     expect(screen.getByText('New: Wine to Denver')).toBeInTheDocument();
+    // A new market contract shows its face value, not what it would pay the viewing player.
+    expect(
+      within(screen.getByText('New: Wine to Denver').parentElement!).getByText(
+        formatMoney(moneyValue({ commodity: 'wine', destinationKey: 'Denver' }))
+      )
+    ).toBeInTheDocument();
     expect(within(screen.getByText('Coal to Atlanta').parentElement!).getByText('Last round')).toBeInTheDocument();
     expect(screen.getByText('Round 3 starts with')).toBeInTheDocument();
     expect(screen.getByText('Ada')).toBeInTheDocument();

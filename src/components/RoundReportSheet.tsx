@@ -1,7 +1,7 @@
 import React from "react";
-import type { Contract } from "../Contract";
+import { moneyValue, type Contract } from "../Contract";
 import { routes as ROUTES } from "../data/routes";
-import type { GameContext, GameState, PlayerProps, ReportedContract, RoundReport } from "../stores/gameStore";
+import type { GameContext, GameState, ReportedContract, RoundReport } from "../stores/gameStore";
 import { independentRailroadPrice } from "../stores/gameActions";
 import { isOpenMarketContract } from "../stores/marketExpiration";
 import { formatMoney } from "../utils/money";
@@ -10,15 +10,12 @@ import mapArtUrl from "../map/assets/map-plain.webp";
 import { MapRoutes } from "../map/MapRoutes";
 import { miniMapsFor, type MiniMap } from "../map/miniMap";
 import { displayRound } from "../utils/rounds";
-import { payoutFor } from "./ContractRows";
 import { Sheet } from "./Sheet";
 
 export interface RoundReportSheetProps {
   report: RoundReport;
   G: GameState;
   ctx: GameContext;
-  /** The viewing player, for what new market contracts would pay them. */
-  player?: PlayerProps;
   autoOpen: boolean;
   onAutoOpenChange: (on: boolean) => void;
   onClose: () => void;
@@ -90,7 +87,6 @@ export function RoundReportSheet({
   report,
   G,
   ctx,
-  player,
   autoOpen,
   onAutoOpenChange,
   onClose,
@@ -101,8 +97,8 @@ export function RoundReportSheet({
   const firstID = ctx.playOrder[0];
   const firstName = G.players.find(([id]) => id === firstID)?.[1].name ?? `Player ${firstID}`;
   const switchId = React.useId();
-  // What a new contract pays depends only on its commodity and destination.
-  const value = (c: ReportedContract) => payoutFor(c as Contract, player).net;
+  // A new contract's face value, which depends only on its commodity and destination.
+  const value = (c: ReportedContract) => formatMoney(moneyValue(c));
 
   return (
     <Sheet title={`End of round ${displayRound(report.round)}`} onClose={onClose}>
