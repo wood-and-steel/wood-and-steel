@@ -1,4 +1,4 @@
-import { describe, test, expect } from 'vitest';
+import { describe, test, expect, vi } from 'vitest';
 import {
   type Contract,
   commodityDistanceFrom,
@@ -272,12 +272,20 @@ describe('generateMarketContract', () => {
     expect(destinations.filter((d) => !worthIt(d)).length).toBeGreaterThan(0);
     expect(destinations.filter(worthIt).length).toBeGreaterThan(0);
 
-    for (let i = 0; i < 100; i++) {
-      const contract = generateMarketContract(G);
-      expect(contract).toBeDefined();
-      expect(worthIt(contract!.destinationKey)).toBe(true);
-      expect(nearby.has(contract!.commodity)).toBe(true);
-      expect(moneyValue(contract!)).toBeGreaterThanOrEqual(6000);
+    // Sweep Math.random evenly across [0, 1) so every weighted destination, eligible or not, gets drawn.
+    const steps = 200;
+    const random = vi.spyOn(Math, 'random');
+    try {
+      for (let i = 0; i < steps; i++) {
+        random.mockReturnValue(i / steps);
+        const contract = generateMarketContract(G);
+        expect(contract, `Math.random() = ${i / steps}`).toBeDefined();
+        expect(worthIt(contract!.destinationKey)).toBe(true);
+        expect(nearby.has(contract!.commodity)).toBe(true);
+        expect(moneyValue(contract!)).toBeGreaterThanOrEqual(6000);
+      }
+    } finally {
+      random.mockRestore();
     }
   });
 });
