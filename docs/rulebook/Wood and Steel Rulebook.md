@@ -34,8 +34,6 @@ The core of the game is a lightweight series of choices that support each other,
 
 Spend that cash along with money you borrow to build new tracks, buy faster engines, and upgrade your company. As you play, you will be able to make deliveries over longer distances, increasing your ability to make money and gain Railroad Ties. You are not the only person vying to win, though. The other players may build routes or take market contracts you've got your eye on, and between rounds, the independent railroads grow and new market contracts may appear.
 
-![Fig. 1 — The loop: deliver, earn, build, deliver farther](illustrations/fig-01-loop.svg)
-
 ---
 
 ## Components
