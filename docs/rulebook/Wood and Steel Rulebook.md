@@ -239,7 +239,7 @@ When an Engine carrying a Commodity is in the destination City of one of your Co
 
 > 📲 Press the Contract. The receipt shows the payment line by line. Confirm to collect.
 
-![Fig. 7 — Red runs an American from Boston to Philadelphia and delivers Machinery](illustrations/fig-xx-run-trains.png)
+![Fig. 7 — Red runs a Mogul from Portland ME via Boston to New York, picking up Machinery in Boston and delivering it in New York](illustrations/fig-xx-run-trains.png)
 
 > **EXAMPLE.** Red's Network includes the routes along Portland ME – Boston – New York. Red's 2-6-0 Mogul (Range 3) **(1)** is empty in Portland, and Red's Private Contract is *Machinery to New York: $3,000, 1 Railroad Tie*.
 >
