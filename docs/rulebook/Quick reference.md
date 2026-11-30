@@ -26,7 +26,7 @@ Free Actions: pick up a Commodity · claim a Market Contract (Mogul or better, 1
 | Route | Printed | + $1,000 |
 | Mountain Route | Printed | + $2,000 |
 
-Hub: $1,000 less if either City is your Hub or one Route from it.
+Hub: $1,000 less if either city is your Hub or one Route from it.
 
 ## Fulfilling a Contract
 
@@ -61,11 +61,11 @@ One level above your best (two with a Hub, +$5,000). At most 2 Engines.
 | Upgraded Stations | $10,000 | +$3,000 per delivery |
 | Roundhouse | $10,000 | Relay a Commodity; the 2nd Engine moves up to 4 Routes to meet the 1st |
 | Employment Office | $10,000 | Build 3 Routes per Action |
-| Railyard | $10,000 | Its City supplies you everything within 2 Routes |
+| Railyard | $10,000 | Its city supplies you everything within 2 Routes |
 | Hub | $15,000 | Engine skip · +1 offer · more Hub Contracts · −$1,000 track |
 | Timetable | $15,000 | Keep moving after a delivery |
 | Regional Office | $20,000 | 5 Cities in a Region nobody else is in · +2 Ties at end · +1 offer |
-| Commodities Exchange | $20,000 | Reach every City supplying it · Monopoly Ties at end |
+| Commodities Exchange | $20,000 | Reach every city supplying it · Monopoly Ties at end |
 
 ## End of the round
 
