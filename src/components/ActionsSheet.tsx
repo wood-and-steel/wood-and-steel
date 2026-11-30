@@ -3,10 +3,12 @@ import type { GameState, PlayerProps } from "../stores/gameStore";
 import type { Moves } from "../stores/moves";
 import { upgradeRefusal } from "../stores/gameActions";
 import { enginePurchaseOptions, monopolizableCommodities } from "../rules/engines";
-import { getEngineType, type EngineSlot } from "../rules/playerBoard";
+import { formatCommodity, getEngineType, type EngineSlot } from "../rules/playerBoard";
 import { indiePricePerRoute } from "../rules/railroads";
-import { UPGRADE_KEYS, UPGRADE_NAMES, UPGRADE_PRICES, type UpgradeKey } from "../rules/rulesData";
-import { cities } from "../data";
+import { MONOPOLY_TIES, UPGRADE_KEYS, UPGRADE_NAMES, UPGRADE_PRICES, type UpgradeKey } from "../rules/rulesData";
+import { cities, commodities } from "../data";
+import { CommodityIcon } from "./CommodityIcon";
+import { contractTieIcons } from "../shared/assets/icons";
 import { formatMoney, formatMoneyChange } from "../utils/money";
 import { EngineSegments, EngineSlotIcon } from "./EngineIcon";
 import { BeforeAfter, ListRow, Price, Sheet, ShortOfCash } from "./Sheet";
@@ -239,7 +241,10 @@ function BuyUpgradeView({
           setChoice("");
         }}
       >
-        <p className="sheet__note">{UPGRADE_EFFECTS[key]}.</p>
+        {key !== "commodities-exchange" && <p className="sheet__note">{UPGRADE_EFFECTS[key]}.</p>}
+        {key === "commodities-exchange" && (
+          <ExchangeCommodityPicker G={G} playerID={playerID} value={choice} onChange={setChoice} />
+        )}
         {options && (
           <label className="sheet__field">
             <span className="sheet__label">{options.label}</span>
@@ -332,7 +337,7 @@ interface ChoiceOptions {
   groups: { label: string; items: { value: string; label: string }[] }[];
 }
 
-/** What an upgrade asks for: the Hub's city, the Regional Office's region, or the Exchange's commodity. */
+/** What an upgrade asks for in a select: the Hub's city or the Regional Office's region. */
 function choiceOptions(G: GameState, playerID: string, player: PlayerProps, upgrade: UpgradeKey): ChoiceOptions | null {
   const others = G.players.filter(([id]) => id !== playerID).map(([, p]) => p);
   if (upgrade === "hub") {
@@ -362,21 +367,59 @@ function choiceOptions(G: GameState, playerID: string, player: PlayerProps, upgr
       ],
     };
   }
-  if (upgrade === "commodities-exchange") {
-    const taken = new Set(others.map((p) => p.exchangeCommodity));
-    return {
-      label: "Commodity to monopolize",
-      groups: [
-        {
-          label: "Commodities",
-          items: monopolizableCommodities()
-            .filter((c) => !taken.has(c))
-            .map((c) => ({ value: c, label: c.charAt(0).toUpperCase() + c.slice(1) })),
-        },
-      ],
-    };
-  }
   return null;
+}
+
+/** The Exchange's commodity: each one free to monopolize, with its icon, grouped by how many cities supply it. */
+function ExchangeCommodityPicker({
+  G,
+  playerID,
+  value,
+  onChange,
+}: {
+  G: GameState;
+  playerID: string;
+  value: string;
+  onChange: (commodity: string) => void;
+}): React.ReactElement {
+  const taken = new Set(G.players.filter(([id]) => id !== playerID).map(([, p]) => p.exchangeCommodity));
+  const free = monopolizableCommodities().filter((c) => !taken.has(c));
+  const groups = Object.keys(MONOPOLY_TIES)
+    .map(Number)
+    .sort((a, b) => a - b)
+    .map((count) => ({ count, items: free.filter((c) => commodities.get(c)?.cities.length === count) }))
+    .filter((group) => group.items.length > 0);
+  return (
+    <div className="sheet__field" role="group" aria-label="Commodity to monopolize">
+      <span className="sheet__label">Choose a commodity to monopolize:</span>
+      {groups.map((group) => (
+        <section key={group.count} className="exchangePicker__group" aria-label={`In ${group.count} cities`}>
+          <h3 className="infoSection__heading">
+            In {group.count} cities · {MONOPOLY_TIES[group.count]}
+            <img
+              className="contractRow__tieIcon exchangePicker__tieIcon"
+              src={(contractTieIcons as Record<string, string>)[String(MONOPOLY_TIES[group.count])]}
+              alt=" ties"
+            />
+          </h3>
+          <div className="exchangePicker__items">
+            {group.items.map((c) => (
+              <button
+                key={c}
+                type="button"
+                className={`plainButton cargoSheet__item${value === c ? " cargoSheet__item--selected" : ""}`}
+                aria-pressed={value === c}
+                onClick={() => onChange(c)}
+              >
+                <CommodityIcon commodity={c} />
+                <span>{formatCommodity(c)}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
 }
 
 function PayForTrackView({ player, moves, onBack, onClose }: ViewProps): React.ReactElement {

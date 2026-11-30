@@ -539,3 +539,27 @@
   background-color: var(--color-bg-active);
   font-weight: 600;
 }
+
+/* Commodities Exchange: the commodity picker, one section per supplying-city count */
+.exchangePicker__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.exchangePicker__group .infoSection__heading {
+  padding-top: var(--spacing-sm);
+  margin-bottom: var(--spacing-xs);
+}
+
+.exchangePicker__tieIcon {
+  margin-left: var(--spacing-xs);
+  height: var(--font-size-sm);
+  vertical-align: top;
+}
+
+.exchangePicker__items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--spacing-md);
+}
