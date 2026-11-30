@@ -460,7 +460,7 @@ When an Engine fulfills a Contract, it doesn't have to stop. It may keep moving,
 
 ### Roundhouse
 
-Once each time you take Run Trains, your two Engines may relay a Commodity. This ability may be used with each Run Trains action, even if it is used twice in one turn.
+Once each time you take Run Trains, your two Engines may relay a Commodity. This ability may be used with each Run Trains action; the Roundhouse lets you potentially run both engines twice in one turn.
 
 1. Your first Engine carries a Commodity as far as you like, up to its Range.
 2. Your second Engine must be empty. Move it **up to 4 Routes** to the City where the first Engine stopped.
