@@ -250,6 +250,36 @@ describe('generateMarketContract', () => {
       }
     }
   });
+
+  test('without an anchor, never draws a destination that has no $6k commodity', () => {
+    const activeCities = ['Montreal', 'Quebec City'];
+    const G: GameState = {
+      contracts: [],
+      independentRailroads: {},
+      players: [['0', { ...startingPlayerBoard(), name: 'P0', activeCities, hubCity: null, regionalOffice: null }]],
+    };
+
+    // Commodities from within 1 segment of the active cities, and the destinations within 2 segments
+    const nearby = new Set<string>();
+    citiesConnectedTo(activeCities, { distance: 1, includeFromCities: true }).forEach((key: string) =>
+      cities.get(key)?.commodities.forEach((c) => nearby.add(c))
+    );
+    const destinations: string[] = [...citiesConnectedTo(activeCities, { distance: 2 })];
+    const worthIt = (destinationKey: string) =>
+      [...nearby].some((commodity) => moneyValue({ destinationKey, commodity }) >= 6000);
+
+    // The setup must include destinations with no $6k commodity, or this test proves nothing.
+    expect(destinations.filter((d) => !worthIt(d)).length).toBeGreaterThan(0);
+    expect(destinations.filter(worthIt).length).toBeGreaterThan(0);
+
+    for (let i = 0; i < 100; i++) {
+      const contract = generateMarketContract(G);
+      expect(contract).toBeDefined();
+      expect(worthIt(contract!.destinationKey)).toBe(true);
+      expect(nearby.has(contract!.commodity)).toBe(true);
+      expect(moneyValue(contract!)).toBeGreaterThanOrEqual(6000);
+    }
+  });
 });
 
 describe('market contract anchoring', () => {
