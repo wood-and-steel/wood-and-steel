@@ -12,7 +12,7 @@
 | Build Track | Pay printed price; up to 2 Routes, 3 with Employment Office |
 | Buy an Engine | Next level up, less trade-in |
 | Buy an Upgrade | $10,000 – $20,000 |
-| Acquire an Independent Railroad | $3,000 per Route ($4,000 after any Western delivery) · +1 Railroad Tie |
+| Acquire an Independent Railroad | $3,000 per Route ($4,000 after any Western delivery) · +1 Railroad Tie at end |
 | Borrow Money | Multiples of $5,000 |
 | Repay Debt | $5,000 or $10,000, from $20,000+ Debt, never below $15,000 |
 | Discard and Draw a New Private Contract | — |
@@ -75,12 +75,13 @@ One level above your best (two with a Hub, +$5,000). At most 2 Engines.
 
 ## End of the game
 
-Ends at 30 Railroad Ties from Contracts and Independent Railroads. Add:
+Ends at 40 Railroad Ties from Contracts. Add:
 
 | Bonus | Railroad Ties |
 |---|---|
 | Breadth | 1 each for the first 8 Commodities, 2 each for the next 4, 3 each after |
 | Depth | 1 + deliveries of your most-delivered Commodity |
+| Independent Railroads | 1 each acquired |
 | Monopoly | 2, 3, or 4 (4, 5, or 6 supplying Cities) |
 | West Coast | 3 |
 | Regional Office | 2 |

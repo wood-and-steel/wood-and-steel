@@ -139,8 +139,8 @@ export const REGIONAL_OFFICE_END_TIES = 2;
 
 // --- Scoring -----------------------------------------------------------------
 
-/** The game ends when a player has 30 railroad ties from contract fulfillment and acquired independent railroads. */
-export const GAME_END_TIES = 30;
+/** The game ends when a player has 40 railroad ties from contract fulfillment. Acquisition ties don't count toward it. */
+export const GAME_END_TIES = 40;
 /** Breadth bonus per distinct commodity delivered: the first 8 are worth 1 tie, the next 4 are worth 2, the rest 3. */
 export function breadthBonus(distinctCommodities: number): number {
   const n = Math.max(0, distinctCommodities);

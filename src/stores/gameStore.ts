@@ -27,7 +27,7 @@ export interface PlayerBoardFields {
   centralDebtServicePaid: boolean;
   /** A delivery to a Western region has been made; debt service is due on every delivery from then on. */
   westernDeliveryMade: boolean;
-  /** Independent railroads acquired; each is worth ACQUISITION_TIES. */
+  /** Independent railroads acquired; each is worth ACQUISITION_TIES at the end of the game. */
   railroadsAcquired: number;
 }
 

@@ -8,7 +8,7 @@
  */
 import React from 'react';
 import { moneyValue, railroadTieValue, type Contract } from '../Contract';
-import { playerTies } from '../utils/ties';
+import { contractTies } from '../utils/ties';
 import { contractTieIcons } from '../shared/assets/icons';
 import { useGameStore, type PlayerProps } from '../stores/gameStore';
 import { commodityIcons } from '../shared/assets/icons';
@@ -268,7 +268,7 @@ export function PlayerTrays({
               <header className="boardTray__header">
                 <span className="boardTray__name">
                   <Swatch color={player.color} /> {player.name}
-                  <TieCount ties={playerTies(contracts, player.id, props)} />
+                  <TieCount ties={contractTies(contracts, player.id)} />
                   {props && (
                     <>
                       <span className="boardTray__separator" aria-hidden="true">·</span>

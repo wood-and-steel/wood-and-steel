@@ -17,14 +17,14 @@ import { connectedToAllSuppliers } from './costs';
 import { engineTypes, fulfilledContracts, playerProps, type BotWorld } from './world';
 
 export interface TieBreakdown {
-  /** From fulfilled contracts; with acquisitions, the game ends at 30. */
+  /** From fulfilled contracts; the game ends at 40. */
   fulfillment: number;
   breadth: number;
   depth: number;
   monopoly: number;
-  /** From acquired independent railroads, awarded right away. */
+  /** From acquired independent railroads, at the end of the game. */
   acquisitions: number;
-  /** End of game: depth (above), Regional Office, and Challenger. */
+  /** End of game: depth and acquisitions (above), Regional Office, and Challenger. */
   regionalOffice: number;
   challenger: number;
   total: number;
@@ -41,9 +41,9 @@ export function fulfillmentTies(world: BotWorld, playerID: string = world.player
   return fulfilledContracts(world, playerID).reduce((sum, c) => sum + railroadTieValue(c), 0);
 }
 
-/** Ties that count toward ending the game: from fulfilled contracts and acquired independent railroads. */
+/** Ties that count toward ending the game: from fulfilled contracts only. */
 export function gameEndTies(world: BotWorld, playerID: string = world.playerID): number {
-  return fulfillmentTies(world, playerID) + (playerProps(world, playerID)?.railroadsAcquired ?? 0) * ACQUISITION_TIES;
+  return fulfillmentTies(world, playerID);
 }
 
 /** The bot's ties. Monopoly ties count only for the bot's own Commodities Exchange commodity. */
