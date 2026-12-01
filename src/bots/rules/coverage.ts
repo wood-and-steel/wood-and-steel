@@ -68,7 +68,7 @@ export const MOVE_COVERAGE: Record<string, Coverage> = {
 
 /** Every "###" heading under "## Actions" in the rulebook. */
 export const ACTION_COVERAGE: Record<string, Coverage> = {
-  'Run Trains': { status: 'used', where: 'engine/movement.ts, engine/actions.ts runTrains' },
+  'Run Trains': { status: 'used', where: 'engine/movement.ts (runnableSlots: once a turn), engine/actions.ts runTrains' },
   'Build Track': { status: 'used', where: 'engine/actions.ts buildTrack, engine/costs.ts trackCost' },
   'Buy an Engine': { status: 'used', where: 'engine/actions.ts buyEngine, engine/costs.ts enginePurchases' },
   'Acquire an Independent Railroad': { status: 'used', where: 'engine/actions.ts acquireRailroad' },

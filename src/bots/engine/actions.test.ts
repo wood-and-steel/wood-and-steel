@@ -41,7 +41,7 @@ describe('turn order and phase', () => {
     expect(types(listActions(next))).toContain('runTrains');
   });
 
-  test('two actions a turn, none repeated except running other engines', () => {
+  test('two actions a turn, none repeated', () => {
     let world = makeWorld({ board: { engineTypes: { '0': ['american', 'american'] }, engines: { '0': ['Boston', 'New York'] } } });
     world = apply(world, { type: 'borrow', amount: 5000 }).world;
     expect(types(listActions(world))).not.toContain('borrow');
@@ -405,8 +405,8 @@ describe('running trains and contracts', () => {
     expect(lines(effects)).toContain('Used Roundhouse to hand wood to dark engine in Boston');
   });
 
-  test('a Roundhouse relay may reuse engines that already ran this turn; a plain run may not', () => {
-    const world = makeWorld({
+  test('Run Trains once a turn: after one, the engine that didn’t run can’t run, and no relay is offered', () => {
+    let world = makeWorld({
       board: {
         engineTypes: { '0': ['john-bull', 'american'] },
         engines: { '0': ['Portland ME', 'New York'] },
@@ -414,15 +414,87 @@ describe('running trains and contracts', () => {
         upgrades: { '0': ['roundhouse'] },
       },
       contracts: [{ id: 'k3', commodity: 'wood', destinationKey: 'Philadelphia' }],
-      turnState: { actions: ['runTrains'], enginesRun: [0, 1] },
     });
-    const runs = listActions(world).filter((a) => a.type === 'runTrains');
-    expect(runs.length).toBeGreaterThan(0);
-    expect(runs.every((a) => a.type === 'runTrains' && a.roundhouse)).toBe(true);
-    const { world: next } = apply(world, runs[0]);
-    expect(next.contracts.find((c) => c.id === 'k3')!.fulfilled).toBe(true);
-    const plain = applyAction(world, { type: 'runTrains', runs: [{ slot: 0, path: ['Portland ME', 'Boston'], events: [] }] });
-    expect(plain.ok).toBe(false);
+    world = apply(world, { type: 'runTrains', runs: [{ slot: 1, path: ['New York', 'Boston'], events: [] }] }).world;
+    expect(world.turnState.actions).toEqual(['runTrains']);
+    expect(listActions(world).filter((a) => a.type === 'runTrains')).toEqual([]);
+    expect(types(listActions(world))).toContain('buildTrack');
+    const second = applyAction(world, { type: 'runTrains', runs: [{ slot: 0, path: ['Portland ME', 'Boston'], events: [] }] });
+    expect(second).toEqual({ ok: false, error: 'already did runTrains this turn' });
+    const relay = applyAction(world, {
+      type: 'runTrains',
+      runs: [
+        { slot: 0, path: ['Portland ME', 'Boston'], events: [] },
+        { slot: 1, path: ['Boston', 'New York', 'Philadelphia'], events: [{ at: 2, kind: 'deliver', contractId: 'k3' }] },
+      ],
+      roundhouse: { approach: ['Boston'] },
+    });
+    expect(relay).toEqual({ ok: false, error: 'already did runTrains this turn' });
+  });
+
+  /** Light John Bull loaded with wood in Portland ME; dark American empty in Norfolk, 5 routes away; wood wanted in Montreal. */
+  function longRelayWorld() {
+    return makeWorld({
+      board: {
+        track: {
+          'Montreal-Quebec City': ['0'],
+          'Portland ME-Quebec City': ['0'],
+          'Boston-Portland ME': ['0'],
+          'Boston-New York': ['0'],
+          'New York-Philadelphia': ['0'],
+          'Philadelphia-Washington': ['0'],
+          'Norfolk-Washington': ['0'],
+        },
+        engineTypes: { '0': ['john-bull', 'american'] },
+        engines: { '0': ['Portland ME', 'Norfolk'] },
+        cargo: { '0': ['wood', null] },
+        upgrades: { '0': ['roundhouse'] },
+      },
+      contracts: [{ id: 'k4', commodity: 'wood', destinationKey: 'Montreal' }],
+    });
+  }
+  const approachToPortland = ['Norfolk', 'Washington', 'Philadelphia', 'New York', 'Boston', 'Portland ME'];
+
+  test('a Roundhouse meeting move may be longer than 4 routes', () => {
+    const world = longRelayWorld();
+    const { world: next, effects } = apply(world, {
+      type: 'runTrains',
+      runs: [
+        { slot: 0, path: ['Portland ME', 'Quebec City'], events: [] },
+        { slot: 1, path: ['Quebec City', 'Montreal'], events: [{ at: 1, kind: 'deliver', contractId: 'k4' }] },
+      ],
+      roundhouse: { approach: [...approachToPortland, 'Quebec City'] },
+    });
+    expect(next.contracts.find((c) => c.id === 'k4')!.fulfilled).toBe(true);
+    expect(next.board.engines['0']).toEqual(['Quebec City', 'Montreal']);
+    expect(lines(effects)).toContain('Used Roundhouse to hand wood to dark engine in Quebec City');
+    expect(listActions(world).some((a) => a.type === 'runTrains' && a.roundhouse && a.roundhouse.approach.length - 1 > 4)).toBe(true);
+  });
+
+  test('after a Roundhouse meeting move, the second engine still runs only its range', () => {
+    const world = longRelayWorld();
+    // The American (range 2) meets in Portland ME; Portland ME → Quebec City → Montreal is 2 routes, so it's fine.
+    const relay = (receiverPath: string[]) =>
+      applyAction(world, {
+        type: 'runTrains',
+        runs: [
+          { slot: 0, path: ['Portland ME'], events: [] },
+          { slot: 1, path: receiverPath, events: [{ at: receiverPath.length - 1, kind: 'deliver', contractId: 'k4' }] },
+        ],
+        roundhouse: { approach: approachToPortland },
+      });
+    expect(relay(['Portland ME', 'Quebec City', 'Montreal']).ok).toBe(true);
+    // Meeting in Boston instead would leave Montreal 3 routes away: too far for the American.
+    const tooFar = applyAction(world, {
+      type: 'runTrains',
+      runs: [
+        { slot: 0, path: ['Portland ME', 'Boston'], events: [] },
+        { slot: 1, path: ['Boston', 'Portland ME', 'Quebec City', 'Montreal'], events: [{ at: 3, kind: 'deliver', contractId: 'k4' }] },
+      ],
+      roundhouse: { approach: ['Norfolk', 'Washington', 'Philadelphia', 'New York', 'Boston'] },
+    });
+    expect(tooFar.ok).toBe(false);
+    expect(!tooFar.ok && tooFar.error).toMatch(/American can't move that far/);
   });
 
   test('discard and redraw a private contract', () => {

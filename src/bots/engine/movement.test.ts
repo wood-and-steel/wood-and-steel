@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { checkPath, engineReach, roundhouseOptions, runOptions, suppliedAt } from './movement';
+import { checkPath, engineReach, roundhouseOptions, runnableSlots, runOptions, suppliedAt } from './movement';
 import { makeWorld } from './world.testHelper';
 
 const ends = (runs: ReturnType<typeof runOptions>) =>
@@ -67,6 +67,17 @@ describe('runOptions', () => {
   test('an engine that already ran this turn has no options', () => {
     expect(runOptions(makeWorld({ turnState: { enginesRun: [0] } }), 0)).toEqual([]);
   });
+
+  test('no engine can run once Run Trains was taken this turn', () => {
+    const world = makeWorld({ board: { engineTypes: { '0': ['american', 'american'] }, engines: { '0': ['Boston', 'New York'] } } });
+    expect(runnableSlots(world)).toEqual([0, 1]);
+    const ran = makeWorld({
+      board: { engineTypes: { '0': ['american', 'american'] }, engines: { '0': ['Boston', 'New York'] } },
+      turnState: { actions: ['runTrains'], enginesRun: [0] },
+    });
+    expect(runnableSlots(ran)).toEqual([]);
+    expect(runOptions(ran, 1)).toEqual([]);
+  });
 });
 
 describe('Railyard supply', () => {
@@ -98,6 +109,43 @@ describe('Roundhouse', () => {
         roundhouse: { approach: ['New York', 'Boston'] },
       },
     ]);
+  });
+
+  test('the empty engine may come from more than 4 routes away, along own track', () => {
+    const world = makeWorld({
+      board: {
+        track: {
+          'Montreal-Quebec City': ['0'],
+          'Portland ME-Quebec City': ['0'],
+          'Boston-Portland ME': ['0'],
+          'Boston-New York': ['0'],
+          'New York-Philadelphia': ['0'],
+          'Philadelphia-Washington': ['0'],
+          'Norfolk-Washington': ['0'],
+        },
+        engineTypes: { '0': ['john-bull', 'american'] },
+        engines: { '0': ['Portland ME', 'Norfolk'] },
+        cargo: { '0': ['wood', null] },
+        upgrades: { '0': ['roundhouse'] },
+      },
+      contracts: [{ id: 'k4', commodity: 'wood', destinationKey: 'Montreal' }],
+    });
+    const approaches = roundhouseOptions(world).map((o) => o.roundhouse!.approach.length - 1);
+    expect(approaches.sort()).toEqual([5, 6]);
+  });
+
+  test('none once Run Trains was taken this turn', () => {
+    const world = makeWorld({
+      board: {
+        engineTypes: { '0': ['john-bull', 'american'] },
+        engines: { '0': ['Portland ME', 'New York'] },
+        cargo: { '0': ['wood', null] },
+        upgrades: { '0': ['roundhouse'] },
+      },
+      contracts: [{ id: 'k3', commodity: 'wood', destinationKey: 'Philadelphia' }],
+      turnState: { actions: ['runTrains'] },
+    });
+    expect(roundhouseOptions(world)).toEqual([]);
   });
 
   test('none without a Roundhouse', () => {
