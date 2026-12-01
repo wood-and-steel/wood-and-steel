@@ -1,6 +1,6 @@
 /**
  * End-of-game scoring (the rulebook, End of the Game), from what the app knows: fulfilled
- * contracts, acquisitions, and each player's engines and upgrades. The West Coast bonus needs the
+ * contracts, acquired independent railroads, and each player's engines and upgrades. The West Coast bonus needs the
  * player's network, which only the table knows, so it isn't scored here. Pure: no stores or React.
  */
 import { railroadTieValue, type Contract } from '../Contract';
@@ -40,7 +40,7 @@ export interface FinalScoreLine {
 
 export interface FinalScore {
   playerID: string;
-  /** Contracts and acquisitions always; each bonus only when earned. */
+  /** Contracts always; each end-of-game bonus (acquired railroads included) only when earned. */
   lines: FinalScoreLine[];
   total: number;
   /** Upgrades owned (the Hub and Regional Office included), the rulebook's second tiebreaker. */
@@ -65,16 +65,16 @@ export function finalScore(contracts: readonly Contract[], playerID: string, pla
       detail: plural(delivered.length, 'delivery', 'deliveries'),
       ties: delivered.reduce((sum, c) => sum + railroadTieValue(c), 0),
     },
-    {
-      key: 'acquisitions',
-      label: 'Railroads acquired',
-      detail: plural(player.railroadsAcquired, 'railroad', 'railroads'),
-      ties: player.railroadsAcquired * ACQUISITION_TIES,
-    },
   ];
   const bonus = (line: FinalScoreLine) => {
     if (line.ties > 0) lines.push(line);
   };
+  bonus({
+    key: 'acquisitions',
+    label: 'Railroads acquired',
+    detail: plural(player.railroadsAcquired, 'railroad', 'railroads'),
+    ties: player.railroadsAcquired * ACQUISITION_TIES,
+  });
   bonus({
     key: 'breadth',
     label: 'Breadth',

@@ -46,7 +46,6 @@ describe('finalScore', () => {
     });
     expect(score.lines.map((l) => [l.key, l.ties])).toEqual([
       ['contracts', 0],
-      ['acquisitions', 0],
       ['monopoly', 4],
       ['regionalOffice', 2],
       ['challenger', 2],

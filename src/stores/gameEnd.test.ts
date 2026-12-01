@@ -4,20 +4,37 @@ import { GAME_END_TIES } from '../rules/rulesData';
 import { endTurn as endTurnMove } from './gameActions';
 import { checkPhaseTransition } from './phaseManager';
 import { useGameStore, type PlayerProps } from './gameStore';
+import { railroadTieValue, type Contract } from '../Contract';
+import { contractTies } from '../utils/ties';
 import { endTurn } from './events';
 
 const state = () => useGameStore.getState();
 
-/** Two players in play, player 0 to move first in the round; `ties` gives player 1 acquisition ties. */
+/** Fulfilled contracts for `playerID` worth exactly `ties` (cotton to Seattle, plus 1-tie deliveries to make it up). */
+function deliveries(playerID: string, ties: number): Contract[] {
+  const big = { commodity: 'cotton', destinationKey: 'Seattle' };
+  const small = { commodity: 'coal', destinationKey: 'Pittsburgh' };
+  expect(railroadTieValue(small)).toBe(1);
+  const n = Math.floor(ties / railroadTieValue(big));
+  return Array.from({ length: n + (ties - n * railroadTieValue(big)) }, (_, i) => ({
+    ...(i < n ? big : small),
+    id: `${playerID}-${i}`,
+    type: 'private',
+    fulfilled: true,
+    playerID,
+    creationTime: 0,
+    turnsHeld: 0,
+  })) as Contract[];
+}
+
+/** Two players in play, player 0 to move first in the round; player 1 has delivered `ties` contract ties. */
 function setUp(ties: number) {
   state().resetState(2);
   useGameStore.setState((s) => ({
     G: {
       ...s.G,
-      players: s.G.players.map(([id, p]) => [
-        id,
-        { ...p, activeCities: ['Boston'], railroadsAcquired: id === '1' ? ties : 0 } as PlayerProps,
-      ]),
+      contracts: deliveries('1', ties),
+      players: s.G.players.map(([id, p]) => [id, { ...p, activeCities: ['Boston'] } as PlayerProps]),
     },
     ctx: { ...s.ctx, phase: 'play', currentPlayer: '0', playOrder: ['0', '1'], playOrderPos: 0, round: 3 },
   }));
@@ -37,6 +54,16 @@ describe('game end', () => {
     expect(state().turnStartSnapshot).toBeNull();
   });
 
+  test('acquisition ties do not count toward the end', () => {
+    setUp(GAME_END_TIES - 1);
+    useGameStore.setState((s) => ({
+      G: { ...s.G, players: s.G.players.map(([id, p]) => [id, { ...p, railroadsAcquired: 10 }]) },
+    }));
+    endTurn();
+    endTurn();
+    expect(state().ctx.phase).toBe('play');
+  });
+
   test('a round that ends below GAME_END_TIES goes on', () => {
     setUp(GAME_END_TIES - 1);
     endTurn();
@@ -48,9 +75,8 @@ describe('game end', () => {
   test('reaching GAME_END_TIES mid-turn does not end the game before the round does', () => {
     setUp(GAME_END_TIES - 1);
     // Player 0, first in the round, reaches the count on their turn; moves check for a transition.
-    useGameStore.setState((s) => ({
-      G: { ...s.G, players: s.G.players.map(([id, p]) => [id, id === '0' ? { ...p, railroadsAcquired: GAME_END_TIES } : p]) },
-    }));
+    useGameStore.setState((s) => ({ G: { ...s.G, contracts: [...s.G.contracts, ...deliveries('0', GAME_END_TIES)] } }));
+    expect(contractTies(state().G.contracts, '0')).toBe(GAME_END_TIES);
     expect(checkPhaseTransition(state().G, state().ctx, { persist: false })).toBe(false);
     expect(state().ctx.phase).toBe('play');
     endTurn();

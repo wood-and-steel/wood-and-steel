@@ -26,9 +26,9 @@
 
 It's 1850, the dawn of the Age of Steam Engines. You own a two-city railroad on the East Coast, and the rest of the continent is wide open, dotted with small independent lines. Build your rail network and compete to have the most influential and prosperous company.
 
-You win by having the most Railroad Ties (victory points) at the end of the game. You will earn them mostly by delivering goods under contract. The farther goods travel across the map's six regions, the more Railroad Ties a delivery earns. More come from buying out independent railroads and, at the end of the game from special bonuses.
+You win by having the most Railroad Ties (victory points) at the end of the game. You will earn them mostly by delivering goods under contract. The farther goods travel across the map's six regions, the more Railroad Ties a delivery earns. More come at the end of the game from buying out independent railroads and from special bonuses.
 
-The game ends after the round in which a player reaches 40 Railroad Ties from deliveries and railroad acquisitions.
+The game ends after the round in which a player reaches 40 Railroad Ties from deliveries.
 
 The core of the game is a lightweight series of choices that support each other, building your rail company. Every turn you take Actions. Running your engines lets you pick up Commodities and deliver them, paying you cash and rewarding Railroad Ties.
 
@@ -166,7 +166,7 @@ Your Cash can never go below $0. If you can't afford something, you must borrow 
 
 ### Railroad Ties
 
-Railroad Ties are victory points. You earn them during the game by fulfilling Contracts and by acquiring Independent Railroads, and at the end of the game from bonuses. Only Railroad Ties from Contracts and acquiring Independent Railroads count toward the 40 that end the game.
+Railroad Ties are victory points. You earn them during the game by fulfilling Contracts, and at the end of the game from bonuses, including one for each Independent Railroad you acquired. Only Railroad Ties from Contracts count toward the 40 that end the game.
 
 ---
 
@@ -187,7 +187,7 @@ When the last player in order ends their turn, the round ends.
 | [Run Trains](#run-trains) | — | Move one or both Engines; pick up and deliver |
 | [Build Track](#build-track) | Printed price per Route, more for parallel tracks | Draw up to 2 new Routes |
 | [Buy an Engine](#buy-an-engine) | $5,000 – $30,000 | Get a faster Engine |
-| [Acquire an Independent Railroad](#acquire-an-independent-railroad) | $3,000 or $4,000 per Route | Add its Routes to your Network; +1 Railroad Tie |
+| [Acquire an Independent Railroad](#acquire-an-independent-railroad) | $3,000 or $4,000 per Route | Add its Routes to your Network; +1 Railroad Tie at game end |
 | [Borrow Money](#borrow-money) | — | Take $5,000 or more as Cash and Debt |
 | [Repay Debt](#repay-debt) | $5,000 or $10,000 | Pay down Debt |
 | [Discard and Draw a New Contract](#discard-and-draw-a-new-contract) | — | Swap your Private Contract for one of new offers |
@@ -343,11 +343,11 @@ Debt Service is $1,000 for every $5,000 of Debt you have. Whether it's due on a 
 
 - At least one of its cities must be in your Network.
 - Its Routes become part of your Network. On the board, erase the black routes of the Independent Railroad and redraw them with your color.
-- You gain 1 Railroad Tie right away.
+- You gain 1 Railroad Tie at the end of the game.
 
 ![Fig. 11 — Orange acquires a two-Route railroad at Duluth](illustrations/fig-11-acquire.svg)
 
-> **EXAMPLE.** Orange's track reaches Duluth. The *Lake Superior & Northern* owns Duluth – Thunder Bay and Thunder Bay – Winnipeg. Orange pays 2 × $3,000 = **$6,000** and gains 1 Railroad Tie. If any player had already delivered to the West, it would cost 2 × $4,000 = **$8,000**.
+> **EXAMPLE.** Orange's track reaches Duluth. The *Lake Superior & Northern* owns Duluth – Thunder Bay and Thunder Bay – Winnipeg. Orange pays 2 × $3,000 = **$6,000** and will gain 1 Railroad Tie at the end of the game. If any player had already delivered to the West, it would cost 2 × $4,000 = **$8,000**.
 
 > 📲 **Actions → Acquire a railroad** lists every Independent Railroad with its Routes and the price.
 
@@ -518,7 +518,7 @@ After the last player in order ends their turn, the round ends and the app repor
 
 ## End of the Game
 
-The game ends when a player has 40 or more Railroad Ties from fulfilled Contracts and buying Independent Railroads. When that happens, any players who have not yet played during the round take their turn.
+The game ends when a player has 40 or more Railroad Ties from fulfilled Contracts. When that happens, any players who have not yet played during the round take their turn.
 
 Then every player adds these end-of-game bonuses to the Railroad Ties they earned during play:
 
@@ -526,6 +526,7 @@ Then every player adds these end-of-game bonuses to the Railroad Ties they earne
 |---|---|
 | **Breadth:** each different Commodity you've delivered | 1 each for the first 8; 2 each for the next 4; 3 each after 12 |
 | **Depth:** your most-delivered Commodity | 1 + the number of times you delivered it |
+| **[Independent Railroads](#acquire-an-independent-railroad)** you acquired | 1 each |
 | **Monopoly** ([Commodities Exchange](#commodities-exchange)) | 2, 3 or 4 |
 | **[Regional Office](#regional-office)** | 2 |
 | **West Coast** | 3 for building a route to any west coast city (see below) |
@@ -541,15 +542,15 @@ tie, the player with the most upgrades wins. If they are still tied, they share 
 >
 > | | Railroad Ties |
 > |---|---|
-> | Contracts fulfilled (18 deliveries) | 38 |
+> | Contracts fulfilled (18 deliveries) | 40 |
 > | 2 Independent Railroads acquired | 2 |
 > | Breadth: 10 different Commodities (8 × 1, then 2 × 2) | 12 |
 > | Depth: Coal, delivered 4 times (1 + 4) | 5 |
 > | Monopoly in Coal (6 cities) | 4 |
 > | Regional Office | 2 |
-> | **Total** | **63** |
+> | **Total** | **65** |
 
-> 📲 When the round ends, the app shows the final scores, highest first, and each player's bonuses. It doesn't know who built to the West Coast: add those 3 Railroad Ties at the table, and break any tie there too. **Game ended** in the top bar reopens the final scores.
+> 📲 When the round ends, the app shows the final scores, highest first, and each player's bonuses, including Independent Railroads. It doesn't know who built to the West Coast: add those 3 Railroad Ties at the table, and break any tie there too. **Game ended** in the top bar reopens the final scores.
 
 ---
 

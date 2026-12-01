@@ -186,7 +186,7 @@ describe('signature purchases', () => {
     const start = makeWorld({ bot: { cash: 30000 } });
     const late = makeWorld({
       bot: { cash: 30000 },
-      contracts: Array.from({ length: 12 }, () => ({ commodity: 'cotton', destinationKey: 'Seattle', fulfilled: true })),
+      contracts: Array.from({ length: 13 }, () => ({ commodity: 'cotton', destinationKey: 'Seattle', fulfilled: true })),
     });
     start.turn = 0;
     late.turn = 24;
@@ -196,7 +196,7 @@ describe('signature purchases', () => {
       const p = params(world);
       return investments(world, p, rankPlans(world, p)[0]).find((i) => i.label === 'upgrade upgraded-stations')!;
     };
-    // At the start: about 0.35 deliveries a round for 43 rounds, so well over its $10,000 cost.
+    // At the start: about 0.35 deliveries a round for 38 rounds, so well over its $10,000 cost.
     expect(stations(start).value).toBeGreaterThan(30000);
     expect(stations(start).payback).toBeLessThan(10);
     expect(stations(late).value).toBeLessThan(10000);

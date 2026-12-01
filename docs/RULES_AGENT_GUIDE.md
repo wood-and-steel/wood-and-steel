@@ -91,7 +91,7 @@ Every rules action, the app control that records it, the move behind it, and how
 | Build Track | Actions → Pay for track | `payForTrack` | A positive amount, in $1,000s, within cash | Route prices, parallel and Hub costs, connection, the 2- or 3-route limit |
 | Buy an Engine | Actions → Buy an engine | `buyEngine` | One level above best (two with a Hub, +$5,000), trade-in value, at most 2 engines, cash. Opens the Market on the first Mogul-or-better anyone buys. | Placing a new token on the player's network |
 | Buy an Upgrade | Actions → Buy an upgrade | `buyUpgrade` | Once each; Service Yard only after anyone owns a Consolidation; Hub city not another player's Hub; Regional Office region not another player's; monopoly commodity not taken and monopolizable; cash | Hub/Railyard city in the network; Regional Office's 5 cities and nobody else's routes; Exchange's connection to every supplier |
-| Acquire an Independent Railroad | Actions → Acquire a railroad | `acquireIndependentRailroad` | Price (`$3,000`/route, `$4,000` after any Western delivery), cash. Awards the tie and adds its cities to active cities. | That one of its cities is in the player's network |
+| Acquire an Independent Railroad | Actions → Acquire a railroad | `acquireIndependentRailroad` | Price (`$3,000`/route, `$4,000` after any Western delivery), cash. Counts it in `railroadsAcquired` (its tie comes at the end of the game, so the app doesn't show it) and adds its cities to active cities. | That one of its cities is in the player's network |
 | Borrow Money | Loans | `borrow` | Multiple of $5,000 | — |
 | Repay Debt | Loans | `repay` | $5,000 or $10,000, debt ≥ $20,000, never below $15,000, cash | — |
 | Discard and Draw a New Contract | Actions → Discard and draw new contract | `replacePrivateContract` (bots: `deleteContract` + `addContract`) | — | — |
@@ -138,7 +138,7 @@ Phases are `waiting_for_players` → `setup` → `play` → `game-end` (`src/sto
 2. Independent railroads grow (`growIndependentRailroads`), except at the first round end, which only sets `ctx.round` to 1. They never take a mountainous route of length 4 or more.
 3. `G.roundReport` is built by diffing the state before and after (`roundReport.ts`).
 4. If someone took Go first next round, `ctx.playOrder` is rotated so they lead (`rotatedToStart`), and `G.goFirstNextRound` is cleared.
-5. If any player has `GAME_END_TIES` (40) or more ties from contracts and acquisitions (`playerTies`), `G.gameEndReached` is set, and `endTurn` (`events.ts`) moves the game to `game-end`. Because the check runs only at a round's end, everyone finishes the round first.
+5. If any player has `GAME_END_TIES` (40) or more ties from contracts (`contractTies`), `G.gameEndReached` is set, and `endTurn` (`events.ts`) moves the game to `game-end`. Because the check runs only at a round's end, everyone finishes the round first.
 
 Randomness (contract generation, market expiration, railroad growth) lives in the app, never on the table. Functions that roll take an injectable `random` where tests need it.
 
@@ -155,9 +155,9 @@ Randomness (contract generation, market expiration, railroad growth) lives in th
 
 ## Scoring and the end of the game
 
-During play the app shows each player's ties from fulfilled contracts plus acquisitions. At the end of a round in which a player reached `GAME_END_TIES`, the game moves to `game-end` and every device opens the final scores (`EndOfGameSheet.tsx`), from `finalScore()` and `rankFinalScores()` in `src/rules/finalScore.ts`:
+During play the app shows each player's ties from fulfilled contracts (`contractTies`). At the end of a round in which a player reached `GAME_END_TIES`, the game moves to `game-end` and every device opens the final scores (`EndOfGameSheet.tsx`), from `finalScore()` and `rankFinalScores()` in `src/rules/finalScore.ts`:
 
-- Contracts, acquisitions, breadth, depth, Monopoly (the Commodities Exchange commodity, trusted like the purchase), Regional Office and Challenger are scored.
+- Contracts, acquired independent railroads, breadth, depth, Monopoly (the Commodities Exchange commodity, trusted like the purchase), Regional Office and Challenger are scored.
 - The West Coast bonus isn't: it needs the player's network. The sheet tells players to add it at the table.
 - Tiebreakers aren't applied (the first one, most routes, needs the network). Equal totals share a rank, and the sheet says to break the tie at the table.
 

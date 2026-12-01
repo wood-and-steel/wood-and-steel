@@ -1,7 +1,7 @@
 import { growIndependentRailroads } from '../independentRailroads';
 import { advanceMarketExpirations } from './marketExpiration';
 import { GAME_END_TIES } from '../rules/rulesData';
-import { playerTies } from '../utils/ties';
+import { contractTies } from '../utils/ties';
 import type { PhaseName } from './moveValidation';
 import { roundReportFrom, snapshotForReport } from './roundReport';
 import type { GameState, GameContext } from './gameStore';
@@ -98,7 +98,7 @@ export const phaseConfig: Record<PhaseName, PhaseConfigEntry> = {
             ctx.playOrder = rotatedToStart(ctx.playOrder, G.goFirstNextRound);
             delete G.goFirstNextRound;
           }
-          if (G.players.some(([id, props]) => playerTies(G.contracts, id, props) >= GAME_END_TIES)) {
+          if (G.players.some(([id]) => contractTies(G.contracts, id) >= GAME_END_TIES)) {
             G.gameEndReached = true;
           }
         }

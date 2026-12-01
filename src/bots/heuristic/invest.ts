@@ -49,17 +49,14 @@ export function historicalRate(world: BotWorld, p: Params): number {
   return earned / Math.max(4, world.turn);
 }
 
-/**
- * A typical game, before the bots have a record to go by: 32 rounds in tournaments that ended at
- * 30 ties, scaled to the 40 the game now ends at. Re-measure with `npm run bots:tournament`.
- */
-export const TYPICAL_GAME_ROUNDS = 43;
+/** A typical game (tournament averages), before the bots have a record to go by. */
+export const TYPICAL_GAME_ROUNDS = 38;
 export const TYPICAL_DELIVERIES_PER_ROUND = 0.35;
 /** Rounds of the typical game blended into a record, so an early record doesn't swing estimates. */
 const PRIOR_ROUNDS = 8;
 
 /**
- * Rounds the game likely has left: the leader's game-end ties (contracts and acquisitions) against the leader's pace so far,
+ * Rounds the game likely has left: the leader's game-end ties (from contracts) against the leader's pace so far,
  * blended toward a typical game's pace while the record is short.
  */
 export function roundsLeft(world: BotWorld): number {

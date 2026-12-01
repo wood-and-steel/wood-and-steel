@@ -1,5 +1,5 @@
 import React from "react";
-import { playerTies } from "../utils/ties";
+import { contractTies } from "../utils/ties";
 import { getPlayerAvatarColor } from "../utils/playerAvatar";
 import { PlayerAvatar } from "./PlayerAvatar";
 import type { GameState, GameContext } from "../stores/gameStore";
@@ -75,7 +75,7 @@ export function PlayerToolbar({
           {seatIds.map((id) => {
             const [, seatProps] = G.players.find(([pid]) => pid === id)!;
             const { name: seatName, avatarColor: seatColor } = seatProps;
-            const ties = playerTies(G.contracts, id, seatProps);
+            const ties = contractTies(G.contracts, id);
             const avatar = (
               <PlayerAvatar
                 name={seatName}
