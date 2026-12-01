@@ -121,8 +121,8 @@ The app records each upgrade and its cash; most effects happen on the table.
 | Roundhouse | — | The relay |
 | Employment Office | — | 3 routes per Build Track |
 | Railyard | — (no city recorded; contract generation ignores Railyards) | Supplies nearby commodities |
-| Regional Office | +1 private offer naming a commodity from its region | +2 ties at game end (not computed) |
-| Commodities Exchange | Records the commodity and keeps it exclusive; the first non-Regional-Office private offer uses it with its `monopolyChance` (40/50/60% for 4/5/6 supplying cities) when it can | Monopoly ties (not computed) |
+| Regional Office | +1 private offer naming a commodity from its region; +2 ties on the final scores | — |
+| Commodities Exchange | Records the commodity and keeps it exclusive; the first non-Regional-Office private offer uses it with its `monopolyChance` (40/50/60% for 4/5/6 supplying cities) when it can; monopoly ties on the final scores | Connecting to every supplier |
 
 The Mountain and Challenger 1⅓× bonus is in `deliveryBreakdown`. When the player's two engines would pay differently, the delivery receipt asks which engine delivered (`deliveringEngineMatters`).
 
@@ -130,7 +130,7 @@ The Mountain and Challenger 1⅓× bonus is in `deliveryBreakdown`. When the pla
 
 ## Turns, rounds and phases
 
-Phases are `waiting_for_players` → `setup` → `play` → `scoring` (`src/stores/phaseConfig.ts`; see [PHASES_AGENT_GUIDE.md](PHASES_AGENT_GUIDE.md)). Setup ends when every player has a private contract. `scoring` is a stub: nothing moves the game into it.
+Phases are `waiting_for_players` → `setup` → `play` → `game-end` (`src/stores/phaseConfig.ts`; see [PHASES_AGENT_GUIDE.md](PHASES_AGENT_GUIDE.md)). Setup ends when every player has a private contract. Play ends when a round ends with a player at `GAME_END_TIES` (step 5 below); no moves are allowed in `game-end`.
 
 `endTurn` (`src/stores/events.ts`) runs the phase's `turn.onEnd`, moves to the next player in `ctx.playOrder`, clears the turn's money log, and takes the next Undo snapshot. When the last player in order ends their turn, the `play` phase's hook ends the round, in this order:
 
@@ -138,6 +138,7 @@ Phases are `waiting_for_players` → `setup` → `play` → `scoring` (`src/stor
 2. Independent railroads grow (`growIndependentRailroads`), except at the first round end, which only sets `ctx.round` to 1. They never take a mountainous route of length 4 or more.
 3. `G.roundReport` is built by diffing the state before and after (`roundReport.ts`).
 4. If someone took Go first next round, `ctx.playOrder` is rotated so they lead (`rotatedToStart`), and `G.goFirstNextRound` is cleared.
+5. If any player has `GAME_END_TIES` (40) or more ties from contracts and acquisitions (`playerTies`), `G.gameEndReached` is set, and `endTurn` (`events.ts`) moves the game to `game-end`. Because the check runs only at a round's end, everyone finishes the round first.
 
 Randomness (contract generation, market expiration, railroad growth) lives in the app, never on the table. Functions that roll take an injectable `random` where tests need it.
 
@@ -154,11 +155,11 @@ Randomness (contract generation, market expiration, railroad growth) lives in th
 
 ## Scoring and the end of the game
 
-The app shows each player's ties from fulfilled contracts plus acquisitions. It computes nothing else:
+During play the app shows each player's ties from fulfilled contracts plus acquisitions. At the end of a round in which a player reached `GAME_END_TIES`, the game moves to `game-end` and every device opens the final scores (`EndOfGameSheet.tsx`), from `finalScore()` and `rankFinalScores()` in `src/rules/finalScore.ts`:
 
-- The end of the game isn't detected; `GAME_END_TIES` is used only by the bots. Players notice it themselves.
-- No end-of-game bonus is computed: breadth, depth, Monopoly, Regional Office, Challenger, West Coast. Players count them at the table.
-- There are no tiebreakers in code.
+- Contracts, acquisitions, breadth, depth, Monopoly (the Commodities Exchange commodity, trusted like the purchase), Regional Office and Challenger are scored.
+- The West Coast bonus isn't: it needs the player's network. The sheet tells players to add it at the table.
+- Tiebreakers aren't applied (the first one, most routes, needs the network). Equal totals share a rank, and the sheet says to break the tie at the table.
 
 The bots compute their own estimate in `src/bots/engine/scoring.ts`, using the formulas in `rulesData.ts` (`breadthBonus`, `depthBonus`, `MONOPOLY_TIES`, …). It doesn't score the West Coast bonus.
 
@@ -171,8 +172,8 @@ Rules the rulebook describes that the code doesn't do, or does differently. Chec
 | Rule | State |
 |---|---|
 | Bankruptcy | Not built. A delivery the player can't pay for is refused; they must borrow first. |
-| End of the game, end-of-game bonuses, tiebreakers | Not built (see above) |
-| West Coast bonus (+3 at game end for building to a West Coast city) | Not computed by the app or the bots' scorer |
+| Tiebreakers | Not applied; equal totals share a rank (see above) |
+| West Coast bonus (+3 at game end for building to a West Coast city) | Not computed by the app or the bots' scorer; players add it at the table |
 | Monopoly contract weighting (40/50/60%) | Built as a chance on the first non-Regional-Office private offer every time, not only "after deliveries near it" (⚑Q13) |
 | Hub destinations: "your Hub City and the Cities next to it show up more often" | Only the Hub city is boosted; its neighbors aren't. |
 | Connection bonuses | Dropped from the rulebook; not built (⚑Q4) |

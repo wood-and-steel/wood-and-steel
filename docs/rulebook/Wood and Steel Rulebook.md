@@ -28,7 +28,7 @@ It's 1850, the dawn of the Age of Steam Engines. You own a two-city railroad on 
 
 You win by having the most Railroad Ties (victory points) at the end of the game. You will earn them mostly by delivering goods under contract. The farther goods travel across the map's six regions, the more Railroad Ties a delivery earns. More come from buying out independent railroads and, at the end of the game from special bonuses.
 
-The game ends when one player has 30 Railroad Ties from deliveries and railroad acquisitions.
+The game ends after the round in which a player reaches 40 Railroad Ties from deliveries and railroad acquisitions.
 
 The core of the game is a lightweight series of choices that support each other, building your rail company. Every turn you take Actions. Running your engines lets you pick up Commodities and deliver them, paying you cash and rewarding Railroad Ties.
 
@@ -166,7 +166,7 @@ Your Cash can never go below $0. If you can't afford something, you must borrow 
 
 ### Railroad Ties
 
-Railroad Ties are victory points. You earn them during the game by fulfilling Contracts and by acquiring Independent Railroads, and at the end of the game from bonuses. Only Railroad Ties from Contracts and acquiring Independent Railroads count toward the 30 that end the game.
+Railroad Ties are victory points. You earn them during the game by fulfilling Contracts and by acquiring Independent Railroads, and at the end of the game from bonuses. Only Railroad Ties from Contracts and acquiring Independent Railroads count toward the 40 that end the game.
 
 ---
 
@@ -518,9 +518,9 @@ After the last player in order ends their turn, the round ends and the app repor
 
 ## End of the Game
 
-The game ends when a player has 30 or more Railroad Ties from fulfilled Contracts and buying Independent Railroads. When that happens, any players who have not yet played during the round take their turn.
+The game ends when a player has 40 or more Railroad Ties from fulfilled Contracts and buying Independent Railroads. When that happens, any players who have not yet played during the round take their turn.
 
-Then every player adds these end-of-game bonuses to the Railroad Ties they earned during plsay:
+Then every player adds these end-of-game bonuses to the Railroad Ties they earned during play:
 
 | Bonus | Railroad Ties |
 |---|---|
@@ -541,15 +541,15 @@ tie, the player with the most upgrades wins. If they are still tied, they share 
 >
 > | | Railroad Ties |
 > |---|---|
-> | Contracts fulfilled (14 deliveries) | 30 |
+> | Contracts fulfilled (18 deliveries) | 38 |
 > | 2 Independent Railroads acquired | 2 |
 > | Breadth: 10 different Commodities (8 × 1, then 2 × 2) | 12 |
 > | Depth: Coal, delivered 4 times (1 + 4) | 5 |
 > | Monopoly in Coal (6 cities) | 4 |
 > | Regional Office | 2 |
-> | **Total** | **55** |
+> | **Total** | **63** |
 
-> **TIP.** The app shows Railroad Ties from Contracts and acquisitions. Count the end-of-game bonuses together at the table.
+> 📲 When the round ends, the app shows the final scores, highest first, and each player's bonuses. It doesn't know who built to the West Coast: add those 3 Railroad Ties at the table, and break any tie there too. **Game ended** in the top bar reopens the final scores.
 
 ---
 

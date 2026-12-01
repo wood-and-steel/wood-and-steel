@@ -563,3 +563,34 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 var(--spacing-md);
 }
+
+/* End of the game: standings, highest first, then each player's scoring */
+.endOfGame__standings {
+  margin: 0;
+  list-style: none;
+}
+
+.endOfGame__standing {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.endOfGame__standing--winner {
+  font-weight: 700;
+}
+
+.endOfGame__rank {
+  min-width: 1.5rem;
+  color: var(--color-text-subtle);
+}
+
+.endOfGame__name {
+  flex: 1;
+}
+
+.endOfGame__playerHead {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}

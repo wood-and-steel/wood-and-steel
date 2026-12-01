@@ -14,7 +14,7 @@ From the design review (2026-11-23):
 - **Board data is public.** Every player's cash and debt shows on Home; tapping a player shows their engines, cargo, upgrades and contracts. Private contracts are public knowledge too (decided 2026-11-28); only unchosen offers are hidden.
 - **The app doesn't count actions.**
 - **No track cost calculator.** "Pay for track" takes a typed amount in thousands, using the phone's own numeric keyboard.
-- **Bonus ties come at game end.** Commodities Exchange monopoly ties (like Regional Office and Challenger ties) are awarded at the end of the game. Only contract ties count toward the 30 that end it. End-of-game screens are out of scope.
+- **Bonus ties come at game end.** Commodities Exchange monopoly ties (like Regional Office and Challenger ties) are awarded at the end of the game. Only contract and acquisition ties count toward the 40 that end it. The end-of-game sheet (`EndOfGameSheet.tsx`) shows the final scores.
 - **G is the only home for this data.** Cash, debt, engine types, cargo and upgrades live in `G`. The board app reads them from `G`; bots change them only through moves. `board_states` keeps track, engine positions and Railyard cities; `bot_states` keeps plans and narration.
 - **Old games get defaults plus a fix-up.** Games saved before this work load with $10K cash, $0 debt, a John Bull and no upgrades. The playtest edit dialog can correct any player's cash, debt, engines, cargo and upgrades.
 - **Ship in usable stages** (below).

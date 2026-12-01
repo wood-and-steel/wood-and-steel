@@ -12,6 +12,7 @@ import { ClaimSheet } from './components/ClaimSheet';
 import { DiscardSheet } from './components/DiscardSheet';
 import { PlayerSheet } from './components/PlayerSheet';
 import { RoundReportSheet } from './components/RoundReportSheet';
+import { EndOfGameSheet } from './components/EndOfGameSheet';
 import { useRoundReport } from './hooks/useRoundReport';
 import type { Contract } from './Contract';
 import { playerTies } from './utils/ties';
@@ -57,7 +58,13 @@ export function WoodAndSteelState({
 
   const startingContractExists =
     G.contracts.filter((contract: Contract) => contract.playerID === playerID).length > 0;
-  const currentPhase = ctx.phase as 'play' | 'setup' | 'scoring';
+  const currentPhase = ctx.phase as 'play' | 'setup' | 'game-end';
+  const isGameEnd = currentPhase === 'game-end';
+  // The final scores open when the game ends (or opens already ended); "Game ended" reopens them.
+  const [isEndOfGameOpen, setIsEndOfGameOpen] = React.useState(isGameEnd);
+  React.useEffect(() => {
+    if (isGameEnd) setIsEndOfGameOpen(true);
+  }, [isGameEnd]);
 
   const handleStartingPairSelect = React.useCallback(
     (pair: [string, string]) => {
@@ -71,7 +78,8 @@ export function WoodAndSteelState({
   const handleToggleFulfilled = React.useCallback((contractId: string) => setReceiptContractId(contractId), []);
   const myProps = G.players.find(([id]) => id === playerID)?.[1];
   const roundReport = useRoundReport(currentPhase === 'play' ? G.roundReport : undefined, gameManager?.currentGameCode ?? '');
-  const isMyTurn = playerID === ctx.currentPlayer;
+  // Nobody has a turn once the game has ended.
+  const isMyTurn = !isGameEnd && playerID === ctx.currentPlayer;
   // Only contracts the sheets still apply to: the player's own unfulfilled one, an open market one.
   const receiptContract = receiptContractId
     ? G.contracts.find((c: Contract) => c.id === receiptContractId && c.playerID === playerID && !c.fulfilled)
@@ -146,31 +154,6 @@ export function WoodAndSteelState({
     }
   }
 
-  if (currentPhase === 'scoring') {
-    return (
-      <div className="boardPage">
-        <form className="form" method="post" onSubmit={handleSubmit}>
-          <NavBar
-            gameManager={gameManager ?? {}}
-            onNavigateToLobby={handleNavigateToLobby}
-            onOpenEditPlaytest={() => setIsEditPlaytestDialogOpen(true)}
-          />
-          <EditPlaytestDialog
-            isOpen={isEditPlaytestDialogOpen}
-            onClose={() => setIsEditPlaytestDialogOpen(false)}
-            G={G}
-            ctx={ctx}
-            moves={moves}
-          />
-          <div className="padding-xl text-center">
-            <h1>Scoring Phase</h1>
-            <p>Game scoring will be implemented here.</p>
-          </div>
-        </form>
-      </div>
-    );
-  }
-
   return (
     <div className="boardPage">
       <form className="form" method="post" onSubmit={handleSubmit}>
@@ -229,7 +212,12 @@ export function WoodAndSteelState({
             onOpenPlayer={setViewPlayerId}
             onOpenRoundReport={G.roundReport ? roundReport.open : undefined}
             roundReportUnseen={roundReport.unseen}
+            onOpenEndOfGame={() => setIsEndOfGameOpen(true)}
+            onGoToLobby={handleNavigateToLobby}
           />
+          {isGameEnd && isEndOfGameOpen && (
+            <EndOfGameSheet G={G} playerID={playerID} onClose={() => setIsEndOfGameOpen(false)} />
+          )}
           {roundReport.isOpen && G.roundReport && (
             <RoundReportSheet
               report={G.roundReport}

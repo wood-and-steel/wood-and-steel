@@ -16,6 +16,7 @@ export interface SerializedState {
     turnLedger?: unknown;
     roundReport?: unknown;
     goFirstNextRound?: string;
+    gameEndReached?: boolean;
   };
   ctx: Record<string, unknown>;
 }
@@ -45,6 +46,7 @@ export function serializeState(
     ...(isRecord(G.turnLedger) && { turnLedger: deepClone(G.turnLedger) }),
     ...(isRecord(G.roundReport) && { roundReport: deepClone(G.roundReport) }),
     ...(typeof G.goFirstNextRound === 'string' && { goFirstNextRound: G.goFirstNextRound }),
+    ...(G.gameEndReached === true && { gameEndReached: true }),
   };
 
   const serializedCtx: Record<string, unknown> = {};
@@ -115,6 +117,7 @@ export function deserializeState(data: unknown): SerializedState {
       ...(turnLedger && { turnLedger }),
       ...(roundReport && { roundReport }),
       ...(typeof gObj.goFirstNextRound === 'string' && { goFirstNextRound: gObj.goFirstNextRound }),
+      ...(gObj.gameEndReached === true && { gameEndReached: true }),
     },
     ctx: deepClone(ctx) as Record<string, unknown>,
   };

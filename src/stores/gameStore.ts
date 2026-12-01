@@ -98,6 +98,8 @@ export interface GameState {
   roundReport?: RoundReport;
   /** The player who took Go first next round this round. Absent until someone does; cleared at round end. */
   goFirstNextRound?: string;
+  /** Set when a round ends with a player at GAME_END_TIES; moves play to the game-end phase. */
+  gameEndReached?: boolean;
 }
 
 /** Game context (ctx): phase, player, turn info. All player references are by ID. */

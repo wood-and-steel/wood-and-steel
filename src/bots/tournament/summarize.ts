@@ -4,6 +4,7 @@
  */
 import { STRATEGIES, type StrategyId } from '../heuristic/strategies';
 import type { GameResult, SeatResult } from './playGame';
+import { GAME_END_TIES } from '../engine/rulesData';
 
 export interface StrategySummary {
   strategy: StrategyId;
@@ -116,7 +117,7 @@ export function markdownReport(games: GameResult[], options: ReportOptions): str
     '# Bot tournament',
     '',
     `${games.length} games, ${options.players} bots each, seed ${options.seed}, round limit ${options.maxRounds}, ` +
-      `${options.markets} market contracts at the start. ${finished.length} games reached 30 ties from contracts and railroads, ` +
+      `${options.markets} market contracts at the start. ${finished.length} games reached ${GAME_END_TIES} ties from contracts and railroads, ` +
       `in ${n1(mean(finished.map((g) => g.rounds)))} rounds on average. A fair win rate is ${pct(1 / options.players)}.`,
     '',
     '| Strategy | Seats | Win rate | Ties | Fulfillment ties | Deliveries | Routes | Debt | Cash | Borrows | Redraws | Idle turns | Errors |',

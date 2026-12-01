@@ -6,7 +6,7 @@ import type { GameState, GameContext } from "../stores/gameStore";
 import { useGameStore } from "../stores/gameStore";
 import { displayRound } from "../utils/rounds";
 
-export type GamePhase = "setup" | "play" | "scoring";
+export type GamePhase = "setup" | "play" | "game-end";
 
 export interface PlayerToolbarProps {
   G: GameState;
@@ -21,6 +21,10 @@ export interface PlayerToolbarProps {
   onOpenRoundReport?: () => void;
   /** A round report this device hasn't seen yet: the round label shows a dot. */
   roundReportUnseen?: boolean;
+  /** Reopens the end-of-game sheet; at game end the round label reads "Game ended". */
+  onOpenEndOfGame?: () => void;
+  /** At game end, the turn strip's button back to the lobby. */
+  onGoToLobby?: () => void;
 }
 
 const tiesLabel = (ties: number) => `${ties} ${ties === 1 ? "tie" : "ties"}`;
@@ -32,6 +36,8 @@ const tiesLabel = (ties: number) => `${ties} ${ties === 1 ? "tie" : "ties"}`;
  *   another player for their card. In play, the round label at the end opens the latest round
  *   report, with a dot when there's one this device hasn't seen.
  * - Turn: on the player's turn in play, Undo, Actions and End Turn; otherwise whose turn it is.
+ * At game end nobody is current, the round label reads "Game ended" and reopens the final scores,
+ * and the turn strip holds Go to Lobby.
  */
 export function PlayerToolbar({
   G,
@@ -43,11 +49,14 @@ export function PlayerToolbar({
   onOpenPlayer,
   onOpenRoundReport,
   roundReportUnseen,
+  onOpenEndOfGame,
+  onGoToLobby,
 }: PlayerToolbarProps): React.ReactElement | null {
   const myID = playerID ?? ctx.currentPlayer;
   const me = G.players.find(([id]) => id === myID);
-  const isMyTurn = playerID === ctx.currentPlayer;
   const isPlay = currentPhase === "play";
+  const isGameEnd = currentPhase === "game-end";
+  const isMyTurn = !isGameEnd && playerID === ctx.currentPlayer;
 
   const hasMovedThisTurn = useGameStore((s) => s.hasMovedThisTurn);
   const turnStartSnapshot = useGameStore((s) => s.turnStartSnapshot);
@@ -71,7 +80,7 @@ export function PlayerToolbar({
               <PlayerAvatar
                 name={seatName}
                 avatarColor={getPlayerAvatarColor(id, seatColor)}
-                isCurrentTurn={id === ctx.currentPlayer}
+                isCurrentTurn={!isGameEnd && id === ctx.currentPlayer}
               />
             );
             const tiesCount = (
@@ -111,10 +120,30 @@ export function PlayerToolbar({
             {roundReportUnseen && <span className="playerToolbar__roundDot" aria-hidden="true" />}
           </button>
         )}
+        {isGameEnd && (
+          <button
+            type="button"
+            className="plainButton playerToolbar__round"
+            onClick={() => onOpenEndOfGame?.()}
+            title="Show final scores"
+          >
+            Game ended
+          </button>
+        )}
       </div>
 
       <div className="playerToolbar__strip playerToolbar__strip--turn">
-        {isMyTurn && isPlay ? (
+        {isGameEnd ? (
+          <span className="playerToolbar__turnButtons">
+            <button
+              type="button"
+              className="playerToolbar__turnButton playerToolbar__turnButton--commit"
+              onClick={() => onGoToLobby?.()}
+            >
+              Go to Lobby
+            </button>
+          </span>
+        ) : isMyTurn && isPlay ? (
           <>
             <button
               type="button"

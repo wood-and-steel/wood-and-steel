@@ -28,7 +28,7 @@ export interface Params {
   band: number;
   /** Utility multiplier for a destination's region (reach). */
   regionFactor: (city: string) => number;
-  /** The game is nearly over: someone is close to 30 game-end ties. */
+  /** The game is nearly over: someone is close to GAME_END_TIES game-end ties. */
   endgame: boolean;
 }
 

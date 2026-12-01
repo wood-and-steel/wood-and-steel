@@ -2,7 +2,7 @@ import { railroadTieValue, type Contract } from '../Contract';
 import { ACQUISITION_TIES } from '../rules/rulesData';
 import type { PlayerProps } from '../stores/gameStore';
 
-/** Railroad ties a player has earned from fulfilled contracts (the count that ends the game at 30). */
+/** Railroad ties a player has earned from fulfilled contracts (with acquisitions, the count that ends the game at GAME_END_TIES). */
 export function contractTies(contracts: readonly Contract[], playerID: string): number {
   return contracts
     .filter((c) => c.playerID === playerID && c.fulfilled)

@@ -1,6 +1,6 @@
 /**
  * One headless bot-only game (docs/BOT_PLAN.md, Tournament): every seat is a bot, playing through
- * the real runner, heuristic, moves, and store, until someone reaches 30 game-end ties (contracts and acquisitions) or the
+ * the real runner, heuristic, moves, and store, until someone reaches GAME_END_TIES game-end ties (contracts and acquisitions) or the
  * round limit. Math.random (contract offers, independent railroads) is seeded per game.
  */
 import { marketAccessDistance, railroadTieValue } from '../../Contract';
@@ -64,7 +64,7 @@ export interface SeatResult {
 export interface GameResult {
   seed: number;
   rounds: number;
-  /** Someone reached 30 game-end ties (contracts and acquisitions) (otherwise the round limit ended it). */
+  /** Someone reached GAME_END_TIES game-end ties (contracts and acquisitions) (otherwise the round limit ended it). */
   finished: boolean;
   /** Average over rounds of the worst-served minus the best-served seat's marketAccessDistance. */
   marketAccessGap: number;
