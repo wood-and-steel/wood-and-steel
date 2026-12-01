@@ -50,6 +50,11 @@ This file is the entrypoint for AI agents to find project conventions and avoid 
 - Do not introduce new state libraries (e.g. Redux, Jotai) for app or game state; the codebase uses Zustand only.
 - Do not over-abstract components (e.g. unnecessary wrappers, a generic “game state context” beyond the existing GameProvider); follow existing patterns in `Board.tsx`, `GameProvider`, and the agent guides.
 
+## Deploying
+
+- When the user asks for a deploy, run the playtest build: `npm run deploy -- --board`. Use the production build (`npm run deploy`) or `--no-build` only when the user asks for it. See [docs/BUILD_AND_RUN.md](docs/BUILD_AND_RUN.md).
+- Deploys run on the user's computer **Pumpkin-Pie**, which has the SSH key for the host; a cloud container does not. From a cloud session, connect to Pumpkin-Pie's `wood-and-steel` folder through Remote Control and run the deploy there.
+
 ## File naming / stack
 
 - Use **extensionless imports** (e.g. `from './stores/events'` not `from './stores/events.js'`). See [docs/TS_JS_CONFIG_POLICY.md](docs/TS_JS_CONFIG_POLICY.md).
