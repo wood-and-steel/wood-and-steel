@@ -55,6 +55,16 @@ describe('finalScore', () => {
   });
 });
 
+describe('the West Coast bonus', () => {
+  test('goes only to the player the table named', () => {
+    expect(finalScore([], '1', player(), '1').lines).toContainEqual(
+      expect.objectContaining({ key: 'westCoast', ties: 3 })
+    );
+    expect(finalScore([], '0', player(), '1').lines.map((l) => l.key)).not.toContain('westCoast');
+    expect(finalScore([], '0', player(), null).lines.map((l) => l.key)).not.toContain('westCoast');
+  });
+});
+
 describe('rankFinalScores', () => {
   test('ranks highest first; equal totals share a rank', () => {
     const score = (playerID: string, total: number) => ({ playerID, lines: [], total, upgradeCount: 0 });

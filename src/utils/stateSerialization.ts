@@ -17,6 +17,7 @@ export interface SerializedState {
     roundReport?: unknown;
     goFirstNextRound?: string;
     gameEndReached?: boolean;
+    westCoastFirst?: string | null;
   };
   ctx: Record<string, unknown>;
 }
@@ -47,6 +48,7 @@ export function serializeState(
     ...(isRecord(G.roundReport) && { roundReport: deepClone(G.roundReport) }),
     ...(typeof G.goFirstNextRound === 'string' && { goFirstNextRound: G.goFirstNextRound }),
     ...(G.gameEndReached === true && { gameEndReached: true }),
+    ...((typeof G.westCoastFirst === 'string' || G.westCoastFirst === null) && { westCoastFirst: G.westCoastFirst }),
   };
 
   const serializedCtx: Record<string, unknown> = {};
@@ -118,6 +120,7 @@ export function deserializeState(data: unknown): SerializedState {
       ...(roundReport && { roundReport }),
       ...(typeof gObj.goFirstNextRound === 'string' && { goFirstNextRound: gObj.goFirstNextRound }),
       ...(gObj.gameEndReached === true && { gameEndReached: true }),
+      ...((typeof gObj.westCoastFirst === 'string' || gObj.westCoastFirst === null) && { westCoastFirst: gObj.westCoastFirst }),
     },
     ctx: deepClone(ctx) as Record<string, unknown>,
   };

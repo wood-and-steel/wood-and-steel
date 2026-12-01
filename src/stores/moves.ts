@@ -23,6 +23,7 @@ import {
   setCargo,
   setPlayerBoard,
   goFirstNextRound,
+  setWestCoastFirst,
 } from './gameActions';
 import type { EngineSlot, EngineTypeId } from '../rules/playerBoard';
 import type { UpgradeKey } from '../rules/rulesData';
@@ -54,6 +55,7 @@ export interface Moves {
   buyUpgrade: (upgrade: UpgradeKey, choice?: string) => boolean;
   setCargo: (slot: EngineSlot, commodity: string | null) => boolean;
   goFirstNextRound: () => boolean;
+  setWestCoastFirst: (playerID: string | null) => boolean;
   setPlayerBoard: (
     playerID: string,
     board: Partial<Pick<PlayerProps, 'cash' | 'debt' | 'engines' | 'cargo' | 'upgrades' | 'exchangeCommodity'>>
@@ -115,6 +117,8 @@ export function createMoves(
     setCargo: (slot, commodity) => setCargo(slot, commodity),
 
     goFirstNextRound: () => goFirstNextRound(),
+
+    setWestCoastFirst: (playerID) => setWestCoastFirst(playerID),
 
     setPlayerBoard: (playerID, board) => setPlayerBoard(playerID, board),
   };

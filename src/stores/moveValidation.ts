@@ -33,7 +33,7 @@ const MOVES_BY_PHASE: Record<PhaseName, readonly string[]> = {
     'goFirstNextRound',
     'setPlayerBoard',
   ],
-  'game-end': [],
+  'game-end': ['setWestCoastFirst'],
 };
 
 /**

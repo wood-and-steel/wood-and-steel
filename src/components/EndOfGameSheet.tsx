@@ -1,7 +1,6 @@
 import React from "react";
 import type { GameState } from "../stores/gameStore";
 import { finalScore, rankFinalScores, type RankedScore } from "../rules/finalScore";
-import { WEST_COAST_END_TIES } from "../rules/rulesData";
 import { getPlayerAvatarColor } from "../utils/playerAvatar";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { Sheet } from "./Sheet";
@@ -10,6 +9,8 @@ export interface EndOfGameSheetProps {
   G: GameState;
   /** This device's player; their scoring comes first after the standings. */
   playerID: string | null;
+  /** Reopens the West Coast question to change the answer. */
+  onChangeWestCoast: () => void;
   onClose: () => void;
 }
 
@@ -35,18 +36,30 @@ function ScoreBreakdown({ score, label }: { score: RankedScore; label: string })
   );
 }
 
+/** "Ada", "Ada and Ben", "Ada, Ben and Cy". */
+function namesList(names: string[]): string {
+  return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
 /**
- * The end of the game: every player's final railroad ties, highest first, then this player's
- * scoring line by line, then everyone else's in rank order. Scores what the app knows; the West
- * Coast bonus and tiebreakers need the table.
+ * The end of the game, once the table has said who reached the West Coast first: the winner, every
+ * player's final railroad ties, highest first, then this player's scoring line by line, then
+ * everyone else's in rank order. Tiebreakers need the table (most routes first).
  */
-export function EndOfGameSheet({ G, playerID, onClose }: EndOfGameSheetProps): React.ReactElement {
-  const ranked = rankFinalScores(G.players.map(([id, props]) => finalScore(G.contracts, id, props)));
+export function EndOfGameSheet({ G, playerID, onChangeWestCoast, onClose }: EndOfGameSheetProps): React.ReactElement {
+  const ranked = rankFinalScores(
+    G.players.map(([id, props]) => finalScore(G.contracts, id, props, G.westCoastFirst))
+  );
   const player = (id: string) => G.players.find(([pid]) => pid === id)?.[1];
   const nameOf = (id: string) => player(id)?.name ?? `Player ${id}`;
   const mine = ranked.find((s) => s.playerID === playerID);
   const others = ranked.filter((s) => s.playerID !== playerID);
-  const anyTied = ranked.some((s) => s.tied);
+  const winners = ranked.filter((s) => s.rank === 1);
+  const winnerNames = namesList(winners.map((s) => (s.playerID === playerID ? "You" : nameOf(s.playerID))));
+  const top = winners[0]?.total ?? 0;
+  const topTies = `${top} railroad ${top === 1 ? "tie" : "ties"}`;
+  const youWin = winners.length === 1 && winners[0].playerID === playerID;
+  const westCoast = G.westCoastFirst == null ? "Nobody" : nameOf(G.westCoastFirst);
 
   const avatar = (id: string) => (
     <PlayerAvatar name={nameOf(id)} avatarColor={getPlayerAvatarColor(id, player(id)?.avatarColor)} />
@@ -54,6 +67,22 @@ export function EndOfGameSheet({ G, playerID, onClose }: EndOfGameSheetProps): R
 
   return (
     <Sheet title="Final scores" onClose={onClose}>
+      <div className="endOfGame__winner" role="status">
+        {winners.length === 1 ? (
+          <>
+            {avatar(winners[0].playerID)}
+            <span>
+              <strong>{winnerNames}</strong> {youWin ? "win" : "wins"} with {topTies}.
+            </span>
+          </>
+        ) : (
+          <span>
+            <strong>{winnerNames}</strong> tie for the win with {topTies}. Break the tie at the table: most routes,
+            then most upgrades.
+          </span>
+        )}
+      </div>
+
       <ol className="sheet__box endOfGame__standings" aria-label="Standings">
         {ranked.map((s) => (
           <li
@@ -72,10 +101,12 @@ export function EndOfGameSheet({ G, playerID, onClose }: EndOfGameSheetProps): R
           </li>
         ))}
       </ol>
-      <p className="sheet__note">
-        Add {WEST_COAST_END_TIES} railroad ties to the first player to reach the west coast.
-        {anyTied && " Break ties at the table: most routes, then most upgrades."}
-      </p>
+      <div className="sheet__row">
+        <span className="sheet__label">First to reach the west coast: {westCoast}</span>
+        <button type="button" className="plainButton endOfGame__change" onClick={onChangeWestCoast}>
+          Change
+        </button>
+      </div>
 
       {mine && (
         <div>

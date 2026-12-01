@@ -158,7 +158,7 @@ Randomness (contract generation, market expiration, railroad growth) lives in th
 During play the app shows each player's ties from fulfilled contracts (`contractTies`). At the end of a round in which a player reached `GAME_END_TIES`, the game moves to `game-end` and every device opens the final scores (`EndOfGameSheet.tsx`), from `finalScore()` and `rankFinalScores()` in `src/rules/finalScore.ts`:
 
 - Contracts, acquired independent railroads, breadth, depth, Monopoly (the Commodities Exchange commodity, trusted like the purchase), Regional Office and Challenger are scored.
-- The West Coast bonus isn't: it goes only to the first player to build to a West Coast city, which needs the players' networks. The sheet tells players to add it at the table.
+- The West Coast bonus goes only to the first player to build to a West Coast city, which needs the players' networks, so the app asks: before the final scores, `WestCoastSheet.tsx` asks who reached it first (a button per player, or Nobody). Any player may answer, for everyone, with the `setWestCoastFirst` move (the only move in `game-end`); it's stored in `G.westCoastFirst` and can be changed from the final scores.
 - Tiebreakers aren't applied (the first one, most routes, needs the network). Equal totals share a rank, and the sheet says to break the tie at the table.
 
 The bots compute their own estimate in `src/bots/engine/scoring.ts`, using the formulas in `rulesData.ts` (`breadthBonus`, `depthBonus`, `MONOPOLY_TIES`, …). It doesn't score the West Coast bonus.
@@ -173,7 +173,7 @@ Rules the rulebook describes that the code doesn't do, or does differently. Chec
 |---|---|
 | Bankruptcy | Not built. A delivery the player can't pay for is refused; they must borrow first. |
 | Tiebreakers | Not applied; equal totals share a rank (see above) |
-| West Coast bonus (+3 at game end for the first player to build to a West Coast city) | Not computed by the app or the bots' scorer; players add it at the table |
+| West Coast bonus (+3 at game end for the first player to build to a West Coast city) | The app asks the table who it was; the bots' scorer doesn't score it |
 | Monopoly contract weighting (40/50/60%) | Built as a chance on the first non-Regional-Office private offer every time, not only "after deliveries near it" (⚑Q13) |
 | Hub destinations: "your Hub City and the Cities next to it show up more often" | Only the Hub city is boosted; its neighbors aren't. |
 | Connection bonuses | Dropped from the rulebook; not built (⚑Q4) |

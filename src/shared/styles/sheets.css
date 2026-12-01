@@ -594,3 +594,40 @@
   align-items: center;
   gap: var(--spacing-xs);
 }
+
+.endOfGame__winner {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  font-size: var(--font-size-h2);
+}
+
+.endOfGame__change {
+  color: var(--color-highlight);
+  text-decoration: underline;
+}
+
+/* End of the game's first question: who reached the West Coast first */
+.westCoast__question {
+  margin: 0;
+  font-weight: 700;
+}
+
+.westCoast__choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.westCoast__choice {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  width: 100%;
+  height: var(--button-height-full);
+  text-align: left;
+}
+
+.westCoast__choice[aria-pressed="true"] {
+  border-color: var(--color-highlight);
+}

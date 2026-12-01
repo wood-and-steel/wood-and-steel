@@ -35,6 +35,7 @@ export interface GameState {
   turnLedger?: TurnLedger;            // the current player's money changes this turn; cleared at end of turn
   roundReport?: RoundReport;          // what changed at the last round end; replaced at each round end
   gameEndReached?: boolean;           // set at a round end with a player at GAME_END_TIES (play → game-end)
+  westCoastFirst?: string | null;     // at game end, who the table says reached the West Coast first; null = nobody; absent until answered
 }
 ```
 

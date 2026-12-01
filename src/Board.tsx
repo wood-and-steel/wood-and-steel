@@ -13,6 +13,7 @@ import { DiscardSheet } from './components/DiscardSheet';
 import { PlayerSheet } from './components/PlayerSheet';
 import { RoundReportSheet } from './components/RoundReportSheet';
 import { EndOfGameSheet } from './components/EndOfGameSheet';
+import { WestCoastSheet } from './components/WestCoastSheet';
 import { useRoundReport } from './hooks/useRoundReport';
 import type { Contract } from './Contract';
 import { contractTies } from './utils/ties';
@@ -60,8 +61,14 @@ export function WoodAndSteelState({
     G.contracts.filter((contract: Contract) => contract.playerID === playerID).length > 0;
   const currentPhase = ctx.phase as 'play' | 'setup' | 'game-end';
   const isGameEnd = currentPhase === 'game-end';
-  // The final scores open when the game ends (or opens already ended); "Game ended" reopens them.
+  // The end of the game opens when the game ends (or opens already ended); "Game ended" reopens it.
+  // It first asks who reached the West Coast first, until someone answers, then shows the final scores.
   const [isEndOfGameOpen, setIsEndOfGameOpen] = React.useState(isGameEnd);
+  const [isChangingWestCoast, setIsChangingWestCoast] = React.useState(false);
+  const closeEndOfGame = React.useCallback(() => {
+    setIsEndOfGameOpen(false);
+    setIsChangingWestCoast(false);
+  }, []);
   React.useEffect(() => {
     if (isGameEnd) setIsEndOfGameOpen(true);
   }, [isGameEnd]);
@@ -215,8 +222,24 @@ export function WoodAndSteelState({
             onOpenEndOfGame={() => setIsEndOfGameOpen(true)}
             onGoToLobby={handleNavigateToLobby}
           />
-          {isGameEnd && isEndOfGameOpen && (
-            <EndOfGameSheet G={G} playerID={playerID} onClose={() => setIsEndOfGameOpen(false)} />
+          {isGameEnd && isEndOfGameOpen && (G.westCoastFirst === undefined || isChangingWestCoast) && (
+            <WestCoastSheet
+              G={G}
+              ctx={ctx}
+              current={G.westCoastFirst}
+              onAnswer={(id) => {
+                if (moves.setWestCoastFirst(id)) setIsChangingWestCoast(false);
+              }}
+              onClose={closeEndOfGame}
+            />
+          )}
+          {isGameEnd && isEndOfGameOpen && G.westCoastFirst !== undefined && !isChangingWestCoast && (
+            <EndOfGameSheet
+              G={G}
+              playerID={playerID}
+              onChangeWestCoast={() => setIsChangingWestCoast(true)}
+              onClose={closeEndOfGame}
+            />
           )}
           {roundReport.isOpen && G.roundReport && (
             <RoundReportSheet

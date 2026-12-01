@@ -1,7 +1,7 @@
 /**
  * End-of-game scoring (the rulebook, End of the Game), from what the app knows: fulfilled
  * contracts, acquired independent railroads, and each player's engines and upgrades. The West Coast bonus goes to the
- * first player to build there, which only the table knows, so it isn't scored here. Pure: no stores or React.
+ * first player to build there, which only the table knows, so the players say who that was. Pure: no stores or React.
  */
 import { railroadTieValue, type Contract } from '../Contract';
 import { commodities } from '../data';
@@ -12,6 +12,7 @@ import {
   CHALLENGER_END_TIES,
   MONOPOLY_TIES,
   REGIONAL_OFFICE_END_TIES,
+  WEST_COAST_END_TIES,
   breadthBonus,
   depthBonus,
 } from './rulesData';
@@ -28,7 +29,8 @@ export type FinalScoreLineKey =
   | 'depth'
   | 'monopoly'
   | 'regionalOffice'
-  | 'challenger';
+  | 'challenger'
+  | 'westCoast';
 
 export interface FinalScoreLine {
   key: FinalScoreLineKey;
@@ -49,8 +51,16 @@ export interface FinalScore {
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** A player's railroad ties at the end of the game, line by line. */
-export function finalScore(contracts: readonly Contract[], playerID: string, player: ScoredPlayer): FinalScore {
+/**
+ * A player's railroad ties at the end of the game, line by line. `westCoastFirst` is the player who
+ * reached the West Coast first, as the table answered (null or absent: nobody).
+ */
+export function finalScore(
+  contracts: readonly Contract[],
+  playerID: string,
+  player: ScoredPlayer,
+  westCoastFirst?: string | null
+): FinalScore {
   const delivered = contracts.filter((c) => c.playerID === playerID && c.fulfilled);
   const counts = new Map<string, number>();
   for (const c of delivered) counts.set(c.commodity, (counts.get(c.commodity) ?? 0) + 1);
@@ -104,6 +114,9 @@ export function finalScore(contracts: readonly Contract[], playerID: string, pla
   }
   if (player.engines.includes('challenger')) {
     bonus({ key: 'challenger', label: '4-6-6-4 Challenger', detail: '', ties: CHALLENGER_END_TIES });
+  }
+  if (westCoastFirst === playerID) {
+    bonus({ key: 'westCoast', label: 'West Coast', detail: 'first to reach it', ties: WEST_COAST_END_TIES });
   }
 
   return {

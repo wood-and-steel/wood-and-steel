@@ -56,6 +56,10 @@ export const MOVE_COVERAGE: Record<string, Coverage> = {
   buyUpgrade: { status: 'used', where: 'engine/actions.ts buyUpgrade' },
   setCargo: { status: 'used', where: 'engine/actions.ts pickUp, runOne (final load), Roundhouse hand-over' },
   goFirstNextRound: { status: 'used', where: 'engine/actions.ts goFirstNextRound' },
+  setWestCoastFirst: {
+    status: 'ignored',
+    reason: 'Players answer it at game end, after bots stop playing; bots never score the West Coast bonus.',
+  },
   setPlayerBoard: {
     status: 'ignored',
     reason: 'A playtest fix-up for games started before the app tracked money and engines.',

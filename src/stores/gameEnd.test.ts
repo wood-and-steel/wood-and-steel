@@ -1,7 +1,7 @@
 /** The end of the game: play moves to game-end only when a round ends with a player at GAME_END_TIES. */
 import { beforeEach, describe, expect, test } from 'vitest';
 import { GAME_END_TIES } from '../rules/rulesData';
-import { endTurn as endTurnMove } from './gameActions';
+import { endTurn as endTurnMove, setWestCoastFirst } from './gameActions';
 import { checkPhaseTransition } from './phaseManager';
 import { useGameStore, type PlayerProps } from './gameStore';
 import { railroadTieValue, type Contract } from '../Contract';
@@ -85,7 +85,21 @@ describe('game end', () => {
     expect(state().ctx.phase).toBe('game-end');
   });
 
-  test('no moves are allowed once the game has ended', () => {
+  test('at game end, any player can say who reached the West Coast first, and change it', () => {
+    expect(setWestCoastFirst('1')).toBe(false); // not before the game ends
+    setUp(GAME_END_TIES);
+    endTurn();
+    endTurn();
+    expect(state().G.westCoastFirst).toBeUndefined();
+    expect(setWestCoastFirst('1')).toBe(true);
+    expect(state().G.westCoastFirst).toBe('1');
+    expect(setWestCoastFirst(null)).toBe(true);
+    expect(state().G.westCoastFirst).toBeNull();
+    expect(setWestCoastFirst('9')).toBe(false);
+    expect(state().G.westCoastFirst).toBeNull();
+  });
+
+  test('no turn moves are allowed once the game has ended', () => {
     setUp(GAME_END_TIES);
     endTurn();
     endTurn();

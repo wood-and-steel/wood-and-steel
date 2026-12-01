@@ -550,7 +550,7 @@ tie, the player with the most upgrades wins. If they are still tied, they share 
 > | Regional Office | 2 |
 > | **Total** | **65** |
 
-> 📲 When the round ends, the app shows the final scores, highest first, and each player's bonuses, including Independent Railroads. It doesn't know who reached the West Coast first: add those 3 Railroad Ties at the table, and break any tie there too. **Game ended** in the top bar reopens the final scores.
+> 📲 When the round ends, the app asks who reached the West Coast first. Any player answers for everyone. Then it shows the winner and the final scores, highest first, with each player's bonuses. Break any tie for first at the table. **Game ended** in the top bar reopens the final scores, where **Change** corrects the West Coast answer.
 
 ---
 
