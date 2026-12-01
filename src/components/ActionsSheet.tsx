@@ -267,7 +267,8 @@ function BuyUpgradeView({
         )}
         {key === "commodities-exchange" && (
           <p className="sheet__note">
-            Buy it once your track reaches every city that supplies the commodity. Buying it gives you the monopoly and its ties.
+            Buy it once your track reaches every city that supplies the commodity. Awards railroad ties and offers 
+            the commodity more often in private contracts.
           </p>
         )}
         <div className="sheet__box">

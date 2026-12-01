@@ -499,6 +499,8 @@ You may buy it for a Commodity once your Network reaches every city that supplie
 | 5 | Grain, Imports | 3 |
 | 6 | Coal, Machinery, Wood | 4 |
 
+Once you have a monopoly on a commodity, you are more likely to be offered Private Contracts that require it.
+
 ---
 
 ## End of the Round
