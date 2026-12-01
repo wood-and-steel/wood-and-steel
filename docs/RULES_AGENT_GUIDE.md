@@ -64,7 +64,7 @@ Contract generation uses it to pick commodities and destinations near the player
 
 | Rulebook | Code |
 |---|---|
-| Route | A route key such as `"Boston-New York"` in `src/data/routes.ts`. The rules and UI also say **segment**; they mean the same thing. A route's `length` (1–5) only sets its build price; movement, build limits and Hub/Railyard/Roundhouse ranges count routes. |
+| Route | A route key such as `"Boston-New York"` in `src/data/routes.ts`. The rules and UI also say **segment**; they mean the same thing. A route's `length` (1–5) only sets its build price; movement, build limits and Hub/Railyard ranges count routes. |
 | Mountain Route | `mountainous` on the route |
 | Region | `RegionCode`: `NW NC NE SW SC SE`. Central = `NC SC`, Western = `NW SW` (`CENTRAL_REGIONS`, `WESTERN_REGIONS`). `cityRegion()` in `src/rules/regions.ts`. |
 | Railroad Ties | "ties". Per contract: `railroadTieValue()`; per acquisition: `ACQUISITION_TIES` × `railroadsAcquired`. |
@@ -87,7 +87,7 @@ Every rules action, the app control that records it, the move behind it, and how
 
 | Rulebook action | Player app | Move(s) | Checks | Trusts the table for |
 |---|---|---|---|---|
-| Run Trains | Press a contract to fulfill it; pickup and cargo are optional | `toggleContractFulfilled`, `setCargo` | The contract is the player's (a market one must be claimed); debt service is payable from payout plus cash | Movement, range, network, each engine running once, the engine being in the destination with the commodity |
+| Run Trains | Press a contract to fulfill it; pickup and cargo are optional | `toggleContractFulfilled`, `setCargo` | The contract is the player's (a market one must be claimed); debt service is payable from payout plus cash | Movement, range, network, taking Run Trains once a turn (so each engine runs at most once), the engine being in the destination with the commodity |
 | Build Track | Actions → Pay for track | `payForTrack` | A positive amount, in $1,000s, within cash | Route prices, parallel and Hub costs, connection, the 2- or 3-route limit |
 | Buy an Engine | Actions → Buy an engine | `buyEngine` | One level above best (two with a Hub, +$5,000), trade-in value, at most 2 engines, cash. Opens the Market on the first Mogul-or-better anyone buys. | Placing a new token on the player's network |
 | Buy an Upgrade | Actions → Buy an upgrade | `buyUpgrade` | Once each; Service Yard only after anyone owns a Consolidation; Hub city not another player's Hub; Regional Office region not another player's; monopoly commodity not taken and monopolizable; cash | Hub/Railyard city in the network; Regional Office's 5 cities and nobody else's routes; Exchange's connection to every supplier |
@@ -118,7 +118,7 @@ The app records each upgrade and its cash; most effects happen on the table.
 | Upgraded Stations | +$3,000 per delivery (`deliveryBreakdown`) | — |
 | Hub | +1 private offer; the Hub city's own destination weight is raised by its neighbors' values (`weightedRandomCity` → `valueOfCity(…, { isHubCity: true })`), but the neighbors' weights are unchanged; engine skip in `enginePurchaseOptions` | Track discount (players include it in what they pay) |
 | Timetable | — | Keeps moving after a delivery |
-| Roundhouse | — | The relay |
+| Roundhouse | — | The relay (the second engine's meeting move has no route limit) |
 | Employment Office | — | 3 routes per Build Track |
 | Railyard | — (no city recorded; contract generation ignores Railyards) | Supplies nearby commodities |
 | Regional Office | +1 private offer naming a commodity from its region; +2 ties on the final scores | — |

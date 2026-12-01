@@ -2,13 +2,14 @@
  * Running trains (the rulebook, Run Trains): engines move along the player's own track up
  * to their distance, picking up a commodity in a city that supplies it and delivering it to a
  * city with an open contract for it. Delivering ends the move unless the player has a Timetable.
- * With a Roundhouse, an empty engine can meet a loaded one and carry its commodity on.
+ * Run Trains is taken at most once a turn, so each engine runs at most once. With a Roundhouse, an
+ * empty engine can meet a loaded one, from any distance along the track, and carry its commodity on.
  */
 import { cities, commodities } from '../../data';
 import type { Contract } from '../../Contract';
 import type { EngineSlot } from '../../board/boardOps';
 import { engineDistance } from '../../board/playerBoardData';
-import { MARKET_CONTRACT_MIN_ENGINE, RAILYARD_RANGE, ROUNDHOUSE_APPROACH } from './rulesData';
+import { MARKET_CONTRACT_MIN_ENGINE, RAILYARD_RANGE } from './rulesData';
 import { ownsEngineAtLeast } from './costs';
 import { bfs, citiesWithin, pathTo, routeBetween, trackAdjacency } from './network';
 import {
@@ -36,7 +37,7 @@ export interface EngineRun {
 }
 
 export interface RoundhouseTransfer {
-  /** The receiving engine's route to the meeting city (where the carrier's run ends), at most 4 segments. */
+  /** The receiving engine's route along own track to the meeting city (where the carrier's run ends), any length. */
   approach: string[];
 }
 
@@ -68,19 +69,17 @@ export function canClaimMarket(world: BotWorld): boolean {
   return ownsEngineAtLeast(world, MARKET_CONTRACT_MIN_ENGINE) && claimedMarketContracts(world).length === 0;
 }
 
-/** Engines that can run now: they have a type, are on the board, and haven't run this turn. */
-export function runnableSlots(world: BotWorld): EngineSlot[] {
-  return relaySlots(world).filter((slot) => !world.turnState.enginesRun.includes(slot));
-}
-
 /**
- * Engines that can take part in a Roundhouse relay: they have a type and are on the board. A relay
- * may be made with each Run Trains action, so it may use engines that already ran this turn.
+ * Engines that can run now: Run Trains hasn't been taken this turn (it's once a turn, like every
+ * action), and they have a type, are on the board, and haven't run this turn.
  */
-export function relaySlots(world: BotWorld): EngineSlot[] {
+export function runnableSlots(world: BotWorld): EngineSlot[] {
+  if (world.turnState.actions.includes('runTrains')) return [];
   const types = engineTypes(world);
   const placed = engineCities(world);
-  return ([0, 1] as EngineSlot[]).filter((slot) => types[slot] !== null && placed[slot] !== null);
+  return ([0, 1] as EngineSlot[]).filter(
+    (slot) => types[slot] !== null && placed[slot] !== null && !world.turnState.enginesRun.includes(slot)
+  );
 }
 
 // --- Generating runs -------------------------------------------------------------
@@ -172,10 +171,13 @@ export function runOptions(world: BotWorld, slot: EngineSlot): EngineRun[] {
   return [...runs.values()];
 }
 
-/** Roundhouse runs that end in a delivery: the loaded engine moves, the empty one meets it and carries on. */
+/**
+ * Roundhouse runs that end in a delivery: the loaded engine moves, the empty one meets it from any
+ * distance along own track and carries on up to its own distance.
+ */
 export function roundhouseOptions(world: BotWorld): RunTrains[] {
   if (!hasUpgrade(world, 'roundhouse')) return [];
-  const slots = relaySlots(world);
+  const slots = runnableSlots(world);
   if (slots.length < 2) return [];
   const loads = cargo(world);
   const carrier = slots.find((s) => loads[s] !== null);
@@ -188,7 +190,7 @@ export function roundhouseOptions(world: BotWorld): RunTrains[] {
   const adj = trackAdjacency(world);
   const places = engineCities(world);
   const carrierSearch = bfs(places[carrier]!, adj, engineReach(world, carrier));
-  const receiverSearch = bfs(places[receiver]!, adj, ROUNDHOUSE_APPROACH);
+  const receiverSearch = bfs(places[receiver]!, adj);
   const options: RunTrains[] = [];
   for (const meet of [...carrierSearch.dist.keys()].sort()) {
     const carrierPath = pathTo(carrierSearch, meet)!;

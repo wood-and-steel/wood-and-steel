@@ -174,7 +174,7 @@ Railroad Ties are victory points. You earn them during the game by fulfilling Co
 
 On your turn:
 
-1. **Take up to 2 Actions**, in any order, from the list below. Run Trains can be used for both actions, but all other Actions can only be taken once per turn.
+1. **Take up to 2 Actions**, in any order, from the list below. Each Action can be taken only once per turn.
 2. **Take any Free Actions** you want, at any time during your turn.
 3. **Press End Turn** in the app.
 
@@ -214,7 +214,7 @@ Free Actions don't count toward your two Actions. You may take them any time dur
 
 **Cost:** None.
 
-- Each Engine may run only once per turn. To run both Engines in different Actions (say, run one, build track, then run the other), take Run Trains twice.
+- Like every Action, Run Trains can be taken only once per turn, so each Engine runs at most once per turn. To run both Engines, run them both in the same Action.
 - An Engine may stop short of its Range.
 - Engines move only along Routes in your Network. 
 - Any number of Engines may be in a city.
@@ -451,11 +451,11 @@ When an Engine fulfills a Contract, it doesn't have to stop. It may keep moving,
 
 ### Roundhouse
 
-Once each time you take Run Trains, your two Engines may relay a Commodity. This ability may be used with each Run Trains action; the Roundhouse lets you potentially run both engines twice in one turn.
+When you take Run Trains, your two Engines may relay a Commodity. The relay is that turn's run for both Engines, so neither Engine moves again that turn.
 
 1. Your first Engine carries a Commodity as far as you like, up to its Range.
-2. Your second Engine must be empty. Move it **up to 4 Routes** to the city where the first Engine stopped.
-3. The Commodity moves to the second Engine, which then runs normally from that city, up to its Range.
+2. Your second Engine must be empty. Move it along your Network to the city where the first Engine stopped, **any number of Routes** away.
+3. The Commodity moves to the second Engine, which then runs normally from that city, up to its Range. The Routes it moved to meet the first Engine don't count against its Range.
 
 ![Fig. 13 — A Roundhouse relay from Pittsburgh to Omaha](illustrations/fig-13-roundhouse.svg)
 
