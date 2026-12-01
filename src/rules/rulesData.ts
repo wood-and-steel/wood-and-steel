@@ -128,7 +128,7 @@ export const UPGRADE_KEYS = Object.keys(UPGRADE_NAMES) as UpgradeKey[];
 
 /*
  * Roundhouse: the second engine moves any number of segments to meet the first, then up to its own
- * distance from there. DEFAULT (rulebook ⚑Q18): the meeting move is along the player's own track.
+ * distance from there. The meeting move is along the player's own track, which is always connected.
  */
 
 /** Railyard: its city supplies every commodity available within two segments. */

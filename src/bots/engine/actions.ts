@@ -641,7 +641,7 @@ function applyRuns(world: BotWorld, next: BotWorld, action: RunTrains, effects: 
     if (approach[0] !== engineCities(world)[receiver.slot] || approach[approach.length - 1] !== meet) {
       return 'the second engine must go from its city to where the first stops';
     }
-    // Any number of segments, along own track (DEFAULT, rulebook ⚑Q18); its distance counts from the meeting city.
+    // Any number of segments, along own track; its distance counts from the meeting city.
     const pathError = checkPath(world, approach);
     if (pathError) return pathError;
     if (receiver.path[0] !== meet) return 'the second engine continues from the meeting city';

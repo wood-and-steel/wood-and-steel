@@ -86,10 +86,8 @@ The fingerprint covers the rulebook (`docs/rulebook/Wood and Steel Rulebook.md`)
 
 The rules were clarified on 2026-11-09 and the engine follows them, including: track and acquired railroads must connect to the network; a flat parallel surcharge; the John Bull may be kept; pickups any time an empty engine is in a supplying city; the repay threshold; when the Service Yard opens; Upgraded Stations outside the engine bonus; the Hub discount and when it applies; Mountain and Challenger rounding; Regional Office routes; one claimed market contract; and the bonuses.
 
-Run Trains became once a turn on 2026-12-01, like every other action, and the Roundhouse's second engine may move any number of routes to meet the first. Open defaults (asked of Jeff):
+Run Trains became once a turn on 2026-12-01, like every other action, and the Roundhouse's second engine may move any number of routes to meet the first. That meeting move follows the bot's own track like every engine move; a player's network is always connected, so the second engine can always reach the first.
 
-- **Roundhouse meeting move along the network** (⚑Q18): the second engine's meeting move follows the bot's own track, like every engine move. Marked `DEFAULT` in `src/rules/rulesData.ts` (re-exported by `engine/rulesData.ts`) and followed by `roundhouseOptions` and `applyRuns`.
-
-If a rules question comes up, mark the engine's choice `DEFAULT` in `engine/rulesData.ts`, list it here, and ask Jeff.
+No open defaults remain. If a rules question comes up, mark the engine's choice `DEFAULT` in `engine/rulesData.ts`, list it here, and ask Jeff.
 
 Pickups are modeled two ways: as events of a run (in any city on the path, including where the engine starts) and as the free `pickUp` action for an engine that is stopped or was just placed.

@@ -173,7 +173,7 @@ export function runOptions(world: BotWorld, slot: EngineSlot): EngineRun[] {
 
 /**
  * Roundhouse runs that end in a delivery: the loaded engine moves, the empty one meets it from any
- * distance along own track (DEFAULT, rulebook ⚑Q18) and carries on up to its own distance.
+ * distance along own track and carries on up to its own distance.
  */
 export function roundhouseOptions(world: BotWorld): RunTrains[] {
   if (!hasUpgrade(world, 'roundhouse')) return [];

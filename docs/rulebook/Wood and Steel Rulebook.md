@@ -454,7 +454,7 @@ When an Engine fulfills a Contract, it doesn't have to stop. It may keep moving,
 When you take Run Trains, your two Engines may relay a Commodity. The relay is that turn's run for both Engines, so neither Engine moves again that turn.
 
 1. Your first Engine carries a Commodity as far as you like, up to its Range.
-2. Your second Engine must be empty. Move it along your Network to the city where the first Engine stopped, **any number of Routes** away. ⚑Q18
+2. Your second Engine must be empty. Move it along your Network to the city where the first Engine stopped, **any number of Routes** away.
 3. The Commodity moves to the second Engine, which then runs normally from that city, up to its Range. The Routes it moved to meet the first Engine don't count against its Range.
 
 ![Fig. 13 — A Roundhouse relay from Pittsburgh to Omaha](illustrations/fig-13-roundhouse.svg)

@@ -28,7 +28,6 @@ Each is marked ⚑Qn in the book. The book doesn't invent an answer to any of th
 | Q12 | May a player take no Actions and just end the turn? | [Your Turn](Wood%20and%20Steel%20Rulebook.md#your-turn) | "Up to 2", so yes |
 | Q14 | Hub track discount: `Game rules.md` says the Route must be "connected to the hub city or either of the segment's ends has a connection to the hub city". The rules code reads it as "either City is the Hub or one Route from it on the map". The book uses the code's reading. Confirm. | [Hub](Wood%20and%20Steel%20Rulebook.md#hub) | The code's reading |
 | Q17 | Railyard: "within two segments" on the map, or along the owner's Network? | [Railyard](Wood%20and%20Steel%20Rulebook.md#railyard) | Not stated; the example reads it as on the map |
-| Q18 | Roundhouse: the second Engine may now move any number of Routes to meet the first. Must that move be along the owner's Network (as every Engine move is)? | [Roundhouse](Wood%20and%20Steel%20Rulebook.md#roundhouse) | Along your Network |
 | Q19 | An Independent Railroad can grow onto a Route a player has built but not yet delivered along (the app only avoids Cities near players' deliveries). What happens then? | Not in the book | Nothing |
 
 ## Out-of-date statements in the existing docs
