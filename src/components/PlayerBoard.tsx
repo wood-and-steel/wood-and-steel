@@ -3,8 +3,8 @@ import type { Contract } from "../Contract";
 import { ContractRows } from "./ContractRows";
 import { EnginesPanel } from "./EnginesPanel";
 import type { EngineSlot } from "../rules/playerBoard";
-import { formatCommodity } from "../rules/playerBoard";
-import { MARKET_CONTRACT_MIN_ENGINE, UPGRADE_NAMES, type UpgradeKey } from "../rules/rulesData";
+import { MARKET_CONTRACT_MIN_ENGINE } from "../rules/rulesData";
+import { upgradeLabels } from "../rules/upgradeLabels";
 import { bestEngineLevel, engineLevel } from "../rules/engines";
 import type { GameState, GameContext, PlayerProps } from "../stores/gameStore";
 import { STARTING_CITY_PAIRS } from "../data/startingRoutes";
@@ -26,28 +26,6 @@ export interface PlayerBoardProps {
   onSetCargo?: (slot: EngineSlot, commodity: string | null) => boolean;
   /** Opens the Buy an engine sheet, when the player taps one of their engines' names. */
   onOpenBuyEngine?: () => void;
-}
-
-const REGION_NAMES: Record<string, string> = {
-  NW: "Northwest",
-  NC: "North Central",
-  NE: "Northeast",
-  SW: "Southwest",
-  SC: "South Central",
-  SE: "Southeast",
-};
-
-/** A player's upgrades as short labels, with the Hub city, Exchange commodity and Office region. Home and the player card both list them. */
-export function upgradeLabels(player: PlayerProps): string[] {
-  return [
-    ...(player.hubCity ? [`Hub · ${player.hubCity}`] : []),
-    ...player.upgrades.map((u) =>
-      u === "commodities-exchange" && player.exchangeCommodity
-        ? `${UPGRADE_NAMES[u]} · ${formatCommodity(player.exchangeCommodity)}`
-        : UPGRADE_NAMES[u as UpgradeKey]
-    ),
-    ...(player.regionalOffice ? [`Regional Office · ${REGION_NAMES[player.regionalOffice]}`] : []),
-  ];
 }
 
 /**

@@ -43,7 +43,7 @@ All paths under `src/board/` unless noted.
 | `boardPlayers.ts` | Player display data (play order, light/dark shades), `formatPhase`. |
 | `BoardMap.tsx` | The SVG map and all its layers; route click handling. |
 | `BoardChrome.tsx` | Top bar. |
-| `PlayerTrays.tsx` | Right column with one card per player: money, engine rows (token, type, cargo, distance), read-only upgrade checkboxes, unplaced Railyard, and the player's unfulfilled private and claimed market contracts. Money, engines, cargo, upgrades, and contracts are read from `G`. |
+| `PlayerTrays.tsx` | Right column with one card per player: money, engine rows (token, type, cargo, distance), unplaced Railyard, the player's unfulfilled private and claimed market contracts, and a tag per upgrade owned (Hub, Railyard and Regional Office included; labels from `src/rules/upgradeLabels.ts`, shared with the player app's Home; nothing shown with none). Money, engines, cargo, upgrades, and contracts are read from `G`. |
 | `playerBoardData.ts` | Re-exports `src/rules/playerBoard.ts`: static engine, upgrade, and commodity-group data from the rules; `engineDistance` and formatting helpers. Shared with the player app. |
 | `useBoardPopover.ts` | Shared popover placement and dismissal (Escape, outside press). Used by `RoutePopover`. |
 | `RoutePopover.tsx` | Owner / Parallel / Unclaim popover for a route. |
