@@ -42,13 +42,13 @@ describe('tieBreakdown', () => {
     expect(tieBreakdown(world)).toMatchObject({ acquisitions: 2, total: 2 });
   });
 
-  test('game-end ties count fulfilled contracts and acquired railroads, not end-of-game bonuses', () => {
+  test('game-end ties count only fulfilled contracts, not acquired railroads or end-of-game bonuses', () => {
     const delivered = { commodity: 'coal', destinationKey: 'Boston', fulfilled: true };
     const world = makeWorld({
       players: { '0': { railroadsAcquired: 2, regionalOffice: 'NE' }, '1': {} },
       contracts: [delivered],
     });
-    expect(gameEndTies(world)).toBe(railroadTieValue(delivered) + 2);
+    expect(gameEndTies(world)).toBe(railroadTieValue(delivered));
   });
 
   test('monopoly ties when the exchange commodity is fully connected', () => {

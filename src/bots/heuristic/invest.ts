@@ -50,13 +50,13 @@ export function historicalRate(world: BotWorld, p: Params): number {
 }
 
 /** A typical game (tournament averages), before the bots have a record to go by. */
-export const TYPICAL_GAME_ROUNDS = 32;
+export const TYPICAL_GAME_ROUNDS = 38;
 export const TYPICAL_DELIVERIES_PER_ROUND = 0.35;
 /** Rounds of the typical game blended into a record, so an early record doesn't swing estimates. */
 const PRIOR_ROUNDS = 8;
 
 /**
- * Rounds the game likely has left: the leader's game-end ties (contracts and acquisitions) against the leader's pace so far,
+ * Rounds the game likely has left: the leader's game-end ties (from contracts) against the leader's pace so far,
  * blended toward a typical game's pace while the record is short.
  */
 export function roundsLeft(world: BotWorld): number {

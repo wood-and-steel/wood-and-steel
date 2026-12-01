@@ -91,7 +91,7 @@ Every rules action, the app control that records it, the move behind it, and how
 | Build Track | Actions → Pay for track | `payForTrack` | A positive amount, in $1,000s, within cash | Route prices, parallel and Hub costs, connection, the 2- or 3-route limit |
 | Buy an Engine | Actions → Buy an engine | `buyEngine` | One level above best (two with a Hub, +$5,000), trade-in value, at most 2 engines, cash. Opens the Market on the first Mogul-or-better anyone buys. | Placing a new token on the player's network |
 | Buy an Upgrade | Actions → Buy an upgrade | `buyUpgrade` | Once each; Service Yard only after anyone owns a Consolidation; Hub city not another player's Hub; Regional Office region not another player's; monopoly commodity not taken and monopolizable; cash | Hub/Railyard city in the network; Regional Office's 5 cities and nobody else's routes; Exchange's connection to every supplier |
-| Acquire an Independent Railroad | Actions → Acquire a railroad | `acquireIndependentRailroad` | Price (`$3,000`/route, `$4,000` after any Western delivery), cash. Awards the tie and adds its cities to active cities. | That one of its cities is in the player's network |
+| Acquire an Independent Railroad | Actions → Acquire a railroad | `acquireIndependentRailroad` | Price (`$3,000`/route, `$4,000` after any Western delivery), cash. Counts it in `railroadsAcquired` (its tie comes at the end of the game, so the app doesn't show it) and adds its cities to active cities. | That one of its cities is in the player's network |
 | Borrow Money | Loans | `borrow` | Multiple of $5,000 | — |
 | Repay Debt | Loans | `repay` | $5,000 or $10,000, debt ≥ $20,000, never below $15,000, cash | — |
 | Discard and Draw a New Contract | Actions → Discard and draw new contract | `replacePrivateContract` (bots: `deleteContract` + `addContract`) | — | — |
@@ -154,10 +154,10 @@ Randomness (contract generation, market expiration, railroad growth) lives in th
 
 ## Scoring and the end of the game
 
-The app shows each player's ties from fulfilled contracts plus acquisitions. It computes nothing else:
+The app shows each player's ties from fulfilled contracts (`contractTies`). It computes nothing else:
 
-- The end of the game isn't detected; `GAME_END_TIES` is used only by the bots. Players notice it themselves.
-- No end-of-game bonus is computed: breadth, depth, Monopoly, Regional Office, Challenger, West Coast. Players count them at the table.
+- The end of the game isn't detected; `GAME_END_TIES` (40 ties from fulfilled contracts) is used only by the bots. Players notice it themselves.
+- No end-of-game bonus is computed: breadth, depth, acquired independent railroads, Monopoly, Regional Office, Challenger, West Coast. Players count them at the table.
 - There are no tiebreakers in code.
 
 The bots compute their own estimate in `src/bots/engine/scoring.ts`, using the formulas in `rulesData.ts` (`breadthBonus`, `depthBonus`, `MONOPOLY_TIES`, …). It doesn't score the West Coast bonus.

@@ -1,6 +1,6 @@
 /**
  * One headless bot-only game (docs/BOT_PLAN.md, Tournament): every seat is a bot, playing through
- * the real runner, heuristic, moves, and store, until someone reaches 30 game-end ties (contracts and acquisitions) or the
+ * the real runner, heuristic, moves, and store, until someone reaches 40 game-end ties (from contracts) or the
  * round limit. Math.random (contract offers, independent railroads) is seeded per game.
  */
 import { marketAccessDistance, railroadTieValue } from '../../Contract';
@@ -10,7 +10,7 @@ import { openMarketContracts } from '../../stores/marketExpiration';
 import { useGameStore, type GameState } from '../../stores/gameStore';
 import { getPlayerAvatarColorForIndex } from '../../utils/playerAvatar';
 import { newPlayerProps } from '../../stores/playerDefaults';
-import { ACQUISITION_TIES, GAME_END_TIES } from '../engine/rulesData';
+import { GAME_END_TIES } from '../engine/rulesData';
 import { tieBreakdown } from '../engine/scoring';
 import { buildWorld, engineLevel, type BotWorld } from '../engine/world';
 import { heuristicPolicy } from '../heuristic/policy';
@@ -64,7 +64,7 @@ export interface SeatResult {
 export interface GameResult {
   seed: number;
   rounds: number;
-  /** Someone reached 30 game-end ties (contracts and acquisitions) (otherwise the round limit ended it). */
+  /** Someone reached 40 game-end ties from contracts (otherwise the round limit ended it). */
   finished: boolean;
   /** Average over rounds of the worst-served minus the best-served seat's marketAccessDistance. */
   marketAccessGap: number;
@@ -75,10 +75,9 @@ function fulfillmentTiesOf(G: GameState, playerID: string): number {
   return G.contracts.filter((c) => c.playerID === playerID && c.fulfilled).reduce((s, c) => s + railroadTieValue(c), 0);
 }
 
-/** Ties that count toward ending the game: from fulfilled contracts and acquired independent railroads. */
+/** Ties that count toward ending the game: from fulfilled contracts only. */
 function gameEndTiesOf(G: GameState, playerID: string): number {
-  const acquired = G.players.find(([id]) => id === playerID)?.[1].railroadsAcquired ?? 0;
-  return fulfillmentTiesOf(G, playerID) + acquired * ACQUISITION_TIES;
+  return fulfillmentTiesOf(G, playerID);
 }
 
 export async function playGame({ strategies, seed, maxRounds = 80, markets = 3, policy = heuristicPolicy }: GameOptions): Promise<GameResult> {
