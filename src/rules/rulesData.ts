@@ -136,6 +136,8 @@ export const RAILYARD_RANGE = 2;
  */
 export const REGIONAL_OFFICE_MIN_CITIES = 5;
 export const REGIONAL_OFFICE_END_TIES = 2;
+/** West Coast: only the first player to build a route to a West Coast city scores it, at game end. */
+export const WEST_COAST_END_TIES = 3;
 
 // --- Scoring -----------------------------------------------------------------
 

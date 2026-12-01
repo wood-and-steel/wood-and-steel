@@ -529,11 +529,11 @@ Then every player adds these end-of-game bonuses to the Railroad Ties they earne
 | **[Independent Railroads](#acquire-an-independent-railroad)** you acquired | 1 each |
 | **Monopoly** ([Commodities Exchange](#commodities-exchange)) | 2, 3 or 4 |
 | **[Regional Office](#regional-office)** | 2 |
-| **West Coast** | 3 for building a route to any west coast city (see below) |
+| **West Coast** | 3 for the first player to build a route to a west coast city (see below) |
 | **4-6-6-4 Challenger** | 2 |
 
-The West Coast bonus is awarded to players who build a route to Vancouver, Seattle, Portland OR, San Francisco, Los Angeles,
-or San Diego. The bonus is not multiplied for connecting to more than one of those cities; it is always just 3 points.
+The West Coast bonus is awarded only to the first player to build a route to Vancouver, Seattle, Portland OR, San Francisco,
+Los Angeles, or San Diego. The bonus is not multiplied for connecting to more than one of those cities; it is always just 3 points.
 
 The player with the most Railroad Ties wins. If there is a tie, the player with the most routes wins. If there is still a
 tie, the player with the most upgrades wins. If they are still tied, they share the victory.
@@ -550,7 +550,7 @@ tie, the player with the most upgrades wins. If they are still tied, they share 
 > | Regional Office | 2 |
 > | **Total** | **65** |
 
-> 📲 When the round ends, the app shows the final scores, highest first, and each player's bonuses, including Independent Railroads. It doesn't know who built to the West Coast: add those 3 Railroad Ties at the table, and break any tie there too. **Game ended** in the top bar reopens the final scores.
+> 📲 When the round ends, the app shows the final scores, highest first, and each player's bonuses, including Independent Railroads. It doesn't know who reached the West Coast first: add those 3 Railroad Ties at the table, and break any tie there too. **Game ended** in the top bar reopens the final scores.
 
 ---
 

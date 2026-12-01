@@ -1,7 +1,7 @@
 /**
  * End-of-game scoring (the rulebook, End of the Game), from what the app knows: fulfilled
- * contracts, acquired independent railroads, and each player's engines and upgrades. The West Coast bonus needs the
- * player's network, which only the table knows, so it isn't scored here. Pure: no stores or React.
+ * contracts, acquired independent railroads, and each player's engines and upgrades. The West Coast bonus goes to the
+ * first player to build there, which only the table knows, so it isn't scored here. Pure: no stores or React.
  */
 import { railroadTieValue, type Contract } from '../Contract';
 import { commodities } from '../data';

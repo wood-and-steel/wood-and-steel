@@ -1,6 +1,7 @@
 import React from "react";
 import type { GameState } from "../stores/gameStore";
 import { finalScore, rankFinalScores, type RankedScore } from "../rules/finalScore";
+import { WEST_COAST_END_TIES } from "../rules/rulesData";
 import { getPlayerAvatarColor } from "../utils/playerAvatar";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { Sheet } from "./Sheet";
@@ -72,7 +73,7 @@ export function EndOfGameSheet({ G, playerID, onClose }: EndOfGameSheetProps): R
         ))}
       </ol>
       <p className="sheet__note">
-        The app doesn't know who built to the West Coast. Add 3 ties for each player who did.
+        Add {WEST_COAST_END_TIES} railroad ties to the first player to reach the west coast.
         {anyTied && " Break ties at the table: most routes, then most upgrades."}
       </p>
 

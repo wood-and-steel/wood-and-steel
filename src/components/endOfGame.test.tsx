@@ -56,6 +56,6 @@ describe('EndOfGameSheet', () => {
     const breakdowns = screen.getAllByRole('group').map((g) => g.getAttribute('aria-label'));
     expect(breakdowns).toEqual(['Your scoring', "Ben's scoring", "Cy's scoring"]);
     expect(within(screen.getByRole('group', { name: "Cy's scoring" })).getByText('Regional Office')).toBeInTheDocument();
-    expect(screen.getByText(/West Coast/)).toBeInTheDocument();
+    expect(screen.getByText('Add 3 railroad ties to the first player to reach the west coast.')).toBeInTheDocument();
   });
 });
