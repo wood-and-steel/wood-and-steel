@@ -6,6 +6,20 @@ import { useGameStore } from './gameStore';
 import { executeTurnOnEnd } from './phaseConfig';
 import { checkPhaseTransition } from './phaseManager';
 import { getCurrentGameCode, saveGameState } from '../utils/gameManager';
+import { turnLogEntry } from '../turnLog/turnLog';
+import type { GameContext, GameState } from './gameStore';
+
+/**
+ * Playtest builds log a snapshot of the player whose turn is ending (docs/TURN_LOG.md), from
+ * whichever device ends it. A record only: nothing reads it back into the game.
+ */
+function logTurnEnd(G: GameState, ctx: GameContext): void {
+  const code = getCurrentGameCode();
+  if (!code || ctx.phase !== 'play') return;
+  const entry = turnLogEntry(G, ctx, ctx.currentPlayer);
+  if (!entry) return;
+  void import('../turnLog/turnLogAdapter').then(({ recordTurn }) => recordTurn(code, entry));
+}
 
 /**
  * End the current player's turn.
@@ -14,6 +28,9 @@ import { getCurrentGameCode, saveGameState } from '../utils/gameManager';
 export function endTurn(): void {
   const state = useGameStore.getState();
   const { G, ctx } = state;
+
+  // Before the turn's money log is cleared below.
+  if (__INCLUDE_BOARD__) logTurnEnd(G, ctx);
 
   executeTurnOnEnd(ctx.phase, G, ctx);
 
