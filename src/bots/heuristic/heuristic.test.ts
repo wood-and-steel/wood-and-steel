@@ -5,8 +5,10 @@ import { createRng } from '../rng';
 import { createBotRecord } from '../state/botStates';
 import { TYPICAL_GAME_ROUNDS, incomeEstimate, investments, roundsLeft, worthwhile } from './invest';
 import { chooseWithinBand, params, paramsFromWeights } from './params';
-import { cheapestPath, planDelivery, rankPlans } from './plans';
-import { EMERGENCY_DEBT, advance, heuristicPolicy } from './policy';
+import { cheapestPath, estimateTurns, planDelivery, rankPlans } from './plans';
+import { EMERGENCY_DEBT, advance, assignEngines, heuristicPolicy, strandsCargo } from './policy';
+import { runOptions } from '../engine/movement';
+import { applyAction } from '../engine/actions';
 import { affinity, type StrategyId } from './strategies';
 import { defaultWeights } from './weights';
 import { MONOPOLY_TIES } from '../engine/rulesData';
@@ -59,6 +61,12 @@ describe('plans', () => {
     expect(plan).toMatchObject({ contractId: 'k1', commodity: 'coal', destination: 'Boston', affordable: true });
     expect(['Pittsburgh', 'Cincinnati', 'Chicago', 'Atlanta']).toContain(plan.pickup);
     expect(plan.path.toBuild.length).toBeGreaterThan(0);
+  });
+
+  test('each run takes a turn of its own (Run Trains is once a turn); builds share the other action', () => {
+    const world = makeWorld();
+    expect(estimateTurns(world, { toBuild: [] }, [3, 3], 1)).toBe(6);
+    expect(estimateTurns(world, { toBuild: ['a', 'b', 'c', 'd'] }, [1], 3)).toBe(2);
   });
 
   test('track beyond cash and borrowing room makes a plan unaffordable and slower', () => {
@@ -129,6 +137,73 @@ describe('heuristic policy', () => {
     expect(decide(world()).action.type).toBe('runTrains');
     // The light engine already ran with this turn's Run Trains, so the delivery waits.
     expect(decide(world({ actions: ['runTrains'], enginesRun: [0] })).action.type).not.toBe('runTrains');
+  });
+
+  test('runs both engines in one Run Trains: one delivers, the other moves along its own plan', () => {
+    const world = makeWorld({
+      board: { engineTypes: { '0': ['american', 'american'] }, engines: { '0': ['Portland ME', 'Boston'] }, cargo: { '0': ['machinery', 'imports'] } },
+      contracts: [
+        { id: 'k1', commodity: 'machinery', destinationKey: 'Philadelphia' },
+        { id: 'k2', commodity: 'imports', destinationKey: 'Portland ME', type: 'market' },
+      ],
+    });
+    const { action } = decide(world);
+    expect(action.type).toBe('runTrains');
+    const runs = (action as Extract<Action, { type: 'runTrains' }>).runs;
+    expect(runs.map((r) => r.slot).sort()).toEqual([0, 1]);
+    expect(runs.find((r) => r.slot === 1)!.events).toContainEqual({ at: 1, kind: 'deliver', contractId: 'k2' });
+  });
+
+  test('gives each engine a different contract', () => {
+    const world = makeWorld({
+      board: { engineTypes: { '0': ['american', 'american'] }, engines: { '0': ['Boston', 'New York'] } },
+      contracts: [
+        { id: 'k1', commodity: 'machinery', destinationKey: 'Philadelphia' },
+        { id: 'k2', commodity: 'imports', destinationKey: 'Portland ME', type: 'market' },
+      ],
+    });
+    const plans = assignEngines(world, params(world), createRng(1));
+    expect(plans).toHaveLength(2);
+    expect(new Set(plans.map((x) => x.slot)).size).toBe(2);
+    expect(new Set(plans.map((x) => x.contractId))).toEqual(new Set(['k1', 'k2']));
+  });
+
+  test('an empty engine never takes the contract that the other engine’s cargo is for', () => {
+    // The light engine carries machinery for k1; the dark one sits in Boston, which supplies
+    // machinery two routes from Philadelphia. Delivering k1 with it would strand the load.
+    const world = makeWorld({
+      board: { engineTypes: { '0': ['john-bull', 'american'] }, engines: { '0': ['Portland ME', 'Boston'] }, cargo: { '0': ['machinery', null] } },
+      contracts: [{ id: 'k1', commodity: 'machinery', destinationKey: 'Philadelphia' }],
+    });
+    const shortcut = runOptions(world, 1).find((r) => r.events.some((e) => e.kind === 'deliver' && e.contractId === 'k1'))!;
+    expect(shortcut).toBeDefined();
+    expect(strandsCargo(world, shortcut)).toBe(true);
+    for (const plan of assignEngines(world, params(world), createRng(1))) expect(plan.slot).toBe(0);
+    const { action } = decide(world);
+    expect(action).not.toEqual({ type: 'pickUp', slot: 1, commodity: 'machinery' });
+    if (action.type === 'runTrains') {
+      expect(action.runs.some((r) => r.slot === 1 && r.events.some((e) => e.kind === 'deliver'))).toBe(false);
+    }
+  });
+
+  test('borrows first when debt service would block a delivery it is ready to make', () => {
+    // Cleveland is the first Central delivery, so $45,000 of debt costs $9,000 of debt service.
+    const world = makeWorld({
+      board: {
+        track: { 'Boston-New York': ['0'], 'Cleveland-New York': ['0'] },
+        engineTypes: { '0': ['american', null] },
+        engines: { '0': ['New York', null] },
+        cargo: { '0': ['imports', null] },
+      },
+      contracts: [{ id: 'k1', commodity: 'imports', destinationKey: 'Cleveland' }],
+      bot: { cash: 0, debt: 45000, weights: { ...lowVariability('speculator'), debtTolerance: 1 } },
+    });
+    const deliver = runOptions(world, 0).find((r) => r.events.some((e) => e.kind === 'deliver'))!;
+    expect(applyAction(world, { type: 'runTrains', runs: [deliver] }).ok).toBe(false);
+    const { action } = decide(world);
+    expect(action.type).toBe('borrow');
+    const after = applyAction(world, action);
+    expect(after.ok && applyAction(after.world, { type: 'runTrains', runs: [deliver] }).ok).toBe(true);
   });
 
   test('builds the track its plan lacks, in order from its network', () => {

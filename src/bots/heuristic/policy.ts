@@ -2,11 +2,12 @@
  * The heuristic player (docs/BOT_PLAN.md, Heuristic player). Each call decides one action:
  *
  *  1. Required choices: starting cities, a private contract from the offers, placing an engine.
- *  2. Free pickups for a planned delivery.
- *  3. A delivery that can happen right now.
- *  4. A purchase, if it's worth more than an action spent on the plan (borrowing for it if allowed).
- *  5. The next step of the best delivery plan: run toward it, or build the track it lacks.
- *  6. Otherwise: redraw a hopeless private contract, repay debt, go first next round, or end the turn.
+ *  2. Plans for both engines (a different contract each), and free pickups for them.
+ *  3. A delivery that can happen right now, with the other engine moving along its plan in the same action.
+ *  4. With both actions left: a purchase worth more than an action spent on the plans, or the track they lack.
+ *  5. Run Trains (once a turn): both engines along their plans in one action.
+ *  6. A purchase, or the track the plans lack (borrowing for it if an engine is stuck without it).
+ *  7. Otherwise: redraw a hopeless private contract, repay debt, go first next round, or end the turn.
  *
  * Choices among near-equal options are random within the bot's variability band, using its
  * seeded Rng, so a bot's play is reproducible for a given state.
@@ -14,9 +15,10 @@
 import { applyAction, availableStartingPairs, type Action } from '../engine/actions';
 import { buildLimit, unplacedEngineSlots } from '../engine/costs';
 import { repayOptions } from '../engine/finance';
-import { runOptions, runnableSlots, suppliedAt, type EngineRun } from '../engine/movement';
+import { roundhouseOptions, runOptions, runnableSlots, suppliedAt, type EngineRun } from '../engine/movement';
+import type { EngineSlot } from '../../board/boardOps';
 import { bfs, canBuildRoute, networkCities, routeCities, trackAdjacency } from '../engine/network';
-import { BORROW_STEP } from '../engine/rulesData';
+import { BORROW_STEP, DEBT_SERVICE_PER_STEP } from '../engine/rulesData';
 import { trackCost } from '../engine/costs';
 import {
   actionsLeft,
@@ -28,9 +30,9 @@ import {
 import type { Policy, PolicyDecision } from '../policy';
 import type { Rng } from '../rng';
 import type { BotPlan } from '../state/botStates';
-import { investments, worthwhile } from './invest';
+import { incomeEstimate, investments, roundsLeft, worthwhile } from './invest';
 import { chooseWithinBand, params, type Params } from './params';
-import { commoditiesNear, planForOffer, rankPlans, type DeliveryPlan } from './plans';
+import { commoditiesNear, planForOffer, plansBySlot, rankPlans, workableContracts, type DeliveryPlan } from './plans';
 
 /** A plan the bot keeps between turns gets this bonus, so it doesn't flip-flop. */
 export const STICKINESS = 1.25;
@@ -75,39 +77,203 @@ function choosePlacement(world: BotWorld, p: Params): PolicyDecision | null {
   return { action: { type: 'placeEngine', slot, city } };
 }
 
-// --- Plan steps --------------------------------------------------------------------------
+// --- Engine assignment -----------------------------------------------------------------
 
-/** Free pickup: an empty engine sitting in a city that supplies a planned commodity. */
+/**
+ * Plans for both engines at once: each engine works on a different contract, and the pair (or a
+ * single plan, if the other engine has nothing worth doing) with the best combined score wins,
+ * within the bot's variability band. A plan kept from earlier turns gets the stickiness bonus.
+ * Only plans the bot can pay for, or that deliver cargo already aboard, are assigned.
+ *
+ * Loads can't be dropped, so an empty engine never plans a contract whose commodity the other
+ * engine already carries (unless there are more such contracts than loads), and a loaded engine
+ * with a plan for its cargo always keeps one.
+ * Returns the assigned plans, best first.
+ */
+export function assignEngines(world: BotWorld, p: Params, rng: Rng, bySlot = plansBySlot(world, p)): DeliveryPlan[] {
+  const kept = world.bot.plan?.contractId ?? null;
+  const loads = cargo(world);
+  const score = (plan: DeliveryPlan) =>
+    plan.contractId !== null && plan.contractId === kept ? plan.rate * (plan.rate > 0 ? STICKINESS : 1 / STICKINESS) : plan.rate;
+  const contracts = workableContracts(world);
+  const covered = (commodity: string) =>
+    loads.filter((load) => load === commodity).length >= contracts.filter((c) => c.commodity === commodity).length;
+  const usable = (slot: EngineSlot) =>
+    bySlot[slot]
+      .filter((plan) => (loads[slot] === null ? plan.affordable && !covered(plan.commodity) : loads[slot] === plan.commodity))
+      .map((plan) => ({ plan, score: score(plan) }));
+  const a = usable(0);
+  const b = usable(1);
+  // A loaded engine that can deliver its cargo is in every assignment.
+  const mustA = loads[0] !== null && a.length > 0;
+  const mustB = loads[1] !== null && b.length > 0;
+  const pairs: { plans: DeliveryPlan[]; score: number }[] = [];
+  // A second plan adds to the pair only when it's worth something; a lone plan counts as it is.
+  const add = (x: { plan: DeliveryPlan; score: number } | null, y: { plan: DeliveryPlan; score: number } | null) => {
+    const parts = [x, y].filter((part): part is { plan: DeliveryPlan; score: number } => part !== null);
+    if (parts.length === 0) return;
+    const total = parts.length === 1 ? parts[0].score : parts.reduce((sum, part) => sum + Math.max(0, part.score), 0);
+    pairs.push({ plans: parts.sort((m, n) => n.score - m.score).map((part) => part.plan), score: total });
+  };
+  for (const x of a) add(x, null);
+  for (const y of b) add(null, y);
+  for (const x of a) for (const y of b) if (x.plan.contractId !== y.plan.contractId) add(x, y);
+  // (Both loaded with one contract between them: one of them has to wait.)
+  const keeps = pairs.filter(({ plans }) => (!mustA || plans.some((x) => x.slot === 0)) && (!mustB || plans.some((x) => x.slot === 1)));
+  return chooseWithinBand(keeps.length > 0 ? keeps : pairs, p.band, () => rng.next())?.plans ?? [];
+}
+
+/** Free pickup: an engine with a plan, empty and sitting in a city that supplies the plan's commodity. */
 function freePickup(world: BotWorld, plans: DeliveryPlan[]): PolicyDecision | null {
   const places = engineCities(world);
   const loads = cargo(world);
   for (const plan of plans) {
-    for (const slot of [plan.slot, plan.slot === 0 ? 1 : 0] as const) {
-      const city = places[slot];
-      if (!city || loads[slot] !== null || !suppliedAt(world, city).has(plan.commodity)) continue;
-      const claim = plan.claim ? plan.contractId ?? undefined : undefined;
-      const action: Action = { type: 'pickUp', slot, commodity: plan.commodity, ...(claim ? { claim } : {}) };
-      if (valid(world, action)) return { action, plan: toRecord(plan) };
-    }
+    const city = places[plan.slot];
+    if (!city || loads[plan.slot] !== null || !suppliedAt(world, city).has(plan.commodity)) continue;
+    const claim = plan.claim ? plan.contractId ?? undefined : undefined;
+    const action: Action = { type: 'pickUp', slot: plan.slot, commodity: plan.commodity, ...(claim ? { claim } : {}) };
+    if (valid(world, action)) return { action, plan: toRecord(plan) };
   }
   return null;
 }
 
-/** Any delivery possible now, best-paying first. */
-function deliverNow(world: BotWorld): PolicyDecision | null {
-  let best: { action: Action; payment: number } | null = null;
-  for (const slot of runnableSlots(world)) {
-    for (const run of runOptions(world, slot)) {
-      if (!run.events.some((e) => e.kind === 'deliver')) continue;
-      const action: Action = { type: 'runTrains', runs: [run] };
-      const result = applyAction(world, action);
-      if (!result.ok) continue;
-      const payment = result.world.bot.cash - world.bot.cash;
-      if (!best || payment > best.payment) best = { action, payment };
-    }
-  }
-  return best ? { action: best.action, plan: null } : null;
+// --- Runs ------------------------------------------------------------------------------
+
+/** Own-track distance to `target` from every city the engine might stop at. */
+function trackDistances(world: BotWorld, target: string): Map<string, number> {
+  return bfs(target, trackAdjacency(world)).dist;
 }
+
+/** The run that moves a plan along: deliver it, pick it up on the way, or get closer. Null if none helps. */
+export function planRun(world: BotWorld, plan: DeliveryPlan): EngineRun | null {
+  const slot = plan.slot;
+  if (!runnableSlots(world).includes(slot)) return null;
+  const single = (run: EngineRun) => valid(world, { type: 'runTrains', runs: [run] });
+  const runs = runOptions(world, slot);
+  const delivers = runs.find((r) => r.events.some((e) => e.kind === 'deliver' && e.contractId === plan.contractId));
+  if (delivers && single(delivers)) return delivers;
+
+  const carrying = cargo(world)[slot] === plan.commodity;
+  const target = carrying ? plan.destination : plan.pickup ?? plan.destination;
+  const distance = trackDistances(world, plan.destination);
+  const toTarget = trackDistances(world, target);
+  const end = (r: EngineRun) => r.path[r.path.length - 1];
+  if (!carrying) {
+    // Pick up on the way, preferring runs that end nearer the destination.
+    const pickups = runs
+      .filter((r) => r.events.some((e) => e.kind === 'pickup' && e.commodity === plan.commodity && (!plan.claim || e.claim === plan.contractId)))
+      .sort((m, n) => (distance.get(end(m)) ?? 99) - (distance.get(end(n)) ?? 99));
+    const pickup = pickups.find(single);
+    if (pickup) return pickup;
+  }
+  // Otherwise move closer to the target along own track.
+  const here = toTarget.get(engineCities(world)[slot]!) ?? Infinity;
+  const closer = runs
+    .filter((r) => r.events.length === 0 && (toTarget.get(end(r)) ?? Infinity) < here)
+    .sort((m, n) => (toTarget.get(end(m)) ?? 99) - (toTarget.get(end(n)) ?? 99));
+  return closer.find(single) ?? null;
+}
+
+/** One Run Trains action from several runs: all of them if they work together, else the first that works alone. */
+function combine(world: BotWorld, runs: EngineRun[]): Action | null {
+  if (runs.length === 0) return null;
+  const together: Action = { type: 'runTrains', runs };
+  if (runs.length > 1 && valid(world, together)) return together;
+  for (const run of runs) {
+    const alone: Action = { type: 'runTrains', runs: [run] };
+    if (valid(world, alone)) return alone;
+  }
+  return null;
+}
+
+/**
+ * Whether a run by an empty engine would deliver a contract that cargo on the other engine is
+ * meant for, leaving that load with nowhere to go (loads can't be dropped).
+ */
+export function strandsCargo(world: BotWorld, run: EngineRun): boolean {
+  const loads = cargo(world);
+  if (loads[run.slot] !== null) return false;
+  const contracts = workableContracts(world);
+  return run.events.some((e) => {
+    if (e.kind !== 'deliver') return false;
+    const commodity = world.contracts.find((c) => c.id === e.contractId)?.commodity;
+    if (!commodity) return false;
+    const carried = loads.filter((load) => load === commodity).length;
+    return carried > 0 && contracts.filter((c) => c.commodity === commodity).length <= carried;
+  });
+}
+
+/** Cash a run's deliveries bring in (negative if debt service exceeds the payment). */
+function payment(world: BotWorld, action: Action): number {
+  const result = applyAction(world, action);
+  return result.ok ? result.world.bot.cash - world.bot.cash : -Infinity;
+}
+
+/**
+ * Deliveries possible now. Each engine that can deliver takes its best-paying delivery; an engine
+ * that can't moves along its plan in the same action. With a Roundhouse and no direct delivery,
+ * a relay that delivers.
+ */
+function deliverNow(world: BotWorld, assigned: DeliveryPlan[]): PolicyDecision | null {
+  const slots = runnableSlots(world);
+  const best = new Map<EngineSlot, EngineRun>();
+  for (const slot of slots) {
+    let top: { run: EngineRun; paid: number } | null = null;
+    for (const run of runOptions(world, slot)) {
+      if (!run.events.some((e) => e.kind === 'deliver') || strandsCargo(world, run)) continue;
+      const paid = payment(world, { type: 'runTrains', runs: [run] });
+      if (paid > -Infinity && (!top || paid > top.paid)) top = { run, paid };
+    }
+    if (top) best.set(slot, top.run);
+  }
+  if (best.size > 0) {
+    const runs = slots.map((slot) => {
+      if (best.has(slot)) return best.get(slot)!;
+      const plan = assigned.find((x) => x.slot === slot);
+      return plan ? planRun(world, plan) : null;
+    }).filter((run): run is EngineRun => run !== null);
+    // Delivering runs first, so a fallback to a single run keeps a delivery.
+    runs.sort((m, n) => Number(best.get(n.slot) === n) - Number(best.get(m.slot) === m));
+    const action = combine(world, runs);
+    if (action) return { action, plan: null };
+  }
+  let relay: { action: Action; paid: number } | null = null;
+  for (const option of roundhouseOptions(world)) {
+    const action: Action = { type: 'runTrains', ...option };
+    const paid = payment(world, action);
+    if (paid > -Infinity && (!relay || paid > relay.paid)) relay = { action, paid };
+  }
+  return relay ? { action: relay.action, plan: null } : null;
+}
+
+/**
+ * A delivery blocked only by cash (debt service more than the payment plus cash): borrow the
+ * smallest amount that lets one go through, past the usual limit if need be, since the cargo
+ * is aboard and can't be dropped. Borrowing takes an action, so this needs both.
+ */
+function borrowToDeliver(world: BotWorld, p: Params, assigned: DeliveryPlan[]): PolicyDecision | null {
+  if (world.turnState.actions.includes('borrow') || actionsLeft(world) < 2) return null;
+  const blocked = runnableSlots(world).some((slot) =>
+    runOptions(world, slot).some((run) => run.events.some((e) => e.kind === 'deliver'))
+  );
+  if (!blocked) return null;
+  for (let amount = BORROW_STEP; amount <= 30000; amount += BORROW_STEP) {
+    if (world.bot.debt + amount > p.maxDebt + EMERGENCY_DEBT) break;
+    const borrow: Action = { type: 'borrow', amount };
+    const after = applyAction(world, borrow);
+    if (after.ok && deliverNow(after.world, assigned)) return { action: borrow };
+  }
+  return null;
+}
+
+/** Run Trains for the assigned plans: every engine with a plan moves along it, in one action. */
+function runPlans(world: BotWorld, assigned: DeliveryPlan[]): PolicyDecision | null {
+  const runs = assigned.map((plan) => planRun(world, plan)).filter((run): run is EngineRun => run !== null);
+  const action = combine(world, runs);
+  return action ? { action, plan: assigned[0] ? toRecord(assigned[0]) : undefined } : null;
+}
+
+// --- Building, buying, borrowing ----------------------------------------------------
 
 /** Cash the bot wants to keep after a purchase: the best plan's next track, and a cushion. */
 function reserve(world: BotWorld, best: DeliveryPlan | null): number {
@@ -127,98 +293,107 @@ function borrowFor(world: BotWorld, p: Params, cost: number, extra = 0, needActi
   return valid(world, action) ? { action } : null;
 }
 
-function invest(world: BotWorld, p: Params, best: DeliveryPlan | null, rng: Rng): PolicyDecision | null {
-  const options = worthwhile(investments(world, p, best), p, world.bot.cash);
+/**
+ * Debt service a loan of `amount` costs: $1,000 per $5,000, once on the first Central delivery
+ * and then on every delivery after the first Western one (over the bot's horizon).
+ */
+function loanCost(world: BotWorld, p: Params, best: DeliveryPlan | null, amount: number): number {
+  if (amount <= 0) return 0;
+  const steps = Math.ceil(amount / BORROW_STEP);
+  const deliveries = world.bot.westernDeliveryMade
+    ? incomeEstimate(world, p, best).deliveriesPerTurn * Math.min(p.horizon, roundsLeft(world))
+    : 1;
+  return steps * DEBT_SERVICE_PER_STEP * deliveries;
+}
+
+/**
+ * A worthwhile purchase, or a loan for one. A purchase takes one action, so it must be worth more
+ * than an action spent on the plans. Borrowing for it takes the other action too, so a purchase
+ * that needs a loan must be worth more than the whole turn's runs, after the loan's debt service.
+ */
+function invest(
+  world: BotWorld,
+  p: Params,
+  best: DeliveryPlan | null,
+  spare: DeliveryPlan | null,
+  rng: Rng,
+  turnWorth: number
+): PolicyDecision | null {
+  const options = worthwhile(investments(world, p, best, spare), p, world.bot.cash);
   if (options.length === 0) return null;
-  // A purchase must be worth more than one action spent on the plan.
   const actionWorth = best ? best.rate / 2 : 0;
+  const keep = reserve(world, best);
   const scored = options
-    .filter((i) => i.value - i.cost > actionWorth)
-    .map((i) => ({ ...i, score: i.value - i.cost }));
+    .map((i) => {
+      const loan = Math.max(0, i.cost + keep - world.bot.cash);
+      return { ...i, loan, score: i.value - i.cost - loanCost(world, p, best, loan) };
+    })
+    .filter((i) => i.score > (i.loan > 0 ? turnWorth : actionWorth));
   const choice = chooseWithinBand(scored, p.band, () => rng.next());
   if (!choice) return null;
   // Try the chosen purchase first, then the rest best first: buy it, or borrow for it if allowed.
   const ordered = [choice, ...scored.filter((i) => i !== choice).sort((a, b) => b.score - a.score)];
-  const keep = reserve(world, best);
   for (const option of ordered) {
-    if (world.bot.cash - option.cost >= keep && valid(world, option.action)) return { action: option.action };
+    if (option.loan === 0 && valid(world, option.action)) return { action: option.action };
     const borrow = borrowFor(world, p, option.cost + keep);
     if (borrow) return borrow;
   }
   return null;
 }
 
-/** Own-track distance to `target` from every city the engine might stop at. */
-function trackDistances(world: BotWorld, target: string): Map<string, number> {
-  return bfs(target, trackAdjacency(world)).dist;
-}
-
-/** The next action for a plan: run toward its pickup or destination, or build what's missing. */
-export function advance(world: BotWorld, p: Params, plan: DeliveryPlan): PolicyDecision | null {
-  const record = toRecord(plan);
-  const slot = plan.slot;
-  const runnable = runnableSlots(world).includes(slot);
-  if (runnable) {
-    const runs = runOptions(world, slot);
-    const delivers = runs.find((r) => r.events.some((e) => e.kind === 'deliver' && e.contractId === plan.contractId));
-    if (delivers && valid(world, { type: 'runTrains', runs: [delivers] })) return { action: { type: 'runTrains', runs: [delivers] }, plan: record };
-
-    const carrying = cargo(world)[slot] === plan.commodity;
-    const target = carrying ? plan.destination : plan.pickup ?? plan.destination;
-    const distance = trackDistances(world, plan.destination);
-    const toTarget = trackDistances(world, target);
-    const end = (r: EngineRun) => r.path[r.path.length - 1];
-    if (!carrying) {
-      // Pick up on the way, preferring runs that end nearer the destination.
-      const pickups = runs
-        .filter((r) => r.events.some((e) => e.kind === 'pickup' && e.commodity === plan.commodity && (!plan.claim || e.claim === plan.contractId)))
-        .sort((a, b) => (distance.get(end(a)) ?? 99) - (distance.get(end(b)) ?? 99));
-      for (const run of pickups) {
-        const action: Action = { type: 'runTrains', runs: [run] };
-        if (valid(world, action)) return { action, plan: record };
-      }
-    }
-    // Otherwise move closer to the target along own track.
-    const here = toTarget.get(engineCities(world)[slot]!) ?? Infinity;
-    const closer = runs
-      .filter((r) => r.events.length === 0 && (toTarget.get(end(r)) ?? Infinity) < here)
-      .sort((a, b) => (toTarget.get(end(a)) ?? 99) - (toTarget.get(end(b)) ?? 99));
-    for (const run of closer) {
-      const action: Action = { type: 'runTrains', runs: [run] };
-      if (valid(world, action)) return { action, plan: record };
-    }
-  }
-
-  // Build the next missing routes along the plan, in order, as far as cash allows.
-  if (plan.path.toBuild.length > 0 && !world.turnState.actions.includes('buildTrack')) {
-    const connected = new Set(networkCities(world));
-    const chosen: string[] = [];
-    let cost = 0;
+/**
+ * Build the next missing routes of the plans, best plan first, in order from the network, as far
+ * as the build limit and cash allow. With `borrow`, and nothing affordable, borrow for the best
+ * plan's next route when its engine can't move without it (or carries its cargo, which can't be dropped).
+ */
+function buildFor(world: BotWorld, p: Params, plans: DeliveryPlan[], borrow: boolean): PolicyDecision | null {
+  if (world.turnState.actions.includes('buildTrack') || plans.length === 0) return null;
+  const connected = new Set(networkCities(world));
+  const chosen: string[] = [];
+  let cost = 0;
+  let owner: DeliveryPlan | null = null;
+  for (const plan of plans) {
     for (const route of plan.path.toBuild) {
+      if (chosen.includes(route)) continue;
       if (chosen.length >= buildLimit(world) || !canBuildRoute(world, route, connected)) break;
       const price = trackCost(world, route);
       if (cost + price > world.bot.cash) break;
       chosen.push(route);
       cost += price;
+      owner ??= plan;
       routeCities(route).forEach((c) => connected.add(c));
     }
-    if (chosen.length > 0) {
-      const action: Action = { type: 'buildTrack', routes: chosen };
-      if (valid(world, action)) return { action, plan: record };
-    }
+  }
+  if (chosen.length > 0) {
+    const action: Action = { type: 'buildTrack', routes: chosen };
+    if (valid(world, action)) return { action, plan: toRecord(owner!) };
+  }
+  if (!borrow) return null;
+  for (const plan of plans) {
     const first = plan.path.toBuild[0];
-    if (first && canBuildRoute(world, first, networkCities(world))) {
-      // Cargo already aboard can't be dropped, so borrow past the usual limit to deliver it.
-      const aboard = cargo(world)[slot] === plan.commodity;
-      const borrow = borrowFor(world, p, trackCost(world, first), aboard ? EMERGENCY_DEBT : 0);
-      if (borrow) return { ...borrow, plan: record };
-    }
+    if (!first || !canBuildRoute(world, first, networkCities(world))) continue;
+    // Cargo already aboard can't be dropped, so borrow past the usual limit to deliver it.
+    const aboard = cargo(world)[plan.slot] === plan.commodity;
+    const loan = borrowFor(world, p, trackCost(world, first), aboard ? EMERGENCY_DEBT : 0);
+    if (loan) return { ...loan, plan: toRecord(plan) };
   }
   return null;
 }
 
+/** The next action for one plan: run toward its pickup or destination, or build (or borrow for) what's missing. */
+export function advance(world: BotWorld, p: Params, plan: DeliveryPlan): PolicyDecision | null {
+  const run = planRun(world, plan);
+  if (run) return { action: { type: 'runTrains', runs: [run] }, plan: toRecord(plan) };
+  return buildFor(world, p, [plan], true);
+}
+
 // --- The policy ------------------------------------------------------------------------
 
+/**
+ * A turn has two actions and Run Trains only once, moving one or both engines. So the bot delivers
+ * whenever it can; otherwise, with both actions left, it first buys or builds (so new engines and
+ * track are there for the run), then runs both engines along their plans in one action.
+ */
 export const heuristicPolicy: Policy = (world, rng) => {
   const p = params(world);
   if (world.phase === 'setup') return chooseStart(world, p, rng) ?? endTurn;
@@ -226,45 +401,57 @@ export const heuristicPolicy: Policy = (world, rng) => {
   const placement = choosePlacement(world, p);
   if (placement) return placement;
 
-  // Rank plans, favoring the one the bot already committed to.
-  const kept = world.bot.plan?.contractId;
-  const plans = rankPlans(world, p)
-    .map((plan) => ({ plan, score: plan.contractId === kept ? plan.rate * (plan.rate > 0 ? STICKINESS : 1 / STICKINESS) : plan.rate }))
-    .sort((a, b) => b.score - a.score);
-  const chosen = chooseWithinBand(plans, p.band, () => rng.next());
-  const ordered = chosen ? [chosen.plan, ...plans.map((x) => x.plan).filter((plan) => plan !== chosen.plan)] : [];
-  const best = ordered[0] ?? null;
-  // Commit only to plans the bot can pay for, or that deliver cargo already aboard.
-  const loads = cargo(world);
-  const usable = ordered.filter((plan) => plan.affordable || loads[plan.slot] === plan.commodity);
+  const bySlot = plansBySlot(world, p);
+  const assigned = assignEngines(world, p, rng, bySlot);
+  // Every contract's best plan (either engine), for purchases and for judging the private contract.
+  const ranked = bestPerContract([...bySlot[0], ...bySlot[1]]);
+  const best = assigned[0] ?? ranked[0] ?? null;
+  const taken = new Set(assigned.map((plan) => plan.contractId));
+  const spare = ranked.find((plan) => !taken.has(plan.contractId)) ?? null;
+  const record = best ? toRecord(best) : undefined;
 
-  const pickup = freePickup(world, usable.slice(0, 3));
+  const pickup = freePickup(world, assigned);
   if (pickup) return pickup;
-  if (actionsLeft(world) <= 0) return { ...endTurn, plan: best ? toRecord(best) : undefined };
+  if (actionsLeft(world) <= 0) return { ...endTurn, plan: record };
 
-  const delivery = deliverNow(world);
+  const delivery = deliverNow(world, assigned) ?? borrowToDeliver(world, p, assigned);
   if (delivery) return delivery;
 
-  const purchase = invest(world, p, best, rng);
-  if (purchase) return purchase;
-
-  for (const plan of usable.slice(0, 4)) {
-    const step = advance(world, p, plan);
-    if (step) return step;
+  // What this turn's run is worth: a turn of progress on every assigned plan.
+  const turnWorth = assigned.reduce((sum, plan) => sum + Math.max(0, plan.rate), 0);
+  const runFirst = runnableSlots(world).length > 0 && actionsLeft(world) >= 2;
+  if (runFirst) {
+    const purchase = invest(world, p, best, spare, rng, turnWorth);
+    if (purchase) return purchase;
+    const build = buildFor(world, p, assigned, false);
+    if (build) return build;
   }
+  const run = runPlans(world, assigned);
+  if (run) return run;
+  if (!runFirst) {
+    // No run this turn: a loan-funded purchase only has to beat an action.
+    const purchase = invest(world, p, best, spare, rng, best ? best.rate / 2 : 0);
+    if (purchase) return purchase;
+  }
+  const build = buildFor(world, p, assigned, true);
+  if (build) return build;
 
   // A private contract the bot can't realistically deliver: draw new ones, unless an engine
   // already carries its commodity (there's no way to drop a load).
   const contract = openPrivateContracts(world)[0];
-  const privatePlan = ordered.find((plan) => plan.contractId === contract?.id);
+  const privatePlan = ranked.find((plan) => plan.contractId === contract?.id);
   const hopeless = !privatePlan || !privatePlan.affordable || privatePlan.turns > p.horizon + 2;
   const carried = contract && cargo(world).includes(contract.commodity);
   if (contract && hopeless && !carried && !world.turnState.actions.includes('redrawPrivateContract')) {
     return { action: { type: 'redrawPrivateContract', contractId: contract.id }, plan: null };
   }
 
-  // Pay down debt when there's nothing better to do, if the bot dislikes debt.
-  if (!world.turnState.actions.includes('repay') && world.bot.weights.debtTolerance < 0.5) {
+  // Pay down debt when there's nothing better to do, if the bot dislikes debt, or once debt
+  // service is due on every delivery (after the first Western one): then each $5,000 repaid
+  // saves $1,000 a delivery, which pays whenever more than five deliveries remain.
+  const deliveriesLeft = incomeEstimate(world, p, best).deliveriesPerTurn * roundsLeft(world);
+  const servicePays = world.bot.westernDeliveryMade && deliveriesLeft * DEBT_SERVICE_PER_STEP > BORROW_STEP;
+  if (!world.turnState.actions.includes('repay') && (world.bot.weights.debtTolerance < 0.5 || servicePays)) {
     const amounts = repayOptions(world.bot).filter((a) => world.bot.cash - a >= Math.max(8000, reserve(world, best)));
     if (amounts.length > 0) return { action: { type: 'repay', amount: Math.max(...amounts) } };
   }
@@ -273,8 +460,18 @@ export const heuristicPolicy: Policy = (world, rng) => {
   // order (it gets two turns in a row) and also keeps rivals from taking it.
   const goFirst: Action = { type: 'goFirstNextRound' };
   if (world.playOrder[0] !== world.playerID && valid(world, goFirst)) {
-    return { action: goFirst, plan: best ? toRecord(best) : undefined };
+    return { action: goFirst, plan: record };
   }
 
-  return { ...endTurn, plan: best ? toRecord(best) : undefined };
+  return { ...endTurn, plan: record };
 };
+
+/** The best plan for each contract, best first. */
+function bestPerContract(plans: DeliveryPlan[]): DeliveryPlan[] {
+  const byContract = new Map<string | null, DeliveryPlan>();
+  for (const plan of plans) {
+    const seen = byContract.get(plan.contractId);
+    if (!seen || plan.rate > seen.rate) byContract.set(plan.contractId, plan);
+  }
+  return [...byContract.values()].sort((a, b) => b.rate - a.rate);
+}

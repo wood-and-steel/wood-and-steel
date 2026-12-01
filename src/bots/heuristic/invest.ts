@@ -96,6 +96,9 @@ function placementCity(world: BotWorld, best: DeliveryPlan | null): string {
   return network.reduce((a, b) => ((mapDistance(b, goal) ?? 99) < (mapDistance(a, goal) ?? 99) ? b : a));
 }
 
+/** Share of the bot's income a second engine adds (tuned with the solo benchmark). */
+export const SECOND_ENGINE_SHARE = 0.5;
+
 function engineValue(world: BotWorld, p: Params, w: BotWorld['bot']['weights'], purchase: EnginePurchase, perTurn: number): number {
   const newReach = reachOf(world, purchase.engine);
   let value: number;
@@ -104,8 +107,9 @@ function engineValue(world: BotWorld, p: Params, w: BotWorld['bot']['weights'], 
     // Most of a delivery cycle is moving; a longer reach shortens that share.
     value = perTurn * p.horizon * 0.8 * (1 - oldReach / newReach);
   } else {
-    // A second engine adds capacity, limited by two actions a turn.
-    value = perTurn * p.horizon * 0.25;
+    // A second engine moves in the same Run Trains action as the first, so it nearly doubles
+    // capacity; building and buying for both engines share the turn's other action.
+    value = perTurn * p.horizon * SECOND_ENGINE_SHARE;
   }
   // The Mogul opens market contracts; money-minded bots care more.
   if (!ownsEngineAtLeast(world, MARKET_CONTRACT_MIN_ENGINE) && engineLevel(purchase.engine) >= engineLevel(MARKET_CONTRACT_MIN_ENGINE)) {
@@ -189,8 +193,11 @@ function indieValue(world: BotWorld, p: Params, routeKeys: string[], best: Deliv
   return (track + actionsSaved * (perTurn / 2)) * p.indieFactor + ACQUISITION_TIES * p.tieDollars;
 }
 
-/** Every purchase open to the bot, valued. Includes unaffordable ones (the policy may borrow). */
-export function investments(world: BotWorld, p: Params, best: DeliveryPlan | null): Investment[] {
+/**
+ * Every purchase open to the bot, valued. Includes unaffordable ones (the policy may borrow).
+ * `spare` is the best plan no engine is working on, where a second engine would be placed.
+ */
+export function investments(world: BotWorld, p: Params, best: DeliveryPlan | null, spare: DeliveryPlan | null = null): Investment[] {
   const income = incomeEstimate(world, p, best);
   const w = world.bot.weights;
   const used = new Set(world.turnState.actions);
@@ -207,7 +214,7 @@ export function investments(world: BotWorld, p: Params, best: DeliveryPlan | nul
       const slot: EngineSlot = purchase.slot;
       const action: Action = purchase.tradeIn
         ? { type: 'buyEngine', engine: purchase.engine, slot }
-        : { type: 'buyEngine', engine: purchase.engine, slot, city: placementCity(world, best) };
+        : { type: 'buyEngine', engine: purchase.engine, slot, city: placementCity(world, spare ?? best) };
       add(action, purchase.cost, engineValue(world, p, w, purchase, income.perTurn) * like('engines'), `engine ${purchase.engine}`);
     }
   }

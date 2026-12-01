@@ -138,11 +138,14 @@ function joinPaths(world: BotWorld, a: PathPlan, b: PathPlan): PathPlan {
   };
 }
 
-/** Estimated turns to build what's missing and run the engine there (two actions a turn). */
+/**
+ * Estimated turns to build what's missing and run the engine there. A turn has two actions, but
+ * Run Trains only once, so each run needs a turn of its own; builds fill the other action.
+ */
 export function estimateTurns(world: BotWorld, plan: Pick<PathPlan, 'toBuild'>, legs: number[], reach: number): number {
   const builds = Math.ceil(plan.toBuild.length / buildLimit(world));
   const runs = legs.reduce((sum, hops) => sum + Math.max(hops > 0 ? 1 : 0, Math.ceil(hops / Math.max(1, reach))), 0);
-  return Math.max(1, Math.ceil((builds + runs) / 2));
+  return Math.max(1, runs, Math.ceil((builds + runs) / 2));
 }
 
 /** Engines the bot could use: placed ones, or (for planning) any network city if it has none placed. */
@@ -232,14 +235,34 @@ export function planForOffer(world: BotWorld, p: Params, offer: PrivateContractS
   return planDelivery(world, p, { contractId: null, commodity: offer.commodity, destination: offer.destinationKey });
 }
 
-/** Plans for every contract the bot could work on now, best first. */
-export function rankPlans(world: BotWorld, p: Params): DeliveryPlan[] {
+/** Contracts the bot could work on now: its private ones, its claimed market one, and open market ones it may claim. */
+export function workableContracts(world: BotWorld): Contract[] {
   const contracts = [...openPrivateContracts(world), ...claimedMarketContracts(world)];
   if (canClaimMarket(world)) contracts.push(...openMarketContracts(world));
-  return contracts
+  return contracts;
+}
+
+/** Plans for every contract the bot could work on now, best first. */
+export function rankPlans(world: BotWorld, p: Params): DeliveryPlan[] {
+  return workableContracts(world)
     .map((c) => planForContract(world, p, c))
     .filter((plan): plan is DeliveryPlan => plan !== null)
     .sort((a, b) => b.rate - a.rate);
+}
+
+/** For each engine the bot has, its plan for every contract it could work on, best first. */
+export function plansBySlot(world: BotWorld, p: Params): Record<EngineSlot, DeliveryPlan[]> {
+  const contracts = workableContracts(world);
+  const types = engineTypes(world);
+  const bySlot = { 0: [], 1: [] } as Record<EngineSlot, DeliveryPlan[]>;
+  for (const slot of [0, 1] as EngineSlot[]) {
+    if (!types[slot]) continue;
+    bySlot[slot] = contracts
+      .map((c) => planForContract(world, p, c, slot))
+      .filter((plan): plan is DeliveryPlan => plan !== null)
+      .sort((a, b) => b.rate - a.rate);
+  }
+  return bySlot;
 }
 
 /** How many routes a city has on the map, a rough measure of how central it is. */
