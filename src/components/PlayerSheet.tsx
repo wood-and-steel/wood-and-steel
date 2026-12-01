@@ -6,7 +6,7 @@ import { formatMoney } from "../utils/money";
 import { ContractRows } from "./ContractRows";
 import { EnginesPanel } from "./EnginesPanel";
 import { PlayerAvatar } from "./PlayerAvatar";
-import { upgradeLabels } from "./PlayerBoard";
+import { upgradeLabels } from "../rules/upgradeLabels";
 import { Sheet } from "./Sheet";
 
 export interface PlayerSheetProps {

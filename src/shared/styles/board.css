@@ -507,28 +507,20 @@
 }
 
 .boardUpgrades {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0 var(--spacing-sm);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
   font-size: 0.8125rem;
   line-height: 1.25;
 }
 
-.boardUpgrades__item {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-xs);
-  cursor: pointer;
-}
-
-.boardUpgrades__item:has(:disabled) {
-  cursor: default;
-  opacity: var(--opacity-disabled);
-}
-
-.boardUpgrades__item input {
-  flex-shrink: 0;
-  margin: 0;
+.boardUpgrades__tag {
+  padding: 0.125rem var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg-active);
 }
 
 .boardSwatch {

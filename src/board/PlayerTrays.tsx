@@ -1,8 +1,8 @@
 /**
  * Player trays: the column beside the map with one card per player, in play order. Each card
- * has the player's money, a row per engine token (its type, cargo, and stats), the upgrades
- * bought, the Railyard while unplaced, and the player's unfulfilled private and claimed market
- * contracts. Money, engine types, cargo and upgrades are read from G (players set them in the
+ * has the player's money, a row per engine token (its type, cargo, and stats), the Railyard
+ * while unplaced, the player's unfulfilled private and claimed market contracts, and a tag for
+ * each upgrade bought (the Hub, Railyard and Regional Office included). Money, engine types, cargo and upgrades are read from G (players set them in the
  * player app); the board only places tokens. The token stays on its row at full color even
  * when on the map: it is the key to which token is which engine type.
  */
@@ -15,15 +15,14 @@ import { commodityIcons } from '../shared/assets/icons';
 import { Swatch } from './BoardChrome';
 import type { BoardPlayer } from './boardPlayers';
 import type { BoardState } from './boardOps';
+import { upgradeLabels } from '../rules/upgradeLabels';
 import {
-  UPGRADES,
   engineDistance,
   formatCommodity,
   formatSegments,
   getEngineType,
   isUpgradeId,
   type EngineTypeId,
-  type UpgradeId,
 } from './playerBoardData';
 import { TokenIcon } from './TokenIcon';
 import { sameToken, tokenCity, tokenId, tokenLabel, type TokenRef } from './tokens';
@@ -139,26 +138,17 @@ function EngineRow({
   );
 }
 
-interface UpgradeChecksProps {
-  player: BoardPlayer;
-  owned: readonly UpgradeId[];
-}
-
-/** The six upgrades with a box on the player board, checked when owned. Read-only: bought in the player app. */
-function UpgradeChecks({ player, owned }: UpgradeChecksProps): React.ReactElement {
+/** The player's upgrades as tags, as on the player app's Home. Nothing at all until they buy one. */
+function UpgradeTags({ player, labels }: { player: BoardPlayer; labels: string[] }): React.ReactElement | null {
+  if (labels.length === 0) return null;
   return (
-    <div className="boardUpgrades" role="group" aria-label={`${player.name}'s upgrades`}>
-      {UPGRADES.map((upgrade) => (
-        <label
-          key={upgrade.id}
-          className="boardUpgrades__item"
-          title={`$${upgrade.price.toLocaleString('en-US')}: ${upgrade.effect}`}
-        >
-          <input type="checkbox" checked={owned.includes(upgrade.id)} disabled readOnly />
-          {upgrade.name}
-        </label>
+    <ul className="boardUpgrades" aria-label={`${player.name}'s upgrades`}>
+      {labels.map((label) => (
+        <li key={label} className="boardUpgrades__tag">
+          {label}
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
@@ -313,7 +303,7 @@ export function PlayerTrays({
                 );
               })}
               <ContractList player={player} contracts={activeContracts(contracts, player.id)} />
-              <UpgradeChecks player={player} owned={upgrades} />
+              {props && <UpgradeTags player={player} labels={upgradeLabels(props)} />}
             </section>
           );
         })}

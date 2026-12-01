@@ -387,7 +387,9 @@ describe('BoardApp (/board)', () => {
   });
 
   describe('player board from G (read-only)', () => {
-    type Board = Partial<Pick<PlayerProps, 'cash' | 'debt' | 'engines' | 'cargo' | 'upgrades'>>;
+    type Board = Partial<
+      Pick<PlayerProps, 'cash' | 'debt' | 'engines' | 'cargo' | 'upgrades' | 'hubCity' | 'regionalOffice' | 'exchangeCommodity'>
+    >;
 
     /** Saves the game with Ada's and Ben's boards changed, then opens the board app. */
     async function openWith(boards: { ada?: Board; ben?: Board } = {}, boardState?: object) {
@@ -401,8 +403,7 @@ describe('BoardApp (/board)', () => {
       await waitFor(() => expect(screen.getByText('Board saved')).toBeInTheDocument());
     }
     const row = (name: string) => within(screen.getByRole('group', { name }));
-    const upgrades = (player: string) => within(screen.getByRole('group', { name: `${player}'s upgrades` }));
-    const check = (player: string, name: string) => upgrades(player).getByRole('checkbox', { name });
+    const upgradeTags = (player: string) => screen.queryByRole('list', { name: `${player}'s upgrades` });
 
     it('shows a John Bull on the light token and no engine on the dark one for a game saved before money was tracked', async () => {
       await openWith();
@@ -434,23 +435,31 @@ describe('BoardApp (/board)', () => {
       expect(money('Ben')).toHaveTextContent('$4k');
     });
 
-    it('checks the upgrades the player owns; the boxes are read-only, with the price and effect on hover', async () => {
-      await openWith({ ben: { upgrades: ['timetable', 'railyard'] } });
-      expect(upgrades('Ben').getAllByRole('checkbox').map((box) => box.closest('label')?.textContent)).toEqual([
-        'Service Yard',
-        'Upgraded Stations',
-        'Roundhouse',
-        'Employment Office',
+    it('shows a tag for each upgrade the player owns, the Hub, Railyard and Regional Office included', async () => {
+      await openWith({
+        ben: {
+          upgrades: ['timetable', 'railyard', 'commodities-exchange'],
+          exchangeCommodity: 'cotton',
+          hubCity: 'Chicago',
+          regionalOffice: 'SE',
+        },
+      });
+      const tags = within(upgradeTags('Ben')!).getAllByRole('listitem').map((tag) => tag.textContent);
+      expect(tags).toEqual([
+        'Hub · Chicago',
         'Timetable',
-        'Commodities Exchange',
+        'Railyard',
+        'Commodities Exchange · Cotton',
+        'Regional Office · Southeast',
       ]);
-      expect(check('Ben', 'Timetable')).toBeChecked();
-      expect(check('Ben', 'Timetable')).toBeDisabled();
-      expect(check('Ada', 'Timetable')).not.toBeChecked();
-      expect(check('Ben', 'Upgraded Stations').closest('label')).toHaveAttribute(
-        'title',
-        '$10,000: Receive an additional $3,000 for each delivery.'
-      );
+      expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+    });
+
+    it('shows no upgrades area for a player with none', async () => {
+      await openWith({ ada: { upgrades: [], hubCity: null, regionalOffice: null }, ben: { upgrades: ['timetable'] } });
+      expect(upgradeTags('Ada')).toBeNull();
+      expect(upgradeTags('Ben')).not.toBeNull();
+      expect(screen.getByRole('region', { name: "Ada's tray" }).querySelector('.boardUpgrades')).toBeNull();
     });
 
     it('adds the Service Yard bonus to a Consolidation or better only', async () => {
