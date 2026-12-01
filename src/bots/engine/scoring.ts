@@ -1,7 +1,8 @@
 /**
  * Railroad ties (the rulebook, End of the Game). The app shows only
  * fulfillment ties, so the engine scores the bonuses itself. Connection bonuses and the West
- * Coast bonus aren't implemented in the app and aren't scored.
+ * Coast bonus (only the first player to build there scores it) aren't scored, and no heuristic
+ * values reaching the West Coast.
  */
 import { commodities } from '../../data';
 import { railroadTieValue } from '../../Contract';

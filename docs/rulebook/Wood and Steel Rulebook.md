@@ -28,7 +28,7 @@ It's 1850, the dawn of the Age of Steam Engines. You own a two-city railroad on 
 
 You win by having the most Railroad Ties (victory points) at the end of the game. You will earn them mostly by delivering goods under contract. The farther goods travel across the map's six regions, the more Railroad Ties a delivery earns. More come at the end of the game from buying out independent railroads and from special bonuses.
 
-The game ends when one player has 40 Railroad Ties from deliveries.
+The game ends after the round in which a player reaches 40 Railroad Ties from deliveries.
 
 The core of the game is a lightweight series of choices that support each other, building your rail company. Every turn you take Actions. Running your engines lets you pick up Commodities and deliver them, paying you cash and rewarding Railroad Ties.
 
@@ -529,11 +529,11 @@ Then every player adds these end-of-game bonuses to the Railroad Ties they earne
 | **[Independent Railroads](#acquire-an-independent-railroad)** you acquired | 1 each |
 | **Monopoly** ([Commodities Exchange](#commodities-exchange)) | 2, 3 or 4 |
 | **[Regional Office](#regional-office)** | 2 |
-| **West Coast** | 3 for building a route to any west coast city (see below) |
+| **West Coast** | 3 for the first player to build a route to a west coast city (see below) |
 | **4-6-6-4 Challenger** | 2 |
 
-The West Coast bonus is awarded to players who build a route to Vancouver, Seattle, Portland OR, San Francisco, Los Angeles,
-or San Diego. The bonus is not multiplied for connecting to more than one of those cities; it is always just 3 points.
+The West Coast bonus is awarded only to the first player to build a route to Vancouver, Seattle, Portland OR, San Francisco,
+Los Angeles, or San Diego. The bonus is not multiplied for connecting to more than one of those cities; it is always just 3 points.
 
 The player with the most Railroad Ties wins. If there is a tie, the player with the most routes wins. If there is still a
 tie, the player with the most upgrades wins. If they are still tied, they share the victory.
@@ -550,7 +550,7 @@ tie, the player with the most upgrades wins. If they are still tied, they share 
 > | Regional Office | 2 |
 > | **Total** | **65** |
 
-> **TIP.** The app shows Railroad Ties from Contracts. Count the end-of-game bonuses, including Independent Railroads, together at the table.
+> 📲 When the round ends, the app asks who reached the West Coast first. Any player answers for everyone. Then it shows the winner and the final scores, highest first, with each player's bonuses. Break any tie for first at the table. **Game ended** in the top bar reopens the final scores, where **Change** corrects the West Coast answer.
 
 ---
 

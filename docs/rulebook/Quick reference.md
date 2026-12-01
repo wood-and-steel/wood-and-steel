@@ -75,7 +75,7 @@ One level above your best (two with a Hub, +$5,000). At most 2 Engines.
 
 ## End of the game
 
-Ends at 40 Railroad Ties from Contracts. Add:
+Ends after the round a player reaches 40 Railroad Ties from Contracts. Add:
 
 | Bonus | Railroad Ties |
 |---|---|
@@ -83,6 +83,6 @@ Ends at 40 Railroad Ties from Contracts. Add:
 | Depth | 1 + deliveries of your most-delivered Commodity |
 | Independent Railroads | 1 each acquired |
 | Monopoly | 2, 3, or 4 (4, 5, or 6 supplying Cities) |
-| West Coast | 3 |
+| West Coast | 3, first player to reach it only |
 | Regional Office | 2 |
 | Challenger | 2 |

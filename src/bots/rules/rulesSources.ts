@@ -32,7 +32,8 @@ export function parseMovesByPhase(source: string): Record<string, string[]> {
   if (start === -1 || open === -1 || close === -1) throw new Error('MOVES_BY_PHASE not found in moveValidation.ts');
   const body = source.slice(open + 1, close);
   const phases: Record<string, string[]> = {};
-  for (const match of body.matchAll(/(\w+):\s*\[([^\]]*)\]/g)) {
+  // Phase keys may be quoted ('game-end').
+  for (const match of body.matchAll(/['"]?([\w-]+)['"]?:\s*\[([^\]]*)\]/g)) {
     phases[match[1]] = [...match[2].matchAll(/['"](\w+)['"]/g)].map((m) => m[1]);
   }
   return phases;
