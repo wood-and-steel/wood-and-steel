@@ -30,6 +30,13 @@ describe('headless games', () => {
     expect(a.seats.filter((s) => s.won).length).toBeGreaterThanOrEqual(1);
   }, 60000);
 
+  test('a solo game counts the rounds played, and the round a bot reached 40 ties is the last one', async () => {
+    const solo = await playGame({ strategies: ['express'], seed: 2, maxRounds: 80 });
+    expect(solo.finished).toBe(true);
+    expect(solo.seats[0].roundTo40).toBe(solo.rounds);
+    expect(solo.seats[0].tiesPerRound).toBeCloseTo(solo.seats[0].fulfillmentTies / solo.rounds);
+  }, 60000);
+
   test('summaries and reports cover each strategy that played', async () => {
     const games = await runTournament({ games: 2, players: 2, seed: 9, maxRounds: 8 });
     const rows = summarize(games);

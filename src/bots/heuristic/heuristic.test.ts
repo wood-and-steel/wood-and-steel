@@ -186,6 +186,54 @@ describe('heuristic policy', () => {
     }
   });
 
+  test('a loaded engine never plans an open market contract, which is claimed only on pickup', () => {
+    const world = makeWorld({
+      board: { engineTypes: { '0': ['mogul', 'american'] }, engines: { '0': ['Boston', 'New York'] }, cargo: { '0': ['machinery', null] } },
+      contracts: [
+        { id: 'k1', commodity: 'machinery', destinationKey: 'Philadelphia' },
+        { id: 'm1', commodity: 'machinery', destinationKey: 'Portland ME', type: 'market', playerID: null },
+      ],
+    });
+    const plans = assignEngines(world, params(world), createRng(1));
+    const carrier = plans.find((x) => x.slot === 0)!;
+    expect(carrier.contractId).toBe('k1');
+    // The empty engine may still claim the market contract with its own pickup.
+    expect(plans.find((x) => x.slot === 1)?.contractId).toBe('m1');
+  });
+
+  test('an open market contract doesn’t count as a destination for cargo already aboard', () => {
+    // The carrier's machinery can only go to k1; the market contract would need a pickup to claim.
+    const world = makeWorld({
+      board: { engineTypes: { '0': ['john-bull', 'mogul'] }, engines: { '0': ['Portland ME', 'Boston'] }, cargo: { '0': ['machinery', null] } },
+      contracts: [
+        { id: 'k1', commodity: 'machinery', destinationKey: 'Philadelphia' },
+        { id: 'm1', commodity: 'machinery', destinationKey: 'Portland ME', type: 'market', playerID: null },
+      ],
+    });
+    const runs = runOptions(world, 1).filter((r) => r.events.some((e) => e.kind === 'deliver'));
+    const toPrivate = runs.find((r) => r.events.some((e) => e.kind === 'deliver' && e.contractId === 'k1'))!;
+    const toMarket = runs.find((r) => r.events.some((e) => e.kind === 'deliver' && e.contractId === 'm1'))!;
+    expect(strandsCargo(world, toPrivate)).toBe(true);
+    expect(strandsCargo(world, toMarket)).toBe(false);
+  });
+
+  test('when both engines can deliver, they deliver two different contracts in one Run Trains', () => {
+    // Both carry machinery; the better-paying contract is reachable by both, the other by one.
+    const world = makeWorld({
+      board: { engineTypes: { '0': ['american', 'american'] }, engines: { '0': ['New York', 'Boston'] }, cargo: { '0': ['machinery', 'machinery'] } },
+      contracts: [
+        { id: 'k1', commodity: 'machinery', destinationKey: 'Philadelphia' },
+        { id: 'k2', commodity: 'machinery', destinationKey: 'Portland ME', type: 'market' },
+      ],
+    });
+    const { action } = decide(world);
+    expect(action.type).toBe('runTrains');
+    const delivered = (action as Extract<Action, { type: 'runTrains' }>).runs.flatMap((r) =>
+      r.events.filter((e) => e.kind === 'deliver').map((e) => (e as { contractId: string }).contractId)
+    );
+    expect(delivered.sort()).toEqual(['k1', 'k2']);
+  });
+
   test('borrows first when debt service would block a delivery it is ready to make', () => {
     // Cleveland is the first Central delivery, so $45,000 of debt costs $9,000 of debt service.
     const world = makeWorld({

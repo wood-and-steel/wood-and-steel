@@ -178,6 +178,8 @@ export function planDelivery(
     if (only !== undefined && start.slot !== only) continue;
     // An engine loaded with something else would have to deliver it first; skip it.
     if (start.load !== null && start.load !== target.commodity) continue;
+    // A market contract is claimed on pickup, so an engine already carrying its commodity can't claim it.
+    if (start.load !== null && target.claim) continue;
     const engine = engineTypes(world)[start.slot];
     const payment = deliveryPayment(contract, engine, hasUpgrade(world, 'upgraded-stations'));
     const service = debtServiceForDelivery(world.bot, target.destination).service;

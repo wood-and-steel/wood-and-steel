@@ -23,6 +23,7 @@ import { trackCost } from '../engine/costs';
 import {
   actionsLeft,
   cargo,
+  deliverableContracts,
   engineCities,
   openPrivateContracts,
   type BotWorld,
@@ -32,7 +33,7 @@ import type { Rng } from '../rng';
 import type { BotPlan } from '../state/botStates';
 import { incomeEstimate, investments, roundsLeft, worthwhile } from './invest';
 import { chooseWithinBand, params, type Params } from './params';
-import { commoditiesNear, planForOffer, plansBySlot, rankPlans, workableContracts, type DeliveryPlan } from './plans';
+import { commoditiesNear, planForOffer, plansBySlot, rankPlans, type DeliveryPlan } from './plans';
 
 /** A plan the bot keeps between turns gets this bonus, so it doesn't flip-flop. */
 export const STICKINESS = 1.25;
@@ -95,12 +96,16 @@ export function assignEngines(world: BotWorld, p: Params, rng: Rng, bySlot = pla
   const loads = cargo(world);
   const score = (plan: DeliveryPlan) =>
     plan.contractId !== null && plan.contractId === kept ? plan.rate * (plan.rate > 0 ? STICKINESS : 1 / STICKINESS) : plan.rate;
-  const contracts = workableContracts(world);
-  const covered = (commodity: string) =>
-    loads.filter((load) => load === commodity).length >= contracts.filter((c) => c.commodity === commodity).length;
+  // A held contract (private, or a claimed market one) the loads aboard already need. An open
+  // market contract is never taken this way: the engine claims it with its own pickup.
+  const owned = new Set(deliverableContracts(world).map((c) => c.id));
+  const covered = (plan: DeliveryPlan) =>
+    plan.contractId !== null &&
+    owned.has(plan.contractId) &&
+    loads.filter((load) => load === plan.commodity).length >= destinationsFor(world, plan.commodity);
   const usable = (slot: EngineSlot) =>
     bySlot[slot]
-      .filter((plan) => (loads[slot] === null ? plan.affordable && !covered(plan.commodity) : loads[slot] === plan.commodity))
+      .filter((plan) => (loads[slot] === null ? plan.affordable && !covered(plan) : loads[slot] === plan.commodity))
       .map((plan) => ({ plan, score: score(plan) }));
   const a = usable(0);
   const b = usable(1);
@@ -187,19 +192,28 @@ function combine(world: BotWorld, runs: EngineRun[]): Action | null {
 }
 
 /**
+ * Contracts a load of `commodity` already aboard can go to: the bot's private contracts and its
+ * claimed market contract. Not open market contracts, which are claimed only on pickup.
+ */
+function destinationsFor(world: BotWorld, commodity: string): number {
+  return deliverableContracts(world).filter((c) => c.commodity === commodity).length;
+}
+
+/**
  * Whether a run by an empty engine would deliver a contract that cargo on the other engine is
- * meant for, leaving that load with nowhere to go (loads can't be dropped).
+ * meant for, leaving that load with nowhere to go (loads can't be dropped). Claiming and
+ * delivering an open market contract takes nothing from the load.
  */
 export function strandsCargo(world: BotWorld, run: EngineRun): boolean {
   const loads = cargo(world);
   if (loads[run.slot] !== null) return false;
-  const contracts = workableContracts(world);
+  const owned = deliverableContracts(world);
   return run.events.some((e) => {
     if (e.kind !== 'deliver') return false;
-    const commodity = world.contracts.find((c) => c.id === e.contractId)?.commodity;
+    const commodity = owned.find((c) => c.id === e.contractId)?.commodity;
     if (!commodity) return false;
     const carried = loads.filter((load) => load === commodity).length;
-    return carried > 0 && contracts.filter((c) => c.commodity === commodity).length <= carried;
+    return carried > 0 && destinationsFor(world, commodity) <= carried;
   });
 }
 
@@ -209,23 +223,38 @@ function payment(world: BotWorld, action: Action): number {
   return result.ok ? result.world.bot.cash - world.bot.cash : -Infinity;
 }
 
+/** Delivering pairs tried, per engine, when both engines can deliver. */
+const PAIR_CANDIDATES = 4;
+
 /**
- * Deliveries possible now. Each engine that can deliver takes its best-paying delivery; an engine
- * that can't moves along its plan in the same action. With a Roundhouse and no direct delivery,
- * a relay that delivers.
+ * Deliveries possible now. When both engines can deliver, the best-paying pair that works
+ * together (two different contracts); otherwise each engine that can deliver takes its
+ * best-paying delivery, and an engine that can't moves along its plan in the same action. With a
+ * Roundhouse and no direct delivery, a relay that delivers.
  */
 function deliverNow(world: BotWorld, assigned: DeliveryPlan[]): PolicyDecision | null {
   const slots = runnableSlots(world);
-  const best = new Map<EngineSlot, EngineRun>();
+  const options = new Map<EngineSlot, { run: EngineRun; paid: number }[]>();
   for (const slot of slots) {
-    let top: { run: EngineRun; paid: number } | null = null;
+    const list: { run: EngineRun; paid: number }[] = [];
     for (const run of runOptions(world, slot)) {
       if (!run.events.some((e) => e.kind === 'deliver') || strandsCargo(world, run)) continue;
       const paid = payment(world, { type: 'runTrains', runs: [run] });
-      if (paid > -Infinity && (!top || paid > top.paid)) top = { run, paid };
+      if (paid > -Infinity) list.push({ run, paid });
     }
-    if (top) best.set(slot, top.run);
+    if (list.length > 0) options.set(slot, list.sort((m, n) => n.paid - m.paid));
   }
+  if (options.size === 2) {
+    const [first, second] = [...options.values()].map((list) => list.slice(0, PAIR_CANDIDATES));
+    const pairs = first
+      .flatMap((x) => second.map((y) => ({ runs: [x.run, y.run], paid: x.paid + y.paid })))
+      .sort((m, n) => n.paid - m.paid);
+    for (const pair of pairs) {
+      const action: Action = { type: 'runTrains', runs: pair.runs };
+      if (valid(world, action)) return { action, plan: null };
+    }
+  }
+  const best = new Map<EngineSlot, EngineRun>([...options].map(([slot, list]) => [slot, list[0].run]));
   if (best.size > 0) {
     const runs = slots.map((slot) => {
       if (best.has(slot)) return best.get(slot)!;
