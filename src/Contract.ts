@@ -322,8 +322,10 @@ export function generatePrivateContract(
   });
 }
 
-/** Number of open (unclaimed, unfulfilled) market contracts the tableau holds once filled. */
-export const MARKET_TABLEAU_SIZE = 3;
+/** Number of open (unclaimed, unfulfilled) market contracts the tableau holds once filled: one more than the players. */
+export function marketTableauSize(playerCount: number): number {
+  return playerCount + 1;
+}
 
 /** Rounds an open market contract shows once its expiration countdown starts. */
 export const MARKET_EXPIRATION_ROUNDS = 5;

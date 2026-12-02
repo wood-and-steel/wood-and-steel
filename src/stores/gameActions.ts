@@ -14,7 +14,7 @@ import {
   generateStartingContract as generateStartingContractContract,
   generatePrivateContract as generatePrivateContractContract,
   newContract,
-  MARKET_TABLEAU_SIZE,
+  marketTableauSize,
 } from '../Contract';
 import type { Contract } from '../Contract';
 import { endTurn as endTurnEvent } from './events';
@@ -220,10 +220,10 @@ export function generateMarketContract(): void {
   saveCurrentGameState();
 }
 
-/** `G.contracts` with open market contracts added up to MARKET_TABLEAU_SIZE; the same array if none were added. */
+/** `G.contracts` with open market contracts added up to marketTableauSize; the same array if none were added. */
 function filledMarketTableau(G: GameState): Contract[] {
   let contracts = G.contracts;
-  const missing = MARKET_TABLEAU_SIZE - openMarketContracts(contracts).length;
+  const missing = marketTableauSize(G.players.length) - openMarketContracts(contracts).length;
   for (let i = 0; i < missing; i++) {
     const contract = drawMarketContract(G, contracts);
     if (!contract) {
@@ -236,7 +236,7 @@ function filledMarketTableau(G: GameState): Contract[] {
 }
 
 /**
- * Fill the market tableau up to MARKET_TABLEAU_SIZE open market contracts, keeping the ones
+ * Fill the market tableau up to marketTableauSize open market contracts, keeping the ones
  * already there. Does nothing if it is already full. The +M button calls this.
  */
 export function fillMarketTableau(): void {

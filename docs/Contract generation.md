@@ -100,7 +100,7 @@ Starting contracts are a special kind of private contract given to players durin
 
 ## Market contract
 
-The open market holds 3 contracts (`MARKET_TABLEAU_SIZE`); how they expire and are replaced is in the [rulebook](rulebook/Wood%20and%20Steel%20Rulebook.md#end-of-the-round). Each new market contract is aimed at one player, the **anchor**, so that over time every player finds market contracts they can reach. Players don't see this.
+The open market holds one more contract than there are players (`marketTableauSize()`); how they expire and are replaced is in the [rulebook](rulebook/Wood%20and%20Steel%20Rulebook.md#end-of-the-round). Each new market contract is aimed at one player, the **anchor**, so that over time every player finds market contracts they can reach. Players don't see this.
 
 1. **Choose the anchor**: the player the open market serves worst. For each player, take the shortest distance (in segments) from any of their active cities to a city that produces the commodity of an open market contract; the anchor is the player with the largest distance (no open contracts counts as infinitely far). Ties are broken at random. Every player with active cities counts (if none has any, there is no anchor), including players who can't claim market contracts yet (no Mogul) and players who already hold a claimed one. Only open (unclaimed) contracts count, and a contract that is expiring this round-end doesn't count toward the replacement drawn for it. When several contracts are drawn at once (opening the market), the anchor is chosen again before each one, counting the ones just drawn.
 

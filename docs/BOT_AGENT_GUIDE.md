@@ -90,7 +90,9 @@ The fingerprint covers the rulebook (`docs/rulebook/Wood and Steel Rulebook.md`)
 
 ## Rules defaults
 
-The rules were clarified on 2026-11-09 and the engine follows them, including: track and acquired railroads must connect to the network; a flat parallel surcharge; the John Bull may be kept; pickups any time an empty engine is in a supplying city; the repay threshold; when the Service Yard opens; Upgraded Stations outside the engine bonus; the Hub discount and when it applies; Mountain and Challenger rounding; Regional Office routes; one claimed market contract; and the bonuses.
+The rules were clarified on 2026-11-09 and the engine follows them, including: track and acquired railroads must connect to the network; a flat parallel surcharge; pickups any time an empty engine is in a supplying city; the repay threshold; when the Service Yard opens; Upgraded Stations outside the engine bonus; the Hub discount and when it applies; Mountain and Challenger rounding; one claimed market contract; and the bonuses.
+
+On 2026-12-02 the John Bull became trade-in only (the next engine always replaces it, so the Mogul is the first possible second engine; `enginePurchaseOptions`), the Market became one contract per player plus one (`marketTableauSize`), and the Regional Office dropped its condition on other players' routes in the region (`regionalOfficeRegions`; one office per region still holds).
 
 Run Trains became once a turn on 2026-12-01, like every other action, and the Roundhouse's second engine may move any number of routes to meet the first. That meeting move follows the bot's own track like every engine move; a player's network is always connected, so the second engine can always reach the first.
 

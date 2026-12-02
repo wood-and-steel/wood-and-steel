@@ -38,13 +38,15 @@ export interface EnginePurchase {
 /**
  * Engine purchases open to a player, ignoring cash: one level above their best engine, or two
  * with a Hub for $5,000 more. Each can trade in the engine on a token, or go on an empty token
- * while the player has fewer than two engines.
+ * while the player has fewer than two engines. While the player owns a John Bull, the new engine
+ * must replace it, so the Mogul is the first engine that can be a second one.
  */
 export function enginePurchaseOptions(types: EngineTypePair, hasHub: boolean): EnginePurchase[] {
   const best = bestEngineLevel(types);
   const levels = [best + 1];
   if (hasHub) levels.push(best + 2);
   const owned = types.filter((t) => t !== null).length;
+  const johnBullSlot = types.indexOf('john-bull');
   const options: EnginePurchase[] = [];
   for (const level of levels) {
     const target = ENGINE_TYPES[level];
@@ -52,6 +54,7 @@ export function enginePurchaseOptions(types: EngineTypePair, hasHub: boolean): E
     const skip = level === best + 2;
     const price = ENGINE_PRICES[target.id] + (skip ? HUB_ENGINE_SKIP_SURCHARGE : 0);
     for (const slot of [0, 1] as EngineSlot[]) {
+      if (johnBullSlot !== -1 && slot !== johnBullSlot) continue;
       const current = types[slot];
       if (current) {
         options.push({ engine: target.id, slot, tradeIn: current, skip, cost: price - tradeInValue(current) });

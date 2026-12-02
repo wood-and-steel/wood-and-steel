@@ -92,7 +92,7 @@ describe('market contract tableau', () => {
     expect(openMarket()).toHaveLength(0);
   });
 
-  test('fillMarketTableau fills an empty tableau to 3', () => {
+  test('fillMarketTableau fills an empty tableau to one more than the players (3 with 2 players)', () => {
     setUp(0);
     fillMarketTableau();
     expect(openMarket()).toHaveLength(3);
@@ -109,7 +109,7 @@ describe('market contract tableau', () => {
       useGameStore.setState((s) => ({ G: { ...s.G, contracts: [] } }));
       fillMarketTableau();
       const open = openMarket();
-      expect(open).toHaveLength(3);
+      expect(open).toHaveLength(4);
       for (const cities of far) expect(marketAccessDistance(cities, open)).toBeLessThanOrEqual(1);
     }
   });
