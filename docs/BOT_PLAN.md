@@ -210,7 +210,7 @@ Bands: Low 0.00–0.30, Low–Med 0.15–0.50, Medium 0.35–0.65, Med–High 0.
 | Strategy | Debt tolerance | Planning horizon | Payback patience | Reach | Ties over money | Indie appetite | Competitiveness | Variability |
 |---|---|---|---|---|---|---|---|---|
 | Builder | Low | High | Medium | Low | Medium | Low–Med | Low | Low |
-| Speculator | High | Med–High | High | High | High | Low | Medium | Med–High |
+| Speculator | Med–High | Med–High | High | High | High | Low | Medium | Med–High |
 | Consolidator | Medium | High | High | Medium | Medium | High | Med–High | Low–Med |
 | Express | Medium | Low–Med | Med–High | Med–High | Low–Med | Low | Low | Medium |
 | Merchant | Low–Med | Low–Med | Low | Low–Med | Low | Low–Med | Medium | Med–High |
