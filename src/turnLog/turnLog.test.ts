@@ -136,6 +136,10 @@ describe('End turn records the turn', () => {
     setUp();
     useGameStore.setState((s) => ({ ctx: { ...s.ctx, phase: 'setup' } }));
     endTurn();
+    // The last setup player's turn ends after the phase has moved to play, still in round 0.
+    setUp();
+    useGameStore.setState((s) => ({ ctx: { ...s.ctx, round: 0 } }));
+    endTurn();
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(appended).toHaveLength(0);
   });
@@ -178,6 +182,30 @@ describe('turn log report', () => {
       borrowed: 5000,
     });
     expect(paceByRound(human, [2, 5, 6])).toEqual([0, 22, 41]);
+  });
+
+  test('turns in order of play, whatever order they were saved in', () => {
+    const shuffled = [human[3], human[0], human[2], human[1]];
+    expect(summarizePlayer(shuffled)).toEqual(summarizePlayer(human));
+    expect(paceByRound(shuffled, [2, 5, 6])).toEqual([0, 22, 41]);
+  });
+
+  test('the Hub and Regional Office count as upgrades, and first-turn purchases count', () => {
+    const turns = [
+      logged({ round: 1, turn: 1, engines: ['john-bull', 'american'] }),
+      logged({ round: 2, turn: 3, engines: ['john-bull', 'american'], hubCity: 'Chicago' }),
+      logged({ round: 3, turn: 5, engines: ['john-bull', 'american'], hubCity: 'Chicago', regionalOffice: 'NW' }),
+    ];
+    expect(summarizePlayer(turns)).toMatchObject({
+      secondEngineRound: 1,
+      upgrades: [
+        { round: 2, upgrade: 'hub' },
+        { round: 3, upgrade: 'regional-office' },
+      ],
+      mix: { enginePurchases: 1, upgrades: 2 },
+    });
+    // A log that starts later has no known starting point, so its first turn isn't compared.
+    expect(summarizePlayer(turns.slice(1)).mix).toMatchObject({ enginePurchases: 0, upgrades: 1 });
   });
 
   test('a Markdown report with every player, humans marked', () => {

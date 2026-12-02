@@ -42,6 +42,9 @@ export class SupabaseTurnLogAdapter implements TurnLogAdapter {
       .from(TURN_LOG_TABLE)
       .select('entry')
       .eq('code', code)
+      // Turns, not arrivals: devices save fire-and-forget, so a later turn can land first.
+      .order('round', { ascending: true })
+      .order('turn', { ascending: true })
       .order('id', { ascending: true });
     if (error) throw this.toError(error);
     return (data ?? []).map((row) => row.entry as TurnLogEntry);

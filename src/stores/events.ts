@@ -15,7 +15,9 @@ import type { GameContext, GameState } from './gameStore';
  */
 function logTurnEnd(G: GameState, ctx: GameContext): void {
   const code = getCurrentGameCode();
-  if (!code || ctx.phase !== 'play') return;
+  // Round 0 is setup: the last player to choose starting cities ends their turn after the phase
+  // has already moved to play, before round 1 starts.
+  if (!code || ctx.phase !== 'play' || (ctx.round ?? 0) < 1) return;
   const entry = turnLogEntry(G, ctx, ctx.currentPlayer);
   if (!entry) return;
   void import('../turnLog/turnLogAdapter').then(({ recordTurn }) => recordTurn(code, entry));
