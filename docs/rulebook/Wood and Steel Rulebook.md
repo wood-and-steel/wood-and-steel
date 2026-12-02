@@ -24,11 +24,11 @@
 
 ## Welcome aboard!
 
-It's 1850, the dawn of the Age of Steam Engines. You own a two-city railroad on the East Coast, and the rest of the continent is wide open, dotted with small independent lines. Build your rail network and compete to have the most influential and prosperous company.
+It's 1830, the dawn of the Age of Steam Engines. You own a two-city railroad on the East Coast, and the rest of the continent is wide open, dotted with small independent lines. Build your rail network and compete to have the most influential and prosperous company.
 
 You win by having the most Railroad Ties (victory points) at the end of the game. You will earn them mostly by delivering goods under contract. The farther goods travel across the map's six regions, the more Railroad Ties a delivery earns. More come at the end of the game from buying out independent railroads and from special bonuses.
 
-The game ends after the round in which a player reaches 40 Railroad Ties from deliveries.
+The game ends after a player reaches 40 Railroad Ties from deliveries.
 
 The core of the game is a lightweight series of choices that support each other, building your rail company. Every turn you take Actions. Running your engines lets you pick up Commodities and deliver them, paying you cash and rewarding Railroad Ties.
 
@@ -260,7 +260,7 @@ Debt Service is $1,000 for every $5,000 of Debt you have. Whether it's due on a 
 
 | Where you have delivered | Debt Service due on this delivery |
 |---|---|
-| Only the Eastern Retion (Northeast and Southeast) so far | None |
+| Only the Eastern Region (Northeast and Southeast) so far | None |
 | Your first delivery to a Central Region | Once, on that delivery |
 | Your first delivery to a Western Region, and every delivery after it, anywhere | Every time |
 
