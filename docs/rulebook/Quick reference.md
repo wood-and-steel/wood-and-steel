@@ -2,13 +2,13 @@
 
 ## Your turn
 
-1. Take up to 2 Actions. Only Run Trains may be taken twice.
+1. Take up to 2 Actions, each once per turn.
 2. Take Free Actions any time in your turn.
 3. Press End Turn.
 
 | Action | Summary |
 |---|---|
-| Run Trains | Engine runs once per Action |
+| Run Trains | Move one or both Engines, each once per turn |
 | Build Track | Pay printed price; up to 2 Routes, 3 with Employment Office |
 | Buy an Engine | Next level up, less trade-in |
 | Buy an Upgrade | $10,000 – $20,000 |
@@ -59,7 +59,7 @@ One level above your best (two with a Hub, +$5,000). At most 2 Engines.
 |---|---|---|
 | Service Yard | $10,000 | Consolidation and better: +1 Range. Once anyone has a Consolidation |
 | Upgraded Stations | $10,000 | +$3,000 per delivery |
-| Roundhouse | $10,000 | Relay a Commodity; the 2nd Engine moves up to 4 Routes to meet the 1st |
+| Roundhouse | $10,000 | Relay a Commodity; the 2nd Engine moves any number of Routes to meet the 1st, then up to its Range |
 | Employment Office | $10,000 | Build 3 Routes per Action |
 | Railyard | $10,000 | Its city supplies you everything within 2 Routes |
 | Hub | $15,000 | Engine skip · +1 offer · more Hub Contracts · −$1,000 track |
@@ -75,7 +75,7 @@ One level above your best (two with a Hub, +$5,000). At most 2 Engines.
 
 ## End of the game
 
-Ends at 40 Railroad Ties from Contracts. Add:
+Ends after the round a player reaches 40 Railroad Ties from Contracts. Add:
 
 | Bonus | Railroad Ties |
 |---|---|
@@ -83,6 +83,6 @@ Ends at 40 Railroad Ties from Contracts. Add:
 | Depth | 1 + deliveries of your most-delivered Commodity |
 | Independent Railroads | 1 each acquired |
 | Monopoly | 2, 3, or 4 (4, 5, or 6 supplying Cities) |
-| West Coast | 3 |
+| West Coast | 3, first player to reach it only |
 | Regional Office | 2 |
 | Challenger | 2 |

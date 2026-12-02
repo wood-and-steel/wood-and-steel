@@ -34,6 +34,8 @@ export interface GameState {
   marketRoundsWithoutExpirationStart?: number; // market round-ends in a row with no expiration countdown started; absent until the market opens
   turnLedger?: TurnLedger;            // the current player's money changes this turn; cleared at end of turn
   roundReport?: RoundReport;          // what changed at the last round end; replaced at each round end
+  gameEndReached?: boolean;           // set at a round end with a player at GAME_END_TIES (play → game-end)
+  westCoastFirst?: string | null;     // at game end, who the table says reached the West Coast first; null = nobody; absent until answered
 }
 ```
 
@@ -77,7 +79,7 @@ export interface Contract {
 
 ```ts
 export interface GameContext {
-  phase: string;          // one of PhaseName (see moveValidation.ts): 'waiting_for_players' | 'setup' | 'play' | 'scoring'
+  phase: string;          // one of PhaseName (see moveValidation.ts): 'waiting_for_players' | 'setup' | 'play' | 'game-end'
   currentPlayer: string;  // player ID whose turn it is
   numPlayers: number;
   playOrder: string[];    // turn order, as player IDs

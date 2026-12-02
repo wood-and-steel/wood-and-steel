@@ -118,6 +118,19 @@ describe('heuristic policy', () => {
     expect((action as Extract<Action, { type: 'runTrains' }>).runs[0].events).toContainEqual({ at: 2, kind: 'deliver', contractId: 'k1' });
   });
 
+  test('takes Run Trains once a turn, even when its other engine could deliver', () => {
+    // The dark engine carries machinery one route from Philadelphia, where it's wanted.
+    const world = (turnState = {}) =>
+      makeWorld({
+        board: { engineTypes: { '0': ['american', 'american'] }, engines: { '0': ['Portland ME', 'New York'] }, cargo: { '0': [null, 'machinery'] } },
+        contracts: [{ id: 'k1', commodity: 'machinery', destinationKey: 'Philadelphia' }],
+        turnState,
+      });
+    expect(decide(world()).action.type).toBe('runTrains');
+    // The light engine already ran with this turn's Run Trains, so the delivery waits.
+    expect(decide(world({ actions: ['runTrains'], enginesRun: [0] })).action.type).not.toBe('runTrains');
+  });
+
   test('builds the track its plan lacks, in order from its network', () => {
     const world = makeWorld({ contracts: [{ id: 'k1', commodity: 'coal', destinationKey: 'Syracuse' }], board: { cargo: { '0': ['coal', null] } } });
     const p = params(world);

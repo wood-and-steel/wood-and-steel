@@ -858,6 +858,25 @@ export function goFirstNextRound(): boolean {
   return true;
 }
 
+/**
+ * At game end, record who the table says reached the West Coast first (null: nobody), for the
+ * final scores. Any player may answer, and answering again changes it: nobody has a turn now.
+ */
+export function setWestCoastFirst(playerID: string | null): boolean {
+  const { G, ctx } = useGameStore.getState();
+  if (!isMoveAllowed('setWestCoastFirst', ctx)) {
+    console.warn('[setWestCoastFirst] Move not allowed in current phase');
+    return false;
+  }
+  if (playerID !== null && !G.players.some(([id]) => id === playerID)) {
+    console.error(`[setWestCoastFirst] Player "${playerID}" not found`);
+    return false;
+  }
+  useGameStore.setState({ G: { ...G, westCoastFirst: playerID } });
+  finishMove();
+  return true;
+}
+
 // --- Money, engines and upgrades (docs/PLAYER_APP_REDESIGN_PLAN.md, Moves) ------------------
 
 /** The smallest unit of money in the game. */

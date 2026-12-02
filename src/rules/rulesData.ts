@@ -14,7 +14,7 @@ import { ENGINE_TYPES, type EngineTypeId, type UpgradeId } from './playerBoard';
 
 // --- Turn -------------------------------------------------------------------
 
-/** "On a player's turn, they may do one or two actions." */
+/** "On a player's turn, they may do one or two actions." Each action, Run Trains included, at most once a turn. */
 export const ACTIONS_PER_TURN = 2;
 
 // --- Build track --------------------------------------------------------------
@@ -126,8 +126,11 @@ export const UPGRADE_NAMES: Record<UpgradeKey, string> = {
 /** Every upgrade, in player-board order. */
 export const UPGRADE_KEYS = Object.keys(UPGRADE_NAMES) as UpgradeKey[];
 
-/** Roundhouse: the second engine moves at most 4 segments to meet the first. */
-export const ROUNDHOUSE_APPROACH = 4;
+/*
+ * Roundhouse: the second engine moves any number of segments to meet the first, then up to its own
+ * distance from there. The meeting move is along the player's own track, which is always connected.
+ */
+
 /** Railyard: its city supplies every commodity available within two segments. */
 export const RAILYARD_RANGE = 2;
 /**
@@ -136,6 +139,8 @@ export const RAILYARD_RANGE = 2;
  */
 export const REGIONAL_OFFICE_MIN_CITIES = 5;
 export const REGIONAL_OFFICE_END_TIES = 2;
+/** West Coast: only the first player to build a route to a West Coast city scores it, at game end. */
+export const WEST_COAST_END_TIES = 3;
 
 // --- Scoring -----------------------------------------------------------------
 

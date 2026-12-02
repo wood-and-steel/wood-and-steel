@@ -9,7 +9,7 @@ import { bestEngineLevel, engineLevel } from "../rules/engines";
 import type { GameState, GameContext, PlayerProps } from "../stores/gameStore";
 import { STARTING_CITY_PAIRS } from "../data/startingRoutes";
 
-export type GamePhase = "setup" | "play" | "scoring";
+export type GamePhase = "setup" | "play" | "game-end";
 
 export interface PlayerBoardProps {
   G: GameState;
@@ -47,7 +47,8 @@ export function PlayerBoard({
 }: PlayerBoardProps): React.ReactElement | null {
   const effectivePlayerID = playerID ?? ctx.currentPlayer;
   const activePlayer = G.players.find(([key]) => key === effectivePlayerID);
-  const isPlayerTurn = playerID === ctx.currentPlayer;
+  // At game end nobody has a turn, so Home is read-only.
+  const isPlayerTurn = currentPhase !== "game-end" && playerID === ctx.currentPlayer;
 
   if (!activePlayer) return null;
 
@@ -109,7 +110,7 @@ export function PlayerBoard({
             })}
           </div>
         )}
-        {currentPhase === "play" && (
+        {(currentPhase === "play" || currentPhase === "game-end") && (
           <div className="home">
             {/* What the player acts on each turn, set apart from the market and their history. */}
             <div className="infoCard">
@@ -162,7 +163,7 @@ export function PlayerBoard({
                       ))}
                     </div>
                   ) : (
-                    <p className="contractRows__empty">None yet. Buy them from Actions.</p>
+                    <p className="contractRows__empty">{currentPhase === "game-end" ? "None." : "None yet. Buy them from Actions."}</p>
                   )}
                 </section>
                 <section className="infoSection" aria-label="Fulfilled contracts">

@@ -28,7 +28,7 @@ It's 1850, the dawn of the Age of Steam Engines. You own a two-city railroad on 
 
 You win by having the most Railroad Ties (victory points) at the end of the game. You will earn them mostly by delivering goods under contract. The farther goods travel across the map's six regions, the more Railroad Ties a delivery earns. More come at the end of the game from buying out independent railroads and from special bonuses.
 
-The game ends when one player has 40 Railroad Ties from deliveries.
+The game ends after the round in which a player reaches 40 Railroad Ties from deliveries.
 
 The core of the game is a lightweight series of choices that support each other, building your rail company. Every turn you take Actions. Running your engines lets you pick up Commodities and deliver them, paying you cash and rewarding Railroad Ties.
 
@@ -174,7 +174,7 @@ Railroad Ties are victory points. You earn them during the game by fulfilling Co
 
 On your turn:
 
-1. **Take up to 2 Actions**, in any order, from the list below. Run Trains can be used for both actions, but all other Actions can only be taken once per turn.
+1. **Take up to 2 Actions**, in any order, from the list below. Each Action can be taken only once per turn.
 2. **Take any Free Actions** you want, at any time during your turn.
 3. **Press End Turn** in the app.
 
@@ -214,7 +214,7 @@ Free Actions don't count toward your two Actions. You may take them any time dur
 
 **Cost:** None.
 
-- Each Engine may run only once per turn. To run both Engines in different Actions (say, run one, build track, then run the other), take Run Trains twice.
+- Like every Action, Run Trains can be taken only once per turn, so each Engine runs at most once per turn. To run both Engines, run them both in the same Action.
 - An Engine may stop short of its Range.
 - Engines move only along Routes in your Network. 
 - Any number of Engines may be in a city.
@@ -451,11 +451,11 @@ When an Engine fulfills a Contract, it doesn't have to stop. It may keep moving,
 
 ### Roundhouse
 
-Once each time you take Run Trains, your two Engines may relay a Commodity. This ability may be used with each Run Trains action; the Roundhouse lets you potentially run both engines twice in one turn.
+When you take Run Trains, your two Engines may relay a Commodity. The relay is that turn's run for both Engines, so neither Engine moves again that turn.
 
 1. Your first Engine carries a Commodity as far as you like, up to its Range.
-2. Your second Engine must be empty. Move it **up to 4 Routes** to the city where the first Engine stopped.
-3. The Commodity moves to the second Engine, which then runs normally from that city, up to its Range.
+2. Your second Engine must be empty. Move it along your Network to the city where the first Engine stopped, **any number of Routes** away.
+3. The Commodity moves to the second Engine, which then runs normally from that city, up to its Range. The Routes it moved to meet the first Engine don't count against its Range.
 
 ![Fig. 13 — A Roundhouse relay from Pittsburgh to Omaha](illustrations/fig-13-roundhouse.svg)
 
@@ -529,11 +529,11 @@ Then every player adds these end-of-game bonuses to the Railroad Ties they earne
 | **[Independent Railroads](#acquire-an-independent-railroad)** you acquired | 1 each |
 | **Monopoly** ([Commodities Exchange](#commodities-exchange)) | 2, 3 or 4 |
 | **[Regional Office](#regional-office)** | 2 |
-| **West Coast** | 3 for building a route to any west coast city (see below) |
+| **West Coast** | 3 for the first player to build a route to a west coast city (see below) |
 | **4-6-6-4 Challenger** | 2 |
 
-The West Coast bonus is awarded to players who build a route to Vancouver, Seattle, Portland OR, San Francisco, Los Angeles,
-or San Diego. The bonus is not multiplied for connecting to more than one of those cities; it is always just 3 points.
+The West Coast bonus is awarded only to the first player to build a route to Vancouver, Seattle, Portland OR, San Francisco,
+Los Angeles, or San Diego. The bonus is not multiplied for connecting to more than one of those cities; it is always just 3 points.
 
 The player with the most Railroad Ties wins. If there is a tie, the player with the most routes wins. If there is still a
 tie, the player with the most upgrades wins. If they are still tied, they share the victory.
@@ -550,7 +550,7 @@ tie, the player with the most upgrades wins. If they are still tied, they share 
 > | Regional Office | 2 |
 > | **Total** | **65** |
 
-> **TIP.** The app shows Railroad Ties from Contracts. Count the end-of-game bonuses, including Independent Railroads, together at the table.
+> 📲 When the round ends, the app asks who reached the West Coast first. Any player answers for everyone. Then it shows the winner and the final scores, highest first, with each player's bonuses. Break any tie for first at the table. **Game ended** in the top bar reopens the final scores, where **Change** corrects the West Coast answer.
 
 ---
 

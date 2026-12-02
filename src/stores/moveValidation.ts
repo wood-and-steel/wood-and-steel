@@ -4,7 +4,7 @@
  */
 
 /** Phase names. */
-export type PhaseName = 'waiting_for_players' | 'setup' | 'play' | 'scoring';
+export type PhaseName = 'waiting_for_players' | 'setup' | 'play' | 'game-end';
 
 /** Map of moves allowed in each phase. */
 const MOVES_BY_PHASE: Record<PhaseName, readonly string[]> = {
@@ -33,7 +33,7 @@ const MOVES_BY_PHASE: Record<PhaseName, readonly string[]> = {
     'goFirstNextRound',
     'setPlayerBoard',
   ],
-  scoring: [],
+  'game-end': ['setWestCoastFirst'],
 };
 
 /**

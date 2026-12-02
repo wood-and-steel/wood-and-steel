@@ -98,6 +98,13 @@ export interface GameState {
   roundReport?: RoundReport;
   /** The player who took Go first next round this round. Absent until someone does; cleared at round end. */
   goFirstNextRound?: string;
+  /** Set when a round ends with a player at GAME_END_TIES; moves play to the game-end phase. */
+  gameEndReached?: boolean;
+  /**
+   * At game end, the player the table says reached the West Coast first (the bonus goes only to
+   * them), or null for nobody. Absent until someone answers.
+   */
+  westCoastFirst?: string | null;
 }
 
 /** Game context (ctx): phase, player, turn info. All player references are by ID. */

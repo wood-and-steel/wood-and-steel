@@ -1,5 +1,7 @@
 import { growIndependentRailroads } from '../independentRailroads';
 import { advanceMarketExpirations } from './marketExpiration';
+import { GAME_END_TIES } from '../rules/rulesData';
+import { contractTies } from '../utils/ties';
 import type { PhaseName } from './moveValidation';
 import { roundReportFrom, snapshotForReport } from './roundReport';
 import type { GameState, GameContext } from './gameStore';
@@ -67,8 +69,9 @@ export const phaseConfig: Record<PhaseName, PhaseConfigEntry> = {
 
   // Phase 2: Play. Main game with all normal actions
   play: {
-    next: 'scoring',
-    endIf: () => false,
+    next: 'game-end',
+    // Set by the round-end hook below: the game ends only when a round does.
+    endIf: ({ G }) => G.gameEndReached === true,
     onEnd: null,
     turn: {
       // Increment turnsHeld for unfulfilled market contracts held by current player
@@ -95,14 +98,17 @@ export const phaseConfig: Record<PhaseName, PhaseConfigEntry> = {
             ctx.playOrder = rotatedToStart(ctx.playOrder, G.goFirstNextRound);
             delete G.goFirstNextRound;
           }
+          if (G.players.some(([id]) => contractTies(G.contracts, id) >= GAME_END_TIES)) {
+            G.gameEndReached = true;
+          }
         }
       },
     },
   },
 
-  // Phase 3: Scoring. Stub for future implementation.
-  scoring: {
-    next: 'scoring', // Loops back to itself (end game)
+  // Phase 3: Game end. Entered after a round ends with a player at GAME_END_TIES; nothing moves on from it.
+  'game-end': {
+    next: 'game-end',
     endIf: () => false,
     onEnd: null,
     turn: { onEnd: null },
@@ -112,7 +118,7 @@ export const phaseConfig: Record<PhaseName, PhaseConfigEntry> = {
 /**
  * Get phase configuration for a phase name.
  *
- * @param phaseName - Phase name ('waiting_for_players', 'setup', 'play', 'scoring')
+ * @param phaseName - Phase name ('waiting_for_players', 'setup', 'play', 'game-end')
  * @returns Phase config or undefined
  */
 export function getPhaseConfig(phaseName: PhaseName | string): PhaseConfigEntry | undefined {

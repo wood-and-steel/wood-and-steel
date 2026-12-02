@@ -146,7 +146,7 @@ The engine builds a `BotWorld` from `G`/`ctx`, the board state, and the bot's re
 - **Engine placement:** a newly bought engine that isn't a trade-in goes in any city on the bot's network, chosen by its plan (usually the next pickup city). A replacement takes the old engine's city, as the rules say.
 - **Movement:** engine distance (`engineDistance`, including the Service Yard bonus), pickup en route, a delivery ending movement unless the bot has a Timetable, Roundhouse transfers, and Railyard supply within two segments.
 - **Scoring:** fulfillment ties (`railroadTieValue`), commodity breadth and depth bonuses, monopoly ties, Regional Office end-of-game ties, and the Challenger's 2 ties. The app doesn't track the bonuses yet, so the engine scores them itself from the rules.
-- **Availability rules:** market contracts need a Mogul or better; Service Yard needs a Consolidation owned by any player; one Hub per city; Regional Office eligibility; at most two engines; per-turn action limits (one or two actions, only Run Trains repeated, each engine run once).
+- **Availability rules:** market contracts need a Mogul or better; Service Yard needs a Consolidation owned by any player; one Hub per city; Regional Office eligibility; at most two engines; per-turn action limits (one or two actions, each kind once a turn, Run Trains included, so each engine runs at most once).
 - **Legal actions and application:** `listActions(world)` and `applyAction(world, action)` work on a copy, so the policy can try sequences. Each action also yields its **effects**: app moves, board ops, bot-record changes, and narration lines.
 
 Rules constants the board doesn't already hold (prices, cost table, debt service, tie bonuses) live in `engine/rulesData.ts`. Names and distances come from `src/board/playerBoardData.ts`.
@@ -275,7 +275,7 @@ The runner appends each line to the turn's `BotTurnLog` as the action completes,
 - `npm run bots:tournament -- --games 300 --players 4 --seed 1 --rounds 80 --markets 3` runs with `vite-node` (it ships with Vitest; the entry is `src/bots/tournament/cli.ts`, because Vite only compiles TypeScript under `src/`). Each game seats a seeded shuffle of the strategies (`seating`), so every strategy meets every other. A game takes about 1.4 seconds.
 - Output: `src/bots/tournament/results/summary.md` (committed, so the last run is the baseline to compare against) and `games.csv` (every seat of every game; ignored by git). The summary has win rate, ties, fulfillment ties, deliveries, routes, debt, cash, borrows, redraws, idle turns, and errors by strategy, plus purchases (upgrades, Hub, Railyard, Regional Office, Commodities Exchange, railroads acquired, best engine).
 - Market contracts appear in the app only when a player presses the market button, so tournament games put three on the table when play starts (`--markets`).
-- The app never ends the game at 40 ties (`play` has no end condition). The harness stops a game when a bot reaches 40 ties from contracts, or after the round limit. The winner has the most ties including end-of-game bonuses.
+- The app ends the game when a round ends with a player at `GAME_END_TIES` (40) ties from contracts (`play` → `game-end`). The harness stops a game when a bot reaches 40 ties from contracts, or after the round limit. The winner has the most ties including end-of-game bonuses.
 - Results are used to tune the weight mappings and strategy valuations, so that every strategy wins a fair share. They also double as a balance check on the game itself.
 
 ## Milestones

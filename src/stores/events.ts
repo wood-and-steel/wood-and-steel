@@ -4,6 +4,7 @@
 
 import { useGameStore } from './gameStore';
 import { executeTurnOnEnd } from './phaseConfig';
+import { checkPhaseTransition } from './phaseManager';
 import { getCurrentGameCode, saveGameState } from '../utils/gameManager';
 
 /**
@@ -43,6 +44,10 @@ export function endTurn(): void {
       hasMovedThisTurn: false,
     };
   });
+
+  // A round end can end the game (play → game-end). Saved below, with the turn change.
+  const advanced = useGameStore.getState();
+  checkPhaseTransition(advanced.G, advanced.ctx, { persist: false });
 
   // Save state after turn change
   const gameCode = getCurrentGameCode();

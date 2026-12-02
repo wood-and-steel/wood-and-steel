@@ -26,7 +26,6 @@ import {
   canClaimMarket,
   checkPath,
   engineReach,
-  relaySlots,
   roundhouseOptions,
   runOptions,
   runnableSlots,
@@ -48,7 +47,7 @@ import {
   TURN_ACTION_MARK,
   upgradeLabel,
 } from './narration';
-import { MARKET_CONTRACT_MIN_ENGINE, ROUNDHOUSE_APPROACH, UPGRADE_PRICES, type UpgradeKey } from './rulesData';
+import { MARKET_CONTRACT_MIN_ENGINE, UPGRADE_PRICES, type UpgradeKey } from './rulesData';
 import {
   actionsLeft,
   cargo,
@@ -261,8 +260,9 @@ export function listActions(world: BotWorld): Action[] {
   const used = new Set(ts.actions);
   const cash = world.bot.cash;
   if (actionsLeft(world) > 0) {
-    // Run trains (may repeat, each engine once a turn, except in a Roundhouse relay)
-    // Generated runs are checked in full, so e.g. a delivery that would bankrupt the bot is left out.
+    // Run trains: once a turn, moving one or both engines (or a Roundhouse relay); runnableSlots is
+    // empty once it's taken. Generated runs are checked in full, so e.g. a delivery that would
+    // bankrupt the bot is left out.
     const legal = (a: Action) => applyAction(world, a).ok;
     const slots = runnableSlots(world);
     const singles = slots.flatMap((slot) => runOptions(world, slot)).filter((run) => legal({ type: 'runTrains', runs: [run] }));
@@ -436,7 +436,7 @@ function checkAndApply(world: BotWorld, action: Action): ApplyResult {
   // Counted actions
   const kind = actionKind(action)!;
   if (actionsLeft(world) <= 0) return fail('no actions left this turn');
-  if (kind !== 'runTrains' && world.turnState.actions.includes(kind)) return fail(`already did ${kind} this turn`);
+  if (world.turnState.actions.includes(kind)) return fail(`already did ${kind} this turn`);
   ts.actions.push(kind);
 
   switch (action.type) {
@@ -625,8 +625,7 @@ function applyRuns(world: BotWorld, next: BotWorld, action: RunTrains, effects: 
   const narrate = (text: string) => effects.push({ kind: 'narrate', line: line(text) });
   if (action.runs.length === 0 || action.runs.length > 2) return 'run one or two engines';
   if (new Set(action.runs.map((r) => r.slot)).size !== action.runs.length) return 'an engine is listed twice';
-  // A Roundhouse relay may reuse engines that already ran this turn; other runs may not.
-  const runnable = action.roundhouse ? relaySlots(world) : runnableSlots(world);
+  const runnable = runnableSlots(world);
   for (const run of action.runs) if (!runnable.includes(run.slot)) return `the ${slotLabel(run.slot)} engine can't run`;
 
   if (action.roundhouse) {
@@ -642,7 +641,7 @@ function applyRuns(world: BotWorld, next: BotWorld, action: RunTrains, effects: 
     if (approach[0] !== engineCities(world)[receiver.slot] || approach[approach.length - 1] !== meet) {
       return 'the second engine must go from its city to where the first stops';
     }
-    if (approach.length - 1 > ROUNDHOUSE_APPROACH) return 'the second engine may move at most 4 segments to meet';
+    // Any number of segments, along own track; its distance counts from the meeting city.
     const pathError = checkPath(world, approach);
     if (pathError) return pathError;
     if (receiver.path[0] !== meet) return 'the second engine continues from the meeting city';

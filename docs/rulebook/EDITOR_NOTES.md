@@ -28,7 +28,6 @@ Each is marked ⚑Qn in the book. The book doesn't invent an answer to any of th
 | Q12 | May a player take no Actions and just end the turn? | [Your Turn](Wood%20and%20Steel%20Rulebook.md#your-turn) | "Up to 2", so yes |
 | Q14 | Hub track discount: `Game rules.md` says the Route must be "connected to the hub city or either of the segment's ends has a connection to the hub city". The rules code reads it as "either City is the Hub or one Route from it on the map". The book uses the code's reading. Confirm. | [Hub](Wood%20and%20Steel%20Rulebook.md#hub) | The code's reading |
 | Q17 | Railyard: "within two segments" on the map, or along the owner's Network? | [Railyard](Wood%20and%20Steel%20Rulebook.md#railyard) | Not stated; the example reads it as on the map |
-| Q18 | Roundhouse: the relay uses both Engines, but each Engine runs once per turn, so how can it be used "even if you do it twice in one turn"? Is the second Engine's 4-Route approach along the owner's Network? Is it one Action? | [Roundhouse](Wood%20and%20Steel%20Rulebook.md#roundhouse) | The rule as written, once per Run Trains |
 | Q19 | An Independent Railroad can grow onto a Route a player has built but not yet delivered along (the app only avoids Cities near players' deliveries). What happens then? | Not in the book | Nothing |
 
 ## Out-of-date statements in the existing docs
@@ -69,7 +68,7 @@ Every figure is a draft for an illustrator. The map figures are drawn from `src/
 | 10 | `fig-10-engine-ladder.svg` | Engine ladder | Engine silhouettes growing along the ladder |
 | 11 | `fig-11-acquire.svg` | Acquiring a railroad | Board crop, black line being traced over in green (pending Q5) |
 | 12 | `fig-12-upgrades.svg` | Upgrades as deeds | Engraved stock-certificate style, matching the app's deeds |
-| 13 | `fig-13-roundhouse.svg` | Roundhouse relay | Board crop with both tokens and the handoff (pending Q18) |
+| 13 | `fig-13-roundhouse.svg` | Roundhouse relay | Board crop with both tokens and the handoff |
 | 14 | `fig-14-round-report.svg` | Round Report | Replace with a real app screenshot |
 
 ## Review checklist (guide §14)

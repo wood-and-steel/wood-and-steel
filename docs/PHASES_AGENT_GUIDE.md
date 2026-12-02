@@ -10,14 +10,14 @@
 |--------|------|----------------|
 | Phase definitions, `endIf`, `onEnd`, `next`, turn hooks | `src/stores/phaseConfig.ts` | Add/edit phase entries; `PhaseConfigEntry` |
 | Phase transition (when to run `endIf`, persist) | `src/stores/phaseManager.ts` | Rarely; uses `phaseConfig` |
-| Turn end (e.g. grow indies) | `src/stores/events.js` | Calls `executeTurnOnEnd(ctx.phase, G, ctx)` |
+| Turn end (e.g. grow indies) | `src/stores/events.ts` | Calls `executeTurnOnEnd(ctx.phase, G, ctx)`, then `checkPhaseTransition` (play → game-end) |
 | Which moves are allowed in which phase | `src/stores/moveValidation.js` | `MOVES_BY_PHASE` |
 | Move implementation + phase checks + `checkPhaseTransition` | `src/stores/gameActions.js` | Per-move `ctx.phase` checks; call `checkPhaseTransition` after state-changing moves |
 | Moves wiring consumed by UI | `src/stores/moves.js` | Ensure new/changed moves are exposed via `createMoves` |
 | Initial phase | `src/utils/gameManager.ts` (`createNewGame` always starts in `waiting_for_players`); `src/stores/gameStore.ts` (store default ctx) | Default `ctx.phase` |
 | Phase-dependent app routing (lobby/waiting/game board) | `src/app/App.js` | `waiting_for_players` branch and BYOD transitions |
 | Provider path from UI to moves/state | `src/providers/GameProvider.js`, `src/hooks/useGame.js` | Verify phase/move changes are reachable by components |
-| Phase in UI (scoring stub, setup vs play controls) | `src/Board.tsx` | `currentPhase`, scoring branch |
+| Phase in UI (setup vs play controls, end-of-game sheet) | `src/Board.tsx`, `src/components/PlayerToolbar.tsx`, `src/components/EndOfGameSheet.tsx` | `currentPhase`, `isGameEnd` |
 | Setup: starting city pairs + “Choose Starting Cities” | `src/components/PlayerBoard.js` | `STARTING_CITY_PAIRS`, setup-only UI |
 | BYOD waiting screen and start-game transition | `src/app/App.js`, `src/components/WaitingForPlayersScreen.js` | `waiting_for_players` handling |
 | Phase in serialization/persistence | `src/utils/stateSerialization.js`, storage adapters | Ensure `ctx.phase` is read/written |
@@ -34,7 +34,7 @@ Phases are defined in `src/stores/phaseConfig.ts`. Each phase has:
 - **`onEnd`**: Optional hook run when the phase ends (before switching to `next`).
 - **`turn.onEnd`**: Optional hook run at the end of each turn (e.g. end-of-round logic).
 
-Phase transitions are triggered by **`checkPhaseTransition(G, ctx)`** in `src/stores/phaseManager.ts`. In current code, most state-changing actions call it after updates, but `endTurn` currently does not. If you add a transition condition that depends on turn progression (rather than contract/city updates), add a transition check in `gameActions.endTurn` or in `events.endTurn`.
+Phase transitions are triggered by **`checkPhaseTransition(G, ctx)`** in `src/stores/phaseManager.ts`. Most state-changing actions call it after updates, and `events.endTurn` calls it after the turn advances (without persisting; it saves right after). A condition that depends on turn progression, like the end of the game, belongs in the turn-end path: set a flag in `turn.onEnd` and test it in `endIf`, as `play` does with `G.gameEndReached`, so a mid-turn check can't end the phase early.
 
 ---
 
@@ -68,16 +68,16 @@ Phase transitions are triggered by **`checkPhaseTransition(G, ctx)`** in `src/st
 ### 3. Play phase (`play`)
 
 - **Purpose:** Main game; all normal actions.
-- **Flow:** Turn-based play; after the last player’s turn, `turn.onEnd` runs (e.g. `growIndependentRailroads`). No phase end condition yet (`endIf` returns false).
+- **Flow:** Turn-based play; after the last player’s turn, `turn.onEnd` ends the round (e.g. `growIndependentRailroads`). If a player then has `GAME_END_TIES` (40) or more ties from contracts (`contractTies`), it sets `G.gameEndReached`, `endIf` becomes true, and `events.endTurn` moves the game to `game-end`.
 - **UI:** “Phase: Play”; full UI including “End Turn”, market contracts, independent railroads, manual contract input.
 - **Moves allowed:** Listed in `MOVES_BY_PHASE.play` in `moveValidation.js` (e.g. `generatePrivateContract`, `generateMarketContract`, `fillMarketTableau`, `addContract`, `toggleContractFulfilled`, `deleteContract`, `acquireIndependentRailroad`, `addCityToPlayer`, `endTurn`).
 
-### 4. Scoring phase (`scoring`)
+### 4. Game end (`game-end`)
 
-- **Purpose:** Final scoring (stub).
-- **Flow:** Not reachable yet (no play→scoring transition). Stub UI only.
-- **UI:** “Phase: Scoring”; simple message (e.g. “Game scoring will be implemented here”); most UI hidden. Handled in `Board.tsx` with `currentPhase === 'scoring'`.
-- **Moves allowed:** None (`MOVES_BY_PHASE.scoring` is empty).
+- **Purpose:** The game is over; final scores.
+- **Flow:** Entered from `play` at the end of a round in which a player reached `GAME_END_TIES`. Nothing moves on from it (`next` is itself, `endIf` is false).
+- **UI:** Home stays, read-only. No player is shown as current. The end of the game opens on its own when the game ends or a device opens an ended game, and the toolbar's round label (“Game ended”) reopens it. Until someone answers, it asks who reached the West Coast first (`WestCoastSheet.tsx`); then it shows the winner and final scores (`EndOfGameSheet.tsx`, scores from `src/rules/finalScore.ts`), with Change to correct the answer. The turn strip holds only Go to Lobby.
+- **Moves allowed:** Only `setWestCoastFirst`, which any player may make (nobody has a turn). Bots don't play in it (`BOT_PHASES`).
 
 ---
 
@@ -103,11 +103,11 @@ Use this when adding phases, changing transitions, or updating phase-specific lo
    - In `src/stores/gameActions.js`: after updating `G`/ctx for that move, call `checkPhaseTransition(G, ctx)` (and persist if needed; phaseManager already persists when a game code exists).
 
 4. **Phase-specific UI**
-   - **Board layout / scoring stub:** `src/Board.tsx` — use `currentPhase` (from `ctx.phase`) to branch (e.g. scoring view) and pass `currentPhase` to NavBar and PlayerBoard.
+   - **Board layout / end-of-game sheet:** `src/Board.tsx` — use `currentPhase` (from `ctx.phase`) to branch (e.g. the end-of-game sheet) and pass `currentPhase` to PlayerToolbar and PlayerBoard.
    - **Starting cities / setup-only UI:** `src/components/PlayerBoard.js` — use `currentPhase === 'setup'` and `STARTING_CITY_PAIRS`; current behavior disables chosen pairs (does not remove them).
 
 5. **New phase in types**
-   - If you add a new phase ID, update any TypeScript or JSDoc types that enumerate phases (e.g. `'play' | 'setup' | 'scoring'` in `Board.tsx`, `NavBar.d.ts`, and JSDoc in JS components) to include the new phase where applicable.
+   - If you add a new phase ID, update any TypeScript or JSDoc types that enumerate phases (e.g. `'play' | 'setup' | 'game-end'` in `Board.tsx` and `GamePhase` in `PlayerToolbar.tsx` / `PlayerBoard.tsx`) to include the new phase where applicable.
 
 6. **Tests**
    - In `src/utils/gameManager.test.js`: adjust or add tests for phase transitions and for `ctx.phase` in saved state when you change transition logic or add phases.
@@ -118,35 +118,10 @@ Use this when adding phases, changing transitions, or updating phase-specific lo
 
 ---
 
-## Example: adding a game end condition (play → scoring)
-
-1. **`src/stores/phaseConfig.ts`** — in the `play` entry, set `endIf` to your condition, e.g.:
-
-```ts
-play: {
-  next: 'scoring',
-  endIf: ({ G, ctx }) => {
-    const maxFulfilled = Math.max(
-      ...G.players.map(([, props]) =>
-        (props.fulfilledCount ?? 0)
-      )
-    );
-    return maxFulfilled >= 10; // example
-  },
-  // ... rest unchanged
-},
-```
-
-2. **When to run the check:** Ensure `checkPhaseTransition(G, ctx)` is called after moves that can change the condition (e.g. after `toggleContractFulfilled` or whatever updates fulfilled count). This is already the pattern in `gameActions.js`.
-
-3. **Scoring phase:** Implement scoring logic (in phase config `onEnd` or in UI) and any new UI in `Board.tsx` for `currentPhase === 'scoring'`.
-
----
-
 ## Summary
 
 - **Single source of phase structure:** `src/stores/phaseConfig.ts`.
 - **Transitions:** `phaseManager.checkPhaseTransition`; called from `gameActions.js` after relevant moves.
 - **Moves per phase:** `moveValidation.js` → `MOVES_BY_PHASE`; enforce in `gameActions.js`.
-- **UI:** `Board.tsx` (phase branching/scoring), `NavBar.tsx` (game menu), `PlayerBoard.js` (setup city pairs and setup-only controls).
-- When in doubt, search for `ctx.phase`, `currentPhase`, and phase names (`'setup'`, `'play'`, `'scoring'`, `'waiting_for_players'`) to find all call sites.
+- **UI:** `Board.tsx` (phase branching, end-of-game sheet), `PlayerToolbar.tsx` (round label, turn strip), `NavBar.tsx` (game menu), `PlayerBoard.tsx` (setup city pairs and setup-only controls).
+- When in doubt, search for `ctx.phase`, `currentPhase`, and phase names (`'setup'`, `'play'`, `'game-end'`, `'waiting_for_players'`) to find all call sites.
