@@ -15,6 +15,18 @@ import type { GameContext, GameState, PlayerProps, RegionCode } from './stores/g
 import { startingPlayerBoard } from './stores/playerDefaults';
 import { citiesConnectedTo } from './utils/graph';
 
+/** A seeded stand-in for Math.random (mulberry32): the same numbers in [0, 1) for the same seed. */
+function seededRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 /** Minimal game context for contract tests; only currentPlayer matters. */
 function makeCtx(currentPlayer: string): GameContext {
   return { phase: 'play', currentPlayer, numPlayers: 2, playOrder: ['0', '1'], playOrderPos: 0, turn: 1, round: 1 };
@@ -239,15 +251,23 @@ describe('generatePrivateContractOffers', () => {
 
   test('with a Commodities Exchange, only the first offer gets the monopoly boost', () => {
     const { G, ctx } = makeGameState(['New York', 'Philadelphia', 'Pittsburgh'], { exchangeCommodity: 'coal' });
-    let firstCoal = 0;
-    let secondCoal = 0;
-    const runs = 1000;
-    for (let i = 0; i < runs; i++) {
-      const offers = generatePrivateContractOffers(G, ctx);
-      if (offers[0]?.commodity === 'coal') firstCoal++;
-      if (offers[1]?.commodity === 'coal') secondCoal++;
+    // Seeded, so the test gives the same result every run (#95). The boost only applies when coal
+    // can go to the offer's city, so the gap averages about 235 in 1,000 draws; without the boost,
+    // or with it on every offer, it's about 0.
+    const random = vi.spyOn(Math, 'random').mockImplementation(seededRandom(95));
+    try {
+      let firstCoal = 0;
+      let secondCoal = 0;
+      const runs = 1000;
+      for (let i = 0; i < runs; i++) {
+        const offers = generatePrivateContractOffers(G, ctx);
+        if (offers[0]?.commodity === 'coal') firstCoal++;
+        if (offers[1]?.commodity === 'coal') secondCoal++;
+      }
+      expect(firstCoal).toBeGreaterThan(secondCoal + runs / 10);
+    } finally {
+      random.mockRestore();
     }
-    expect(firstCoal).toBeGreaterThan(secondCoal + runs / 5);
   });
 
   test('returns array of specs, each with commodity and destinationKey', () => {

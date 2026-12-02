@@ -59,10 +59,22 @@ export interface SeatResult {
   /** Turns that failed (the runner threw) and were ended for it. */
   errors: number;
   won: boolean;
+  /** Round in which the seat first had 20 and 40 game-end ties from contracts (null: never). */
+  roundTo20: number | null;
+  roundTo40: number | null;
+  /** Fulfillment ties per round played. */
+  tiesPerRound: number;
+  /** Round the seat bought its second engine (null: never). */
+  secondEngineRound: number | null;
+  /** Run Trains actions taken, those that moved both engines, and Roundhouse relays. */
+  runActions: number;
+  runBoth: number;
+  relays: number;
 }
 
 export interface GameResult {
   seed: number;
+  /** Rounds played (a round the last seat ended is done; the next one isn't counted until it starts). */
   rounds: number;
   /** Someone reached 40 game-end ties from contracts (otherwise the round limit ended it). */
   finished: boolean;
@@ -114,11 +126,20 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets = 3, 
     const tally: Record<string, Record<string, number>> = Object.fromEntries(ids.map((id) => [id, {}]));
     const idle: Record<string, number> = {};
     let acted = false;
+    const secondEngine: Record<string, number> = {};
     const counting: Policy = (world, rng) => {
       const decision = policy(world, rng);
-      const type = decision.action.type;
+      const action = decision.action;
+      const type = action.type;
       const counts = tally[world.playerID];
       counts[type] = (counts[type] ?? 0) + 1;
+      if (action.type === 'runTrains') {
+        if (action.runs.length === 2) counts.runBoth = (counts.runBoth ?? 0) + 1;
+        if (action.roundhouse) counts.relay = (counts.relay ?? 0) + 1;
+      }
+      if (action.type === 'buyEngine' && action.city !== undefined && secondEngine[world.playerID] === undefined) {
+        secondEngine[world.playerID] = world.round;
+      }
       if (type !== 'endTurn') acted = true;
       return decision;
     };
@@ -141,6 +162,15 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets = 3, 
       accessSamples += 1;
     };
 
+    // Pace: the round each seat first reaches 20 and 40 game-end ties.
+    const reached: Record<number, Record<string, number>> = { 20: {}, 40: {} };
+    const notePace = (G: GameState, round: number) => {
+      for (const id of ids) {
+        const ties = gameEndTiesOf(G, id);
+        for (const mark of [20, 40]) if (ties >= mark && reached[mark][id] === undefined) reached[mark][id] = round;
+      }
+    };
+
     let marketsPlaced = false;
     const errors: Record<string, number> = {};
     const maxTurns = maxRounds * n + n;
@@ -157,18 +187,25 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets = 3, 
         sampleMarketAccess(useGameStore.getState().G);
       }
       const player = ctx.currentPlayer;
+      // Copied, not read from ctx later: the round-end hook advances ctx.round in place.
+      const turnRound = ctx.round ?? 0;
+      const turnPhase = ctx.phase;
       acted = false;
       try {
         await runBotTurn({ playerID: player, ports, policy: counting, paceMs: 0 });
-        if (!acted && ctx.phase === 'play') idle[player] = (idle[player] ?? 0) + 1;
+        if (!acted && turnPhase === 'play') idle[player] = (idle[player] ?? 0) + 1;
       } catch (e) {
         errors[player] = (errors[player] ?? 0) + 1;
         if (useGameStore.getState().ctx.currentPlayer === player) endTurn();
         if (errors[player] === 1) console.error(`[tournament] seed ${seed}, player ${player}:`, e instanceof Error ? e.message : e);
       }
+      // The round the turn was played in: the last seat's End turn has already moved ctx to the next.
+      if (turnPhase === 'play') notePace(useGameStore.getState().G, turnRound);
     }
 
     const { G, ctx } = useGameStore.getState();
+    // Rounds played: once the last seat has ended a round, ctx is already on the next, unplayed one.
+    const roundsPlayed = Math.max(0, (ctx.round ?? 0) - (ctx.playOrderPos === 0 ? 1 : 0));
     const finished = ids.some((id) => gameEndTiesOf(G, id) >= GAME_END_TIES);
     const board = ports.boardState();
     const records = ports.botStates().bots;
@@ -201,6 +238,13 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets = 3, 
         idleTurns: idle[id] ?? 0,
         errors: errors[id] ?? 0,
         won: false,
+        roundTo20: reached[20][id] ?? null,
+        roundTo40: reached[40][id] ?? null,
+        tiesPerRound: fulfillmentTiesOf(G, id) / Math.max(1, roundsPlayed),
+        secondEngineRound: secondEngine[id] ?? null,
+        runActions: tally[id].runTrains ?? 0,
+        runBoth: tally[id].runBoth ?? 0,
+        relays: tally[id].relay ?? 0,
       };
     });
     const top = Math.max(...seats.map((s) => s.ties));
@@ -208,7 +252,7 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets = 3, 
     // Ties split the win; break exact ties by fulfillment ties.
     const bestFulfillment = Math.max(...winners.map((s) => s.fulfillmentTies));
     for (const s of winners) s.won = s.fulfillmentTies === bestFulfillment;
-    return { seed, rounds: ctx.round ?? 0, finished, marketAccessGap: accessSamples ? gapSum / accessSamples : 0, seats };
+    return { seed, rounds: roundsPlayed, finished, marketAccessGap: accessSamples ? gapSum / accessSamples : 0, seats };
   } finally {
     Math.random = realRandom;
   }

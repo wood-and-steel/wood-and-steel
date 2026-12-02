@@ -11,9 +11,10 @@ import { join } from 'node:path';
 
 /**
  * Strings that only appear in playtest code: board (table name, board-only CSS classes, background
- * asset) and bots (docs/BOT_PLAN.md; table name, bot-only CSS class).
+ * asset), bots (docs/BOT_PLAN.md; table name, bot-only CSS class), and the turn log
+ * (docs/TURN_LOG.md; table name).
  */
-const MARKERS = ['board_states', 'boardTopBar', 'routePopover', 'map-board', 'bot_states', 'botSeats'];
+const MARKERS = ['board_states', 'boardTopBar', 'routePopover', 'map-board', 'bot_states', 'botSeats', 'turn_log'];
 const DIST = 'dist';
 const expectBoard = process.argv.includes('--expect');
 

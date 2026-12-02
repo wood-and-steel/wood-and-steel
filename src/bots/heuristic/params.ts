@@ -45,7 +45,7 @@ export function paramsFromWeights(w: Weights, endgame = false): Params {
   const horizon = Math.round(3 + 12 * w.planningHorizon);
   const reach = w.reach - 0.5;
   return {
-    maxDebt: Math.round((10000 + w.debtTolerance * 50000) / BORROW_STEP) * BORROW_STEP,
+    maxDebt: Math.round((10000 + w.debtTolerance * 30000) / BORROW_STEP) * BORROW_STEP,
     horizon: endgame ? Math.min(horizon, 4) : horizon,
     maxPayback: 2 + 10 * w.paybackPatience,
     tieDollars: (2000 + 6000 * w.tiesOverMoney) * (endgame ? 1.5 : 1),

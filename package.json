@@ -40,7 +40,8 @@
     "preview": "vite preview",
     "deploy": "node scripts/deploy.mjs",
     "bots:ack-rules": "vite-node scripts/ack-bot-rules.ts",
-    "bots:tournament": "vite-node src/bots/tournament/cli.ts"
+    "bots:tournament": "vite-node src/bots/tournament/cli.ts",
+    "turnlog": "vite-node src/turnLog/cli.ts"
   },
   "eslintConfig": {
     "extends": [
