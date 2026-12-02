@@ -332,7 +332,7 @@ describe('signature purchases', () => {
       const p = params(world);
       return investments(world, p, rankPlans(world, p)[0]).find((i) => i.label === 'upgrade upgraded-stations')!;
     };
-    // At the start: about 0.35 deliveries a round for 38 rounds, so well over its $10,000 cost.
+    // At the start: about 0.35 deliveries a round for 31 rounds, so well over its $10,000 cost.
     expect(stations(start).value).toBeGreaterThan(30000);
     expect(stations(start).payback).toBeLessThan(10);
     expect(stations(late).value).toBeLessThan(10000);
