@@ -11,7 +11,7 @@ import { runOptions } from '../engine/movement';
 import { applyAction } from '../engine/actions';
 import { affinity, type StrategyId } from './strategies';
 import { defaultWeights } from './weights';
-import { MONOPOLY_TIES } from '../engine/rulesData';
+import { MONOPOLY_TIES, REGIONAL_OFFICE_END_TIES } from '../engine/rulesData';
 
 const decide = (world: ReturnType<typeof makeWorld>, seed = 1) => heuristicPolicy(world, createRng(seed));
 const lowVariability = (strategy: StrategyId = 'builder') => ({ ...defaultWeights(strategy), variability: 0 });
@@ -332,7 +332,7 @@ describe('signature purchases', () => {
       const p = params(world);
       return investments(world, p, rankPlans(world, p)[0]).find((i) => i.label === 'upgrade upgraded-stations')!;
     };
-    // At the start: about 0.35 deliveries a round for 31 rounds, so well over its $10,000 cost.
+    // At the start: about 0.55 deliveries a round for 30 rounds, so well over its $10,000 cost.
     expect(stations(start).value).toBeGreaterThan(30000);
     expect(stations(start).payback).toBeLessThan(10);
     expect(stations(late).value).toBeLessThan(10000);
@@ -355,6 +355,23 @@ describe('signature purchases', () => {
     // Machinery has 6 suppliers: 4 monopoly ties, and a 0.6 monopolyChance on private offers.
     const ties = MONOPOLY_TIES[6] * p.tieDollars * (1 + p.competition);
     expect(exchange.value).toBeCloseTo(ties + perTurn * p.horizon * 0.15 * 0.6);
+  });
+
+  test('a Regional Office is worth its end-of-game ties plus its extra private offer, with no race premium', () => {
+    const track: Record<string, string[]> = {};
+    for (const key of ['Boston-Portland ME', 'Boston-New York', 'New York-Philadelphia', 'Boston-Syracuse']) track[key] = ['0'];
+    const world = makeWorld({
+      bot: { ...createBotRecord({ name: 'Avery', strategy: 'regionalist' }, 1), weights: defaultWeights('regionalist'), cash: 30000 },
+      board: { track },
+      contracts: [{ commodity: 'machinery', destinationKey: 'Philadelphia' }],
+    });
+    const p = params(world);
+    const best = rankPlans(world, p)[0];
+    const office = investments(world, p, best).find((i) => i.label === 'upgrade regional-office')!;
+    const { perTurn } = incomeEstimate(world, p, best);
+    expect(p.competition).toBeGreaterThan(0);
+    const value = REGIONAL_OFFICE_END_TIES * p.tieDollars + perTurn * p.horizon * 0.1;
+    expect(office.value).toBeCloseTo(value * affinity('regionalist', 'regionalOffice'));
   });
 
   test('a purchase must pay back within the bot’s patience, longer with idle cash', () => {

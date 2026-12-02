@@ -29,7 +29,7 @@ describe('strategy weights', () => {
   });
 
   test('defaults are band midpoints', () => {
-    expect(defaultWeights('speculator').debtTolerance).toBe(0.85);
+    expect(defaultWeights('speculator').debtTolerance).toBe(0.675);
     expect(defaultWeights('builder').debtTolerance).toBe(0.15);
   });
 });

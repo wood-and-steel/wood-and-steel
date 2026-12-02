@@ -41,8 +41,10 @@ export const STRATEGY_BANDS: Record<StrategyId, Record<WeightKey, Band>> = {
     competitiveness: 'low',
     variability: 'low',
   },
+  // Debt tolerance at most med-high: with 'high' ($31k–$40k limits) it ended most games at its
+  // limit, paying debt service without landing bigger contracts (9% win rate in tournaments).
   speculator: {
-    debtTolerance: 'high',
+    debtTolerance: 'medHigh',
     planningHorizon: 'medHigh',
     paybackPatience: 'high',
     reach: 'high',
