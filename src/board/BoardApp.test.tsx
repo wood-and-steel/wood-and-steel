@@ -72,7 +72,7 @@ describe('BoardApp (/board)', () => {
     setBoardStateAdapter(boardAdapter);
     botAdapter = new MemoryBotStatesAdapter();
     setBotStatesAdapter(botAdapter);
-    await adapter.saveGame('BCDFG', state, { gameMode: 'byod' });
+    await adapter.putGame('BCDFG', state, { gameMode: 'byod' });
   });
 
   describe('bot narration (bots M6)', () => {
@@ -191,7 +191,7 @@ describe('BoardApp (/board)', () => {
       { ...base, id: 'p2', type: 'private', playerID: '0', commodity: 'steel', destinationKey: 'Denver', fulfilled: true },
       { ...base, id: 'm2', type: 'market', playerID: null, commodity: 'wood', destinationKey: 'Atlanta' },
     ];
-    await adapter.saveGame('BCDFG', { ...state, G: { ...state.G, contracts } } as unknown as SerializedState, {
+    await adapter.putGame('BCDFG', { ...state, G: { ...state.G, contracts } } as unknown as SerializedState, {
       gameMode: 'byod',
     });
     await renderAt('/board?game=BCDFG');
@@ -397,7 +397,7 @@ describe('BoardApp (/board)', () => {
         id,
         { ...p, ...(id === '0' ? boards.ada : boards.ben) },
       ]);
-      await adapter.saveGame('BCDFG', { ...state, G: { ...state.G, players } } as SerializedState, { gameMode: 'byod' });
+      await adapter.putGame('BCDFG', { ...state, G: { ...state.G, players } } as SerializedState, { gameMode: 'byod' });
       if (boardState) boardAdapter.write('BCDFG', { ...emptyBoardState(), seeded: true, ...boardState });
       await renderAt('/board?game=BCDFG');
       await waitFor(() => expect(screen.getByText('Board saved')).toBeInTheDocument());

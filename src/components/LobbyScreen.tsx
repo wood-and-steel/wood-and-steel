@@ -71,6 +71,11 @@ export function LobbyScreen({
         }
       } catch (error) {
         console.error("[LobbyScreen] Error joining game:", error);
+        if (isCloudUnavailable(error)) {
+          setCloudError("unavailable");
+          setJoinFormPrefill(code, "Can't reach the game server. Please try again.");
+          return;
+        }
         setJoinFormPrefill(code, "An unexpected error occurred. Please try again.");
       } finally {
         setIsJoining(false);

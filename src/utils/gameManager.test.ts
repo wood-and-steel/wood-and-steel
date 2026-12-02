@@ -6,13 +6,15 @@
 import { vi, describe, test, expect, beforeAll, beforeEach } from 'vitest';
 import {
   generateGameCode,
-  generateUniqueGameCode,
   saveGameState,
   loadGameState,
   createNewGame,
   switchToGame,
   deleteGame,
   listGameCodes,
+  getCachedLastModified,
+  onSaveConflict,
+  updateLastModifiedCache,
   getCurrentGameCode,
   setCurrentGameCode,
   clearCurrentGameCode,
@@ -886,7 +888,9 @@ describe('Persistence Tests', () => {
       expect(metadata).toBeDefined();
       expect(metadata!.gameMode).toBe('byod');
       expect(metadata!.hostDeviceId).toBe('host-1');
-      expect(metadata!.lastModified).toBeDefined();
+      // The state's version comes from the server, not the device's clock in the metadata.
+      expect(metadata!.lastModified).toBeUndefined();
+      expect(getCachedLastModified(gameCode)).toBe(await memoryAdapter.getLastModified(gameCode));
       expect(metadata!.playerSeats!['host-1'].playerName).toBe('Ada');
     });
 
@@ -1463,5 +1467,121 @@ describe('9. Bot seats (playtest)', () => {
   test('returns GAME_NOT_FOUND for an unknown game', async () => {
     const result = await addBotSeat('XXXXX', TEST_HOST_DEVICE, { name: 'Avery', strategy: 'builder' });
     expect(result).toEqual({ success: false, error: SeatAssignmentError.GAME_NOT_FOUND });
+  });
+});
+
+describe('10. Saves and metadata changes from several devices', () => {
+  test('saves made back to back all land, in order', async () => {
+    const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
+    const { G, ctx } = (await loadGameState(gameCode))!;
+
+    // Not awaited one by one: moves save in the background, so the next save starts before the last lands.
+    const results = await Promise.all([1, 2, 3].map((turn) => saveGameState(gameCode, G, { ...ctx, turn })));
+
+    expect(results).toEqual([true, true, true]);
+    expect((await loadGameState(gameCode))!.ctx.turn).toBe(3);
+  });
+
+  test('a save based on an old version does not overwrite a newer save, and listeners get the stored state', async () => {
+    const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
+    const { G, ctx } = (await loadGameState(gameCode))!;
+    const listener = vi.fn();
+    const stop = onSaveConflict(listener);
+
+    // Another device saves turn 7 first.
+    const other = await memoryAdapter.saveGame(gameCode, { G, ctx: { ...ctx, turn: 7 } } as never, getCachedLastModified(gameCode));
+    expect(other.success).toBe(true);
+
+    expect(await saveGameState(gameCode, G, { ...ctx, turn: 1 })).toBe(false);
+    stop();
+
+    expect((await loadGameState(gameCode))!.ctx.turn).toBe(7);
+    expect(listener).toHaveBeenCalledTimes(1);
+    const [code, state, lastModified] = listener.mock.calls[0];
+    expect(code).toBe(gameCode);
+    expect(state.ctx.turn).toBe(7);
+    expect(lastModified).toBe(other.lastModified);
+  });
+
+  test('when a queued save is refused, later saves from the same state are dropped instead of overwriting the winner', async () => {
+    const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
+    const { G, ctx } = (await loadGameState(gameCode))!;
+    // Catch up the way App does: put the stored state in place and record its version.
+    const stop = onSaveConflict((code, _state, lastModified) => updateLastModifiedCache(code, lastModified));
+
+    // Another device saves turn 7 first.
+    await memoryAdapter.saveGame(gameCode, { G, ctx: { ...ctx, turn: 7 } } as never, getCachedLastModified(gameCode));
+
+    // Two moves on this device, both made from the old state, queue before the first is refused.
+    const results = await Promise.all([
+      saveGameState(gameCode, G, { ...ctx, turn: 1 }),
+      saveGameState(gameCode, G, { ...ctx, turn: 2 }),
+    ]);
+    stop();
+
+    expect(results).toEqual([false, false]);
+    expect((await loadGameState(gameCode))!.ctx.turn).toBe(7);
+  });
+
+  test('a save made after catching up with another device lands', async () => {
+    const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
+    const { G, ctx } = (await loadGameState(gameCode))!;
+    const stop = onSaveConflict((code, _state, lastModified) => updateLastModifiedCache(code, lastModified));
+
+    await memoryAdapter.saveGame(gameCode, { G, ctx: { ...ctx, turn: 7 } } as never, getCachedLastModified(gameCode));
+    expect(await saveGameState(gameCode, G, { ...ctx, turn: 1 })).toBe(false);
+    expect(await saveGameState(gameCode, G, { ...ctx, turn: 8 })).toBe(true);
+    stop();
+
+    expect((await loadGameState(gameCode))!.ctx.turn).toBe(8);
+  });
+
+  test('the cached version never moves back', async () => {
+    const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
+    updateLastModifiedCache(gameCode, '2099-01-01T00:00:00.005Z');
+    updateLastModifiedCache(gameCode, '2099-01-01T00:00:00.002Z');
+    expect(getCachedLastModified(gameCode)).toBe('2099-01-01T00:00:00.005Z');
+  });
+
+  test('a metadata change does not make the next state save a conflict', async () => {
+    const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE, numPlayers: 3 });
+    const { G, ctx } = (await loadGameState(gameCode))!;
+
+    await assignPlayerSeat(gameCode, 'guest-1');
+
+    expect(await saveGameState(gameCode, G, { ...ctx, turn: 1 })).toBe(true);
+  });
+
+  test('two devices joining at the same moment both get seats', async () => {
+    const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE, numPlayers: 3 });
+
+    const [a, b] = await Promise.all([assignPlayerSeat(gameCode, 'guest-a'), assignPlayerSeat(gameCode, 'guest-b')]);
+
+    expect(a.success && b.success).toBe(true);
+    const seats = (await getPlayerSeats(gameCode))!;
+    expect(Object.keys(seats).sort()).toEqual(['guest-a', 'guest-b', TEST_HOST_DEVICE].sort());
+    expect(new Set([seats['guest-a'].playerName, seats['guest-b'].playerName]).size).toBe(2);
+  });
+
+  test('a device joining at the same moment as the last free seat fills gets GAME_FULL', async () => {
+    const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE, numPlayers: 2 });
+
+    const results = await Promise.all([assignPlayerSeat(gameCode, 'guest-a'), assignPlayerSeat(gameCode, 'guest-b')]);
+
+    expect(results.filter((r) => r.success)).toHaveLength(1);
+    expect(results.filter((r) => r.error === SeatAssignmentError.GAME_FULL)).toHaveLength(1);
+    expect(Object.keys((await getPlayerSeats(gameCode))!)).toHaveLength(2);
+  });
+
+  test('createNewGame draws another code when one is taken, without touching the existing game', async () => {
+    const createSpy = vi.spyOn(memoryAdapter, 'createGame');
+    createSpy.mockResolvedValueOnce({ success: false, codeTaken: true });
+
+    const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
+
+    expect(createSpy).toHaveBeenCalledTimes(2);
+    expect(createSpy.mock.calls[1][0]).toBe(gameCode);
+    expect(getCurrentGameCode()).toBe(gameCode);
+    createSpy.mockRestore();
   });
 });

@@ -315,7 +315,7 @@ Then run unit tests, typecheck, `npm run check:board-build`, and a short tournam
 
 ## Risks
 
-- **Back-to-back saves.** Moves save fire-and-forget, with optimistic concurrency on `lastModified`. Rapid consecutive bot moves from one device could race. The host `GamePort` waits for each save to land (the realtime echo, or `getLastModified` advancing) before the next move, and pacing adds margin.
+- **Back-to-back saves.** Moves save fire-and-forget, with optimistic concurrency on `lastModified`. One device's saves run in order (`saveGameState` queues them), so rapid consecutive bot moves don't race each other. The host `GamePort` waits for each save to land (the realtime echo, or `getLastModified` advancing) before the next move, and pacing adds margin.
 - **Host app closed or asleep.** Bots pause; the tray says so. A server runner removes this limit later.
 - **Board not open.** The bot's `BoardPort` seeds the board row if needed, so bot track is never lost. Independent railroad acquisitions are reconciled when a board screen sees the change, as for humans, so keep `/board` open during bot games.
 - **Rules ambiguity.** Where the rules are unclear, the engine picks a documented default in `rulesData.ts` and the guide lists it.

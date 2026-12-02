@@ -57,7 +57,7 @@ export interface WaitForSaveOptions {
 
 /**
  * Wait until the stored game is `expected`, the state a move produced. Moves save in the
- * background and saves are last-write-wins, so an older save can land after a newer one; if the
+ * background, and a save can be refused if the row moved on (another device saved first); if the
  * row is still different after a while, save `expected` once more. (Never the live store: a late
  * realtime echo of an older save may have rewound it.)
  */

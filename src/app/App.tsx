@@ -17,6 +17,8 @@ import {
   normalizeGameCode,
   loadGameState,
   updateLastModifiedCache,
+  getCachedLastModified,
+  onSaveConflict,
   isSupportedGameMetadata,
 } from '../utils/gameManager';
 import { checkPhaseTransition } from '../stores/phaseManager';
@@ -218,73 +220,83 @@ const AppContent = (): React.ReactElement => {
 
     const adapter = storage.getStorageAdapter();
 
-    // Subscribe to real-time updates for the current game
-    const unsubscribe = adapter.subscribeToGame(
-      currentGameCode,
-      async (
-        state: { G?: unknown; ctx?: unknown } | null,
-        metadata: Record<string, unknown>,
-        lastModified: string | null
-      ) => {
-        if (state?.G && state?.ctx) {
-          // Check if this update is stale (older than what we've already applied).
-          // This prevents race conditions where old subscription notifications overwrite newer local state.
-          if (lastModified && lastAppliedTimestampRef.current) {
-            const incomingTime = new Date(lastModified).getTime();
-            const lastAppliedTime = new Date(lastAppliedTimestampRef.current).getTime();
-            if (incomingTime <= lastAppliedTime) {
-              console.info(
-                '[App] Ignoring stale real-time update (incoming:',
-                lastModified,
-                'vs applied:',
-                lastAppliedTimestampRef.current,
-                ')'
-              );
-              return; // Skip this stale update
-            }
-          }
-
-          // Update Zustand store with remote state.
-          // Preserve hasMovedThisTurn when the update is for the same turn (e.g. our own save echoed back), so Undo stays enabled.
-          useGameStore.setState((current) => {
-            const newG = state.G as GameState;
-            const newCtx = state.ctx as GameContext;
-            // A player who goes first next round right after ending the round keeps currentPlayer,
-            // so compare the turn and play-order position too.
-            const turnChanged =
-              newCtx.currentPlayer !== current.ctx.currentPlayer ||
-              newCtx.turn !== current.ctx.turn ||
-              newCtx.playOrderPos !== current.ctx.playOrderPos;
-            return {
-              G: newG,
-              ctx: newCtx,
-              turnStartSnapshot: turnChanged ? structuredClone({ G: newG, ctx: newCtx }) : current.turnStartSnapshot,
-              hasMovedThisTurn: turnChanged ? false : current.hasMovedThisTurn,
-            };
-          });
-
-          // Update last_modified cache and our tracking ref
-          if (lastModified) {
-            updateLastModifiedCache(currentGameCode, lastModified);
-            lastAppliedTimestampRef.current = lastModified;
-          }
-
-          // Check if playerID was just assigned (when game transitions from waiting)
-          if (!myPlayerID && (state.ctx as GameContext).phase !== 'waiting_for_players') {
-            const newPlayerID = await storage.getMyPlayerID(currentGameCode);
-            if (newPlayerID) {
-              setMyPlayerID(newPlayerID);
-              console.info('[App] PlayerID assigned via real-time update:', newPlayerID);
-            }
-          }
-        } else {
-          console.warn('[App] Received invalid state from real-time subscription');
-        }
+    // Apply a newer stored state: from a realtime update, or after this device's save lost to
+    // another device's (onSaveConflict).
+    const applyStoredState = async (
+      state: { G?: unknown; ctx?: unknown } | null,
+      lastModified: string | null
+    ): Promise<void> => {
+      if (!state) {
+        return; // Only the metadata changed (seats, names)
       }
-    );
+      if (state.G && state.ctx) {
+        // Check if this update is stale: not newer than what we've already applied, or than the
+        // version this device's own saves reached (so the echo of our own save is skipped too).
+        // This prevents race conditions where old subscription notifications overwrite newer local state.
+        const knownVersions = [lastAppliedTimestampRef.current, getCachedLastModified(currentGameCode)]
+          .filter((version): version is string => !!version)
+          .map((version) => new Date(version).getTime());
+        if (lastModified && knownVersions.length > 0) {
+          const incomingTime = new Date(lastModified).getTime();
+          if (incomingTime <= Math.max(...knownVersions)) {
+            console.info('[App] Ignoring stale real-time update (incoming:', lastModified, ')');
+            return; // Skip this stale update
+          }
+        }
+
+        // Update Zustand store with remote state.
+        // Preserve hasMovedThisTurn when the update is for the same turn (e.g. our own save echoed back), so Undo stays enabled.
+        useGameStore.setState((current) => {
+          const newG = state.G as GameState;
+          const newCtx = state.ctx as GameContext;
+          // A player who goes first next round right after ending the round keeps currentPlayer,
+          // so compare the turn and play-order position too.
+          const turnChanged =
+            newCtx.currentPlayer !== current.ctx.currentPlayer ||
+            newCtx.turn !== current.ctx.turn ||
+            newCtx.playOrderPos !== current.ctx.playOrderPos;
+          return {
+            G: newG,
+            ctx: newCtx,
+            turnStartSnapshot: turnChanged ? structuredClone({ G: newG, ctx: newCtx }) : current.turnStartSnapshot,
+            hasMovedThisTurn: turnChanged ? false : current.hasMovedThisTurn,
+          };
+        });
+
+        // Update last_modified cache and our tracking ref
+        if (lastModified) {
+          updateLastModifiedCache(currentGameCode, lastModified);
+          lastAppliedTimestampRef.current = lastModified;
+        }
+
+        // Check if playerID was just assigned (when game transitions from waiting)
+        if (!myPlayerID && (state.ctx as GameContext).phase !== 'waiting_for_players') {
+          const newPlayerID = await storage.getMyPlayerID(currentGameCode);
+          if (newPlayerID) {
+            setMyPlayerID(newPlayerID);
+            console.info('[App] PlayerID assigned via real-time update:', newPlayerID);
+          }
+        }
+      } else {
+        console.warn('[App] Received invalid state from real-time subscription');
+      }
+    };
+
+    // Subscribe to real-time updates for the current game
+    const unsubscribe = adapter.subscribeToGame(currentGameCode, (state, _metadata, lastModified) => {
+      void applyStoredState(state, lastModified);
+    });
+
+    // A save that lost to another device's save: catch up with the stored state
+    const stopConflicts = onSaveConflict((code, state, lastModified) => {
+      if (code === normalizeGameCode(currentGameCode)) {
+        void applyStoredState(state, lastModified);
+      }
+    });
 
     // Cleanup subscription on unmount or when game changes
     return () => {
+      stopConflicts();
       if (typeof unsubscribe === 'function') {
         unsubscribe();
         console.info('[App] Unsubscribed from real-time updates for game:', currentGameCode);
@@ -483,8 +495,9 @@ const AppContent = (): React.ReactElement => {
         // This prevents intermediate state (old phase) from being broadcasted.
         useGameStore.setState({ G: updatedG });
 
-        // Update the timestamp ref BEFORE the transition to block any stale notifications
-        lastAppliedTimestampRef.current = new Date().toISOString();
+        // Block stale notifications: anything not newer than the stored state this device has.
+        // (Server versions only; this device's clock may not agree with the server's.)
+        lastAppliedTimestampRef.current = getCachedLastModified(currentGameCode) ?? lastAppliedTimestampRef.current;
 
         // Trigger the phase transition from waiting_for_players to setup.
         // This will:
@@ -493,9 +506,6 @@ const AppContent = (): React.ReactElement => {
         // 3. Save the complete state (with players AND new phase) to storage
         // IMPORTANT: Pass updatedG directly instead of re-fetching from store.
         checkPhaseTransition(updatedG, ctx);
-
-        // Update timestamp again after phase transition save
-        lastAppliedTimestampRef.current = new Date().toISOString();
 
         // Get my player ID from the assignments
         const deviceId = storage.getDeviceId();
