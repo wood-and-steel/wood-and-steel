@@ -1,15 +1,15 @@
 # Bot tournament
 
-60 games, 4 bots each, seed 2, round limit 80, 3 market contracts at the start. 60 games reached 40 ties from contracts, in 30.4 rounds on average. A fair win rate is 25%.
+600 games, 4 bots each, seed 2, round limit 80, 3 market contracts at the start. 600 games reached 40 ties from contracts, in 30.6 rounds on average. A fair win rate is 25%.
 
 | Strategy | Seats | Win rate | Ties | Fulfillment ties | Deliveries | Routes | Debt | Cash | Borrows | Redraws | Idle turns | Errors |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| builder | 41 | 32% | 53.6 | 33.4 | 17.2 | 27.4 | $13k | $34k | 2.0 | 1.1 | 0.0 | 0.0 |
-| speculator | 43 | 9% | 43.7 | 27.1 | 13.8 | 21.8 | $38k | $20k | 6.6 | 2.5 | 0.1 | 0.0 |
-| consolidator | 43 | 21% | 49.7 | 31.1 | 15.7 | 25.9 | $26k | $23k | 4.9 | 1.2 | 0.0 | 0.0 |
-| express | 37 | 30% | 50.5 | 32.8 | 16.0 | 23.4 | $24k | $31k | 3.6 | 1.3 | 0.0 | 0.0 |
-| merchant | 39 | 26% | 50.0 | 30.7 | 16.1 | 27.3 | $16k | $32k | 2.8 | 0.8 | 0.0 | 0.0 |
-| regionalist | 37 | 35% | 53.8 | 34.1 | 16.9 | 25.8 | $18k | $20k | 2.7 | 1.0 | 0.0 | 0.0 |
+| builder | 381 | 37% | 53.9 | 33.9 | 17.1 | 26.8 | $14k | $35k | 2.0 | 1.1 | 0.0 | 0.0 |
+| speculator | 401 | 12% | 44.6 | 27.9 | 14.0 | 22.3 | $37k | $17k | 6.3 | 2.0 | 0.2 | 0.0 |
+| consolidator | 416 | 22% | 51.2 | 31.6 | 16.0 | 26.2 | $25k | $25k | 4.8 | 1.2 | 0.0 | 0.0 |
+| express | 388 | 27% | 51.8 | 33.0 | 16.5 | 24.5 | $24k | $30k | 3.6 | 1.6 | 0.0 | 0.0 |
+| merchant | 412 | 26% | 52.1 | 32.3 | 16.7 | 27.6 | $16k | $34k | 3.0 | 0.9 | 0.0 | 0.0 |
+| regionalist | 402 | 26% | 52.0 | 32.7 | 16.3 | 25.2 | $18k | $19k | 2.8 | 1.0 | 0.0 | 0.0 |
 
 ## Pace
 
@@ -17,23 +17,23 @@ Ties per round are fulfillment ties over the rounds played. Rounds to 20 and 40 
 
 | Strategy | Ties per round | Round to 20 ties | Round to 40 ties | Second engine | Run Trains moving both engines | Roundhouse relays |
 |---|---|---|---|---|---|---|
-| builder | 1.08 | 22.5 (98%) | 31.0 (32%) | 100%, round 1.5 | 40% | 0.0 |
-| speculator | 0.88 | 24.4 (79%) | 33.3 (9%) | 100%, round 1.5 | 26% | 0.0 |
-| consolidator | 1.04 | 22.6 (93%) | 30.5 (19%) | 100%, round 2.2 | 33% | 0.0 |
-| express | 1.11 | 21.4 (97%) | 28.8 (32%) | 100%, round 1.0 | 36% | 0.0 |
-| merchant | 1.03 | 22.7 (90%) | 30.0 (26%) | 100%, round 1.8 | 39% | 0.0 |
-| regionalist | 1.11 | 21.6 (97%) | 30.6 (35%) | 100%, round 1.2 | 39% | 0.0 |
+| builder | 1.12 | 21.6 (96%) | 30.2 (37%) | 100%, round 1.4 | 41% | 0.0 |
+| speculator | 0.91 | 24.2 (85%) | 31.5 (11%) | 100%, round 1.6 | 27% | 0.0 |
+| consolidator | 1.04 | 23.0 (94%) | 30.9 (20%) | 100%, round 2.2 | 35% | 0.0 |
+| express | 1.08 | 22.1 (96%) | 30.3 (30%) | 100%, round 1.0 | 34% | 0.0 |
+| merchant | 1.06 | 22.2 (93%) | 30.9 (27%) | 100%, round 2.3 | 40% | 0.0 |
+| regionalist | 1.07 | 21.9 (96%) | 30.5 (26%) | 100%, round 1.1 | 39% | 0.0 |
 
 ## Purchases
 
 | Strategy | Upgrades (avg) | Hub | Railyard | Regional Office | Commodities Exchange | Railroads acquired (avg) | Best engine (most common) |
 |---|---|---|---|---|---|---|---|
-| builder | 1.0 | 22% | 0% | 0% | 12% | 1.1 | challenger 51%, prairie 15% |
-| speculator | 1.0 | 30% | 0% | 0% | 9% | 0.7 | challenger 53%, mikado 21% |
-| consolidator | 1.1 | 93% | 0% | 2% | 9% | 1.8 | challenger 47%, pacific 19% |
-| express | 0.9 | 0% | 0% | 0% | 5% | 0.4 | challenger 76%, pacific 8% |
-| merchant | 1.1 | 0% | 0% | 0% | 8% | 1.2 | challenger 51%, pacific 15% |
-| regionalist | 0.9 | 95% | 0% | 5% | 35% | 1.0 | challenger 51%, mikado 14% |
+| builder | 1.1 | 20% | 0% | 0% | 12% | 1.1 | challenger 50%, pacific 16% |
+| speculator | 1.0 | 33% | 0% | 0% | 12% | 0.6 | challenger 58%, pacific 14% |
+| consolidator | 1.2 | 93% | 0% | 0% | 18% | 1.6 | challenger 53%, pacific 18% |
+| express | 0.9 | 0% | 0% | 0% | 4% | 0.5 | challenger 68%, pacific 12% |
+| merchant | 1.0 | 0% | 0% | 0% | 8% | 1.3 | challenger 47%, pacific 25% |
+| regionalist | 0.9 | 90% | 0% | 3% | 31% | 1.1 | challenger 39%, pacific 25% |
 
 ## Market fairness
 
@@ -41,4 +41,4 @@ Access is the number of segments from a seat's active cities to the nearest sour
 
 | Access gap | Access | Market deliveries per seat | Delivery spread per game | Seats with no market deliveries |
 |---|---|---|---|---|
-| 0.5 | 0.2 | 5.5 | 5.2 | 1% |
+| 0.5 | 0.2 | 5.7 | 5.0 | 1% |
