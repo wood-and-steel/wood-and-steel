@@ -29,7 +29,9 @@ export function createMemoryPorts(initial: BotStates): MemoryPorts {
       applyMove: async (move) => callMove(move),
       privateContractOffers: () => {
         const { G, ctx } = useGameStore.getState();
-        return generatePrivateContractOffers(G, ctx);
+        const offers = generatePrivateContractOffers(G, ctx);
+        const hook = (globalThis as { __offerHook?: (g: typeof G, c: typeof ctx, o: typeof offers) => typeof offers }).__offerHook;
+        return hook ? hook(G, ctx, offers) : offers;
       },
       settle: async () => {},
     },
