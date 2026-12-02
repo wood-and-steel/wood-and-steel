@@ -3,7 +3,7 @@
  * the real runner, heuristic, moves, and store, until someone reaches 40 game-end ties (from contracts) or the
  * round limit. Math.random (contract offers, independent railroads) is seeded per game.
  */
-import { marketAccessDistance, railroadTieValue } from '../../Contract';
+import { marketAccessDistance, marketTableauSize, railroadTieValue } from '../../Contract';
 import { initializeIndependentRailroads } from '../../independentRailroads';
 import { generateMarketContract, endTurn } from '../../stores/gameActions';
 import { openMarketContracts } from '../../stores/marketExpiration';
@@ -26,7 +26,7 @@ export interface GameOptions {
   strategies: StrategyId[];
   seed: number;
   maxRounds?: number;
-  /** Market contracts put on the table when play starts. */
+  /** Market contracts put on the table when play starts; defaults to the full tableau for the player count. */
   markets?: number;
   policy?: Policy;
 }
@@ -92,7 +92,7 @@ function gameEndTiesOf(G: GameState, playerID: string): number {
   return fulfillmentTiesOf(G, playerID);
 }
 
-export async function playGame({ strategies, seed, maxRounds = 80, markets = 3, policy = heuristicPolicy }: GameOptions): Promise<GameResult> {
+export async function playGame({ strategies, seed, maxRounds = 80, markets, policy = heuristicPolicy }: GameOptions): Promise<GameResult> {
   const random = createRng(seed);
   const realRandom = Math.random;
   Math.random = () => random.next();
@@ -177,7 +177,7 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets = 3, 
     for (let t = 0; t < maxTurns; t++) {
       const { ctx, G } = useGameStore.getState();
       if (ctx.phase === 'play' && !marketsPlaced) {
-        for (let m = 0; m < markets; m++) generateMarketContract();
+        for (let m = 0; m < (markets ?? marketTableauSize(n)); m++) generateMarketContract();
         marketsPlaced = true;
       }
       if (ids.some((id) => gameEndTiesOf(G, id) >= GAME_END_TIES)) break;

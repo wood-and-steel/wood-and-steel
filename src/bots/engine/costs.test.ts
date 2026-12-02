@@ -51,10 +51,9 @@ describe('buildLimit', () => {
 });
 
 describe('enginePurchases', () => {
-  test('from a John Bull: an American, trading the John Bull in for $0 or as a second engine', () => {
+  test('from a John Bull: an American, trading the John Bull in for $0', () => {
     expect(enginePurchases(makeWorld())).toEqual([
       { engine: 'american', slot: 0, tradeIn: 'john-bull', skip: false, cost: 5000 },
-      { engine: 'american', slot: 1, tradeIn: null, skip: false, cost: 5000 },
     ]);
   });
 
@@ -62,9 +61,7 @@ describe('enginePurchases', () => {
     const world = makeWorld({ players: { '0': { activeCities: ['Boston'], hubCity: 'Boston' }, '1': {} } });
     expect(enginePurchases(world).map((p) => [p.engine, p.slot, p.cost])).toEqual([
       ['american', 0, 5000],
-      ['american', 1, 5000],
       ['mogul', 0, 12000],
-      ['mogul', 1, 12000],
     ]);
   });
 
@@ -132,7 +129,7 @@ describe('upgradePurchases', () => {
     expect(kinds(world)).toContain('roundhouse');
   });
 
-  test('Regional Office needs 5 cities in a region where no one else has a route', () => {
+  test("Regional Office needs 5 cities in a region whose office no one else holds", () => {
     const track = {
       'Boston-Portland ME': ['0'],
       'Boston-New York': ['0'],
@@ -140,11 +137,14 @@ describe('upgradePurchases', () => {
       'Boston-Syracuse': ['0'],
     };
     expect(regionalOfficeRegions(makeWorld({ board: { track } }))).toEqual(['NE']);
-    // Pittsburgh is in the Northeast but Washington isn't, so this route isn't in the region.
-    const touching = { ...track, 'Pittsburgh-Washington': ['1'] };
-    expect(regionalOfficeRegions(makeWorld({ board: { track: touching } }))).toEqual(['NE']);
+    // Other players' routes in the region don't matter.
     const contested = { ...track, 'Philadelphia-Pittsburgh': ['1'] };
-    expect(regionalOfficeRegions(makeWorld({ board: { track: contested } }))).toEqual([]);
+    expect(regionalOfficeRegions(makeWorld({ board: { track: contested } }))).toEqual(['NE']);
+    const players = {
+      '0': { name: 'Avery 🤖', activeCities: ['Boston', 'Portland ME'] },
+      '1': { name: 'Ben', activeCities: ['Norfolk', 'Raleigh'], regionalOffice: 'NE' as const },
+    };
+    expect(regionalOfficeRegions(makeWorld({ players, board: { track } }))).toEqual([]);
   });
 
   test('Commodities Exchange for a 4–6 city commodity the network reaches fully', () => {

@@ -151,9 +151,11 @@ describe('buy an engine', () => {
     expect(lines(cheaper.effects)).not.toContain('Opened market contracts');
   });
 
-  test('a John Bull can stay as a second engine', () => {
-    const { world } = apply(makeWorld(), { type: 'buyEngine', engine: 'american', slot: 1, city: 'New York' });
-    expect(world.board.engineTypes['0']).toEqual(['john-bull', 'american']);
+  test('an American must replace the John Bull', () => {
+    const base = makeWorld();
+    expect(applyAction(base, { type: 'buyEngine', engine: 'american', slot: 1, city: 'New York' }).ok).toBe(false);
+    const { world } = apply(base, { type: 'buyEngine', engine: 'american', slot: 0 });
+    expect(world.board.engineTypes['0']).toEqual(['american', null]);
   });
 
   test('a new engine can pick up where it is placed, and a new Mogul can claim a market contract', () => {

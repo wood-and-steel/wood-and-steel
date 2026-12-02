@@ -11,9 +11,24 @@ describe('bestEngineLevel', () => {
 
 describe('enginePurchaseOptions', () => {
   it('offers the next engine up, as a trade-in or on an empty token', () => {
+    expect(enginePurchaseOptions(['american', null], false)).toEqual([
+      { engine: 'mogul', slot: 0, tradeIn: 'american', skip: false, cost: 5000 },
+      { engine: 'mogul', slot: 1, tradeIn: null, skip: false, cost: 7000 },
+    ]);
+  });
+
+  it('makes any engine bought while owning a John Bull replace it', () => {
     expect(enginePurchaseOptions(['john-bull', null], false)).toEqual([
       { engine: 'american', slot: 0, tradeIn: 'john-bull', skip: false, cost: 5000 },
-      { engine: 'american', slot: 1, tradeIn: null, skip: false, cost: 5000 },
+    ]);
+    // Even the Hub's skip to the Mogul trades in the John Bull.
+    expect(enginePurchaseOptions(['john-bull', null], true)).toEqual([
+      { engine: 'american', slot: 0, tradeIn: 'john-bull', skip: false, cost: 5000 },
+      { engine: 'mogul', slot: 0, tradeIn: 'john-bull', skip: true, cost: 12000 },
+    ]);
+    // A John Bull kept beside an American (from before this rule) is the one traded in.
+    expect(enginePurchaseOptions(['john-bull', 'american'], false)).toEqual([
+      { engine: 'mogul', slot: 0, tradeIn: 'john-bull', skip: false, cost: 7000 },
     ]);
   });
 

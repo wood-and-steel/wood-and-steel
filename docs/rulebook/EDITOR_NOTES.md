@@ -24,11 +24,10 @@ Each is marked ⚑Qn in the book. The book doesn't invent an answer to any of th
 | Q8 | The app's menu lets a player discard a claimed Market Contract (not replaced in the Market). Is that a rule, and does it cost an Action? | Not in the book | Nothing |
 | Q9 | Buying an Engine: `Game rules.md` says the trade-in value "may be applied", and a player with two Engines who doesn't trade in "must discard one". In the app, replacing an Engine always credits its Trade-in Value, so declining the credit is never better. The book says you always get it. Confirm. | [Buy an Engine](Wood%20and%20Steel%20Rulebook.md#buy-an-engine) | You always get the Trade-in Value |
 | Q10 | Now that the app tracks money, Engine types, Cargo and Upgrades, do the player boards, engine cards, commodity tokens and upgrade tokens stay in the box? | [Components](Wood%20and%20Steel%20Rulebook.md#components) | Lists only map, tokens, markers, discs and the app |
-| Q11 | "Route" or "segment"? The rules and app use both: "per route" for Independent Railroads, "segments" on engine cards and for movement. The book uses **Route** throughout and notes the synonym in the Glossary. Pick one for the components and app. | Glossary | Route |
 | Q12 | May a player take no Actions and just end the turn? | [Your Turn](Wood%20and%20Steel%20Rulebook.md#your-turn) | "Up to 2", so yes |
-| Q14 | Hub track discount: `Game rules.md` says the Route must be "connected to the hub city or either of the segment's ends has a connection to the hub city". The rules code reads it as "either City is the Hub or one Route from it on the map". The book uses the code's reading. Confirm. | [Hub](Wood%20and%20Steel%20Rulebook.md#hub) | The code's reading |
+| Q14 | Hub track discount: `Game rules.md` says the Segment must be "connected to the hub city or either of the segment's ends has a connection to the hub city". The rules code reads it as "either City is the Hub or one Segment from it on the map". The book uses the code's reading. Confirm. | [Hub](Wood%20and%20Steel%20Rulebook.md#hub) | The code's reading |
 | Q17 | Railyard: "within two segments" on the map, or along the owner's Network? | [Railyard](Wood%20and%20Steel%20Rulebook.md#railyard) | Not stated; the example reads it as on the map |
-| Q19 | An Independent Railroad can grow onto a Route a player has built but not yet delivered along (the app only avoids Cities near players' deliveries). What happens then? | Not in the book | Nothing |
+| Q19 | An Independent Railroad can grow onto a Segment a player has built but not yet delivered along (the app only avoids Cities near players' deliveries). What happens then? | Not in the book | Nothing |
 
 ## Out-of-date statements in the existing docs
 
@@ -37,21 +36,20 @@ Found while writing. `Game rules.md` has since been replaced by [RULES_AGENT_GUI
 - **`Game rules.md`, Set Up:** "make a note they have $10,000 cash and $0 debt" on paper, and "switch to the Contracts tab". The app tracks money now, and Home is the only page.
 - **`Game rules.md`, App:** describes a Railroads tab. It's now the "Acquire a railroad" step of Actions.
 - **`Game rules.md`, Regional Office:** "additional contract… (Not yet implemented)". It is implemented (`generatePrivateContractSpecs` in `src/Contract.ts`).
-- **`src/rules/playerBoard.ts`:** the John Bull's effect reads "Must be traded in for the American", and the printed player board says "Cover this space with the 4-4-0 American". The clarified rule (2026-11-09) and the app let you keep the John Bull.
 - **`Game rules.md`, Upgraded Stations and Timetable:** "Run a Train action", "Run Trains action" and "Run trains" are all used. The book uses **Run Trains**.
 
 ## Choices that change wording, not rules
 
 - **Actions are named as the app's Actions sheet names them**, in title case: "Acquire a railroad" appears as Acquire an Independent Railroad (the full name) with the app label in the callout; "Discard and draw new contract" became **Discard and Draw a New Contract**.
-- **Movement and building are counted in Routes**, since the map prints Routes and their prices, not lengths. A Route's length only sets its price, which is printed.
-- **Build costs are taught from the printed price**, not the length table, because the board already prints each Route's price, doubled for Mountain Routes. The length table is still correct: printed price + $1,000 parallel (+ $2,000 Mountain) matches it.
-- **"Independent Railroads never take a Mountain Route printed $10,000 or more"** restates "mountainous routes of length 4 or more" in terms players can see on the board.
+- **Movement and building are counted in Segments**, since the map prints Segments and their prices, not lengths. A Segment's length only sets its price, which is printed.
+- **Build costs are taught from the printed price**, not the length table, because the board already prints each Segment's price, doubled for Mountain Segments. The length table is still correct: printed price + $1,000 parallel (+ $2,000 Mountain) matches it.
+- **"Independent Railroads never take a Mountain Segment printed $10,000 or more"** restates "mountainous routes of length 4 or more" in terms players can see on the board.
 - **The 1⅓× bonus** never actually needs rounding: every Contract is worth a multiple of $3,000. The rounding rule is kept anyway.
 - **Bankruptcy, the West Coast bonus, Go First and connection bonuses** are listed as in development, not taught, because the app doesn't support them.
 
 ## Illustrations
 
-Every figure is a draft for an illustrator. The map figures are drawn from `src/data/cityPoints.ts` and `src/data/routes.ts`, so Cities, Routes and prices are accurate; the board's art, curves and commodity icons aren't (icons are lettered circles in their group colors).
+Every figure is a draft for an illustrator. The map figures are drawn from `src/data/cityPoints.ts` and `src/data/routes.ts`, so Cities, Segments and prices are accurate; the board's art, curves and commodity icons aren't (icons are lettered circles in their group colors).
 
 | Fig. | File | Shows | Brief for final art |
 |---|---|---|---|
@@ -89,7 +87,7 @@ Every figure is a draft for an illustrator. The map figures are drawn from `src/
 
 **Consistency**
 - [x] Capitalized terms are bolded once where defined and listed in the Glossary.
-- [ ] One synonym remains on components and in the app: Route/segment (Q11).
+- [x] One term for the line between two cities: Segment, as on the engine cards and in the app (Q11, decided 2026-12-02).
 - [ ] Icons: the book has no icon key yet; the board's commodity icons need one (add when final art exists).
 - [x] Numbers match `src/rules/rulesData.ts`, the Quick Reference, and the app.
 

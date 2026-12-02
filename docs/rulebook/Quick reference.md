@@ -9,24 +9,26 @@
 | Action | Summary |
 |---|---|
 | Run Trains | Move one or both Engines, each once per turn |
-| Build Track | Pay printed price; up to 2 Routes, 3 with Employment Office |
+| Build Track | Pay printed price; up to 2 Segments, 3 with Employment Office |
 | Buy an Engine | Next level up, less trade-in |
 | Buy an Upgrade | $10,000 – $20,000 |
-| Acquire an Independent Railroad | $3,000 per Route ($4,000 after any Western delivery) · +1 Railroad Tie at end |
+| Acquire an Independent Railroad | $3,000 per Segment ($4,000 after any Western delivery) · +1 Railroad Tie at end |
 | Borrow Money | Multiples of $5,000 |
 | Repay Debt | $5,000 or $10,000, from $20,000+ Debt, never below $15,000 |
 | Discard and Draw a New Private Contract | — |
 
 Free Actions: pick up a Commodity · claim a Market Contract (Mogul or better, 1 at a time) · record Cargo · Undo.
 
+The Market holds one more Market Contract than there are players.
+
 ## Track
 
 | | Nobody there | Parallel |
 |---|---|---|
-| Route | Printed | + $1,000 |
-| Mountain Route | Printed | + $2,000 |
+| Segment | Printed | + $1,000 |
+| Mountain Segment | Printed | + $2,000 |
 
-Hub: $1,000 less if either city is your Hub or one Route from it.
+Hub: $1,000 less if either city is your Hub or one Segment from it.
 
 ## Fulfilling a Contract
 
@@ -51,7 +53,7 @@ Debt Service = $1,000 per $5,000 of Debt. Due: never while you've delivered only
 | 4-8-2 Mountain | 9 | $26,000 | $13,000 |
 | 4-6-6-4 Challenger | 11 | $30,000 | $15,000 |
 
-One level above your best (two with a Hub, +$5,000). At most 2 Engines.
+One level above your best (two with a Hub, +$5,000). At most 2 Engines. Your next Engine replaces the John Bull, so a Mogul is the first possible second Engine.
 
 ## Upgrades
 
@@ -59,12 +61,12 @@ One level above your best (two with a Hub, +$5,000). At most 2 Engines.
 |---|---|---|
 | Service Yard | $10,000 | Consolidation and better: +1 Range. Once anyone has a Consolidation |
 | Upgraded Stations | $10,000 | +$3,000 per delivery |
-| Roundhouse | $10,000 | Relay a Commodity; the 2nd Engine moves any number of Routes to meet the 1st, then up to its Range |
-| Employment Office | $10,000 | Build 3 Routes per Action |
-| Railyard | $10,000 | Its city supplies you everything within 2 Routes |
+| Roundhouse | $10,000 | Relay a Commodity; the 2nd Engine moves any number of Segments to meet the 1st, then up to its Range |
+| Employment Office | $10,000 | Build 3 Segments per Action |
+| Railyard | $10,000 | Its city supplies you everything within 2 Segments |
 | Hub | $15,000 | Engine skip · +1 offer · more Hub Contracts · −$1,000 track |
 | Timetable | $15,000 | Keep moving after a delivery |
-| Regional Office | $20,000 | 5 Cities in a Region nobody else is in · +2 Ties at end · +1 offer |
+| Regional Office | $20,000 | 5 Cities in a Region; one office per Region · +2 Ties at end · +1 offer |
 | Commodities Exchange | $20,000 | Reach every city supplying it · Monopoly Ties at end |
 
 ## End of the round

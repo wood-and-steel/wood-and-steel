@@ -3,7 +3,7 @@
  * turn's counted actions and run engines are rebuilt after a reload.
  */
 import type { EngineSlot } from '../../board/boardOps';
-import { MARKET_TABLEAU_SIZE } from '../../Contract';
+import { marketTableauSize } from '../../Contract';
 import type { GameContext, GameState } from '../../stores/gameStore';
 import { actionKind, type Action, type GameMove } from '../engine/actions';
 import { emptyTurnState, type ActionKind, type TurnState } from '../engine/world';
@@ -52,7 +52,7 @@ export function isMoveDone(
     case 'fillMarketTableau':
       return (
         G.contracts.filter((c) => c.type === 'market' && c.playerID === null && !c.fulfilled).length >=
-        MARKET_TABLEAU_SIZE
+        marketTableauSize(G.players.length)
       );
     case 'addContract': {
       const [commodity, destination] = move.args;

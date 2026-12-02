@@ -241,18 +241,18 @@ describe('ActionsSheet', () => {
       <ActionsSheet
         G={G}
         playerID="0"
-        player={player()}
+        player={player({ engines: ['american', null], cash: 20000 })}
         moves={{ buyEngine } as unknown as Moves}
         onNewPrivateContract={() => {}}
         onClose={() => {}}
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /Buy an engine/ }));
-    const rows = screen.getAllByRole('button', { name: /\$5K/ });
+    const rows = screen.getAllByRole('button', { name: /\$[57]K/ });
     expect(rows).toHaveLength(2);
     // The light or dark token is shown as the engine picture, named for screen readers.
     const tradeIn = screen.getByText(/trades in your/);
-    expect(tradeIn).toHaveTextContent(/trades in your\s*2-4-0 John Bull/);
+    expect(tradeIn).toHaveTextContent(/trades in your\s*4-4-0 American/);
     expect(within(tradeIn).getByRole('img', { name: 'Light' })).toBeInTheDocument();
     const empty = screen.getByText(/on your empty/);
     expect(within(empty).getByRole('img', { name: 'Dark' })).toBeInTheDocument();

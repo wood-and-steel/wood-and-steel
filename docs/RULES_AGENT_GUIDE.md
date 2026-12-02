@@ -64,14 +64,14 @@ Contract generation uses it to pick commodities and destinations near the player
 
 | Rulebook | Code |
 |---|---|
-| Route | A route key such as `"Boston-New York"` in `src/data/routes.ts`. The rules and UI also say **segment**; they mean the same thing. A route's `length` (1–5) only sets its build price; movement, build limits and Hub/Railyard ranges count routes. |
-| Mountain Route | `mountainous` on the route |
+| Segment | A route key such as `"Boston-New York"` in `src/data/routes.ts`; the code calls a Segment a **route**, and they mean the same thing. A route's `length` (1–5) only sets its build price; movement, build limits and Hub/Railyard ranges count routes. |
+| Mountain Segment | `mountainous` on the route |
 | Region | `RegionCode`: `NW NC NE SW SC SE`. Central = `NC SC`, Western = `NW SW` (`CENTRAL_REGIONS`, `WESTERN_REGIONS`). `cityRegion()` in `src/rules/regions.ts`. |
 | Railroad Ties | "ties". Per contract: `railroadTieValue()`; per acquisition: `ACQUISITION_TIES` × `railroadsAcquired`. |
 | Engine, light / dark token | `EngineSlot` `0` (light) / `1` (dark). `engines: [EngineTypeId \| null, EngineTypeId \| null]`, `cargo` likewise. |
 | Engine level | `engineLevel()`; John Bull = 0, Challenger = 8 |
 | Private Contract | `Contract` with `type: 'private'` |
-| Market Contract (open) | `type: 'market'`, `playerID: null`, not fulfilled. The open ones are the tableau (`openMarketContracts()`, `MARKET_TABLEAU_SIZE` = 3). |
+| Market Contract (open) | `type: 'market'`, `playerID: null`, not fulfilled. The open ones are the tableau (`openMarketContracts()`); it holds one more than the players (`marketTableauSize()`). |
 | Claimed Market Contract | `type: 'market'` with `playerID` set |
 | Countdown ("3 rounds left") | `roundsLeft` on an open market contract |
 | Debt Service history | `centralDebtServicePaid`, `westernDeliveryMade` on the player |
@@ -88,9 +88,9 @@ Every rules action, the app control that records it, the move behind it, and how
 | Rulebook action | Player app | Move(s) | Checks | Trusts the table for |
 |---|---|---|---|---|
 | Run Trains | Press a contract to fulfill it; pickup and cargo are optional | `toggleContractFulfilled`, `setCargo` | The contract is the player's (a market one must be claimed); debt service is payable from payout plus cash | Movement, range, network, taking Run Trains once a turn (so each engine runs at most once), the engine being in the destination with the commodity |
-| Build Track | Actions → Pay for track | `payForTrack` | A positive amount, in $1,000s, within cash | Route prices, parallel and Hub costs, connection, the 2- or 3-route limit |
-| Buy an Engine | Actions → Buy an engine | `buyEngine` | One level above best (two with a Hub, +$5,000), trade-in value, at most 2 engines, cash. Opens the Market on the first Mogul-or-better anyone buys. | Placing a new token on the player's network |
-| Buy an Upgrade | Actions → Buy an upgrade | `buyUpgrade` | Once each; Service Yard only after anyone owns a Consolidation; Hub city not another player's Hub; Regional Office region not another player's; monopoly commodity not taken and monopolizable; cash | Hub/Railyard city in the network; Regional Office's 5 cities and nobody else's routes; Exchange's connection to every supplier |
+| Build Track | Actions → Pay for track | `payForTrack` | A positive amount, in $1,000s, within cash | Segment prices, parallel and Hub costs, connection, the 2- or 3-segment limit |
+| Buy an Engine | Actions → Buy an engine | `buyEngine` | One level above best (two with a Hub, +$5,000), trade-in value, at most 2 engines, a John Bull is always the engine traded in, cash. Opens the Market on the first Mogul-or-better anyone buys. | Placing a new token on the player's network |
+| Buy an Upgrade | Actions → Buy an upgrade | `buyUpgrade` | Once each; Service Yard only after anyone owns a Consolidation; Hub city not another player's Hub; Regional Office region not another player's; monopoly commodity not taken and monopolizable; cash | Hub/Railyard city in the network; Regional Office's 5 cities; Exchange's connection to every supplier |
 | Acquire an Independent Railroad | Actions → Acquire a railroad | `acquireIndependentRailroad` | Price (`$3,000`/route, `$4,000` after any Western delivery), cash. Counts it in `railroadsAcquired` (its tie comes at the end of the game, so the app doesn't show it) and adds its cities to active cities. | That one of its cities is in the player's network |
 | Borrow Money | Loans | `borrow` | Multiple of $5,000 | — |
 | Repay Debt | Loans | `repay` | $5,000 or $10,000, debt ≥ $20,000, never below $15,000, cash | — |
@@ -178,7 +178,6 @@ Rules the rulebook describes that the code doesn't do, or does differently. Chec
 | Hub destinations: "your Hub City and the Cities next to it show up more often" | Only the Hub city is boosted; its neighbors aren't. |
 | Connection bonuses | Dropped from the rulebook; not built (⚑Q4) |
 | Discarding a claimed Market Contract | The app's contract menu allows it (`deleteContract`); the rules don't mention it (⚑Q8). |
-| John Bull effect text | `playerBoard.ts` still says it must be traded in for the American; the rules let you keep it. |
 
 ---
 

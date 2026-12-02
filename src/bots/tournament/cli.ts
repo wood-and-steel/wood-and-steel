@@ -1,7 +1,7 @@
 /**
  * Run a bot tournament (docs/BOT_PLAN.md, Tournament):
  *
- *   npm run bots:tournament -- --games 200 --players 4 --seed 1 --rounds 80 --markets 3
+ *   npm run bots:tournament -- --games 200 --players 4 --seed 1 --rounds 80
  *   npm run bots:tournament -- --games 60 --players 1 --seed 2 --name solo
  *
  * Plays headless bot-only games through the real moves, store, runner, and heuristic, then writes
@@ -48,15 +48,18 @@ function name(): string {
 }
 const reportName = name();
 
+const { marketTableauSize } = await import('../../Contract');
+const { runTournament } = await import('./runTournament');
+const players = arg('players', 4);
 const options = {
   games: arg('games', 60),
-  players: arg('players', 4),
+  players,
   seed: arg('seed', 1),
   maxRounds: arg('rounds', 80),
-  markets: arg('markets', 3),
+  // Market contracts at the start of play; by default the full tableau for the player count.
+  markets: arg('markets', marketTableauSize(players)),
 };
 
-const { runTournament } = await import('./runTournament');
 const { csvReport, markdownReport } = await import('./summarize');
 
 const started = Date.now();

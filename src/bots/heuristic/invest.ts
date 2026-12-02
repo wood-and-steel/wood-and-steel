@@ -27,7 +27,7 @@ import {
 } from '../engine/rulesData';
 import { gameEndTies } from '../engine/scoring';
 import { engineTypes, fulfilledContracts, hasUpgrade, openMarketContracts, type BotWorld } from '../engine/world';
-import { MARKET_TABLEAU_SIZE, moneyValue, railroadTieValue } from '../../Contract';
+import { marketTableauSize, moneyValue, railroadTieValue } from '../../Contract';
 import { engineLevel } from '../engine/world';
 import type { Params } from './params';
 import { affinity, type Affinity } from './strategies';
@@ -50,7 +50,7 @@ export function historicalRate(world: BotWorld, p: Params): number {
 }
 
 /** A typical game (tournament averages), before the bots have a record to go by. */
-export const TYPICAL_GAME_ROUNDS = 38;
+export const TYPICAL_GAME_ROUNDS = 31;
 export const TYPICAL_DELIVERIES_PER_ROUND = 0.35;
 /** Rounds of the typical game blended into a record, so an early record doesn't swing estimates. */
 const PRIOR_ROUNDS = 8;
@@ -115,7 +115,7 @@ function engineValue(world: BotWorld, p: Params, w: BotWorld['bot']['weights'], 
   if (!ownsEngineAtLeast(world, MARKET_CONTRACT_MIN_ENGINE) && engineLevel(purchase.engine) >= engineLevel(MARKET_CONTRACT_MIN_ENGINE)) {
     // The first Mogul (or better) on the table fills the market tableau.
     const opensMarket = !world.players.some(([id]) => ownsEngineAtLeast(world, MARKET_CONTRACT_MIN_ENGINE, id));
-    const markets = opensMarket ? MARKET_TABLEAU_SIZE : openMarketContracts(world).length;
+    const markets = opensMarket ? marketTableauSize(world.players.length) : openMarketContracts(world).length;
     value += perTurn * p.horizon * 0.15 * (2 - w.tiesOverMoney) * Math.min(1, markets);
   }
   if (purchase.engine === 'mountain' || purchase.engine === 'challenger') value += perTurn * p.horizon * 0.2;

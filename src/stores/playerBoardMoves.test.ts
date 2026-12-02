@@ -114,10 +114,19 @@ describe('buying an engine', () => {
 
   test('only one level up, or two with a Hub for $5,000 more', () => {
     setUp({ cash: 50000 });
-    expect(buyEngine(1, 'mogul')).toBe(false);
+    expect(buyEngine(0, 'mogul')).toBe(false);
     setUp({ cash: 50000, hubCity: 'Boston' });
-    expect(buyEngine(1, 'mogul')).toBe(true);
+    expect(buyEngine(0, 'mogul')).toBe(true);
     expect(me().cash).toBe(50000 - 7000 - 5000);
+  });
+
+  test('an engine bought while owning a John Bull replaces it', () => {
+    setUp({ cash: 50000 });
+    expect(buyEngine(1, 'american')).toBe(false);
+    expect(buyEngine(0, 'american')).toBe(true);
+    expect(me()).toMatchObject({ engines: ['american', null], cash: 45000 });
+    setUp({ cash: 50000, hubCity: 'Boston' });
+    expect(buyEngine(1, 'mogul')).toBe(false);
   });
 
   test('refused without the cash', () => {

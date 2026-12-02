@@ -32,7 +32,7 @@ The game ends after the round in which a player reaches 40 Railroad Ties from de
 
 The core of the game is a lightweight series of choices that support each other, building your rail company. Every turn you take Actions. Running your engines lets you pick up Commodities and deliver them, paying you cash and rewarding Railroad Ties.
 
-Spend that cash along with money you borrow to build new tracks, buy faster engines, and upgrade your company. As you play, you will be able to make deliveries over longer distances, increasing your ability to make money and gain Railroad Ties. You are not the only person vying to win, though. The other players may build routes or take market contracts you've got your eye on, and between rounds, the independent railroads grow and new market contracts may appear.
+Spend that cash along with money you borrow to build new tracks, buy faster engines, and upgrade your company. As you play, you will be able to make deliveries over longer distances, increasing your ability to make money and gain Railroad Ties. You are not the only person vying to win, though. The other players may build segments or take market contracts you've got your eye on, and between rounds, the independent railroads grow and new market contracts may appear.
 
 ---
 
@@ -42,8 +42,8 @@ Spend that cash along with money you borrow to build new tracks, buy faster engi
 
 Component | Used for |
 |---|---|
-| Map board | Cities, Routes, Commodities, Regions |
-| Black erasable marker | Drawing the Independent Railroads' Routes |
+| Map board | Cities, Segments, Commodities, Regions |
+| Black erasable marker | Drawing the Independent Railroads' Segments |
 
 ### For each player
 
@@ -82,7 +82,7 @@ Each round, the app will inform you how Independent Railroads grow and which con
 1. Put the map board in the middle of the table where everyone can reach it.
 2. One player, the host, opens the app at woodandsteel.pettiross.com, chooses the number of players, and shares the 5-letter game code or QR code so other players can join the game. When all other players have joined and typed in a name, the host starts the game.
 3. The app randomly assigns the player order and color. This order stays the same all game, so this is a good time to change seats if you'd like.
-4. Each player takes the 2 engine tokens, marker pen, and 2 upgrade discs of their color. Then, each player is prompted to choose one of the Starting Routes:
+4. Each player takes the 2 engine tokens, marker pen, and 2 upgrade discs of their color. Then, each player is prompted to choose one of the Starting Segments:
 
    - Montreal – Quebec City
    - Boston – Portland ME
@@ -91,10 +91,10 @@ Each round, the app will inform you how Independent Railroads grow and which con
    - Norfolk – Raleigh
    - Charleston – Savannah
 
-   *No two players may share a Starting Route or a city, so only one player can take one of the two Routes including Philadelphia.
+   *No two players may share a Starting Segment or a city, so only one player can take one of the two Segments including Philadelphia.
 
-5. Draw your Starting Route on the map with your marker.
-6. When everyone has chosen, the app places the Independent Railroads. draw each of their Routes on the map with the black marker.
+5. Draw your Starting Segment on the map with your marker.
+6. When everyone has chosen, the app places the Independent Railroads. draw each of their Segments on the map with the black marker.
 7. The app deals each player a Private Contract, which they can see in their app.
 8. Put your lighter-colored engine token on either of your two cities.
 
@@ -110,17 +110,17 @@ Each player begins with:
 
 ## Core Concepts
 
-### Cities and Routes
+### Cities and Segments
 
-A Route is the line between two neighboring cities. Each Route has its build price printed on it. A mountain symbol marks a Mountain Route; these are more expensive to build. Larger cities are more likely to have contracts assigned to them. Some cities start larger than others, but delivering to a city or delivering a commodity supplied by a city make that city grow.
+A Segment is the line between two neighboring cities. Each Segment has its build price printed on it. A mountain symbol marks a Mountain Segment; these are more expensive to build. Larger cities are more likely to have contracts assigned to them. Some cities start larger than others, but delivering to a city or delivering a commodity supplied by a city make that city grow.
 
-![Fig. 4 — Reading the map: a city, its Commodities, a Route with its price, a Mountain Route, and a Region border](illustrations/fig-04-map-anatomy.svg)
+![Fig. 4 — Reading the map: a city, its Commodities, a Segment with its price, a Mountain Segment, and a Region border](illustrations/fig-04-map-anatomy.svg)
 
-Movement and building count Routes: an Engine with Range 3 moves along up to 3 Routes in a single Action. Route price does not affect how far an Engine can travel.
+Movement and building count Segments: an Engine with Range 3 moves along up to 3 Segments in a single Action. Segment price does not affect how far an Engine can travel.
 
 ### Your Network
 
-Your Network is every Route you've built or acquired as part of an Independent Railroad. Your Engines move only along your Network. More than one player may build on the same Route with a Parallel track; nobody may build on a Route that belongs to an Independent Railroad.
+Your Network is every Segment you've built or acquired as part of an Independent Railroad. Your Engines move only along your Network. More than one player may build on the same Segment with a Parallel track; nobody may build on a Segment that belongs to an Independent Railroad.
 
 ### Commodities and Cargo
 
@@ -138,7 +138,7 @@ A Contract names a Commodity and a destination city. Deliver that Commodity ther
 
 A **Private Contract** is yours alone. You always have exactly one.
 
-**Market Contracts** may be claimed by anyone from the tableau of Market Contracts in the app by picking up the contract's commodity as cargo. The market opens the first time any player buys a 2-6-0 Mogul or better Engine. Once a player has claimed a Market Contract, they may fulfill it.
+**Market Contracts** may be claimed by anyone from the tableau of Market Contracts in the app by picking up the contract's commodity as cargo. The market opens the first time any player buys a 2-6-0 Mogul or better Engine. The Market holds one more Market Contract than there are players: 5 in a 4-player game. Once a player has claimed a Market Contract, they may fulfill it.
 
 Each player may hold only one claimed Market Contract at a time.
 
@@ -146,7 +146,7 @@ Market Contracts age out of the market tableau, reflecting the changing tastes o
 
 **Contract Value:** Contracts have a value in both Cash and Railroad Ties.
 
-- **Cash:** $3,000 for every Route between the destination and the nearest city that supplies the Commodity, counted along the map's shortest path, not your track.
+- **Cash:** $3,000 for every Segment between the destination and the nearest city that supplies the Commodity, counted along the map's shortest path, not your track.
 
 - **Railroad Ties:** One, plus 1 for each Region border between the destination and the nearest Region that supplies the Commodity, up to a maximum of 4. See Fig. 5.
 
@@ -185,9 +185,9 @@ When the last player in order ends their turn, the round ends.
 | Action | Cost | In short |
 |---|---|---|
 | [Run Trains](#run-trains) | — | Move one or both Engines; pick up and deliver |
-| [Build Track](#build-track) | Printed price per Route, more for parallel tracks | Draw up to 2 new Routes |
+| [Build Track](#build-track) | Printed price per Segment, more for parallel tracks | Draw up to 2 new Segments |
 | [Buy an Engine](#buy-an-engine) | $5,000 – $30,000 | Get a faster Engine |
-| [Acquire an Independent Railroad](#acquire-an-independent-railroad) | $3,000 or $4,000 per Route | Add its Routes to your Network; +1 Railroad Tie at game end |
+| [Acquire an Independent Railroad](#acquire-an-independent-railroad) | $3,000 or $4,000 per Segment | Add its Segments to your Network; +1 Railroad Tie at game end |
 | [Borrow Money](#borrow-money) | — | Take $5,000 or more as Cash and Debt |
 | [Repay Debt](#repay-debt) | $5,000 or $10,000 | Pay down Debt |
 | [Discard and Draw a New Contract](#discard-and-draw-a-new-contract) | — | Swap your Private Contract for one of new offers |
@@ -216,7 +216,7 @@ Free Actions don't count toward your two Actions. You may take them any time dur
 
 - Like every Action, Run Trains can be taken only once per turn, so each Engine runs at most once per turn. To run both Engines, run them both in the same Action.
 - An Engine may stop short of its Range.
-- Engines move only along Routes in your Network. 
+- Engines move only along Segments in your Network. 
 - Any number of Engines may be in a city.
 - As an Engine moves, it may pick up and deliver: see [Free Actions](#free-actions) and [Fulfilling a Contract](#fulfilling-a-contract).
 
@@ -232,7 +232,7 @@ When an Engine carrying a Commodity is in the destination city of one of your Co
 
 ![Fig. 7 — Red runs a Mogul from Portland ME via Boston to New York, picking up Machinery in Boston and delivering it in New York](illustrations/fig-xx-run-trains.png)
 
-> **EXAMPLE.** Red's Network includes the routes along Portland ME – Boston – New York. Red's 2-6-0 Mogul (Range 3) **(1)** is empty in Portland, and Red's Private Contract is *Machinery to New York: $3,000, 1 Railroad Tie*.
+> **EXAMPLE.** Red's Network includes the segments along Portland ME – Boston – New York. Red's 2-6-0 Mogul (Range 3) **(1)** is empty in Portland, and Red's Private Contract is *Machinery to New York: $3,000, 1 Railroad Tie*.
 >
 > At the start of their turn, Red takes the Run Trains action. Boston supplies Machinery, so the Mogul picks it up for free **(2)** when it moves to Boston. It then moves Boston → New York **(3)** where Red fulfills the Contract. Because this fulfilled the Contract (and Red does not have the Timetable upgrade), the Mogul must stop here even though it has a Range of 3.
 >
@@ -277,31 +277,31 @@ Debt Service is $1,000 for every $5,000 of Debt you have. Whether it's due on a 
 
 ### Build Track
 
-*Draw up to 2 new Routes in your color.*
+*Draw up to 2 new Segments in your color.*
 
-**Cost:** The price printed on each Route, adjusted as below.
+**Cost:** The price printed on each Segment, adjusted as below.
 
-- Each new Route must touch your Network, or the other Route you build in the same Action.
-- You may not build on a Route that belongs to an Independent Railroad.
-- **Parallel track:** You may build a Route that other players have already built. It costs $1,000 more ($2,000 more on a Mountain Route), however many players are already on it. Draw your line beside theirs.
-- With an [Employment Office](#employment-office), you may build 3 Routes instead of 2.
-- With the [Hub](#hub) Upgrade, Routes near your Hub city cost $1,000 less.
+- Each new Segment must touch your Network, or the other Segment you build in the same Action.
+- You may not build on a Segment that belongs to an Independent Railroad.
+- **Parallel track:** You may build a Segment that other players have already built. It costs $1,000 more ($2,000 more on a Mountain Segment), however many players are already on it. Draw your line beside theirs.
+- With an [Employment Office](#employment-office), you may build 3 Segments instead of 2.
+- With the [Hub](#hub) Upgrade, Segments near your Hub city cost $1,000 less.
 
-| You pay | Nobody on the Route yet | Parallel |
+| You pay | Nobody on the Segment yet | Parallel |
 |---|---|---|
-| Route ($2,000 – $6,000 printed) | Printed price | Printed price + $1,000 |
-| Mountain Route ($4,000 – $12,000 printed) | Printed price | Printed price + $2,000 |
+| Segment ($2,000 – $6,000 printed) | Printed price | Printed price + $1,000 |
+| Mountain Segment ($4,000 – $12,000 printed) | Printed price | Printed price + $2,000 |
 | Near your Hub city | $1,000 less | $1,000 less |
 
-![Fig. 9 — Red builds two Routes west from Philadelphia](illustrations/fig-09-build-track.svg)
+![Fig. 9 — Red builds two Segments west from Philadelphia](illustrations/fig-09-build-track.svg)
 
-> **EXAMPLE.** Red builds Philadelphia – Pittsburgh (a Mountain Route, printed $6,000) and Pittsburgh – Cleveland (printed $2,000). Pittsburgh – Cleveland doesn't touch Red's Network, but it touches the other Route Red is building, so it's allowed.
+> **EXAMPLE.** Red builds Philadelphia – Pittsburgh (a Mountain Segment, printed $6,000) and Pittsburgh – Cleveland (printed $2,000). Pittsburgh – Cleveland doesn't touch Red's Network, but it touches the other Segment Red is building, so it's allowed.
 >
 > Blue already has track on Philadelphia – Pittsburgh, so Red's is parallel: $6,000 + $2,000 = $8,000. Pittsburgh – Cleveland is empty: $2,000. **Total: $10,000.**
 >
-> *With a Hub in Philadelphia:* both Routes get the Hub discount. Philadelphia – Pittsburgh touches the Hub ($8,000 − $1,000 = $7,000), and Pittsburgh is one Route from the Hub ($2,000 − $1,000 = $1,000). **Total: $8,000.**
+> *With a Hub in Philadelphia:* both Segments get the Hub discount. Philadelphia – Pittsburgh touches the Hub ($8,000 − $1,000 = $7,000), and Pittsburgh is one Segment from the Hub ($2,000 − $1,000 = $1,000). **Total: $8,000.**
 
-> 📲 **Actions → Pay for track:** and type what the Routes cost in total. The app takes the money; it doesn't check the prices, so say them out loud.
+> 📲 **Actions → Pay for track:** and type what the Segments cost in total. The app takes the money; it doesn't check the prices, so say them out loud.
 
 ### Buy an Engine
 
@@ -311,12 +311,13 @@ Debt Service is $1,000 for every $5,000 of Debt you have. Whether it's due on a 
 
 - You may buy only the Engine one level above the best Engine you own. With the [Hub Upgrade](#hub), you may instead buy two levels above for $5,000 more.
 - If you have one Engine, you may either trade in your Engine or buy a second one with this action. If you have two Engines, you may only trade one of them in.
+- **The John Bull can't be kept.** While you own the John Bull, the Engine you buy must replace it. The 2-6-0 Mogul is the first Engine you can buy as a second Engine.
 - When you buy a second Engine, assign it to your darker-colored Engine token and place it in any city in your Network. It may immediately pick up a Commodity there.
 - When you trade in an Engine, you get its trade-in value (half its price, rounded down to the nearest $1,000) discounted from the new one. The token stays where it is, with its Cargo; only the engine type changes.
 
 | Level | Engine | Range | Price | Trade-in Value | Notes |
 |---|---|---|---|---|---|
-| 0 | 2-4-0 John Bull | 1 | (start) | $0 | |
+| 0 | 2-4-0 John Bull | 1 | (start) | $0 | Your next Engine replaces it |
 | 1 | 4-4-0 American | 2 | $5,000 | $2,000 | |
 | 2 | 2-6-0 Mogul | 3 | $7,000 | $3,000 | You may claim Market Contracts |
 | 3 | 2-8-0 Consolidation | 4 | $10,000 | $5,000 | Opens the [Service Yard](#service-yard) for everyone |
@@ -326,10 +327,10 @@ Debt Service is $1,000 for every $5,000 of Debt you have. Whether it's due on a 
 | 7 | 4-8-2 Mountain | 9 | $26,000 | $13,000 | Contracts it fulfills pay 1⅓× |
 | 8 | 4-6-6-4 Challenger | 11 | $30,000 | $15,000 | Contracts it fulfills pay 1⅓×; +2 Railroad Ties at game end |
 
-> **EXAMPLE.** Red owns a John Bull and an American, so Red's next Engine must be a Mogul ($7,000). Red has two choices:
+> **EXAMPLE.** Red traded in the John Bull for an American, so Red's next Engine must be a Mogul ($7,000). Red has two choices:
 >
-> - Trade in the John Bull ($0): pay $7,000, and own an American and a Mogul.
-> - Trade in the American ($2,000): pay $5,000, and own a John Bull and a Mogul.
+> - Trade in the American ($2,000): pay $5,000, and own a Mogul.
+> - Buy a second Engine: pay $7,000, and own an American and a Mogul.
 >
 > With a Hub, Red could skip the Mogul and buy a Consolidation for $10,000 + $5,000 = $15,000, less a trade-in.
 
@@ -339,17 +340,17 @@ Debt Service is $1,000 for every $5,000 of Debt you have. Whether it's due on a 
 
 *Buy one Independent Railroad whose cities touch your Network.*
 
-**Cost:** $3,000 per Route the Independent Railroad owns. Once any player has fulfilled a Contract in a Western Region, $4,000 per Route.
+**Cost:** $3,000 per Segment the Independent Railroad owns. Once any player has fulfilled a Contract in a Western Region, $4,000 per Segment.
 
 - At least one of its cities must be in your Network.
-- Its Routes become part of your Network. On the board, erase the black routes of the Independent Railroad and redraw them with your color.
+- Its Segments become part of your Network. On the board, erase the black segments of the Independent Railroad and redraw them with your color.
 - You gain 1 Railroad Tie at the end of the game.
 
-![Fig. 11 — Orange acquires a two-Route railroad at Duluth](illustrations/fig-11-acquire.svg)
+![Fig. 11 — Orange acquires a two-Segment railroad at Duluth](illustrations/fig-11-acquire.svg)
 
 > **EXAMPLE.** Orange's track reaches Duluth. The *Lake Superior & Northern* owns Duluth – Thunder Bay and Thunder Bay – Winnipeg. Orange pays 2 × $3,000 = **$6,000** and will gain 1 Railroad Tie at the end of the game. If any player had already delivered to the West, it would cost 2 × $4,000 = **$8,000**.
 
-> 📲 **Actions → Acquire a railroad** lists every Independent Railroad with its Routes and the price.
+> 📲 **Actions → Acquire a railroad** lists every Independent Railroad with its Segments and the price.
 
 ### Borrow Money
 
@@ -421,7 +422,7 @@ Each Upgrade is bought with the [Buy an Upgrade](#buy-an-upgrade) Action and las
 | [Railyard](#railyard) | $10,000 | A city in your Network with no Railyard | Railyard disc |
 | [Hub](#hub) | $15,000 | A city in your Network that isn't another player's Hub | Hub disc |
 | [Timetable](#timetable) | $15,000 | — | — |
-| [Regional Office](#regional-office) | $20,000 | 5 cities in a Region with no other player's routes | — |
+| [Regional Office](#regional-office) | $20,000 | 5 cities of a Region in your Network, and no other player has that Region's office | — |
 | [Commodities Exchange](#commodities-exchange) | $20,000 | Network reaches all cities supplying an eligible commodity | — |
 
 ### Service Yard
@@ -443,7 +444,7 @@ Your Hub gives you four things:
 1. **Improved Engine choices:** you may buy an Engine two levels above your best, for $5,000 more.
 2. **More Contract offers:** you get one more Private Contract offer each time you're offered new ones.
 3. **Destination focus:** your Hub city and the cities next to it show up more often in your Private Contracts.
-4. **Track discount:** each Route you build costs $1,000 less if either of its cities is your Hub, or is one Route from your Hub on the map. Take the $1,000 off last, after parallel and Mountain costs. ⚑Q14
+4. **Track discount:** each Segment you build costs $1,000 less if either of its cities is your Hub, or is one Segment from your Hub on the map. Take the $1,000 off last, after parallel and Mountain costs. ⚑Q14
 
 ### Timetable
 
@@ -454,20 +455,20 @@ When an Engine fulfills a Contract, it doesn't have to stop. It may keep moving,
 When you take Run Trains, your two Engines may relay a Commodity. The relay is that turn's run for both Engines, so neither Engine moves again that turn.
 
 1. Your first Engine carries a Commodity as far as you like, up to its Range.
-2. Your second Engine must be empty. Move it along your Network to the city where the first Engine stopped, **any number of Routes** away.
-3. The Commodity moves to the second Engine, which then runs normally from that city, up to its Range. The Routes it moved to meet the first Engine don't count against its Range.
+2. Your second Engine must be empty. Move it along your Network to the city where the first Engine stopped, **any number of Segments** away.
+3. The Commodity moves to the second Engine, which then runs normally from that city, up to its Range. The Segments it moved to meet the first Engine don't count against its Range.
 
 ![Fig. 13 — A Roundhouse relay from Pittsburgh to Omaha](illustrations/fig-13-roundhouse.svg)
 
-> **EXAMPLE.** Red's Private Contract is *Steel to Omaha: $9,000, 2 Railroad Ties*. Red's American (Range 2) picks up Steel in Pittsburgh and runs Pittsburgh → Cincinnati → Saint Louis **(1)**. Red's Mogul (Range 3), empty in Chicago, moves 1 Route to Saint Louis **(2)** and takes the Steel. Then it runs Saint Louis → Kansas City → Omaha **(3)** and fulfills the Contract.
+> **EXAMPLE.** Red's Private Contract is *Steel to Omaha: $9,000, 2 Railroad Ties*. Red's American (Range 2) picks up Steel in Pittsburgh and runs Pittsburgh → Cincinnati → Saint Louis **(1)**. Red's Mogul (Range 3), empty in Chicago, moves 1 Segment to Saint Louis **(2)** and takes the Steel. Then it runs Saint Louis → Kansas City → Omaha **(3)** and fulfills the Contract.
 
 ### Employment Office
 
-Each Build Track Action, you may build 3 Routes instead of 2.
+Each Build Track Action, you may build 3 Segments instead of 2.
 
 ### Railyard
 
-Your Railyard city supplies you with every Commodity supplied within 2 Routes of it, regardless of whether any tracks—player or independent—are built there or not.
+Your Railyard city supplies you with every Commodity supplied within 2 Segments of it, regardless of whether any tracks—player or independent—are built there or not.
 
 On the board, put your Railyard disc on a city in your Network. A city can have only one Railyard.
 
@@ -480,12 +481,9 @@ Your Regional Office gives you two things:
 1. **End of game:** +2 Railroad Ties.
 2. **More Contract offers:** each time you're offered Private Contracts, one extra offer is for a Commodity from that Region.
 
-You may buy it if:
+You may buy it for a Region once at least 5 cities in that Region are in your Network. A Region can have only one player's Regional Office.
 
-- At least 5 cities in one Region are in your Network, and
-- No other player has a Route in that Region. A Route is in a Region when both its cities are.
-
-You may buy a Regional Office if there are Independent Railroad Routes in the Region. Other players may build track in the Region after you purchase its Regional Office.
+Other players' track and Independent Railroads in the Region don't matter.
 
 ### Commodities Exchange
 
@@ -508,7 +506,7 @@ Once you have a monopoly on a commodity, you are more likely to be offered Priva
 After the last player in order ends their turn, the round ends and the app reports changes in the Market and the Independent Railroads.
 
 1. **The Market ages.** Any Market Contracts that have expired leaves the Market, and a new one replaces it. Another unclaimed Market Contract may start expiring, counting down 5 rounds.
-2. **Independent Railroads grow.** From the end of round 2 on, each Independent Railroad has a chance to add new Routes. Draw the new routes on the map using the black market. Independent Railroads will never take a Mountain Route printed $10,000 or more.
+2. **Independent Railroads grow.** From the end of round 2 on, each Independent Railroad has a chance to add new Segments. Draw the new segments on the map using the black market. Independent Railroads will never take a Mountain Segment printed $10,000 or more.
 
 ![Fig. 14 — The Round Report](illustrations/fig-14-round-report.svg)
 
@@ -529,13 +527,13 @@ Then every player adds these end-of-game bonuses to the Railroad Ties they earne
 | **[Independent Railroads](#acquire-an-independent-railroad)** you acquired | 1 each |
 | **Monopoly** ([Commodities Exchange](#commodities-exchange)) | 2, 3 or 4 |
 | **[Regional Office](#regional-office)** | 2 |
-| **West Coast** | 3 for the first player to build a route to a west coast city (see below) |
+| **West Coast** | 3 for the first player to build a segment to a west coast city (see below) |
 | **4-6-6-4 Challenger** | 2 |
 
-The West Coast bonus is awarded only to the first player to build a route to Vancouver, Seattle, Portland OR, San Francisco,
+The West Coast bonus is awarded only to the first player to build a segment to Vancouver, Seattle, Portland OR, San Francisco,
 Los Angeles, or San Diego. The bonus is not multiplied for connecting to more than one of those cities; it is always just 3 points.
 
-The player with the most Railroad Ties wins. If there is a tie, the player with the most routes wins. If there is still a
+The player with the most Railroad Ties wins. If there is a tie, the player with the most segments wins. If there is still a
 tie, the player with the most upgrades wins. If they are still tied, they share the victory.
 
 > **EXAMPLE.** The game ends. Red has:
@@ -594,19 +592,19 @@ These are planned but not in the playtest yet. Don't play them unless the design
 | **Engine** | A token plus its engine type in the app. | [Buy an Engine](#buy-an-engine) |
 | **Free Action** | Something you may do on your turn without using an Action. | [Free Actions](#free-actions) |
 | **Fulfill** | Deliver a Contract's Commodity to its destination. | [Fulfilling a Contract](#fulfilling-a-contract) |
-| **Independent Railroad** | A Route network run by the app, drawn in black. | [Acquire an Independent Railroad](#acquire-an-independent-railroad) |
-| **Market** | The 3 open Market Contracts. | [Contracts](#contracts) |
+| **Independent Railroad** | A network of Segments run by the app, drawn in black. | [Acquire an Independent Railroad](#acquire-an-independent-railroad) |
+| **Market** | The open Market Contracts, one more than the number of players. | [Contracts](#contracts) |
 | **Market Contract** | A Contract any player may claim. | [Contracts](#contracts) |
 | **Monopoly** | Exclusive ownership of a Commodity, from the Commodities Exchange. | [Commodities Exchange](#commodities-exchange) |
-| **Mountain Route** | A Route with a mountain symbol; its price is doubled. | [Cities and Routes](#cities-and-routes) |
+| **Mountain Segment** | A Segment with a mountain symbol; its price is doubled. | [Cities and Segments](#cities-and-segments) |
 | **Network** | Your track plus your acquired Independent Railroads. | [Your Network](#your-network) |
-| **Parallel track** | A Route you build that another player has already built. | [Build Track](#build-track) |
+| **Parallel track** | A Segment you build that another player has already built. | [Build Track](#build-track) |
 | **Private Contract** | A Contract only you may fulfill. Everyone can see it. You always have one. | [Contracts](#contracts) |
 | **Railroad Ties** | Victory points. | [Railroad Ties](#railroad-ties) |
-| **Range** | How many Routes an Engine moves when it runs. | [Engines](#engines) |
+| **Range** | How many Segments an Engine moves when it runs. | [Engines](#engines) |
 | **Region** | One of six areas of the map. | [Regions](#regions) |
-| **Route** | The line between two neighboring cities. Engine cards and the app call it a *segment*. | [Cities and Routes](#cities-and-routes) |
-| **Starting Route** | Your first Route, chosen in setup. | [Setup](#setup) |
+| **Segment** | The line between two neighboring cities. | [Cities and Segments](#cities-and-segments) |
+| **Starting Segment** | Your first Segment, chosen in setup. | [Setup](#setup) |
 | **Trade-in Value** | Half an Engine's price, rounded down to $1,000. | [Buy an Engine](#buy-an-engine) |
 | **Upgrade** | A permanent advantage you buy. | [Upgrades](#upgrades) |
 | **Western Regions** | Northwest and Southwest. | [Regions](#regions) |

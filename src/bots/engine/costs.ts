@@ -34,7 +34,6 @@ import {
   engineLevel,
   engineTypes,
   hasUpgrade,
-  otherPlayerIDs,
   playerProps,
   type BotWorld,
 } from './world';
@@ -125,16 +124,7 @@ export function connectedToAllSuppliers(world: BotWorld, commodity: string, play
 
 const REGIONS: readonly RegionCode[] = ['NW', 'NC', 'NE', 'SW', 'SC', 'SE'];
 
-/** Whether another player owns track on a route with both cities in `region`. */
-function othersHaveRoutesIn(world: BotWorld, region: RegionCode): boolean {
-  const others = new Set(otherPlayerIDs(world));
-  return Object.entries(world.board.track).some(
-    ([key, owners]) =>
-      owners.some((id) => others.has(id)) && routeCities(key).every((c) => cities.get(c)?.region === region)
-  );
-}
-
-/** Regions where the bot touches 5+ cities, no one else has a route, and no one else holds the office. */
+/** Regions where the bot touches 5+ cities and no one else holds the office. */
 export function regionalOfficeRegions(world: BotWorld): RegionCode[] {
   const mine = networkCities(world);
   const claimed = new Set(
@@ -143,7 +133,7 @@ export function regionalOfficeRegions(world: BotWorld): RegionCode[] {
   return REGIONS.filter((region) => {
     if (claimed.has(region)) return false;
     const inRegion = [...mine].filter((c) => cities.get(c)?.region === region).length;
-    return inRegion >= REGIONAL_OFFICE_MIN_CITIES && !othersHaveRoutesIn(world, region);
+    return inRegion >= REGIONAL_OFFICE_MIN_CITIES;
   });
 }
 
