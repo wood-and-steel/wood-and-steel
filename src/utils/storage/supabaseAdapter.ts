@@ -14,15 +14,28 @@
  * - Table: games
  *   - code VARCHAR(5) PRIMARY KEY
  *   - state JSONB NOT NULL (contains {G: {...}, ctx: {...}})
- *   - metadata JSONB (contains {lastModified, playerNames, ...})
+ *   - metadata JSONB (gameMode, hostDeviceId, playerSeats, ...)
  *   - created_at TIMESTAMPTZ DEFAULT NOW()
- *   - last_modified TIMESTAMPTZ DEFAULT NOW()
+ *   - last_modified TIMESTAMPTZ DEFAULT NOW(): the state's version, set by the trigger in
+ *     games.sql (server clock, moves only when the state changes)
+ *
+ * Concurrency:
+ * - saveGame writes only the state, and with expectedLastModified only if the stored state is
+ *   still that version (a conditional update), so a stale device can't overwrite newer moves.
+ * - updateGameMetadata writes only if the metadata is unchanged since it was read, and retries
+ *   otherwise, so two devices joining at once both keep their seats.
+ * - createGame inserts, so it never replaces an existing game.
+ *
+ * Errors: when Supabase can't be reached (paused project, no network), every method throws
+ * CloudUnavailableError instead of reporting "not found".
  */
 
 import {
   StorageAdapter,
+  type CreateGameResult,
   type GameListItem,
-  type SaveGameResultObject,
+  type MetadataUpdater,
+  type SaveGameResult,
   type SubscribeCallback,
 } from './storageAdapter';
 import { serializeState, deserializeState, isValidSerializedState } from '../stateSerialization';
@@ -34,7 +47,7 @@ import { CloudUnavailableError, toCloudUnavailableError } from './cloudErrors';
 interface GamesRow {
   code: string;
   state?: unknown;
-  metadata?: Record<string, unknown>;
+  metadata?: Record<string, unknown> | null;
   last_modified?: string;
   created_at?: string;
 }
@@ -44,10 +57,26 @@ interface GamesRowPayload {
   new: GamesRow;
 }
 
+/** Postgres unique_violation: an insert used a code that's already taken. */
+const UNIQUE_VIOLATION = '23505';
+
+/** How many times updateGameMetadata re-reads and retries when another device wrote first. */
+const METADATA_UPDATE_ATTEMPTS = 5;
+
+/** Throw CloudUnavailableError if `error` means Supabase can't be reached. */
+function throwIfUnreachable(error: unknown): void {
+  const unavailable = toCloudUnavailableError(error);
+  if (unavailable) {
+    throw unavailable;
+  }
+}
+
 export class SupabaseAdapter extends StorageAdapter {
   private supabase: SupabaseClient;
-  /** Map of normalized code -> RealtimeChannel (one subscription per game). */
-  private activeSubscriptions: Map<string, RealtimeChannel> = new Map();
+  /** Normalized code -> its open channels (one per subscribeToGame call). */
+  private activeSubscriptions: Map<string, Set<RealtimeChannel>> = new Map();
+  /** Makes each channel's topic unique: realtime-js hands back an existing channel for a reused topic. */
+  private channelCount = 0;
 
   constructor(supabaseUrl: string, supabaseAnonKey: string) {
     super();
@@ -69,13 +98,98 @@ export class SupabaseAdapter extends StorageAdapter {
     return /^[A-Z]{4,5}$/.test(normalized);
   }
 
-  /** Save with optimistic locking: if expectedLastModified provided and server is >10s newer, flag conflict (last-write-wins). */
+  /** Serialize `state` for storage; null (and logs why) if it isn't a valid {G, ctx}. */
+  private _serialize(operation: string, code: string, state: SerializedState): unknown {
+    if (!state || typeof state !== 'object') {
+      console.error(
+        `[SupabaseAdapter.${operation}] Invalid state parameter for game "${code}": expected object, got ${typeof state}`
+      );
+      return null;
+    }
+
+    const { G, ctx } = state;
+
+    if (!G || typeof G !== 'object') {
+      console.error(
+        `[SupabaseAdapter.${operation}] Invalid G parameter for game "${code}": expected object, got ${typeof G}`
+      );
+      return null;
+    }
+
+    if (!ctx || typeof ctx !== 'object') {
+      console.error(
+        `[SupabaseAdapter.${operation}] Invalid ctx parameter for game "${code}": expected object, got ${typeof ctx}`
+      );
+      return null;
+    }
+
+    try {
+      return serializeState(G, ctx);
+    } catch (serializeError) {
+      const err = serializeError as Error;
+      console.error(`[SupabaseAdapter.${operation}] Serialization failed for game "${code}":`, err.message);
+      return null;
+    }
+  }
+
+  async createGame(
+    code: string,
+    state: SerializedState,
+    metadata: Record<string, unknown>
+  ): Promise<CreateGameResult> {
+    const operation = 'createGame';
+
+    if (!this._isValidCode(code)) {
+      console.error(`[SupabaseAdapter.${operation}] Invalid game code format:`, code);
+      return { success: false };
+    }
+
+    const normalizedCode = this._normalizeCode(code);
+
+    try {
+      const serialized = this._serialize(operation, normalizedCode, state);
+      if (serialized === null) {
+        return { success: false };
+      }
+
+      // Insert, never upsert: an existing game with this code must not be replaced.
+      // created_at and last_modified come from the server.
+      const { data, error } = await this.supabase
+        .from('games')
+        .insert({ code: normalizedCode, state: serialized, metadata })
+        .select('last_modified')
+        .single();
+
+      if (error) {
+        if (error.code === UNIQUE_VIOLATION) {
+          console.info(`[SupabaseAdapter.${operation}] Game code "${normalizedCode}" is already taken`);
+          return { success: false, codeTaken: true };
+        }
+        throwIfUnreachable(error);
+        console.error(`[SupabaseAdapter.${operation}] Failed to create game "${normalizedCode}":`, error.message);
+        return { success: false };
+      }
+
+      return { success: true, lastModified: (data as GamesRow).last_modified };
+    } catch (e) {
+      throwIfUnreachable(e);
+      const err = e as Error;
+      console.error(`[SupabaseAdapter.${operation}] Unexpected error creating game "${normalizedCode}":`, err.message);
+      console.error(`[SupabaseAdapter.${operation}] Error details:`, e);
+      return { success: false };
+    }
+  }
+
+  /**
+   * Save the state of an existing game (metadata is left alone). With expectedLastModified,
+   * this is a conditional update: if the stored state has moved on, nothing is written and the
+   * result carries `conflict` and the stored state.
+   */
   async saveGame(
     code: string,
     state: SerializedState,
-    metadata: Record<string, unknown> = {},
     expectedLastModified: string | null = null
-  ): Promise<boolean | SaveGameResultObject> {
+  ): Promise<SaveGameResult> {
     const operation = 'saveGame';
 
     if (!this._isValidCode(code)) {
@@ -86,119 +200,67 @@ export class SupabaseAdapter extends StorageAdapter {
     const normalizedCode = this._normalizeCode(code);
 
     try {
-      if (!state || typeof state !== 'object') {
-        console.error(
-          `[SupabaseAdapter.${operation}] Invalid state parameter for game "${normalizedCode}": expected object, got ${typeof state}`
-        );
+      const serialized = this._serialize(operation, normalizedCode, state);
+      if (serialized === null) {
         return { success: false };
       }
 
-      const { G, ctx } = state;
-
-      if (!G || typeof G !== 'object') {
-        console.error(
-          `[SupabaseAdapter.${operation}] Invalid G parameter for game "${normalizedCode}": expected object, got ${typeof G}`
-        );
-        return { success: false };
-      }
-
-      if (!ctx || typeof ctx !== 'object') {
-        console.error(
-          `[SupabaseAdapter.${operation}] Invalid ctx parameter for game "${normalizedCode}": expected object, got ${typeof ctx}`
-        );
-        return { success: false };
-      }
-
-      // Serialize state using stateSerialization utilities
-      let serialized: unknown;
-      try {
-        serialized = serializeState(G, ctx);
-      } catch (serializeError) {
-        const err = serializeError as Error;
-        console.error(
-          `[SupabaseAdapter.${operation}] Serialization failed for game "${normalizedCode}":`,
-          err.message
-        );
-        return { success: false };
-      }
-
-      const now = new Date().toISOString();
-      const gameMetadata = {
-        ...metadata,
-        lastModified: (metadata.lastModified as string) || now,
-      };
-
-      // Check existing game for conflict detection (expectedLastModified vs server last_modified)
-      const { data: existingGame, error: fetchError } = await this.supabase
+      // The trigger in games.sql replaces last_modified with the server's clock. The client time
+      // sent here only matters on a database where that trigger hasn't been installed yet.
+      let update = this.supabase
         .from('games')
-        .select('code, last_modified, state')
+        .update({ state: serialized, last_modified: new Date().toISOString() })
+        .eq('code', normalizedCode);
+      if (expectedLastModified) {
+        update = update.eq('last_modified', expectedLastModified);
+      }
+
+      const { data, error } = await update.select('last_modified');
+
+      if (error) {
+        throwIfUnreachable(error);
+        console.error(`[SupabaseAdapter.${operation}] Failed to save game "${normalizedCode}":`, error.message);
+        return { success: false };
+      }
+
+      const rows = (data ?? []) as GamesRow[];
+      if (rows.length > 0) {
+        return { success: true, lastModified: rows[0].last_modified };
+      }
+
+      // No row matched: either the game is gone, or its state moved on since expectedLastModified.
+      const { data: current, error: currentError } = await this.supabase
+        .from('games')
+        .select('state, last_modified')
         .eq('code', normalizedCode)
         .maybeSingle();
 
-      if (fetchError) {
+      if (currentError) {
+        throwIfUnreachable(currentError);
         console.error(
-          `[SupabaseAdapter.${operation}] Error checking existing game "${normalizedCode}":`,
-          fetchError.message
+          `[SupabaseAdapter.${operation}] Save of game "${normalizedCode}" did not apply, and reading it failed:`,
+          currentError.message
         );
         return { success: false };
       }
 
-      const existing = existingGame as GamesRow | null;
-      // Only flag significant conflict if server is >10s newer (avoids false positives from same-client rapid saves, stale cache, or replication delay)
-      let hasSignificantConflict = false;
-      if (expectedLastModified && existing) {
-        const serverLastModified = existing.last_modified;
-        if (serverLastModified !== expectedLastModified) {
-          const serverTime = new Date(serverLastModified ?? 0).getTime();
-          const expectedTime = new Date(expectedLastModified).getTime();
-          const timeDiff = serverTime - expectedTime;
-
-          if (timeDiff > 10000) {
-            hasSignificantConflict = true;
-            console.warn(
-              `[SupabaseAdapter.${operation}] Conflict detected for game "${normalizedCode}": expected ${expectedLastModified}, got ${serverLastModified}. Last-write-wins.`
-            );
-          }
-        }
+      if (!current) {
+        console.warn(`[SupabaseAdapter.${operation}] Game not found:`, normalizedCode);
+        return { success: false, notFound: true };
       }
-      // When expectedLastModified is null (cache miss), skip conflict detection to avoid false positives on first save
 
-      const gameData: Record<string, unknown> = {
-        code: normalizedCode,
-        state: serialized,
-        metadata: gameMetadata,
-        last_modified: now,
+      const row = current as GamesRow;
+      console.warn(
+        `[SupabaseAdapter.${operation}] Conflict for game "${normalizedCode}": expected version ${expectedLastModified}, stored ${row.last_modified}. Not saved.`
+      );
+      return {
+        success: false,
+        conflict: true,
+        lastModified: row.last_modified,
+        currentState: isValidSerializedState(row.state) ? deserializeState(row.state) : null,
       };
-
-      if (!existing) {
-        gameData.created_at = now;
-      }
-
-      // Supabase client has no typed schema for 'games' table; shape is correct at runtime
-      const gamesTable = this.supabase.from('games') as unknown as {
-        upsert: (data: Record<string, unknown>, options: { onConflict: string }) => Promise<{ error: { message: string } | null }>;
-      };
-      const { error: upsertError } = await gamesTable.upsert(gameData, {
-        onConflict: 'code',
-      });
-
-      if (upsertError) {
-        console.error(
-          `[SupabaseAdapter.${operation}] Failed to save game "${normalizedCode}":`,
-          upsertError.message
-        );
-        return { success: false };
-      }
-
-      if (hasSignificantConflict) {
-        console.info(
-          `[SupabaseAdapter.${operation}] Saved game "${normalizedCode}" with conflict resolution (last-write-wins)`
-        );
-        return { success: true, conflict: true, lastModified: now };
-      }
-
-      return { success: true, lastModified: now };
     } catch (e) {
+      throwIfUnreachable(e);
       const err = e as Error;
       console.error(
         `[SupabaseAdapter.${operation}] Unexpected error saving state for game "${normalizedCode}":`,
@@ -209,7 +271,7 @@ export class SupabaseAdapter extends StorageAdapter {
     }
   }
 
-  /** Last_modified timestamp for the game row (used for optimistic concurrency). */
+  /** The stored state's version (used for optimistic concurrency). */
   async getLastModified(code: string): Promise<string | null> {
     const operation = 'getLastModified';
 
@@ -226,12 +288,14 @@ export class SupabaseAdapter extends StorageAdapter {
         .eq('code', normalizedCode)
         .maybeSingle();
 
-      if (error || !data) {
+      if (error) {
+        throwIfUnreachable(error);
         return null;
       }
 
-      return (data as GamesRow).last_modified ?? null;
+      return (data as GamesRow | null)?.last_modified ?? null;
     } catch (e) {
+      throwIfUnreachable(e);
       const err = e as Error;
       console.error(
         `[SupabaseAdapter.${operation}] Error getting last_modified for game "${normalizedCode}":`,
@@ -259,6 +323,7 @@ export class SupabaseAdapter extends StorageAdapter {
         .maybeSingle();
 
       if (error) {
+        throwIfUnreachable(error);
         console.error(
           `[SupabaseAdapter.${operation}] Error loading game "${normalizedCode}":`,
           error.message
@@ -294,6 +359,7 @@ export class SupabaseAdapter extends StorageAdapter {
         return null;
       }
     } catch (e) {
+      throwIfUnreachable(e);
       const err = e as Error;
       console.error(
         `[SupabaseAdapter.${operation}] Unexpected error loading state for game "${normalizedCode}":`,
@@ -315,18 +381,17 @@ export class SupabaseAdapter extends StorageAdapter {
     const normalizedCode = this._normalizeCode(code);
 
     try {
-      if (this.activeSubscriptions.has(normalizedCode)) {
-        this._unsubscribeFromGame(normalizedCode);
-      }
+      this._unsubscribeFromGame(normalizedCode);
 
-      const { error } = await this.supabase.from('games').delete().eq('code', normalizedCode);
+      // A delete that matches nothing isn't an error, so ask for the deleted rows to tell.
+      const { data, error } = await this.supabase
+        .from('games')
+        .delete()
+        .eq('code', normalizedCode)
+        .select('code');
 
       if (error) {
-        if (error.code === 'PGRST116') {
-          // Not found (PostgREST 116)
-          console.warn(`[SupabaseAdapter.${operation}] Game not found:`, normalizedCode);
-          return false;
-        }
+        throwIfUnreachable(error);
         console.error(
           `[SupabaseAdapter.${operation}] Error deleting game "${normalizedCode}":`,
           error.message
@@ -334,9 +399,15 @@ export class SupabaseAdapter extends StorageAdapter {
         return false;
       }
 
+      if (!data || data.length === 0) {
+        console.warn(`[SupabaseAdapter.${operation}] Game not found:`, normalizedCode);
+        return false;
+      }
+
       console.info(`[SupabaseAdapter.${operation}] Successfully deleted game "${normalizedCode}"`);
       return true;
     } catch (e) {
+      throwIfUnreachable(e);
       const err = e as Error;
       console.error(
         `[SupabaseAdapter.${operation}] Unexpected error deleting game "${normalizedCode}":`,
@@ -358,10 +429,7 @@ export class SupabaseAdapter extends StorageAdapter {
 
       if (error) {
         console.error(`[SupabaseAdapter.${operation}] Error listing games:`, error.message);
-        const unavailable = toCloudUnavailableError(error);
-        if (unavailable) {
-          throw unavailable;
-        }
+        throwIfUnreachable(error);
         throw new Error(`Failed to list cloud games: ${error.message}`);
       }
 
@@ -391,8 +459,9 @@ export class SupabaseAdapter extends StorageAdapter {
               phase: stateObj.ctx?.phase ?? 'unknown',
               turn: stateObj.ctx?.turn ?? 0,
               numPlayers: stateObj.ctx?.numPlayers ?? 0,
-              lastModified:
-                (metadata.lastModified as string) ?? row.last_modified ?? new Date(0).toISOString(),
+              // Server time. Rows from older app versions may also carry a client-clock
+              // metadata.lastModified, which is ignored.
+              lastModified: row.last_modified ?? new Date(0).toISOString(),
               playerNames,
               metadata,
             });
@@ -403,20 +472,13 @@ export class SupabaseAdapter extends StorageAdapter {
         }
       }
 
-      // Sort by lastModified descending (query already orders by last_modified DESC; ensure list shape is consistent)
-      return games.sort((a, b) => {
-        const timeA = new Date(a.lastModified).getTime();
-        const timeB = new Date(b.lastModified).getTime();
-        return timeB - timeA;
-      });
+      // Query already orders by last_modified DESC
+      return games;
     } catch (e) {
       if (e instanceof CloudUnavailableError) {
         throw e;
       }
-      const unavailable = toCloudUnavailableError(e);
-      if (unavailable) {
-        throw unavailable;
-      }
+      throwIfUnreachable(e);
       const err = e as Error;
       console.error(`[SupabaseAdapter.${operation}] Unexpected error listing games:`, err.message);
       console.error(`[SupabaseAdapter.${operation}] Error details:`, e);
@@ -424,7 +486,11 @@ export class SupabaseAdapter extends StorageAdapter {
     }
   }
 
-  /** Supabase Realtime postgres_changes for games table; callback(state, metadata, lastModified). Returns unsubscribe. */
+  /**
+   * Supabase Realtime postgres_changes for games table; callback(state, metadata, lastModified).
+   * `state` is null for an update that changed only the metadata (Postgres may leave an unchanged,
+   * large state column out of the change). Returns a function that ends this subscription only.
+   */
   subscribeToGame(code: string, callback: SubscribeCallback): () => void {
     const operation = 'subscribeToGame';
 
@@ -435,12 +501,10 @@ export class SupabaseAdapter extends StorageAdapter {
 
     const normalizedCode = this._normalizeCode(code);
 
-    if (this.activeSubscriptions.has(normalizedCode)) {
-      this._unsubscribeFromGame(normalizedCode); // One subscription per game
-    }
-
+    // A topic of its own: a reused topic would get back a channel that's still closing.
+    this.channelCount += 1;
     const channel = this.supabase
-      .channel(`game:${normalizedCode}`)
+      .channel(`game:${normalizedCode}:${this.channelCount}`)
       .on(
         'postgres_changes',
         {
@@ -452,17 +516,18 @@ export class SupabaseAdapter extends StorageAdapter {
         (payload: GamesRowPayload) => {
           try {
             const newData = payload.new;
-            if (newData?.state) {
-              if (isValidSerializedState(newData.state)) {
-                const state = deserializeState(newData.state);
-                const metadata = (newData.metadata ?? {}) as Record<string, unknown>;
-                const lastModified = newData.last_modified ?? null;
-                callback(state, metadata, lastModified);
-              } else {
-                console.warn(
-                  `[SupabaseAdapter.${operation}] Received invalid state update for game "${normalizedCode}"`
-                );
-              }
+            if (!newData) return;
+            const metadata = (newData.metadata ?? {}) as Record<string, unknown>;
+            const lastModified = newData.last_modified ?? null;
+
+            if (newData.state === undefined || newData.state === null) {
+              callback(null, metadata, lastModified);
+            } else if (isValidSerializedState(newData.state)) {
+              callback(deserializeState(newData.state), metadata, lastModified);
+            } else {
+              console.warn(
+                `[SupabaseAdapter.${operation}] Received invalid state update for game "${normalizedCode}"`
+              );
             }
           } catch (error) {
             const err = error as Error;
@@ -473,7 +538,7 @@ export class SupabaseAdapter extends StorageAdapter {
           }
         }
       )
-      .subscribe((status, err) => {
+      .subscribe((status) => {
         if (status === 'SUBSCRIBED') {
           console.info(
             `[SupabaseAdapter.${operation}] Subscribed to real-time updates for game "${normalizedCode}"`
@@ -481,28 +546,45 @@ export class SupabaseAdapter extends StorageAdapter {
         } else if (status === 'CHANNEL_ERROR') {
           console.error(`[SupabaseAdapter.${operation}] Error subscribing to game "${normalizedCode}"`);
         }
-      });
+      }) as RealtimeChannel;
 
-    this.activeSubscriptions.set(normalizedCode, channel as RealtimeChannel);
+    let channels = this.activeSubscriptions.get(normalizedCode);
+    if (!channels) {
+      channels = new Set();
+      this.activeSubscriptions.set(normalizedCode, channels);
+    }
+    channels.add(channel);
 
-    return () => this._unsubscribeFromGame(normalizedCode);
+    return () => this._removeChannel(normalizedCode, channel);
   }
 
+  /** End one subscription. Does nothing if it already ended. */
+  private _removeChannel(normalizedCode: string, channel: RealtimeChannel): void {
+    const channels = this.activeSubscriptions.get(normalizedCode);
+    if (!channels?.delete(channel)) {
+      return;
+    }
+    if (channels.size === 0) {
+      this.activeSubscriptions.delete(normalizedCode);
+    }
+    void this.supabase.removeChannel(channel);
+    console.info(`[SupabaseAdapter] Unsubscribed from real-time updates for game "${normalizedCode}"`);
+  }
+
+  /** End every subscription to a game. */
   _unsubscribeFromGame(code: string): void {
     const normalizedCode = this._normalizeCode(code);
-    const channel = this.activeSubscriptions.get(normalizedCode);
-
-    if (channel) {
-      this.supabase.removeChannel(channel);
-      this.activeSubscriptions.delete(normalizedCode);
-      console.info(`[SupabaseAdapter] Unsubscribed from real-time updates for game "${normalizedCode}"`);
+    for (const channel of [...(this.activeSubscriptions.get(normalizedCode) ?? [])]) {
+      this._removeChannel(normalizedCode, channel);
     }
   }
 
   /** Unsubscribe from all active channels; call when adapter is no longer needed (e.g. component unmount). */
   cleanup(): void {
-    for (const [, channel] of this.activeSubscriptions.entries()) {
-      this.supabase.removeChannel(channel);
+    for (const channels of this.activeSubscriptions.values()) {
+      for (const channel of channels) {
+        void this.supabase.removeChannel(channel);
+      }
     }
     this.activeSubscriptions.clear();
     console.info('[SupabaseAdapter] Cleaned up all subscriptions');
@@ -527,6 +609,7 @@ export class SupabaseAdapter extends StorageAdapter {
         .maybeSingle();
 
       if (error) {
+        throwIfUnreachable(error);
         console.error(
           `[SupabaseAdapter.${operation}] Error getting metadata for game "${normalizedCode}":`,
           error.message
@@ -541,6 +624,7 @@ export class SupabaseAdapter extends StorageAdapter {
 
       return ((data as GamesRow).metadata ?? {}) as Record<string, unknown>;
     } catch (e) {
+      throwIfUnreachable(e);
       const err = e as Error;
       console.error(
         `[SupabaseAdapter.${operation}] Unexpected error getting metadata for game "${normalizedCode}":`,
@@ -550,8 +634,15 @@ export class SupabaseAdapter extends StorageAdapter {
     }
   }
 
-  /** Update metadata only; merges with existing and sets lastModified / last_modified. */
-  async updateGameMetadata(code: string, metadata: Record<string, unknown>): Promise<boolean> {
+  /**
+   * Update metadata only. Reads the metadata, decides the change, and writes it only if the
+   * metadata is still what was read (compared as JSON by Postgres); if another device wrote
+   * first, reads again and retries. The state and last_modified are unchanged.
+   */
+  async updateGameMetadata(
+    code: string,
+    update: Record<string, unknown> | MetadataUpdater
+  ): Promise<boolean> {
     const operation = 'updateGameMetadata';
 
     if (!this._isValidCode(code)) {
@@ -562,55 +653,73 @@ export class SupabaseAdapter extends StorageAdapter {
     const normalizedCode = this._normalizeCode(code);
 
     try {
-      const { data: existingGame, error: fetchError } = await this.supabase
-        .from('games')
-        .select('metadata')
-        .eq('code', normalizedCode)
-        .maybeSingle();
+      for (let attempt = 1; attempt <= METADATA_UPDATE_ATTEMPTS; attempt++) {
+        const { data: existingGame, error: fetchError } = await this.supabase
+          .from('games')
+          .select('metadata')
+          .eq('code', normalizedCode)
+          .maybeSingle();
 
-      if (fetchError) {
-        console.error(
-          `[SupabaseAdapter.${operation}] Error fetching existing metadata for game "${normalizedCode}":`,
-          fetchError.message
+        if (fetchError) {
+          throwIfUnreachable(fetchError);
+          console.error(
+            `[SupabaseAdapter.${operation}] Error fetching existing metadata for game "${normalizedCode}":`,
+            fetchError.message
+          );
+          return false;
+        }
+
+        if (!existingGame) {
+          console.error(`[SupabaseAdapter.${operation}] Game not found:`, normalizedCode);
+          return false;
+        }
+
+        const storedMetadata = (existingGame as GamesRow).metadata ?? null;
+        const existingMetadata = storedMetadata ?? {};
+        const patch =
+          typeof update === 'function' ? update(structuredClone(existingMetadata)) : update;
+        if (!patch) {
+          return false;
+        }
+
+        let write = this.supabase
+          .from('games')
+          .update({ metadata: { ...existingMetadata, ...patch } })
+          .eq('code', normalizedCode);
+        write =
+          storedMetadata === null
+            ? write.is('metadata', null)
+            : write.eq('metadata', JSON.stringify(storedMetadata));
+
+        const { data: updated, error: updateError } = await write.select('code');
+
+        if (updateError) {
+          throwIfUnreachable(updateError);
+          console.error(
+            `[SupabaseAdapter.${operation}] Error updating metadata for game "${normalizedCode}":`,
+            updateError.message
+          );
+          return false;
+        }
+
+        if (updated && updated.length > 0) {
+          console.info(
+            `[SupabaseAdapter.${operation}] Successfully updated metadata for game "${normalizedCode}"`
+          );
+          return true;
+        }
+
+        console.info(
+          `[SupabaseAdapter.${operation}] Metadata for game "${normalizedCode}" changed while updating (attempt ${attempt}); retrying`
         );
-        return false;
       }
 
-      if (!existingGame) {
-        console.error(`[SupabaseAdapter.${operation}] Game not found:`, normalizedCode);
-        return false;
-      }
-
-      const now = new Date().toISOString();
-      const existingMetadata = ((existingGame as GamesRow).metadata ?? {}) as Record<string, unknown>;
-      const updatedMetadata = {
-        ...existingMetadata,
-        ...metadata,
-        lastModified: now,
-      };
-
-      // Update metadata and last_modified (state unchanged)
-      const { error: updateError } = await this.supabase
-        .from('games')
-        .update({
-          metadata: updatedMetadata,
-          last_modified: now,
-        })
-        .eq('code', normalizedCode);
-
-      if (updateError) {
-        console.error(
-          `[SupabaseAdapter.${operation}] Error updating metadata for game "${normalizedCode}":`,
-          updateError.message
-        );
-        return false;
-      }
-
-      console.info(
-        `[SupabaseAdapter.${operation}] Successfully updated metadata for game "${normalizedCode}"`
+      console.error(
+        `[SupabaseAdapter.${operation}] Gave up updating metadata for game "${normalizedCode}" after ${METADATA_UPDATE_ATTEMPTS} attempts`
       );
-      return true;
+      return false;
     } catch (e) {
+      throwIfUnreachable(e);
       const err = e as Error;
       console.error(
         `[SupabaseAdapter.${operation}] Unexpected error updating metadata for game "${normalizedCode}":`,

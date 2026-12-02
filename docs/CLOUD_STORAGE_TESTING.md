@@ -8,6 +8,15 @@ This document describes how to test the cloud storage features: real-time sync a
    - `VITE_SUPABASE_URL` environment variable
    - `VITE_SUPABASE_ANON_KEY` environment variable
    - Database schema created (see `CLOUD_STORAGE_MIGRATION_PLAN.md`)
+   - The `games` trigger from `src/utils/storage/games.sql` applied (SQL editor; safe to re-run). It makes the server set `last_modified`, which saves and realtime ordering depend on.
+
+## How saves work
+
+- `last_modified` is the version of a game's **state**. The server sets it, and it moves forward only when the state changes. Metadata changes (seats, names) leave it alone.
+- A device saves with the version its state is based on. The save is a conditional update: if another device saved first, nothing is written, the save returns false, and the device catches up with the stored state (`onSaveConflict` in `gameManager.ts`, applied by `App.tsx`).
+- One device's saves run one at a time, in order (`saveGameState` queues them), so back-to-back moves don't conflict with each other.
+- Metadata updates (`updateGameMetadata`) write only if the metadata is unchanged since they read it, and retry otherwise, so two devices joining at once both get seats.
+- New games are inserted, never upserted, so a new game can't replace an existing one with the same code.
 
 ## Testing Real-Time Sync
 
@@ -41,21 +50,20 @@ This document describes how to test the cloud storage features: real-time sync a
 3. Observe which change "wins"
 
 ### Expected Behavior
-- Last write wins (the most recent save overwrites previous changes)
-- Console should show: `[SupabaseAdapter.saveGame] Conflict detected... Last-write-wins`
-- Both windows should eventually sync to the same state via real-time updates
-- No data loss (one of the changes will be preserved)
+- The first save to land wins; the other is not written
+- The losing window's console shows `[SupabaseAdapter.saveGame] Conflict for game ... Not saved.` and `[saveGameState] Game "..." was saved by another device first`
+- The losing window switches to the winning state (its own move is undone there)
+- Both windows end on the same state
 
 ### Manual Conflict Test
 ```javascript
-// In Window 1 console:
+// In either window's console, on an existing game TESTG:
 const { getStorageAdapter } = await import('./src/utils/storage/index');
 const adapter = getStorageAdapter();
-await adapter.saveGame('TESTG', { G: { test: 1 }, ctx: { phase: 'test' } }, {});
-
-// In Window 2 console (before Window 1 finishes):
-await adapter.saveGame('TESTG', { G: { test: 2 }, ctx: { phase: 'test' } }, {});
-// Should see conflict warning in console
+const version = await adapter.getLastModified('TESTG');
+const state = await adapter.loadGame('TESTG');
+await adapter.saveGame('TESTG', state, version); // { success: true, lastModified: <newer> }
+await adapter.saveGame('TESTG', state, version); // { success: false, conflict: true, ... }
 ```
 
 ## End-to-End Test Scenario
@@ -75,7 +83,7 @@ await adapter.saveGame('TESTG', { G: { test: 2 }, ctx: { phase: 'test' } }, {});
 3. **Test Conflict Resolution**
    - Window 1: Player 0 generates private contract
    - Window 2: Player 1 generates private contract (simultaneously)
-   - Both windows should eventually show both contracts (last-write-wins)
+   - Both windows end on the same state: the first save to land. The other window's contract is undone there and can be drawn again
 
 ## Troubleshooting
 
@@ -85,9 +93,8 @@ await adapter.saveGame('TESTG', { G: { test: 2 }, ctx: { phase: 'test' } }, {});
 - Check network tab for WebSocket connections
 - Ensure both windows are using the same Supabase instance
 
-### Conflicts Not Detected
-- Check that `updated_at` timestamps are being tracked
-- Verify cache is being cleared/updated correctly
+### Conflicts Not Detected, or Updates Ignored as Stale
+- Check that the trigger from `src/utils/storage/games.sql` is installed: saving a changed state should move `last_modified` forward, and changing only `metadata` should not
 - Check console for conflict detection logs
 
 ## Storage Adapter Access
@@ -109,8 +116,8 @@ const adapter = getStorageAdapter();
 
 ### Conflict Detection
 ```
-[SupabaseAdapter.saveGame] Conflict detected for game "ABCDE": expected <timestamp>, got <timestamp>. Last-write-wins.
-[SupabaseAdapter.saveGame] Saved game "ABCDE" with conflict resolution (last-write-wins)
+[SupabaseAdapter.saveGame] Conflict for game "ABCDE": expected version <timestamp>, stored <timestamp>. Not saved.
+[saveGameState] Game "ABCDE" was saved by another device first; this save was not applied.
 ```
 
 ## Before going live (paused-project / dashboard link)

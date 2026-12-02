@@ -5,6 +5,7 @@
  */
 
 import { getStorageAdapter } from './storage/index';
+import { CloudUnavailableError } from './storage/cloudErrors';
 import type { StorageAdapter, GameListItem } from './storage/storageAdapter';
 import { serializeState } from './stateSerialization';
 import type { SerializedState } from './stateSerialization';
@@ -19,7 +20,8 @@ const CURRENT_GAME_KEY = 'current_game_cloud';
  * rows created by older app versions may have another value and are rejected.
  */
 export interface GameMetadata {
-  lastModified: string;
+  /** Written by older app versions (from the device's clock); no longer kept up to date. Use the row's lastModified. */
+  lastModified?: string;
   gameMode: string;
   hostDeviceId?: string;
   playerSeats?: Record<string, PlayerSeat>;
@@ -66,24 +68,8 @@ export function generateGameCode(): string {
   return code;
 }
 
-/** Unique code not present in listGameCodes(); throws if unable after max attempts. */
-export async function generateUniqueGameCode(): Promise<string> {
-  const existingCodes = await listGameCodes();
-  let code: string;
-  let attempts = 0;
-  const maxAttempts = 100; // Prevent infinite loop
-
-  do {
-    code = generateGameCode();
-    attempts++;
-  } while (existingCodes.includes(code) && attempts < maxAttempts);
-
-  if (attempts >= maxAttempts) {
-    throw new Error('Failed to generate unique game code after multiple attempts');
-  }
-
-  return code;
-}
+/** How many fresh codes createNewGame tries before giving up (each clash is 1 in 4 million per game). */
+const CREATE_GAME_ATTEMPTS = 10;
 
 export function normalizeGameCode(code: string): string {
   return code ? code.toUpperCase().trim() : '';
@@ -98,6 +84,13 @@ export function isValidGameCode(code: string): boolean {
 
 function getAdapter(): StorageAdapter {
   return getStorageAdapter();
+}
+
+/** Let "cloud unreachable" through to the UI, which shows it instead of "game not found". */
+function rethrowIfCloudUnavailable(e: unknown): void {
+  if (e instanceof CloudUnavailableError) {
+    throw e;
+  }
 }
 
 /** True for games created by this app (BYOD). Rows from older app versions return false. */
@@ -128,6 +121,7 @@ export async function switchToGame(
     setCurrentGameCode(normalizedCode);
     return true;
   } catch (e) {
+    rethrowIfCloudUnavailable(e);
     const err = e as Error;
     console.error(`[${operation}] Unexpected error switching to game "${normalizedCode}":`, err.message);
     console.error(`[${operation}] Error details:`, e);
@@ -234,13 +228,10 @@ export async function createNewGame(options: CreateNewGameOptions): Promise<stri
 
   try {
     const adapter = getAdapter();
-    const code = await generateUniqueGameCode();
-    setCurrentGameCode(code);
 
     const initialHostName =
       hostPlayerName && hostPlayerName.trim() ? hostPlayerName.trim() : 'Host';
     const metadata: GameMetadata = {
-      lastModified: new Date().toISOString(),
       gameMode: 'byod',
       hostDeviceId,
       playerSeats: {
@@ -263,18 +254,30 @@ export async function createNewGame(options: CreateNewGameOptions): Promise<stri
       },
     };
 
-    const saveResult = await adapter.saveGame(code, initialState, metadata as unknown as Record<string, unknown>);
-    const saveOk = saveResult === true || (typeof saveResult === 'object' && saveResult !== null && (saveResult as { success?: boolean }).success === true);
-    if (!saveOk) {
-      throw new Error('Failed to save new game to storage. Please check your connection and try again.');
+    // createGame never overwrites, so a clash with an existing game just means drawing again.
+    for (let attempt = 0; attempt < CREATE_GAME_ATTEMPTS; attempt++) {
+      const code = generateGameCode();
+      const result = await adapter.createGame(code, initialState, metadata as unknown as Record<string, unknown>);
+      if (result.codeTaken) {
+        continue;
+      }
+      if (!result.success) {
+        throw new Error('Failed to save new game to storage. Please check your connection and try again.');
+      }
+
+      setCurrentGameCode(code);
+      if (result.lastModified) {
+        lastModifiedCache.set(code, result.lastModified);
+      }
+      console.info(
+        `[${operation}] Created new game with code:`,
+        code,
+        `(numPlayers: ${numPlayers})`
+      );
+      return code;
     }
 
-    console.info(
-      `[${operation}] Created new game with code:`,
-      code,
-      `(numPlayers: ${numPlayers})`
-    );
-    return code;
+    throw new Error('Failed to generate unique game code after multiple attempts');
   } catch (e) {
     const err = e as Error;
     console.error(`[${operation}] Failed to create new game:`, err.message);
@@ -283,9 +286,39 @@ export async function createNewGame(options: CreateNewGameOptions): Promise<stri
   }
 }
 
-// Cache used for optimistic concurrency: expected lastModified when saving (avoids overwriting newer state).
+/**
+ * Per game, the version (lastModified) of the stored state that this device's state is based on.
+ * Saves send it so they land only if nobody else saved since; it's updated when a save lands,
+ * when the game is loaded, and when a realtime update is applied (updateLastModifiedCache).
+ */
 const lastModifiedCache = new Map<string, string>();
 
+/** Per game, the save in progress. Saves run one at a time so each is based on the one before. */
+const saveQueues = new Map<string, Promise<boolean>>();
+
+/** Called when a save didn't land because another device saved first; gets the stored state. */
+export type SaveConflictListener = (
+  code: string,
+  state: SerializedState,
+  lastModified: string
+) => void;
+
+const saveConflictListeners = new Set<SaveConflictListener>();
+
+/** Hear about saves that lost to another device's save. Returns a function that stops listening. */
+export function onSaveConflict(listener: SaveConflictListener): () => void {
+  saveConflictListeners.add(listener);
+  return () => {
+    saveConflictListeners.delete(listener);
+  };
+}
+
+/**
+ * Save the game's state (its metadata is left alone). Saves for a game run in the order they're
+ * made. Each lands only if the stored state is still the version this device last saw; if another
+ * device saved first, nothing is written, this returns false, and onSaveConflict listeners get
+ * the stored state so this device can catch up.
+ */
 export async function saveGameState(
   code: string,
   G: GameState,
@@ -300,72 +333,74 @@ export async function saveGameState(
 
   const normalizedCode = normalizeGameCode(code);
 
+  if (!G || typeof G !== 'object') {
+    console.error(
+      `[${operation}] Invalid G parameter for game "${normalizedCode}": expected object, got ${typeof G}`
+    );
+    return false;
+  }
+
+  if (!ctx || typeof ctx !== 'object') {
+    console.error(
+      `[${operation}] Invalid ctx parameter for game "${normalizedCode}": expected object, got ${typeof ctx}`
+    );
+    return false;
+  }
+
+  let state: SerializedState;
   try {
-    if (!G || typeof G !== 'object') {
-      console.error(
-        `[${operation}] Invalid G parameter for game "${normalizedCode}": expected object, got ${typeof G}`
-      );
-      return false;
-    }
-
-    if (!ctx || typeof ctx !== 'object') {
-      console.error(
-        `[${operation}] Invalid ctx parameter for game "${normalizedCode}": expected object, got ${typeof ctx}`
-      );
-      return false;
-    }
-
-    const state: SerializedState = serializeState(
+    // Serialize now: the store may move on before this save's turn in the queue.
+    state = serializeState(
       G as unknown as Record<string, unknown>,
       ctx as unknown as Record<string, unknown>
     );
+  } catch (e) {
+    console.error(`[${operation}] Could not serialize state for game "${normalizedCode}":`, (e as Error).message);
+    return false;
+  }
 
-    const adapter = getAdapter();
-    let existingMetadata: Record<string, unknown> = {};
-    try {
-      const meta = await adapter.getGameMetadata(normalizedCode);
-      existingMetadata = meta ?? {};
-    } catch (e) {
-      const err = e as Error;
-      console.warn(`[${operation}] Could not fetch existing metadata for "${normalizedCode}":`, err.message);
+  const previous = saveQueues.get(normalizedCode) ?? Promise.resolve(true);
+  const save = previous.then(() => writeGameState(normalizedCode, state));
+  saveQueues.set(normalizedCode, save);
+  void save.then(() => {
+    if (saveQueues.get(normalizedCode) === save) {
+      saveQueues.delete(normalizedCode);
     }
+  });
+  return save;
+}
 
-    const metadata: Record<string, unknown> = {
-      ...existingMetadata,
-      lastModified: new Date().toISOString(),
-    } as Record<string, unknown>;
+/** One queued save. Never throws. */
+async function writeGameState(normalizedCode: string, state: SerializedState): Promise<boolean> {
+  const operation = 'saveGameState';
 
-    // Optimistic concurrency: pass expected lastModified when cache is fresh (< 30s)
-    let expectedLastModified: string | null = null;
-    if (adapter.getLastModified && typeof adapter.getLastModified === 'function') {
-      const cachedTimestamp = lastModifiedCache.get(normalizedCode);
-      if (cachedTimestamp) {
-        const cacheAge = Date.now() - new Date(cachedTimestamp).getTime();
-        if (cacheAge < 30000) {
-          expectedLastModified = cachedTimestamp;
-        }
-      }
-    }
+  try {
+    const expectedLastModified = lastModifiedCache.get(normalizedCode) ?? null;
+    const result = await getAdapter().saveGame(normalizedCode, state, expectedLastModified);
 
-    const result = await adapter.saveGame(normalizedCode, state, metadata, expectedLastModified);
-
-    let success = false;
-
-    if (typeof result === 'boolean') {
-      success = result;
-    } else if (result && typeof result === 'object') {
-      success = result.success === true;
-      if (success && result.lastModified) {
+    if (result.success) {
+      if (result.lastModified) {
         lastModifiedCache.set(normalizedCode, result.lastModified);
-      } else if (success && adapter.getLastModified) {
-        const newLastModified = await adapter.getLastModified(normalizedCode);
-        if (newLastModified) {
-          lastModifiedCache.set(normalizedCode, newLastModified);
+      }
+      return true;
+    }
+
+    if (result.conflict) {
+      console.warn(
+        `[${operation}] Game "${normalizedCode}" was saved by another device first; this save was not applied.`
+      );
+      const { currentState, lastModified } = result;
+      if (currentState && lastModified) {
+        for (const listener of saveConflictListeners) {
+          try {
+            listener(normalizedCode, currentState, lastModified);
+          } catch (e) {
+            console.error(`[${operation}] Save conflict listener failed:`, (e as Error).message);
+          }
         }
       }
     }
-
-    return success;
+    return false;
   } catch (e) {
     const err = e as Error;
     console.error(
@@ -373,9 +408,13 @@ export async function saveGameState(
       err.message
     );
     console.error(`[${operation}] Error details:`, e);
-    console.error(`[${operation}] Stack trace:`, (e as Error).stack);
     return false;
   }
+}
+
+/** The stored-state version this device's state is based on, if known. */
+export function getCachedLastModified(code: string): string | null {
+  return isValidGameCode(code) ? lastModifiedCache.get(normalizeGameCode(code)) ?? null : null;
 }
 
 export function clearLastModifiedCache(code: string): void {
@@ -406,17 +445,18 @@ export async function loadGameState(
 
   try {
     const adapter = getAdapter();
+    // Version first, then state: if a save lands in between, the version is older than the
+    // state and this device's next save reports a conflict, instead of overwriting that save.
+    const lastModified = await adapter.getLastModified(normalizedCode);
     const state = await adapter.loadGame(normalizedCode);
 
-    if (state && adapter.getLastModified && typeof adapter.getLastModified === 'function') {
-      const lastModified = await adapter.getLastModified(normalizedCode);
-      if (lastModified) {
-        lastModifiedCache.set(normalizedCode, lastModified);
-      }
+    if (state && lastModified) {
+      lastModifiedCache.set(normalizedCode, lastModified);
     }
 
     return state as { G: GameState; ctx: GameContext } | null;
   } catch (e) {
+    rethrowIfCloudUnavailable(e);
     const err = e as Error;
     console.error(
       `[${operation}] Unexpected error loading state for game "${normalizedCode}":`,
@@ -493,6 +533,46 @@ export async function updateGameMetadata(
   }
 }
 
+/** A metadata change decided from the game's current metadata: what to report, and what to write. */
+interface MetadataDecision<R> {
+  result: R;
+  /** Keys to set; none means write nothing. */
+  patch?: Record<string, unknown>;
+}
+
+/**
+ * Decide a metadata change from the game's current metadata and write it. If another device
+ * changes the metadata first, the adapter re-reads it and `decide` runs again, so checks like
+ * "is there a free seat?" always see the metadata that's written over.
+ * Returns `outcomes.notFound` if there's no such game, `outcomes.failed` if the write didn't land.
+ */
+async function updateMetadataWith<R>(
+  normalizedCode: string,
+  decide: (metadata: GameMetadata) => MetadataDecision<R>,
+  outcomes: { notFound: R; failed: R }
+): Promise<R> {
+  const latest: { decision?: MetadataDecision<R> } = {};
+  const written = await getAdapter().updateGameMetadata(normalizedCode, (current) => {
+    latest.decision = decide(current as unknown as GameMetadata);
+    return latest.decision.patch ?? null;
+  });
+  const { decision } = latest;
+  if (!decision) return outcomes.notFound;
+  if (decision.patch && !written) return outcomes.failed;
+  return decision.result;
+}
+
+/** Outcomes for seat changes when the game is missing or the write fails. */
+const SEAT_UPDATE_OUTCOMES = {
+  notFound: { success: false, error: SeatAssignmentError.GAME_NOT_FOUND },
+  failed: { success: false, error: SeatAssignmentError.UPDATE_FAILED },
+} as const;
+
+/** True once the host has started the game (playerIDs are assigned). */
+function hasGameStarted(playerSeats: Record<string, PlayerSeat>): boolean {
+  return Object.values(playerSeats).some((seat) => seat.playerID !== undefined);
+}
+
 export async function assignPlayerSeat(
   code: string,
   deviceId: string
@@ -528,23 +608,13 @@ export async function assignPlayerSeat(
       return { success: false, error: SeatAssignmentError.WRONG_GAME_MODE };
     }
 
-    const playerSeats = metadata.playerSeats ?? {};
-
-    if (playerSeats[deviceId]) {
+    const existingSeat = metadata.playerSeats?.[deviceId];
+    if (existingSeat) {
       // Reconnection: device already has a seat
       console.info(
         `[${operation}] Device ${deviceId} already has a seat in game "${normalizedCode}" (reconnection)`
       );
-      return { success: true, seat: playerSeats[deviceId] };
-    }
-
-    // Cannot join after playerIDs have been assigned (game started)
-    const hasStarted = Object.values(playerSeats).some((seat) => seat.playerID !== undefined);
-    if (hasStarted) {
-      console.error(
-        `[${operation}] Game "${normalizedCode}" has already started (playerIDs assigned)`
-      );
-      return { success: false, error: SeatAssignmentError.GAME_STARTED };
+      return { success: true, seat: existingSeat };
     }
 
     const state = await adapter.loadGame(normalizedCode);
@@ -555,44 +625,52 @@ export async function assignPlayerSeat(
 
     const ctx = state.ctx as unknown as GameContext;
     const numPlayers = ctx.numPlayers ?? 3;
-    const currentJoined = Object.keys(playerSeats).length;
 
-    if (currentJoined >= numPlayers) {
-      console.error(
-        `[${operation}] Game "${normalizedCode}" is full (${currentJoined}/${numPlayers})`
-      );
-      return { success: false, error: SeatAssignmentError.GAME_FULL };
-    }
+    const result = await updateMetadataWith<SeatAssignmentResult>(
+      normalizedCode,
+      (current) => {
+        const playerSeats = current.playerSeats ?? {};
 
-    const guestNumber = currentJoined;
-    const defaultGuestName = numPlayers === 2 ? 'Guest' : `Guest ${guestNumber}`;
+        if (playerSeats[deviceId]) {
+          return { result: { success: true, seat: playerSeats[deviceId] } };
+        }
 
-    const newSeat: PlayerSeat = {
-      joinedAt: new Date().toISOString(),
-      playerName: defaultGuestName,
-    };
+        // Cannot join after playerIDs have been assigned (game started)
+        if (hasGameStarted(playerSeats)) {
+          console.error(
+            `[${operation}] Game "${normalizedCode}" has already started (playerIDs assigned)`
+          );
+          return { result: { success: false, error: SeatAssignmentError.GAME_STARTED } };
+        }
 
-    const updatedPlayerSeats: Record<string, PlayerSeat> = {
-      ...playerSeats,
-      [deviceId]: newSeat,
-    };
+        const currentJoined = Object.keys(playerSeats).length;
+        if (currentJoined >= numPlayers) {
+          console.error(
+            `[${operation}] Game "${normalizedCode}" is full (${currentJoined}/${numPlayers})`
+          );
+          return { result: { success: false, error: SeatAssignmentError.GAME_FULL } };
+        }
 
-    const updated = await adapter.updateGameMetadata(normalizedCode, {
-      playerSeats: updatedPlayerSeats as Record<string, unknown>,
-    });
-
-    if (!updated) {
-      console.error(
-        `[${operation}] Failed to update metadata for game "${normalizedCode}"`
-      );
-      return { success: false, error: SeatAssignmentError.UPDATE_FAILED };
-    }
-
-    console.info(
-      `[${operation}] Successfully assigned seat to device ${deviceId} in game "${normalizedCode}" (${currentJoined + 1}/${numPlayers})`
+        const seat: PlayerSeat = {
+          joinedAt: new Date().toISOString(),
+          playerName: numPlayers === 2 ? 'Guest' : `Guest ${currentJoined}`,
+        };
+        return {
+          result: { success: true, seat },
+          patch: { playerSeats: { ...playerSeats, [deviceId]: seat } },
+        };
+      },
+      SEAT_UPDATE_OUTCOMES
     );
-    return { success: true, seat: newSeat };
+
+    if (result.success) {
+      console.info(`[${operation}] Device ${deviceId} has a seat in game "${normalizedCode}"`);
+    } else {
+      console.error(`[${operation}] Could not seat device ${deviceId} in game "${normalizedCode}": ${result.error}`);
+    }
+    return result;
   } catch (e) {
+    rethrowIfCloudUnavailable(e);
     const err = e as Error;
     console.error(
       `[${operation}] Unexpected error assigning seat for game "${normalizedCode}":`,
@@ -620,43 +698,35 @@ export async function updatePlayerName(
   const normalizedCode = normalizeGameCode(code);
 
   try {
-    const adapter = getAdapter();
-
-    const metadata = (await adapter.getGameMetadata(normalizedCode)) as unknown as GameMetadata | null;
-
-    if (!metadata) {
-      return { success: false, error: SeatAssignmentError.GAME_NOT_FOUND };
-    }
-
-    const playerSeats = metadata.playerSeats ?? {};
-
-    if (!playerSeats[deviceId]) {
-      console.error(
-        `[${operation}] Device ${deviceId} does not have a seat in game "${normalizedCode}"`
-      );
-      return { success: false, error: SeatAssignmentError.NOT_JOINED };
-    }
-
-    const updatedPlayerSeats: Record<string, PlayerSeat> = {
-      ...playerSeats,
-      [deviceId]: {
-        ...playerSeats[deviceId],
-        playerName: playerName || '',
+    const result = await updateMetadataWith<{ success: boolean; error?: string }>(
+      normalizedCode,
+      (current) => {
+        const playerSeats = current.playerSeats ?? {};
+        if (!playerSeats[deviceId]) {
+          console.error(
+            `[${operation}] Device ${deviceId} does not have a seat in game "${normalizedCode}"`
+          );
+          return { result: { success: false, error: SeatAssignmentError.NOT_JOINED } };
+        }
+        return {
+          result: { success: true },
+          patch: {
+            playerSeats: {
+              ...playerSeats,
+              [deviceId]: { ...playerSeats[deviceId], playerName: playerName || '' },
+            },
+          },
+        };
       },
-    };
-
-    const updated = await adapter.updateGameMetadata(normalizedCode, {
-      playerSeats: updatedPlayerSeats as Record<string, unknown>,
-    });
-
-    if (!updated) {
-      return { success: false, error: SeatAssignmentError.UPDATE_FAILED };
-    }
-
-    console.info(
-      `[${operation}] Updated player name for device ${deviceId} in game "${normalizedCode}" to "${playerName}"`
+      SEAT_UPDATE_OUTCOMES
     );
-    return { success: true };
+
+    if (result.success) {
+      console.info(
+        `[${operation}] Updated player name for device ${deviceId} in game "${normalizedCode}" to "${playerName}"`
+      );
+    }
+    return result;
   } catch (e) {
     const err = e as Error;
     console.error(
@@ -702,7 +772,7 @@ async function loadForBotSeatChange(
   if (metadata.hostDeviceId !== hostDeviceId) return { ok: false, error: SeatAssignmentError.NOT_HOST };
 
   const playerSeats = metadata.playerSeats ?? {};
-  if (Object.values(playerSeats).some((seat) => seat.playerID !== undefined)) {
+  if (hasGameStarted(playerSeats)) {
     return { ok: false, error: SeatAssignmentError.GAME_STARTED };
   }
 
@@ -743,11 +813,7 @@ export async function addBotSeat(
       return { success: false, error: loaded.error };
     }
 
-    const { playerSeats, numPlayers } = loaded;
-    if (Object.keys(playerSeats).length >= numPlayers) {
-      return { success: false, error: SeatAssignmentError.GAME_FULL };
-    }
-
+    const { numPlayers } = loaded;
     const seatKey = newBotSeatKey();
     const seat: PlayerSeat = {
       joinedAt: new Date().toISOString(),
@@ -755,15 +821,28 @@ export async function addBotSeat(
       bot: { name, strategy },
     };
 
-    const updated = await getAdapter().updateGameMetadata(normalizedCode, {
-      playerSeats: { ...playerSeats, [seatKey]: seat } as Record<string, unknown>,
-    });
-    if (!updated) {
-      return { success: false, error: SeatAssignmentError.UPDATE_FAILED };
-    }
+    const result = await updateMetadataWith<SeatAssignmentResult & { seatKey?: string }>(
+      normalizedCode,
+      (current) => {
+        const playerSeats = current.playerSeats ?? {};
+        if (hasGameStarted(playerSeats)) {
+          return { result: { success: false, error: SeatAssignmentError.GAME_STARTED } };
+        }
+        if (Object.keys(playerSeats).length >= numPlayers) {
+          return { result: { success: false, error: SeatAssignmentError.GAME_FULL } };
+        }
+        return {
+          result: { success: true, seat, seatKey },
+          patch: { playerSeats: { ...playerSeats, [seatKey]: seat } },
+        };
+      },
+      SEAT_UPDATE_OUTCOMES
+    );
 
-    console.info(`[${operation}] Added bot "${name}" (${strategy}) to game "${normalizedCode}"`);
-    return { success: true, seat, seatKey };
+    if (result.success) {
+      console.info(`[${operation}] Added bot "${name}" (${strategy}) to game "${normalizedCode}"`);
+    }
+    return result;
   } catch (e) {
     const err = e as Error;
     console.error(`[${operation}] Unexpected error adding bot:`, err.message);
@@ -792,23 +871,28 @@ export async function removeBotSeat(
       return { success: false, error: loaded.error };
     }
 
-    const { playerSeats } = loaded;
-    const seat = playerSeats[seatKey];
-    if (!seat) return { success: false, error: SeatAssignmentError.NOT_JOINED };
-    if (!isBotSeat(seat)) return { success: false, error: SeatAssignmentError.NOT_A_BOT };
+    const result = await updateMetadataWith<{ success: boolean; error?: string }>(
+      normalizedCode,
+      (current) => {
+        const playerSeats = current.playerSeats ?? {};
+        if (hasGameStarted(playerSeats)) {
+          return { result: { success: false, error: SeatAssignmentError.GAME_STARTED } };
+        }
+        const seat = playerSeats[seatKey];
+        if (!seat) return { result: { success: false, error: SeatAssignmentError.NOT_JOINED } };
+        if (!isBotSeat(seat)) return { result: { success: false, error: SeatAssignmentError.NOT_A_BOT } };
 
-    const remaining = { ...playerSeats };
-    delete remaining[seatKey];
+        const remaining = { ...playerSeats };
+        delete remaining[seatKey];
+        return { result: { success: true }, patch: { playerSeats: remaining } };
+      },
+      SEAT_UPDATE_OUTCOMES
+    );
 
-    const updated = await getAdapter().updateGameMetadata(normalizedCode, {
-      playerSeats: remaining as Record<string, unknown>,
-    });
-    if (!updated) {
-      return { success: false, error: SeatAssignmentError.UPDATE_FAILED };
+    if (result.success) {
+      console.info(`[${operation}] Removed bot seat ${seatKey} from game "${normalizedCode}"`);
     }
-
-    console.info(`[${operation}] Removed bot "${seat.bot?.name}" from game "${normalizedCode}"`);
-    return { success: true };
+    return result;
   } catch (e) {
     const err = e as Error;
     console.error(`[${operation}] Unexpected error removing bot:`, err.message);
@@ -928,9 +1012,6 @@ export async function assignRandomPlayerIDs(
       return { success: false, error: SeatAssignmentError.WRONG_GAME_MODE };
     }
 
-    const playerSeats = metadata.playerSeats ?? {};
-    const deviceIds = Object.keys(playerSeats);
-
     const state = await adapter.loadGame(normalizedCode);
     if (!state || !state.ctx) {
       return { success: false, error: SeatAssignmentError.GAME_NOT_FOUND };
@@ -939,47 +1020,51 @@ export async function assignRandomPlayerIDs(
     const ctx = state.ctx as unknown as GameContext;
     const numPlayers = ctx.numPlayers ?? 3;
 
-    if (deviceIds.length < numPlayers) {
-      console.error(
-        `[${operation}] Not all players have joined game "${normalizedCode}" (${deviceIds.length}/${numPlayers})`
-      );
-      return { success: false, error: SeatAssignmentError.GAME_FULL };
+    const result = await updateMetadataWith<AssignPlayerIDsResult>(
+      normalizedCode,
+      (current) => {
+        const playerSeats = current.playerSeats ?? {};
+        const deviceIds = Object.keys(playerSeats);
+
+        if (deviceIds.length < numPlayers) {
+          console.error(
+            `[${operation}] Not all players have joined game "${normalizedCode}" (${deviceIds.length}/${numPlayers})`
+          );
+          return { result: { success: false, error: SeatAssignmentError.GAME_FULL } };
+        }
+
+        if (hasGameStarted(playerSeats)) {
+          console.error(
+            `[${operation}] PlayerIDs already assigned for game "${normalizedCode}"`
+          );
+          return { result: { success: false, error: SeatAssignmentError.GAME_STARTED } };
+        }
+
+        // Shuffle playerIDs then assign to devices in existing join order
+        const playerIDs = Array.from({ length: numPlayers }, (_, i) => String(i));
+        shuffleArray(playerIDs);
+
+        const updatedPlayerSeats: Record<string, PlayerSeat> = {};
+        const assignments: Record<string, string> = {};
+
+        deviceIds.forEach((did, index) => {
+          const playerID = playerIDs[index];
+          updatedPlayerSeats[did] = {
+            ...playerSeats[did],
+            playerID,
+          };
+          assignments[did] = playerID;
+        });
+
+        return { result: { success: true, assignments }, patch: { playerSeats: updatedPlayerSeats } };
+      },
+      SEAT_UPDATE_OUTCOMES
+    );
+
+    if (result.success) {
+      console.info(`[${operation}] Assigned random playerIDs for game "${normalizedCode}":`, result.assignments);
     }
-
-    const alreadyAssigned = Object.values(playerSeats).some((seat) => seat.playerID !== undefined);
-    if (alreadyAssigned) {
-      console.error(
-        `[${operation}] PlayerIDs already assigned for game "${normalizedCode}"`
-      );
-      return { success: false, error: SeatAssignmentError.GAME_STARTED };
-    }
-
-    // Shuffle playerIDs then assign to devices in existing join order
-    const playerIDs = Array.from({ length: numPlayers }, (_, i) => String(i));
-    shuffleArray(playerIDs);
-
-    const updatedPlayerSeats: Record<string, PlayerSeat> = {};
-    const assignments: Record<string, string> = {};
-
-    deviceIds.forEach((did, index) => {
-      const playerID = playerIDs[index];
-      updatedPlayerSeats[did] = {
-        ...playerSeats[did],
-        playerID,
-      };
-      assignments[did] = playerID;
-    });
-
-    const updated = await adapter.updateGameMetadata(normalizedCode, {
-      playerSeats: updatedPlayerSeats as Record<string, unknown>,
-    });
-
-    if (!updated) {
-      return { success: false, error: SeatAssignmentError.UPDATE_FAILED };
-    }
-
-    console.info(`[${operation}] Assigned random playerIDs for game "${normalizedCode}":`, assignments);
-    return { success: true, assignments };
+    return result;
   } catch (e) {
     const err = e as Error;
     console.error(

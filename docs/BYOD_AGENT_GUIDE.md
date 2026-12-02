@@ -129,7 +129,7 @@ else { /* show result.error */ }
 
 ```js
 {
-  lastModified: string,       // ISO 8601
+  lastModified?: string,      // Older games only (device clock); no longer written. The row's last_modified is the state's version.
   gameMode: 'byod',
   hostDeviceId: string,       // Device ID of creator
   playerSeats: {
@@ -142,6 +142,8 @@ else { /* show result.error */ }
   }
 }
 ```
+
+Seat changes (`assignPlayerSeat`, `updatePlayerName`, `addBotSeat`, `removeBotSeat`, `assignRandomPlayerIDs`) decide their change from the metadata as it is when written: `updateGameMetadata` takes an updater, writes only if the metadata hasn't changed since it read it, and re-runs the updater otherwise. So two devices joining at once both get seats, and checks like "is there a free seat?" see the latest seats. Put any new seat check inside the updater, not before it.
 
 ### 5. WaitingForPlayersScreen
 

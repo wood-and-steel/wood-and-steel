@@ -71,7 +71,7 @@ These invariants must hold. Code and tests must respect them.
 - `code: string` — game code
 - `phase: string` — e.g. `'setup'`, `'play'`, `'waiting_for_players'`
 - `numPlayers: number`
-- `lastModified: string` — ISO 8601 timestamp
+- `lastModified: string` — ISO 8601 timestamp of the last state change, from the server (joining or renaming a seat doesn't change it)
 - `metadata?: object` — includes `gameMode: 'byod'` (older rows may lack it; the lobby hides them)
 
 Games are sorted by `lastModified` descending (most recent first).
