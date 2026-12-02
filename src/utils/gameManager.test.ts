@@ -14,6 +14,7 @@ import {
   listGameCodes,
   getCachedLastModified,
   onSaveConflict,
+  updateLastModifiedCache,
   getCurrentGameCode,
   setCurrentGameCode,
   clearCurrentGameCode,
@@ -1500,6 +1501,46 @@ describe('10. Saves and metadata changes from several devices', () => {
     expect(code).toBe(gameCode);
     expect(state.ctx.turn).toBe(7);
     expect(lastModified).toBe(other.lastModified);
+  });
+
+  test('when a queued save is refused, later saves from the same state are dropped instead of overwriting the winner', async () => {
+    const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
+    const { G, ctx } = (await loadGameState(gameCode))!;
+    // Catch up the way App does: put the stored state in place and record its version.
+    const stop = onSaveConflict((code, _state, lastModified) => updateLastModifiedCache(code, lastModified));
+
+    // Another device saves turn 7 first.
+    await memoryAdapter.saveGame(gameCode, { G, ctx: { ...ctx, turn: 7 } } as never, getCachedLastModified(gameCode));
+
+    // Two moves on this device, both made from the old state, queue before the first is refused.
+    const results = await Promise.all([
+      saveGameState(gameCode, G, { ...ctx, turn: 1 }),
+      saveGameState(gameCode, G, { ...ctx, turn: 2 }),
+    ]);
+    stop();
+
+    expect(results).toEqual([false, false]);
+    expect((await loadGameState(gameCode))!.ctx.turn).toBe(7);
+  });
+
+  test('a save made after catching up with another device lands', async () => {
+    const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
+    const { G, ctx } = (await loadGameState(gameCode))!;
+    const stop = onSaveConflict((code, _state, lastModified) => updateLastModifiedCache(code, lastModified));
+
+    await memoryAdapter.saveGame(gameCode, { G, ctx: { ...ctx, turn: 7 } } as never, getCachedLastModified(gameCode));
+    expect(await saveGameState(gameCode, G, { ...ctx, turn: 1 })).toBe(false);
+    expect(await saveGameState(gameCode, G, { ...ctx, turn: 8 })).toBe(true);
+    stop();
+
+    expect((await loadGameState(gameCode))!.ctx.turn).toBe(8);
+  });
+
+  test('the cached version never moves back', async () => {
+    const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
+    updateLastModifiedCache(gameCode, '2099-01-01T00:00:00.005Z');
+    updateLastModifiedCache(gameCode, '2099-01-01T00:00:00.002Z');
+    expect(getCachedLastModified(gameCode)).toBe('2099-01-01T00:00:00.005Z');
   });
 
   test('a metadata change does not make the next state save a conflict', async () => {

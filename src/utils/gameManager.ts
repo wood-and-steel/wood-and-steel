@@ -267,7 +267,7 @@ export async function createNewGame(options: CreateNewGameOptions): Promise<stri
 
       setCurrentGameCode(code);
       if (result.lastModified) {
-        lastModifiedCache.set(code, result.lastModified);
+        advanceLastModified(code, result.lastModified);
       }
       console.info(
         `[${operation}] Created new game with code:`,
@@ -288,13 +288,39 @@ export async function createNewGame(options: CreateNewGameOptions): Promise<stri
 
 /**
  * Per game, the version (lastModified) of the stored state that this device's state is based on.
- * Saves send it so they land only if nobody else saved since; it's updated when a save lands,
- * when the game is loaded, and when a realtime update is applied (updateLastModifiedCache).
+ * It only moves forward: when a save lands, when the game is loaded, and when a newer stored
+ * state is applied (updateLastModifiedCache). A late answer can't move it back.
  */
 const lastModifiedCache = new Map<string, string>();
 
-/** Per game, the save in progress. Saves run one at a time so each is based on the one before. */
-const saveQueues = new Map<string, Promise<boolean>>();
+/**
+ * Per game, counts how often this device's state was replaced by a stored state it didn't save
+ * (a load, another device's update, catching up after a conflict). Saves made from the same
+ * replacement form one chain: each expects the version the one before it produced.
+ */
+const baseGenerations = new Map<string, number>();
+
+/** How a queued save ended, for the save queued after it. */
+interface SaveLink {
+  saved: boolean;
+  /** The stored version this device's state is based on after this save. */
+  version: string | null;
+  /** Refused because the stored state moved on; later saves in the same chain are stale too. */
+  stale: boolean;
+}
+
+/** Per game, the last save queued. Saves run one at a time, in the order they're made. */
+const lastQueuedSave = new Map<string, { generation: number; link: Promise<SaveLink> }>();
+
+/** Move the cached version forward; true if `lastModified` was newer than what was cached. */
+function advanceLastModified(normalizedCode: string, lastModified: string): boolean {
+  const current = lastModifiedCache.get(normalizedCode);
+  if (current && Date.parse(lastModified) <= Date.parse(current)) {
+    return false;
+  }
+  lastModifiedCache.set(normalizedCode, lastModified);
+  return true;
+}
 
 /** Called when a save didn't land because another device saved first; gets the stored state. */
 export type SaveConflictListener = (
@@ -359,30 +385,54 @@ export async function saveGameState(
     return false;
   }
 
-  const previous = saveQueues.get(normalizedCode) ?? Promise.resolve(true);
-  const save = previous.then(() => writeGameState(normalizedCode, state));
-  saveQueues.set(normalizedCode, save);
-  void save.then(() => {
-    if (saveQueues.get(normalizedCode) === save) {
-      saveQueues.delete(normalizedCode);
+  // A save made since the last replacement of this device's state follows the save before it
+  // and expects the version that save produced. The first save after a replacement expects
+  // the version of the state that replaced it.
+  const generation = baseGenerations.get(normalizedCode) ?? 0;
+  const previous = lastQueuedSave.get(normalizedCode);
+  const chained = previous?.generation === generation;
+  const base = lastModifiedCache.get(normalizedCode) ?? null;
+
+  const link = (async (): Promise<SaveLink> => {
+    const before = previous ? await previous.link : null;
+    if (chained && before) {
+      if (before.stale) {
+        console.warn(
+          `[${operation}] Game "${normalizedCode}": an earlier save from this state was refused, so this one is dropped too.`
+        );
+        return before;
+      }
+      return writeGameState(normalizedCode, state, before.version);
+    }
+    return writeGameState(normalizedCode, state, base);
+  })();
+
+  const queued = { generation, link };
+  lastQueuedSave.set(normalizedCode, queued);
+  void link.then(() => {
+    if (lastQueuedSave.get(normalizedCode) === queued) {
+      lastQueuedSave.delete(normalizedCode);
     }
   });
-  return save;
+  return (await link).saved;
 }
 
-/** One queued save. Never throws. */
-async function writeGameState(normalizedCode: string, state: SerializedState): Promise<boolean> {
+/** One queued save, expecting the stored state to be `expectedLastModified`. Never throws. */
+async function writeGameState(
+  normalizedCode: string,
+  state: SerializedState,
+  expectedLastModified: string | null
+): Promise<SaveLink> {
   const operation = 'saveGameState';
 
   try {
-    const expectedLastModified = lastModifiedCache.get(normalizedCode) ?? null;
     const result = await getAdapter().saveGame(normalizedCode, state, expectedLastModified);
 
     if (result.success) {
       if (result.lastModified) {
-        lastModifiedCache.set(normalizedCode, result.lastModified);
+        advanceLastModified(normalizedCode, result.lastModified);
       }
-      return true;
+      return { saved: true, version: result.lastModified ?? expectedLastModified, stale: false };
     }
 
     if (result.conflict) {
@@ -400,7 +450,11 @@ async function writeGameState(normalizedCode: string, state: SerializedState): P
         }
       }
     }
-    return false;
+    // Refused (conflict, or the game is gone): later saves from the same state are stale.
+    // Failed otherwise (e.g. network): the stored state didn't move, so later saves, which
+    // include this one's change, can still expect the same version.
+    const stale = result.conflict === true || result.notFound === true;
+    return { saved: false, version: expectedLastModified, stale };
   } catch (e) {
     const err = e as Error;
     console.error(
@@ -408,7 +462,7 @@ async function writeGameState(normalizedCode: string, state: SerializedState): P
       err.message
     );
     console.error(`[${operation}] Error details:`, e);
-    return false;
+    return { saved: false, version: expectedLastModified, stale: false };
   }
 }
 
@@ -424,11 +478,22 @@ export function clearLastModifiedCache(code: string): void {
   }
 }
 
+/**
+ * Call after putting a stored state from elsewhere (realtime, a conflict) into the store.
+ * Ignores versions that aren't newer, such as the echo of this device's own save.
+ */
 export function updateLastModifiedCache(code: string, lastModified: string): void {
   if (isValidGameCode(code) && lastModified) {
     const normalizedCode = normalizeGameCode(code);
-    lastModifiedCache.set(normalizedCode, lastModified);
+    if (advanceLastModified(normalizedCode, lastModified)) {
+      startNewSaveChain(normalizedCode);
+    }
   }
+}
+
+/** This device's state was replaced: saves made from now on don't follow saves made before. */
+function startNewSaveChain(normalizedCode: string): void {
+  baseGenerations.set(normalizedCode, (baseGenerations.get(normalizedCode) ?? 0) + 1);
 }
 
 export async function loadGameState(
@@ -450,8 +515,11 @@ export async function loadGameState(
     const lastModified = await adapter.getLastModified(normalizedCode);
     const state = await adapter.loadGame(normalizedCode);
 
-    if (state && lastModified) {
-      lastModifiedCache.set(normalizedCode, lastModified);
+    if (state) {
+      if (lastModified) {
+        advanceLastModified(normalizedCode, lastModified);
+      }
+      startNewSaveChain(normalizedCode);
     }
 
     return state as { G: GameState; ctx: GameContext } | null;

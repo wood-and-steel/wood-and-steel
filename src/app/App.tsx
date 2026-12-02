@@ -230,19 +230,16 @@ const AppContent = (): React.ReactElement => {
         return; // Only the metadata changed (seats, names)
       }
       if (state.G && state.ctx) {
-        // Check if this update is stale (older than what we've already applied).
+        // Check if this update is stale: not newer than what we've already applied, or than the
+        // version this device's own saves reached (so the echo of our own save is skipped too).
         // This prevents race conditions where old subscription notifications overwrite newer local state.
-        if (lastModified && lastAppliedTimestampRef.current) {
+        const knownVersions = [lastAppliedTimestampRef.current, getCachedLastModified(currentGameCode)]
+          .filter((version): version is string => !!version)
+          .map((version) => new Date(version).getTime());
+        if (lastModified && knownVersions.length > 0) {
           const incomingTime = new Date(lastModified).getTime();
-          const lastAppliedTime = new Date(lastAppliedTimestampRef.current).getTime();
-          if (incomingTime <= lastAppliedTime) {
-            console.info(
-              '[App] Ignoring stale real-time update (incoming:',
-              lastModified,
-              'vs applied:',
-              lastAppliedTimestampRef.current,
-              ')'
-            );
+          if (incomingTime <= Math.max(...knownVersions)) {
+            console.info('[App] Ignoring stale real-time update (incoming:', lastModified, ')');
             return; // Skip this stale update
           }
         }
