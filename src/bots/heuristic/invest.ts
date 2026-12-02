@@ -23,6 +23,7 @@ import {
   GAME_END_TIES,
   MARKET_CONTRACT_MIN_ENGINE,
   MONOPOLY_TIES,
+  REGIONAL_OFFICE_END_TIES,
   UPGRADED_STATIONS_BONUS,
 } from '../engine/rulesData';
 import { gameEndTies } from '../engine/scoring';
@@ -164,7 +165,9 @@ function upgradeValue(
       return perTurn * p.horizon * 0.06 * Math.min(2, covers);
     }
     case 'regional-office':
-      return 2 * p.tieDollars * (1 + p.competition);
+      // Its end-of-game ties, plus an extra private offer naming one of the region's commodities
+      // (narrower than the Hub's). No race premium: any player with 5 cities in a region may buy it.
+      return REGIONAL_OFFICE_END_TIES * p.tieDollars + perTurn * p.horizon * 0.1;
     case 'commodities-exchange': {
       const commodity = commodities.get(purchase.commodity!);
       const size = commodity?.cities.length ?? 0;
