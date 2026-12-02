@@ -50,8 +50,10 @@ export function historicalRate(world: BotWorld, p: Params): number {
 }
 
 /** A typical game (tournament averages), before the bots have a record to go by. */
-export const TYPICAL_GAME_ROUNDS = 31;
-export const TYPICAL_DELIVERIES_PER_ROUND = 0.35;
+export const TYPICAL_GAME_ROUNDS = 30;
+export const TYPICAL_DELIVERIES_PER_ROUND = 0.55;
+/** Most deliveries a round the estimate allows; the best tenth of seats deliver 0.7 or more. */
+const MAX_DELIVERIES_PER_ROUND = 0.8;
 /** Rounds of the typical game blended into a record, so an early record doesn't swing estimates. */
 const PRIOR_ROUNDS = 8;
 
@@ -74,7 +76,7 @@ export function roundsLeft(world: BotWorld): number {
 export function incomeEstimate(world: BotWorld, p: Params, best: DeliveryPlan | null): { perTurn: number; deliveriesPerTurn: number } {
   const delivered = fulfilledContracts(world).length;
   const record = (delivered + TYPICAL_DELIVERIES_PER_ROUND * PRIOR_ROUNDS) / (Math.max(0, world.turn) + PRIOR_ROUNDS);
-  const deliveriesPerTurn = Math.min(0.6, Math.max(0.1, record));
+  const deliveriesPerTurn = Math.min(MAX_DELIVERIES_PER_ROUND, Math.max(0.1, record));
   if (!best) return { perTurn: 1000, deliveriesPerTurn };
   const cycle = best.turns + 2;
   const cap = 2 * historicalRate(world, p) + 3000;
