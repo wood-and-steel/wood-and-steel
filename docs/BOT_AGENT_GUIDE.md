@@ -38,9 +38,15 @@
 | `params.ts` | Weights → concrete numbers (max debt, horizon, payback, tie value, choice band); `chooseWithinBand` for near-best random choices. |
 | `plans.ts` | `cheapestPath` (own track free, independent routes off limits) and delivery plans: engine, supplier, track to build, turns, utility, rate, affordability. |
 | `invest.ts` | What engines, upgrades, and independent railroads are worth over the horizon; `worthwhile` filters by value and payback. |
-| `policy.ts` | `heuristicPolicy`: required choices → free pickups → deliveries → purchases → the best plan's next step → redraw, repay, or end the turn. |
+| `policy.ts` | `heuristicPolicy`: required choices → plans for both engines (`assignEngines`) and free pickups → deliveries (borrowing first if debt service blocks one) → with both actions left, a purchase or the plans' track → one Run Trains moving both engines → a purchase or track (borrowing if an engine is stuck without it) → redraw, repay, or end the turn. |
 
-Tuning: valuations are deliberately simple. Change them with `playthrough.test.ts` (`BOT_LOG=1 npx vitest run src/bots/heuristic/playthrough.test.ts` prints each strategy's results) and, from M7, the tournament.
+Tuning: valuations are deliberately simple. Change them with `playthrough.test.ts` (`BOT_LOG=1 npx vitest run src/bots/heuristic/playthrough.test.ts` prints each strategy's results), the tournament, and the solo benchmark (below).
+
+**Two engines.** Run Trains is once a turn and moves one or both engines, so the policy plans both at once: `assignEngines` gives each engine a different contract (a private one and a claimed or claimable market one, usually), and `runPlans` moves both in the same action, after the turn's purchase or build. Loads can't be dropped, so an empty engine never plans or delivers a held contract (private, or a claimed market one) that the other engine's load needs (`strandsCargo`); a stranded load idles an engine for the rest of the game. Open market contracts don't count as destinations for a load aboard: they're claimed only on pickup, so a loaded engine never plans one, and an empty engine may claim one for the same commodity. When both engines can deliver, they deliver two different contracts in the same action. `estimateTurns` counts a turn for each run, with builds in the other action.
+
+**Debt.** Debt service is due once on the first Central delivery and on every delivery after the first Western one, so a loan is cheap in the East and dear in the West. `invest` charges a purchase's loan its debt service; a purchase that needs a loan must beat the whole turn's runs (borrowing and buying take both actions). Bots repay with spare cash once debt service is due on every delivery (and, as before, when they dislike debt).
+
+**Benchmarks.** The tournament summary has a Pace section: ties per round, the round each seat reached 20 and 40 ties, when it bought its second engine, and the share of Run Trains that moved both engines. `npm run bots:tournament -- --games 60 --players 1 --seed 2 --name solo` is the solo benchmark: one bot a game, rounds to 40 ties with no one in the way, written to `results/solo.md`. Compare both with the committed results, and with human games' turn logs ([TURN_LOG.md](TURN_LOG.md)).
 
 ## Runner (`src/bots/runner/`, `src/bots/host/`)
 

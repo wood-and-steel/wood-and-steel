@@ -2,9 +2,12 @@
  * Run a bot tournament (docs/BOT_PLAN.md, Tournament):
  *
  *   npm run bots:tournament -- --games 200 --players 4 --seed 1 --rounds 80 --markets 3
+ *   npm run bots:tournament -- --games 60 --players 1 --seed 2 --name solo
  *
  * Plays headless bot-only games through the real moves, store, runner, and heuristic, then writes
  * src/bots/tournament/results/summary.md (by strategy) and games.csv (every seat of every game).
+ * With `--name solo`, it writes solo.md and solo.csv instead. One bot a game (`--players 1`) is the
+ * solo benchmark: how many rounds a bot takes to reach 40 ties on its own.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -37,6 +40,14 @@ console.error = (...args: unknown[]) => {
   if (String(args[0]).startsWith('[tournament]')) printError(...args);
 };
 
+function name(): string {
+  const i = process.argv.indexOf('--name');
+  const value = i >= 0 ? process.argv[i + 1] : 'summary';
+  if (!value || !/^[a-z0-9-]+$/.test(value)) throw new Error('--name must be lowercase letters, digits, or dashes');
+  return value;
+}
+const reportName = name();
+
 const options = {
   games: arg('games', 60),
   players: arg('players', 4),
@@ -61,7 +72,8 @@ const games = await runTournament({
 const out = join(process.cwd(), 'src/bots/tournament/results');
 mkdirSync(out, { recursive: true });
 const summary = markdownReport(games, options);
-writeFileSync(join(out, 'summary.md'), summary);
-writeFileSync(join(out, 'games.csv'), csvReport(games));
+const csvName = reportName === 'summary' ? 'games.csv' : `${reportName}.csv`;
+writeFileSync(join(out, `${reportName}.md`), summary);
+writeFileSync(join(out, csvName), csvReport(games));
 print(`\n${summary}`);
-print(`Wrote ${join('src/bots/tournament/results', 'summary.md')} and games.csv`);
+print(`Wrote ${join('src/bots/tournament/results', `${reportName}.md`)} and ${csvName}`);

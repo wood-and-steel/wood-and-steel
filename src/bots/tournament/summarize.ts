@@ -28,9 +28,26 @@ export interface StrategySummary {
   idleTurns: number;
   errors: number;
   bestEngines: Record<string, number>;
+  tiesPerRound: number;
+  /** Average round of reaching 20 and 40 game-end ties, over seats that reached it, and the share that did. */
+  roundTo20: number;
+  reached20: number;
+  roundTo40: number;
+  reached40: number;
+  /** Share of seats that bought a second engine, and the average round they did. */
+  secondEngine: number;
+  secondEngineRound: number;
+  /** Share of Run Trains actions that moved both engines, and Roundhouse relays per seat. */
+  runBothShare: number;
+  relays: number;
 }
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+/** Mean of the non-null values (NaN if none). */
+const meanOf = (xs: (number | null)[]) => {
+  const present = xs.filter((x): x is number => x !== null);
+  return present.length ? mean(present) : NaN;
+};
 
 export function summarize(games: GameResult[]): StrategySummary[] {
   const seats = games.flatMap((g) => g.seats);
@@ -60,12 +77,22 @@ export function summarize(games: GameResult[]): StrategySummary[] {
       idleTurns: avg((s) => s.idleTurns),
       errors: avg((s) => s.errors),
       bestEngines,
+      tiesPerRound: avg((s) => s.tiesPerRound),
+      roundTo20: meanOf(mine.map((s) => s.roundTo20)),
+      reached20: avg((s) => (s.roundTo20 !== null ? 1 : 0)),
+      roundTo40: meanOf(mine.map((s) => s.roundTo40)),
+      reached40: avg((s) => (s.roundTo40 !== null ? 1 : 0)),
+      secondEngine: avg((s) => (s.secondEngineRound !== null ? 1 : 0)),
+      secondEngineRound: meanOf(mine.map((s) => s.secondEngineRound)),
+      runBothShare: mine.reduce((n, s) => n + s.runBoth, 0) / Math.max(1, mine.reduce((n, s) => n + s.runActions, 0)),
+      relays: avg((s) => s.relays),
     };
   }).filter((s) => s.seats > 0);
 }
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
-const n1 = (x: number) => x.toFixed(1);
+const n1 = (x: number) => (Number.isFinite(x) ? x.toFixed(1) : '–');
+const n2 = (x: number) => x.toFixed(2);
 const k = (x: number) => `$${Math.round(x / 1000)}k`;
 
 export interface ReportOptions {
@@ -113,7 +140,7 @@ export function markdownReport(games: GameResult[], options: ReportOptions): str
   const finished = games.filter((g) => g.finished);
   const market = marketFairness(games);
   const lines = [
-    '# Bot tournament',
+    options.players === 1 ? '# Bot solo benchmark' : '# Bot tournament',
     '',
     `${games.length} games, ${options.players} bots each, seed ${options.seed}, round limit ${options.maxRounds}, ` +
       `${options.markets} market contracts at the start. ${finished.length} games reached 40 ties from contracts, ` +
@@ -125,6 +152,19 @@ export function markdownReport(games: GameResult[], options: ReportOptions): str
       (r) =>
         `| ${r.strategy} | ${r.seats} | ${pct(r.winRate)} | ${n1(r.ties)} | ${n1(r.fulfillmentTies)} | ${n1(r.deliveries)} | ${n1(r.routes)} | ` +
         `${k(r.debt)} | ${k(r.cash)} | ${n1(r.borrows)} | ${n1(r.redraws)} | ${n1(r.idleTurns)} | ${n1(r.errors)} |`
+    ),
+    '',
+    '## Pace',
+    '',
+    'Ties per round are fulfillment ties over the rounds played. Rounds to 20 and 40 ties average the seats that got there; ' +
+      'the share that did is in parentheses. The game stops when the first seat reaches 40, so in games of several bots only the winner reaches it.',
+    '',
+    '| Strategy | Ties per round | Round to 20 ties | Round to 40 ties | Second engine | Run Trains moving both engines | Roundhouse relays |',
+    '|---|---|---|---|---|---|---|',
+    ...rows.map(
+      (r) =>
+        `| ${r.strategy} | ${n2(r.tiesPerRound)} | ${n1(r.roundTo20)} (${pct(r.reached20)}) | ${n1(r.roundTo40)} (${pct(r.reached40)}) | ` +
+        `${pct(r.secondEngine)}, round ${n1(r.secondEngineRound)} | ${pct(r.runBothShare)} | ${n1(r.relays)} |`
     ),
     '',
     '## Purchases',
@@ -157,6 +197,7 @@ const CSV_HEADER = [
   'seed', 'rounds', 'finished', 'player', 'strategy', 'won', 'ties', 'fulfillment_ties', 'deliveries', 'cash', 'debt',
   'best_engine', 'upgrades', 'hub', 'railyard', 'regional_office', 'exchange', 'routes', 'acquisitions', 'borrows',
   'redraws', 'idle_turns', 'errors', 'market_deliveries', 'market_access', 'market_access_gap',
+  'ties_per_round', 'round_to_20', 'round_to_40', 'second_engine_round', 'run_actions', 'run_both', 'relays',
 ];
 
 export function csvReport(games: GameResult[]): string {
@@ -167,6 +208,8 @@ export function csvReport(games: GameResult[]): string {
         s.bestEngine ?? '', s.upgrades.join(' '), s.hub, s.railyard, s.regionalOffice, s.exchange, s.routes, s.acquisitions,
         s.borrows, s.redraws, s.idleTurns, s.errors, s.marketDeliveries, s.marketAccess.toFixed(2),
         g.marketAccessGap.toFixed(2),
+        s.tiesPerRound.toFixed(2), s.roundTo20 ?? '', s.roundTo40 ?? '', s.secondEngineRound ?? '', s.runActions, s.runBoth,
+        s.relays,
       ].join(',')
     )
   );
