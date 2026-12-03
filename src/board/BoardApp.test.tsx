@@ -166,7 +166,7 @@ describe('BoardApp (/board)', () => {
     );
 
     // Trays sit in a column beside the map, in play order; the current player is highlighted.
-    expect(container.querySelector('.boardMain > .boardViewport + .boardTrays')).toBe(
+    expect(container.querySelector('.boardMain > .boardMapArea + .boardTrays')).toBe(
       screen.getByRole('complementary', { name: 'Player trays' })
     );
     const trays = container.querySelectorAll('.boardTray');
@@ -301,6 +301,62 @@ describe('BoardApp (/board)', () => {
       fireEvent.click(hit('Chicago-Detroit'));
       const stroke = container.querySelector('[data-track="Chicago-Detroit"] .boardMap__trackStroke')!;
       expect(stroke.getAttribute('d')).toBe(trackPathD('Chicago-Detroit', 1));
+    });
+  });
+
+  describe('track-buying pop-up', () => {
+    async function openReadyBoard() {
+      const view = await renderAt('/board?game=BCDFG');
+      await waitFor(() =>
+        expect(boardAdapter.rows.get('BCDFG')?.state).toMatchObject({ turnStart: { turn: 4, pos: 0, playerID: '1' } })
+      );
+      const hit = (key: string) => view.container.querySelector(`[data-route="${key}"]`)!;
+      const popup = () => screen.queryByRole('region', { name: 'Buying track' });
+      const rows = () => within(popup()!).getAllByRole('listitem').map((li) => li.textContent);
+      return { ...view, hit, popup, rows };
+    }
+
+    it("lists the current player's new track with parallel prices and a total, until it's all toggled off", async () => {
+      const { hit, popup, rows } = await openReadyBoard();
+      expect(popup()).not.toBeInTheDocument();
+
+      fireEvent.click(hit('Atlanta-Birmingham'));
+      expect(within(popup()!).getByRole('heading')).toHaveTextContent('Ben: Buying track');
+      expect(rows()).toEqual(['Atlanta–Birmingham$2,000']);
+
+      // Parallel beside Ada's starting route: $2,000 + $1,000.
+      fireEvent.click(hit('Charleston-Savannah'));
+      const dialog = screen.getByRole('dialog');
+      fireEvent.click(within(within(dialog).getByRole('group', { name: 'Parallel' })).getByRole('button', { name: 'Ben' }));
+      expect(rows()).toEqual(['Atlanta–Birmingham$2,000', 'Charleston–Savannah (parallel)$3,000']);
+      expect(within(popup()!).getByLabelText('Total $5,000')).toBeInTheDocument();
+
+      // Another player's color is not listed.
+      fireEvent.click(within(within(dialog).getByRole('group', { name: 'Parallel' })).getByRole('button', { name: 'Ben' }));
+      fireEvent.keyDown(window, { key: 'Escape' });
+      fireEvent.click(hit('Atlanta-Birmingham'));
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Unclaim' }));
+      expect(popup()).not.toBeInTheDocument();
+    });
+
+    it('goes away when the turn ends', async () => {
+      const { hit, popup } = await openReadyBoard();
+      fireEvent.click(hit('Atlanta-Birmingham'));
+      expect(popup()).toBeInTheDocument();
+      act(() => {
+        const { ctx } = useGameStore.getState();
+        useGameStore.setState({ ctx: { ...ctx, currentPlayer: '0', playOrderPos: 1 } });
+      });
+      expect(popup()).not.toBeInTheDocument();
+    });
+
+    it('is not shown for a bot', async () => {
+      botAdapter.write('BCDFG', { version: 1, bots: { '1': createBotRecord({ name: 'Ben', strategy: 'builder' }, 1) } });
+      const { container, hit, popup } = await openReadyBoard();
+      await waitFor(() => expect(container.querySelector('.boardBot')).toBeInTheDocument());
+      fireEvent.click(hit('Atlanta-Birmingham'));
+      expect(container.querySelector('[data-track="Atlanta-Birmingham"] [data-owner="1"]')).toBeInTheDocument();
+      expect(popup()).not.toBeInTheDocument();
     });
   });
 

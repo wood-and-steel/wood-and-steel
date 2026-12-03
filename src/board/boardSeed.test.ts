@@ -42,6 +42,7 @@ describe('seeding', () => {
       cargo: {},
       upgrades: {},
       seenIndependentRailroads: { Erie: ['Chicago-Detroit'] },
+      turnStart: null,
     });
   });
 

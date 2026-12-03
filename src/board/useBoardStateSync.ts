@@ -2,6 +2,7 @@
  * Opens board state for a game once its G/ctx are loaded, seeds it from G when the game
  * reaches the point where every player has a starting route, and converts acquired
  * independent railroads to track whenever G changes. (Cargo lives in G; delivering clears it there.)
+ * When a play-phase turn starts, it saves the track as it stands, for the track-buying pop-up.
  */
 import React from 'react';
 import { useGameStore } from '../stores/gameStore';
@@ -17,6 +18,8 @@ export function useBoardStateSync(code: string | null, gameLive: boolean): void 
   const ctx = useGameStore((s) => s.ctx);
   /** Last (G, saved board version) we reconciled, so a failing save isn't retried in a loop. */
   const reconciledFor = React.useRef<{ G: unknown; confirmedAt: string | null } | null>(null);
+  /** Last (turn, saved board version) we asked to remember, likewise. */
+  const turnStartedFor = React.useRef<{ turn: string; confirmedAt: string | null } | null>(null);
 
   React.useEffect(() => {
     if (!code || !gameLive) return;
@@ -37,4 +40,16 @@ export function useBoardStateSync(code: string | null, gameLive: boolean): void 
     reconciledFor.current = { G, confirmedAt };
     dispatchBoardOp(op);
   }, [G, ctx, gameLive, status, board, confirmedAt]);
+
+  React.useEffect(() => {
+    if (!gameLive || status !== 'ready' || !board || ctx.phase !== 'play') return;
+    const ref = { turn: ctx.turn, pos: ctx.playOrderPos, playerID: ctx.currentPlayer };
+    const start = board.turnStart;
+    if (start && start.turn === ref.turn && start.pos === ref.pos && start.playerID === ref.playerID) return;
+    const key = `${ref.turn}:${ref.pos}:${ref.playerID}`;
+    const last = turnStartedFor.current;
+    if (last && last.turn === key && last.confirmedAt === confirmedAt) return;
+    turnStartedFor.current = { turn: key, confirmedAt };
+    dispatchBoardOp({ type: 'startTurn', ...ref });
+  }, [ctx.phase, ctx.turn, ctx.playOrderPos, ctx.currentPlayer, gameLive, status, board, confirmedAt]);
 }

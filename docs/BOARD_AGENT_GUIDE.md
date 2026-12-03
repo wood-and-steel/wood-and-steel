@@ -30,7 +30,7 @@ All paths under `src/board/` unless noted.
 |------|------|
 | `BoardApp.tsx` | Entry (`/board?game=CODE`): game picker, `BoardView` (wires sync, map, chrome, popover, token drag). |
 | `useBoardGameSync.ts` | Read-only `G`/`ctx` load + realtime, hydrating `useGameStore`. |
-| `useBoardStateSync.ts` | Opens board state when the game is live, seeds it, and runs acquisition reconciliation on every `G` change. |
+| `useBoardStateSync.ts` | Opens board state when the game is live, seeds it, runs acquisition reconciliation on every `G` change, and dispatches `startTurn` when a play-phase turn starts. |
 | `boardOps.ts` | `BoardState` shape, `BoardOp` union, pure ops, `applyBoardOp`, `normalizeBoardState`. |
 | `boardStore.ts` | Zustand store: `confirmed` (last saved state + `updatedAt`), `pending` ops, derived `board`, `status`, `error`. |
 | `boardSync.ts` | Session controller: `openBoard`, `closeBoard`, `trySeedBoard`, `dispatchBoardOp` (optimistic apply, queued conditional saves, conflict reload + re-apply, 5 attempts). |
@@ -47,6 +47,7 @@ All paths under `src/board/` unless noted.
 | `playerBoardData.ts` | Re-exports `src/rules/playerBoard.ts`: static engine, upgrade, and commodity-group data from the rules; `engineDistance` and formatting helpers. Shared with the player app. |
 | `useBoardPopover.ts` | Shared popover placement and dismissal (Escape, outside press). Used by `RoutePopover`. |
 | `RoutePopover.tsx` | Owner / Parallel / Unclaim popover for a route. |
+| `TrackPurchasePopup.tsx`, `useTrackPurchases.ts`, `trackPurchases.ts` | Track-buying pop-up (see below): the current human player's track added this turn, priced with `src/rules/track.ts`. |
 | `tokens.ts`, `useTokenDrag.ts`, `TokenIcon.tsx` | Token identity and layout, pointer-event drag and drop, tray icons and drag ghost. |
 | `useZoomPan.ts` | Scroll-container zoom (50–400%, fit width = 100%) and drag-to-pan. |
 | `src/map/routePaths.ts`, `src/data/cityPoints.ts` | Generated board geometry in board pixels (6660×4173; `docs/map-board-full.jpg` is resampled to that size). Regenerate with `scripts/trace-routes.py`; fix by hand at `/board/edit-paths` (dev only). Shared with the player app (see Shared map code below). |
@@ -107,6 +108,18 @@ upgrades: Record<string, UpgradeId[]>;                                   // upgr
 - **Clearing an engine clears that slot's cargo.** Changing to another engine type keeps it.
 - **Service Yard is display only.** `engineDistance` adds 1 for a Consolidation or later, and nothing limits how far a token moves.
 - Hub, Railyard, and Regional Office purchases are not tracked here. The printed board has no Regional Office spaces, so the board app doesn't show Regional Offices; the player app tracks them.
+
+---
+
+## Track-Buying Pop-up
+
+While a human player draws track in the play phase, a pop-up in the map's top-right corner lists each Segment they added this turn, its price, and the total. It is display only: it charges nothing.
+
+- **Added this turn:** `BoardState.turnStart` holds the track as it was when the turn started. The first screen to see a new turn (`ctx.turn`, `ctx.playOrderPos`, `ctx.currentPlayer`) dispatches `startTurn`; it ignores the turn already remembered or an earlier one, so a lagging screen can't overwrite it. A route counts when the current player is on it now and wasn't at turn start. Routes from an acquired Independent Railroad are added to `turnStart.track` too, so they don't count.
+- **Price:** `trackPrice` in `src/rules/track.ts`, shared with the bots: printed price, parallel surcharge if another player was on the route at turn start, Hub discount from the player's Hub now. The note reads `(parallel)`, `(hub)` or `(parallel + hub)`.
+- **Who:** only the current player's color, never for bots (players in `bot_states`).
+- **Order:** the order this screen saw the routes drawn; after a reload, board order.
+- **Placement:** absolute in `.boardMapArea`, in the map's top-right corner at a fixed size (smallest text 13px); it doesn't zoom with the map. It ignores pointer events, so routes under it stay clickable.
 
 ---
 

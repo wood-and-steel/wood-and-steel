@@ -699,3 +699,77 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Track-buying pop-up, pinned to the map's top-right corner at a fixed size. Smallest text 13px. */
+
+.boardMapArea {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.trackPurchase {
+  position: absolute;
+  top: 24px;
+  /* Clear the viewport's scrollbar gutter. */
+  right: 40px;
+  z-index: 2;
+  width: 293px;
+  padding: 13px 10px 8px;
+  background: var(--color-bg-primary);
+  border: 1px solid var(--color-border-light);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--color-text);
+  pointer-events: none;
+}
+
+.trackPurchase__title {
+  margin: 0 0 10px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.trackPurchase__list {
+  margin: 0;
+  padding: 0 0 8px;
+  list-style: none;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.trackPurchase__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.trackPurchase__price {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.trackPurchase__footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 5px;
+}
+
+.trackPurchase__total {
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.trackPurchase__totalSmall {
+  font-size: 13px;
+}
+
+.trackPurchase__totalLarge {
+  font-size: 26px;
+  line-height: 1;
+}
