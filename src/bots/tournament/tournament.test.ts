@@ -3,7 +3,7 @@ import { STRATEGIES } from '../heuristic/strategies';
 import { playGame } from './playGame';
 import { runTournament, seating } from './runTournament';
 import { csvReport, markdownReport, summarize } from './summarize';
-import { legalPairSets, pairGames, pairName, pairReport, PAIR_NAMES } from './startingPairs';
+import { clusteredHalfWidth, legalPairSets, pairGames, pairName, pairReport, PAIR_NAMES } from './startingPairs';
 
 describe('tournament seating', () => {
   test('a seeded shuffle of distinct strategies', () => {
@@ -86,4 +86,13 @@ describe('starting pairs experiment', () => {
     const reached = game.seats.map((s) => s.roundTo40).filter((r): r is number => r !== null);
     expect(Math.min(...reached)).toBe(game.rounds);
   }, 120000);
+});
+
+describe('clustered intervals', () => {
+  test('copies of the same seed add no precision', () => {
+    const values = [1, 0, 1, 0, 0, 1];
+    const once = clusteredHalfWidth(values, [1, 2, 3, 4, 5, 6]);
+    const twice = clusteredHalfWidth([...values, ...values], [1, 2, 3, 4, 5, 6, 1, 2, 3, 4, 5, 6]);
+    expect(twice).toBeCloseTo(once);
+  });
 });

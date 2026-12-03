@@ -2,9 +2,46 @@
 
 **Question:** With equal players, does the Starting Segment a player takes change their chance of winning? If so, which pairs are strong or weak, and by how much?
 
-**Status:** design, not run. The harness changes below come first.
+**Status:** run in December 2026; results below. Reports: `src/bots/tournament/results/starting-pairs-*.md`.
 
 ---
+
+## Results
+
+**Yes: the starting pair matters, about as much as strategy does.** The same pairs come out strong or weak with Builder and with Express, at 3 and at 5 players. Turn position doesn't matter.
+
+Win rate by pair. Fair is 33% at 3 players and 20% at 5. Intervals are 95%, clustered by seed.
+
+| Pair | 3 players, Builder | 5 players, Builder | 3 players, Express | Reads |
+|---|---|---|---|---|
+| Boston–Portland ME | **40.5%** (35–46) | **29.9%** (26–35) | **49.3%** (43–55) | strongest everywhere |
+| Philadelphia–Washington | **40.1%** (33–48) | **24.4%** (22–27) | 39.6% (30–50) | strong |
+| Norfolk–Raleigh | **40.2%** (35–46) | 23.6% (19–28) | 31.3% (25–37) | strong with Builder, fair with Express |
+| New York–Philadelphia | 32.3% (26–39) | **14.4%** (12–18) | 34.0% (28–40) | fair at 3, weak at 5 |
+| Charleston–Savannah | **27.8%** (23–33) | **15.3%** (13–18) | **27.3%** (22–33) | weak |
+| Montreal–Quebec City | **21.1%** (17–25) | **11.7%** (8–16) | **20.8%** (16–26) | weakest everywhere |
+
+Bold: the interval excludes the fair share.
+
+- **The spread is large.** Boston–Portland ME wins about twice as often as Montreal–Quebec City at 3 players and 2.5 times as often at 5; head to head it finishes ahead of Montreal–Quebec City in 64–74% of games. For comparison, the best and worst strategies in the 4-player mixed tournament are 44% and 11%.
+- **The starting contract doesn't explain it.** It runs the other way: Montreal–Quebec City gets the richest starting contracts (1.6 ties on average) and Boston–Portland ME the poorest (1.1). The weak pairs end with fewer routes and fewer market deliveries, which points at geography: what's within reach in the first rounds.
+- **Neighbors matter at 5 players.** Norfolk–Raleigh wins 27–32% of games on seeds where New York–Philadelphia is the Philadelphia pair at the table, and 12–24% where its neighbor Philadelphia–Washington is. So at 5 players, which Philadelphia pair is taken changes Norfolk–Raleigh's chances too.
+- **Turn position:** no effect at 3 players (35%, 32%, 32% with Builder; 31%, 35%, 35% with Express). At 5 players, position 3 looked ahead and positions 1–2 behind, but with clustered intervals none of the five differs from fair. The 5-player run has only 8 distinct seeds, so its turn-position cut is the noisiest number here.
+- **The game-end fix barely moved the 4-player baseline** (`summary.md`): win rates by strategy changed by 1–2 points.
+
+### Caveats
+
+- These are bots. Builder and Express agree on the ranking, but both use the same heuristic for routes and contracts. Human playtests choosing their own pairs are the check; the turn log ([TURN_LOG.md](TURN_LOG.md)) records each player's cities.
+- In play, the first players choose; the bots' own choice (`chooseStart`) scores pairs by commodities nearby, which doesn't track these results (it isn't used here).
+- Intervals are clustered by seed. The 5-player run's 8 seeds make its intervals the least certain; more seeds (not more turn orders) would tighten them.
+
+### Possible responses
+
+Not decided; for Jeff.
+
+1. Change the weak pairs' surroundings on the map, or swap Montreal–Quebec City and Charleston–Savannah for other segments.
+2. Compensate in setup: extra starting cash or a better starting contract for the weak pairs, then rerun this experiment to check.
+Changing the order players choose in won't help: turn position gives no edge to compensate with, so while the pairs are unequal, whoever chooses first simply gets the best one.
 
 ## Why the existing tournament can't answer it
 

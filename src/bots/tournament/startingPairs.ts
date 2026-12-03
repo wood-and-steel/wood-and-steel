@@ -83,9 +83,22 @@ export async function runPairExperiment(options: PairExperimentOptions): Promise
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
 const meanOf = (xs: (number | null)[]) => mean(xs.filter((x): x is number => x !== null));
-function sd(xs: number[]): number {
-  const m = mean(xs);
-  return Math.sqrt(xs.reduce((a, x) => a + (x - m) ** 2, 0) / Math.max(1, xs.length - 1));
+
+/**
+ * 95% half-width of the mean of `values`, clustered by `clusters`. Games on the same seed share
+ * their draws (common random numbers), so they aren't independent: the cluster, not the seat, is
+ * the unit of sampling. The t multiplier is an approximation (1.96 + 2.4/df) for few clusters.
+ */
+export function clusteredHalfWidth(values: number[], clusters: number[]): number {
+  const n = values.length;
+  if (n < 2) return NaN;
+  const m = mean(values);
+  const sums = new Map<number, number>();
+  values.forEach((x, i) => sums.set(clusters[i], (sums.get(clusters[i]) ?? 0) + (x - m)));
+  const c = sums.size;
+  if (c < 2) return NaN;
+  const variance = ([...sums.values()].reduce((a, s) => a + s * s, 0) / (n * n)) * (c / (c - 1));
+  return (1.96 + 2.4 / (c - 1)) * Math.sqrt(variance);
 }
 
 interface ScoredSeat extends SeatResult {
@@ -93,13 +106,15 @@ interface ScoredSeat extends SeatResult {
   winShare: number;
   /** Final ties minus the table's average. */
   margin: number;
+  /** The game's seed: the cluster for intervals. */
+  seed: number;
 }
 
 export function scoredSeats(games: GameResult[]): ScoredSeat[] {
   return games.flatMap((g) => {
     const winners = g.seats.filter((s) => s.won).length;
     const table = mean(g.seats.map((s) => s.ties));
-    return g.seats.map((s) => ({ ...s, winShare: s.won ? 1 / winners : 0, margin: s.ties - table }));
+    return g.seats.map((s) => ({ ...s, winShare: s.won ? 1 / winners : 0, margin: s.ties - table, seed: g.seed }));
   });
 }
 
@@ -122,15 +137,16 @@ export interface GroupStats {
 
 export function groupStats(label: string, seats: ScoredSeat[]): GroupStats {
   const n = seats.length;
-  const winRate = mean(seats.map((s) => s.winShare));
+  const clusters = seats.map((s) => s.seed);
+  const wins = seats.map((s) => s.winShare);
   const margins = seats.map((s) => s.margin);
   return {
     label,
     seats: n,
-    winRate,
-    winCI: 1.96 * Math.sqrt((winRate * (1 - winRate)) / Math.max(1, n)),
+    winRate: mean(wins),
+    winCI: clusteredHalfWidth(wins, clusters),
     margin: mean(margins),
-    marginCI: (1.96 * sd(margins)) / Math.sqrt(Math.max(1, n)),
+    marginCI: clusteredHalfWidth(margins, clusters),
     ties: mean(seats.map((s) => s.ties)),
     fulfillmentTies: mean(seats.map((s) => s.fulfillmentTies)),
     tiesPerRound: mean(seats.map((s) => s.tiesPerRound)),
@@ -194,7 +210,7 @@ export function pairReport(games: GameResult[], o: PairReportOptions): string {
     '',
     `${games.length} games: ${sets} sets of pairs × ${positions.length === 0 ? 0 : permutations(positions).length} turn orders × ${o.seeds} seeds (base seed ${o.seed}), round limit ${o.maxRounds}, ${o.markets} market contracts at the start. ${finished} reached 40 ties from contracts, in ${n1(mean(games.map((g) => g.rounds)))} rounds on average. A fair win rate is ${pct(fair)}.`,
     '',
-    'Pairs are assigned, not chosen. Every set of pairs is played in every turn order on the same seeds, so each pair sits in each turn position equally often. Win rate counts a shared win as a share. Margin is a seat\'s final ties minus its table\'s average. ± figures are 95% intervals. "Favored" or "handicapped": win rate and margin both clear of fair; "leans": only one of them is.',
+    'Pairs are assigned, not chosen. Every set of pairs is played in every turn order on the same seeds, so each pair sits in each turn position equally often. Win rate counts a shared win as a share. Margin is a seat\'s final ties minus its table\'s average. ± figures are 95% intervals, clustered by seed (games on one seed share their draws, so the seed is the unit of sampling). "Favored" or "handicapped": win rate and margin both clear of fair; "leans": only one of them is.',
     '',
     '## By starting pair',
     '',
