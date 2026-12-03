@@ -24,6 +24,8 @@ import { useBoardStateSync } from './useBoardStateSync';
 import { useZoomPan } from './useZoomPan';
 import { useBotNarration } from './useBotNarration';
 import { botTrayInfo } from './botNarration';
+import { TrackPurchasePopup } from './TrackPurchasePopup';
+import { useTrackPurchases } from './useTrackPurchases';
 
 const EMPTY_TRACK: Record<string, string[]> = {};
 
@@ -73,6 +75,10 @@ function BoardView({ rawCode }: { rawCode: string }): React.ReactElement {
     }
     setPopover({ routeKey: click.routeKey, clientX: click.clientX, clientY: click.clientY });
   };
+
+  // Human players only; bots narrate their purchases in their tray card.
+  const buyer = claimant && !bots[claimant] ? players.find((p: BoardPlayer) => p.id === claimant) ?? null : null;
+  const purchases = useTrackPurchases(boardStatus === 'ready' ? board : null, ctx, buyer);
 
   const canEditBoard = boardStatus === 'ready' && board !== null;
   const handleTokenDrop = (token: TokenRef, city: string | null) => {
@@ -133,19 +139,24 @@ function BoardView({ rawCode }: { rawCode: string }): React.ReactElement {
         </p>
       )}
       <div className="boardMain">
-        <div ref={viewportRef} className="boardViewport">
-          {ready && (
-            <BoardMap
-              G={G}
-              players={players}
-              track={board?.track ?? EMPTY_TRACK}
-              zoomPan={zoomPan}
-              onRouteClick={handleRouteClick}
-              tokens={placedTokens}
-              dragging={drag?.token ?? null}
-              snapCity={drag?.target.kind === 'city' ? drag.target.city : null}
-              onTokenPointerDown={startTokenDrag}
-            />
+        <div className="boardMapArea">
+          <div ref={viewportRef} className="boardViewport">
+            {ready && (
+              <BoardMap
+                G={G}
+                players={players}
+                track={board?.track ?? EMPTY_TRACK}
+                zoomPan={zoomPan}
+                onRouteClick={handleRouteClick}
+                tokens={placedTokens}
+                dragging={drag?.token ?? null}
+                snapCity={drag?.target.kind === 'city' ? drag.target.city : null}
+                onTokenPointerDown={startTokenDrag}
+              />
+            )}
+          </div>
+          {ready && buyer && purchases.length > 0 && (
+            <TrackPurchasePopup player={buyer} purchases={purchases} />
           )}
         </div>
         {ready && (

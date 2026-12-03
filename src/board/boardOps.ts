@@ -16,8 +16,11 @@ import {
   type UpgradeId,
 } from '../rules/playerBoard';
 
-/** 2 added player tracking; a version 1 board would silently strip those fields on save. */
-export const BOARD_STATE_VERSION = 2;
+/**
+ * 2 added player tracking and 3 the turn-start track; an older board would silently strip
+ * those fields on save.
+ */
+export const BOARD_STATE_VERSION = 3;
 /** Owners per route: one primary plus up to three parallel. */
 export const MAX_ROUTE_OWNERS = 4;
 
@@ -40,6 +43,20 @@ export interface BoardState {
   upgrades: Record<string, UpgradeId[]>;
   /** last-seen G.independentRailroads (name -> route keys), for acquisition detection */
   seenIndependentRailroads: Record<string, string[]>;
+  /** The track when the current turn started, for the track-buying pop-up; null until a turn is seen. */
+  turnStart: TurnStart | null;
+}
+
+/** Which turn: ctx.turn (one per round), ctx.playOrderPos, and ctx.currentPlayer. */
+export interface TurnRef {
+  turn: number;
+  pos: number;
+  playerID: string;
+}
+
+export interface TurnStart extends TurnRef {
+  /** state.track when the turn started, plus routes acquired during the turn (they aren't bought track). */
+  track: Record<string, string[]>;
 }
 
 export type BoardOp =
@@ -59,7 +76,8 @@ export type BoardOp =
       railroads: Record<string, string[]>;
       /** Acquirer per railroad that disappeared from G (null: unknown, just forget it) */
       acquirers: Record<string, string | null>;
-    };
+    }
+  | ({ type: 'startTurn' } & TurnRef);
 
 export function emptyBoardState(): BoardState {
   return {
@@ -72,6 +90,7 @@ export function emptyBoardState(): BoardState {
     cargo: {},
     upgrades: {},
     seenIndependentRailroads: {},
+    turnStart: null,
   };
 }
 
@@ -131,6 +150,16 @@ export function normalizeBoardState(raw: unknown): BoardState {
   if (isRecord(raw.seenIndependentRailroads)) {
     for (const [name, keys] of Object.entries(raw.seenIndependentRailroads)) {
       if (isStringArray(keys)) state.seenIndependentRailroads[name] = [...keys];
+    }
+  }
+  if (isRecord(raw.turnStart)) {
+    const { turn, pos, playerID, track } = raw.turnStart;
+    if (typeof turn === 'number' && typeof pos === 'number' && typeof playerID === 'string' && isRecord(track)) {
+      const cleaned: Record<string, string[]> = {};
+      for (const [key, owners] of Object.entries(track)) {
+        if (isStringArray(owners) && owners.length > 0) cleaned[key] = cleanOwners(owners);
+      }
+      state.turnStart = { turn, pos, playerID, track: cleaned };
     }
   }
   return state;
@@ -232,6 +261,16 @@ export function applyAcquisition(
   let next = state;
   if (playerID !== null) {
     for (const key of routeKeys) next = claimRoute(next, key, playerID);
+    const { turnStart } = next;
+    if (turnStart) {
+      // Acquired routes aren't bought track, so they count as already there when the turn started.
+      let track = turnStart.track;
+      for (const key of routeKeys) {
+        const owners = track[key] ?? [];
+        if (!owners.includes(playerID) && owners.length < MAX_ROUTE_OWNERS) track = { ...track, [key]: [...owners, playerID] };
+      }
+      next = { ...next, turnStart: { ...turnStart, track } };
+    }
   }
   const seen = { ...next.seenIndependentRailroads };
   delete seen[railroad];
@@ -261,6 +300,23 @@ export function reconcileIndependentRailroads(
   return snapshotIndependentRailroads(next, railroads);
 }
 
+/** Whether `a` is a later turn than `b` (same turn, different player: a new play order, so later too). */
+export function laterTurn(a: TurnRef, b: TurnRef): boolean {
+  if (a.turn !== b.turn) return a.turn > b.turn;
+  if (a.pos !== b.pos) return a.pos > b.pos;
+  return a.playerID !== b.playerID;
+}
+
+/**
+ * A new turn started: remember the track as it is now. Does nothing for the turn already
+ * remembered or an earlier one, so a screen that hasn't caught up yet can't overwrite it.
+ */
+export function startTurn(state: BoardState, ref: TurnRef): BoardState {
+  if (state.turnStart && !laterTurn(ref, state.turnStart)) return state;
+  const { turn, pos, playerID } = ref;
+  return { ...state, turnStart: { turn, pos, playerID, track: structuredClone(state.track) } };
+}
+
 export function applyBoardOp(state: BoardState, op: BoardOp): BoardState {
   switch (op.type) {
     case 'claimRoute':
@@ -285,5 +341,7 @@ export function applyBoardOp(state: BoardState, op: BoardOp): BoardState {
       return snapshotIndependentRailroads(state, op.railroads);
     case 'reconcileIndependentRailroads':
       return reconcileIndependentRailroads(state, op.railroads, op.acquirers);
+    case 'startTurn':
+      return startTurn(state, op);
   }
 }

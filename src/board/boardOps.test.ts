@@ -15,6 +15,7 @@ import {
   setRouteOwners,
   setUpgrade,
   snapshotIndependentRailroads,
+  startTurn,
   unclaimRoute,
   type BoardState,
 } from './boardOps';
@@ -136,6 +137,36 @@ describe('independent railroad ops', () => {
   });
 });
 
+describe('turn start', () => {
+  const turn = { turn: 3, pos: 1, playerID: '1' };
+
+  it('remembers the track when a turn starts, and later edits leave it alone', () => {
+    let s = setRouteOwners(emptyBoardState(), R, ['0']);
+    s = applyBoardOp(s, { type: 'startTurn', ...turn });
+    s = claimRoute(s, 'Boston-New York', '1');
+    expect(s.turnStart).toEqual({ ...turn, track: { [R]: ['0'] } });
+  });
+
+  it('ignores the same or an earlier turn, so a lagging screen cannot overwrite it', () => {
+    let s = startTurn(setRouteOwners(emptyBoardState(), R, ['0']), turn);
+    s = claimRoute(s, 'Boston-New York', '1');
+    expect(startTurn(s, turn)).toBe(s);
+    expect(startTurn(s, { turn: 3, pos: 0, playerID: '0' })).toBe(s);
+    expect(startTurn(s, { turn: 4, pos: 0, playerID: '0' }).turnStart?.track).toEqual({
+      [R]: ['0'],
+      'Boston-New York': ['1'],
+    });
+  });
+
+  it('counts routes acquired during the turn as already there', () => {
+    let s = snapshotIndependentRailroads(emptyBoardState(), { Erie: [R] });
+    s = startTurn(s, turn);
+    s = applyAcquisition(s, 'Erie', '1', [R]);
+    expect(s.track[R]).toEqual(['1']);
+    expect(s.turnStart?.track[R]).toEqual(['1']);
+  });
+});
+
 describe('applyBoardOp', () => {
   it('replays a sequence of ops', () => {
     const s = [
@@ -169,6 +200,7 @@ describe('normalizeBoardState', () => {
       cargo: { '0': ['coal', 'kryptonite'], '1': 7 },
       upgrades: { '0': ['timetable', 'timetable', 'hub', 4], '1': 'timetable' },
       seenIndependentRailroads: { Erie: [R], bad: [1] },
+      turnStart: { turn: 2, pos: 1, playerID: '1', track: { [R]: ['0', '0'], bad: 'x' } },
     });
     expect(s).toEqual({
       version: BOARD_STATE_VERSION,
@@ -180,7 +212,9 @@ describe('normalizeBoardState', () => {
       cargo: { '0': ['coal', null] },
       upgrades: { '0': ['timetable'] },
       seenIndependentRailroads: { Erie: [R] },
+      turnStart: { turn: 2, pos: 1, playerID: '1', track: { [R]: ['0'] } },
     });
+    expect(normalizeBoardState({ turnStart: { turn: 'x' } }).turnStart).toBeNull();
   });
 
   it('loads a version 1 row without player tracking', () => {
