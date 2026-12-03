@@ -28,7 +28,7 @@ It's 1830, the dawn of the Age of Steam Engines. You own a two-city railroad on 
 
 You win by having the most Railroad Ties (victory points) at the end of the game. You will earn them mostly by delivering goods under contract. The farther goods travel across the map's six regions, the more Railroad Ties a delivery earns. More come at the end of the game from buying out independent railroads and from special bonuses.
 
-The game ends after a player reaches 40 Railroad Ties from deliveries.
+The game ends after the round in which a player reaches 40 Railroad Ties from deliveries.
 
 The core of the game is a lightweight series of choices that support each other, building your rail company. Every turn you take Actions. Running your engines lets you pick up Commodities and deliver them, paying you cash and rewarding Railroad Ties.
 
