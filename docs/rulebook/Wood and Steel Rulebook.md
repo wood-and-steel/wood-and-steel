@@ -114,7 +114,7 @@ Each player begins with:
 
 A Segment is the line between two neighboring cities. Each Segment has its build price printed on it. A mountain symbol marks a Mountain Segment; these are more expensive to build. Larger cities are more likely to have contracts assigned to them. Some cities start larger than others, but delivering to a city or delivering a commodity supplied by a city make that city grow.
 
-![Fig. 4 — Reading the map: a city, its Commodities, a Segment with its price, a Mountain Segment, and a Region border](illustrations/fig-04-map-anatomy.svg)
+![Fig. XX — Reading the map: a city, its Commodities, a Segment with its price, a Mountain Segment, and a Region border](illustrations/fig-xx-map-anatomy.webp)
 
 Movement and building count Segments: an Engine with Range 3 moves along up to 3 Segments in a single Action. Segment price does not affect how far an Engine can travel.
 
