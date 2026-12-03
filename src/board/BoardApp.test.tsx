@@ -350,6 +350,23 @@ describe('BoardApp (/board)', () => {
       expect(popup()).not.toBeInTheDocument();
     });
 
+    it('saves nothing while this screen lags behind a turn another screen already started', async () => {
+      const later = {
+        ...emptyBoardState(),
+        seeded: true,
+        seenIndependentRailroads: { Erie: ['Chicago-Cleveland', 'Chicago-Detroit'] },
+        turnStart: { turn: 5, pos: 0, playerID: '1', track: {} },
+      };
+      boardAdapter.rows.set('BCDFG', { state: later, updatedAt: '2026-01-01T00:00:00.000Z' });
+      await renderAt('/board?game=BCDFG');
+      await waitFor(() => expect(screen.getByText('Board saved')).toBeInTheDocument());
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      expect(boardAdapter.saves).toBe(0);
+      expect(boardAdapter.rows.get('BCDFG')?.state).toMatchObject({ turnStart: { turn: 5 } });
+    });
+
     it('is not shown for a bot', async () => {
       botAdapter.write('BCDFG', { version: 1, bots: { '1': createBotRecord({ name: 'Ben', strategy: 'builder' }, 1) } });
       const { container, hit, popup } = await openReadyBoard();

@@ -301,7 +301,7 @@ export function reconcileIndependentRailroads(
 }
 
 /** Whether `a` is a later turn than `b` (same turn, different player: a new play order, so later too). */
-function laterTurn(a: TurnRef, b: TurnRef): boolean {
+export function laterTurn(a: TurnRef, b: TurnRef): boolean {
   if (a.turn !== b.turn) return a.turn > b.turn;
   if (a.pos !== b.pos) return a.pos > b.pos;
   return a.playerID !== b.playerID;

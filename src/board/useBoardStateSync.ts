@@ -7,6 +7,7 @@
 import React from 'react';
 import { useGameStore } from '../stores/gameStore';
 import { reconcileOp } from './boardAcquisitions';
+import { laterTurn } from './boardOps';
 import { closeBoard, dispatchBoardOp, openBoard, trySeedBoard } from './boardSync';
 import { useBoardStore } from './boardStore';
 
@@ -44,8 +45,9 @@ export function useBoardStateSync(code: string | null, gameLive: boolean): void 
   React.useEffect(() => {
     if (!gameLive || status !== 'ready' || !board || ctx.phase !== 'play') return;
     const ref = { turn: ctx.turn, pos: ctx.playOrderPos, playerID: ctx.currentPlayer };
-    const start = board.turnStart;
-    if (start && start.turn === ref.turn && start.pos === ref.pos && start.playerID === ref.playerID) return;
+    // Only for a later turn than the one remembered: a screen whose ctx lags behind would
+    // otherwise save a no-op on every board update until it caught up.
+    if (board.turnStart && !laterTurn(ref, board.turnStart)) return;
     const key = `${ref.turn}:${ref.pos}:${ref.playerID}`;
     const last = turnStartedFor.current;
     if (last && last.turn === key && last.confirmedAt === confirmedAt) return;
