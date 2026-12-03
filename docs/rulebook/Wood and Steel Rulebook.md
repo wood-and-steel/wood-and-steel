@@ -427,30 +427,21 @@ Each Upgrade is bought with the [Buy an Upgrade](#buy-an-upgrade) Action and las
 
 ### Service Yard
 
+**Cost:** $10,000
+
 Your 2-8-0 Consolidation and better Engines have +1 Range. You may only buy this upgrade once a player has purchased a Consolidation or better engine.
 
 ### Upgraded Stations
+
+**Cost:** $10,000
 
 You receive $3,000 more for every Contract you fulfill. The $3,000 is added after the Mountain or Challenger bonus, so it isn't multiplied.
 
 > **EXAMPLE.** Blue's Challenger fulfills a $9,000 Contract. 1⅓ × $9,000 = $12,000, plus $3,000 from Upgraded Stations: **$15,000**, before Debt Service.
 
-### Hub
-
-Put your Hub disc on a city in your Network, and choose the same city in the app. A city can be only one player's Hub.
-
-Your Hub gives you four things:
-
-1. **Improved Engine choices:** you may buy an Engine two levels above your best, for $5,000 more.
-2. **More Contract offers:** you get one more Private Contract offer each time you're offered new ones.
-3. **Destination focus:** your Hub city and the cities next to it show up more often in your Private Contracts.
-4. **Track discount:** each Segment you build costs $1,000 less if either of its cities is your Hub, or is one Segment from your Hub on the map. Take the $1,000 off last, after parallel and Mountain costs. ⚑Q14
-
-### Timetable
-
-When an Engine fulfills a Contract, it doesn't have to stop. It may keep moving, up to its Range for the whole run.
-
 ### Roundhouse
+
+**Cost:** $10,000
 
 When you take Run Trains, your two Engines may relay a Commodity. The relay is that turn's run for both Engines, so neither Engine moves again that turn.
 
@@ -464,9 +455,13 @@ When you take Run Trains, your two Engines may relay a Commodity. The relay is t
 
 ### Employment Office
 
+**Cost:** $10,000
+
 Each Build Track Action, you may build 3 Segments instead of 2.
 
 ### Railyard
+
+**Cost:** $10,000
 
 Your Railyard city supplies you with every Commodity supplied within 2 Segments of it, regardless of whether any tracks—player or independent—are built there or not.
 
@@ -474,7 +469,28 @@ On the board, put your Railyard disc on a city in your Network. A city can have 
 
 > **EXAMPLE.** Orange's Railyard is in Kansas City. For Orange, in addition to cattle and grain, Kansas City also supplies bauxite, coal, copper, cotton, fish, iron ore, lead, machinery, oil, pork, rice, sheep, steel, and tourists.
 
+### Hub
+
+**Cost:** $15,000
+
+Put your Hub disc on a city in your Network, and choose the same city in the app. A city can be only one player's Hub.
+
+Your Hub gives you four things:
+
+1. **Improved Engine choices:** you may buy an Engine two levels above your best, for $5,000 more.
+2. **More Contract offers:** you get one more Private Contract offer each time you're offered new ones.
+3. **Destination focus:** your Hub city and the cities next to it show up more often in your Private Contracts.
+4. **Track discount:** each Segment you build costs $1,000 less if either of its cities is your Hub, or is one Segment from your Hub on the map. Take the $1,000 off last, after parallel and Mountain costs. ⚑Q14
+
+### Timetable
+
+**Cost:** $15,000
+
+When an Engine fulfills a Contract, it doesn't have to stop. It may keep moving, up to its Range for the whole run.
+
 ### Regional Office
+
+**Cost:** $20,000
 
 Your Regional Office gives you two things:
 
@@ -486,6 +502,8 @@ You may buy it for a Region once at least 5 cities in that Region are in your Ne
 Other players' track and Independent Railroads in the Region don't matter.
 
 ### Commodities Exchange
+
+**Cost:** $20,000
 
 The Commodities Exchange gives you a Monopoly in one Commodity.
 
