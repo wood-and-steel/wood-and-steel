@@ -250,7 +250,7 @@ The runner appends each line to the turn's `BotTurnLog` as the action completes,
 
 - **Mounting:** `App.tsx` lazy-mounts `BotRunner` when `__INCLUDE_BOARD__` is on, this device is the host, the game has bot seats, and the phase is `setup` or `play`. It renders nothing.
 - **Trigger:** when `ctx.currentPlayer` belongs to a bot, the runner runs that bot's turn. It updates `runnerSeenAt` every 10 seconds while mounted.
-- **Pacing:** about 1.5 seconds between actions, so people can follow along on the board and in the tray. Consecutive bot turns run one after another.
+- **Pacing:** about 0.75 seconds between actions, so people can follow along on the board and in the tray. Consecutive bot turns run one after another.
 - **Resume:** before each step the runner records it in `turnInProgress`. After a reload it re-reads `G`, the board, and `bot_states`, skips steps already reflected there, and continues. Moves aren't idempotent (`toggleContractFulfilled` flips), so every step is checked against fresh state before it's applied.
 - **Guards:** before each move, the runner rechecks that `ctx.currentPlayer` is still the bot and `ctx.turn` is unchanged. Any mismatch stops the turn without acting.
 - **Failure:** if a move or save fails, the bot ends its turn after logging "Avery ended the turn early (sync error)." The runner never retries a move blindly.

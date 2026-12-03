@@ -36,7 +36,7 @@ export interface BotRunnerProps {
 
 export function BotRunner({
   gameCode,
-  paceMs = 1500,
+  paceMs = 750,
   ports: portsOverride,
   policy,
   retryMs = RETRY_MS,

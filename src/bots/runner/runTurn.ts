@@ -112,7 +112,7 @@ export async function runBotTurn({
   playerID,
   ports,
   policy = heuristicPolicy,
-  paceMs = 1500,
+  paceMs = 750,
   shouldStop = () => false,
   maxSteps = 40,
 }: RunTurnOptions): Promise<TurnOutcome> {
