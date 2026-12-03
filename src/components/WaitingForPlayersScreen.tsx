@@ -352,17 +352,6 @@ export function WaitingForPlayersScreen({
           </ul>
         </div>
 
-        {isHost && BotSeatControls && (
-          <React.Suspense fallback={null}>
-            <BotSeatControls
-              gameCode={gameCode}
-              seats={playerSeats}
-              openSeats={openSeats}
-              onSeatsChanged={refreshData}
-            />
-          </React.Suspense>
-        )}
-
         <div className="waitingScreen__actions">
           {isHost ? (
             <>
@@ -387,6 +376,17 @@ export function WaitingForPlayersScreen({
             </button>
           )}
         </div>
+
+        {isHost && BotSeatControls && (
+          <React.Suspense fallback={null}>
+            <BotSeatControls
+              gameCode={gameCode}
+              seats={playerSeats}
+              openSeats={openSeats}
+              onSeatsChanged={refreshData}
+            />
+          </React.Suspense>
+        )}
 
         <div className="waitingScreen__statusMessage">
           {!allPlayersJoined ? (

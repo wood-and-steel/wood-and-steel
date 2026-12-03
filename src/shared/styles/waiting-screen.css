@@ -204,7 +204,8 @@
 /* Action Buttons */
 .waitingScreen__actions {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  justify-content: center;
   gap: var(--spacing-sm);
   margin-bottom: var(--spacing-md);
 }
