@@ -14,26 +14,26 @@ Win rate by pair. Fair is 33% at 3 players and 20% at 5. Intervals are 95%, clus
 
 | Pair | 3 players, Builder | 5 players, Builder | 3 players, Express | Reads |
 |---|---|---|---|---|
-| Boston–Portland ME | **40.3%** (35–46) | **30.1%** (25–35) | **49.3%** (43–56) | strong everywhere |
-| Philadelphia–Washington | 40.5% (33–49) | 23.8% (20–28) | 39.6% (29–51) | leans strong everywhere |
-| Norfolk–Raleigh | **39.9%** (34–45) | 23.8% (18–30) | 31.3% (25–38) | strong only at 3 players with Builder |
-| New York–Philadelphia | 32.3% (26–39) | **14.0%** (9–19) | 33.3% (26–40) | fair at 3, weak at 5 |
-| Charleston–Savannah | 28.0% (22–34) | **15.5%** (13–18) | 27.8% (22–34) | weak at 5, leans weak at 3 |
-| Montreal–Quebec City | **21.1%** (17–25) | **11.8%** (7–17) | **20.8%** (15–26) | weak everywhere |
+| Boston–Portland ME | **40.0%** (35–45) | **29.8%** (25–35) | **49.3%** (43–56) | strong everywhere |
+| Philadelphia–Washington | 40.1% (32–48) | 23.5% (18–29) | 39.6% (29–51) | leans strong everywhere |
+| Norfolk–Raleigh | **40.4%** (35–46) | 24.0% (18–30) | 30.8% (24–37) | strong only at 3 players with Builder |
+| New York–Philadelphia | 32.3% (26–39) | **13.8%** (8–19) | 34.7% (28–42) | fair at 3, weak at 5 |
+| Charleston–Savannah | 28.0% (22–34) | **15.6%** (13–18) | **27.3%** (22–33) | weak at 5 and with Express at 3, leans weak with Builder at 3 |
+| Montreal–Quebec City | **21.1%** (17–25) | **11.9%** (7–17) | **20.8%** (15–26) | weak everywhere |
 
 Bold: the interval excludes the fair share.
 
 - **The spread is large.** Boston–Portland ME wins about twice as often as Montreal–Quebec City at 3 players and 2.5 times as often at 5; head to head it finishes ahead of Montreal–Quebec City in 64–74% of games. For comparison, the best and worst strategies in the 4-player mixed tournament are 44% and 11%.
 - **The starting contract doesn't explain it.** It runs the other way: Montreal–Quebec City gets the richest starting contracts (1.6 ties on average) and Boston–Portland ME the poorest (1.1). The weak pairs end with fewer routes and fewer market deliveries, which points at geography: what's within reach in the first rounds.
-- **Neighbors matter at 5 players.** Norfolk–Raleigh wins 27–32% of games on seeds where New York–Philadelphia is the Philadelphia pair at the table, and 12–24% where its neighbor Philadelphia–Washington is. So at 5 players, which Philadelphia pair is taken changes Norfolk–Raleigh's chances too.
-- **Turn position:** no effect at 3 players (35%, 32%, 32% with Builder; 31%, 35%, 35% with Express). At 5 players, position 3 wins 26% and positions 1–2 about 16%, but with clustered intervals none of the five win rates differs from fair. The 5-player run has only 8 distinct seeds, so its turn-position cut is the noisiest number here.
+- **Neighbors matter at 5 players.** Norfolk–Raleigh wins 27–34% of games on seeds where New York–Philadelphia is the Philadelphia pair at the table, and 13–24% where its neighbor Philadelphia–Washington is. So at 5 players, which Philadelphia pair is taken changes Norfolk–Raleigh's chances too.
+- **Turn position:** no effect at 3 players (35%, 33%, 32% with Builder; 31%, 35%, 35% with Express). At 5 players, position 3 wins 26% and positions 1–2 about 16%, but with clustered intervals none of the five win rates differs from fair. The 5-player run has only 8 distinct seeds, so its turn-position cut is the noisiest number here.
 - **The game-end fix barely moved the 4-player baseline** (`summary.md`): win rates by strategy changed by 1–2 points.
 
 ### Caveats
 
 - These are bots. Builder and Express agree on the ranking, but both use the same heuristic for routes and contracts. Human playtests choosing their own pairs are the check; the turn log ([TURN_LOG.md](TURN_LOG.md)) records each player's cities.
 - In play, the first players choose; the bots' own choice (`chooseStart`) scores pairs by commodities nearby, which doesn't track these results (it isn't used here).
-- Replay isn't quite exact: rerunning the same seeds changed 1 game in 384 (one where a seat made no deliveries all game), which moves win rates by a few tenths of a point. It doesn't change any finding.
+- Replay is exact. The first runs weren't quite: when two seats drew the same starting contract, both contracts usually got the same id (ids were commodity, city, and the millisecond), and that seat's deliveries went to the other seat's contract, so it made none all game. Whether the two were made in the same millisecond depended on timing, so reruns differed in a game or a few per 384. The results above are from reruns with unique ids (BOT_AGENT_GUIDE.md, Replay); win rates moved by at most a point, and Charleston–Savannah's lean at 3 players with Express became a clear weakness.
 - Intervals are clustered by seed. The 5-player run's 8 seeds make its intervals the least certain; more seeds (not more turn orders) would tighten them.
 
 ### Possible responses
