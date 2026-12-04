@@ -20,6 +20,7 @@ import { createRng } from '../rng';
 import { runBotTurn } from '../runner/runTurn';
 import { createBotRecord, emptyBotStates, type BotStates } from '../state/botStates';
 import { BOT_NAMES } from '../names';
+import { STARTING_CITY_PAIRS } from '../../data/startingRoutes';
 import { createMemoryPorts } from './memoryPorts';
 
 export interface GameOptions {
@@ -29,11 +30,21 @@ export interface GameOptions {
   /** Market contracts put on the table when play starts; defaults to the full tableau for the player count. */
   markets?: number;
   policy?: Policy;
+  /** Play in seat order (seat 0 first) instead of a seeded shuffle. */
+  fixedOrder?: boolean;
+  /** A starting pair for each seat, taken in place of the bot's own choice (a legal set: no shared city). */
+  startingPairs?: [string, string][];
 }
 
 export interface SeatResult {
   playerID: string;
   strategy: StrategyId;
+  /** Starting pair, as "City A–City B". */
+  startingPair: string;
+  /** Place in the turn order at the start of the game (0 is first). */
+  turnPosition: number;
+  /** Ties the starting contract was worth (null: none was found). */
+  startingContractTies: number | null;
   /** Final ties including end-of-game bonuses. */
   ties: number;
   fulfillmentTies: number;
@@ -83,6 +94,13 @@ export interface GameResult {
   seats: SeatResult[];
 }
 
+/** The starting pair among a seat's active cities. */
+function startingPairOf(activeCities: string[]): string {
+  const active = new Set(activeCities);
+  const pair = STARTING_CITY_PAIRS.find(([a, b]) => active.has(a) && active.has(b));
+  return pair ? `${pair[0]}–${pair[1]}` : '';
+}
+
 function fulfillmentTiesOf(G: GameState, playerID: string): number {
   return G.contracts.filter((c) => c.playerID === playerID && c.fulfilled).reduce((s, c) => s + railroadTieValue(c), 0);
 }
@@ -92,14 +110,15 @@ function gameEndTiesOf(G: GameState, playerID: string): number {
   return fulfillmentTiesOf(G, playerID);
 }
 
-export async function playGame({ strategies, seed, maxRounds = 80, markets, policy = heuristicPolicy }: GameOptions): Promise<GameResult> {
+export async function playGame({ strategies, seed, maxRounds = 80, markets, policy = heuristicPolicy, fixedOrder = false, startingPairs }: GameOptions): Promise<GameResult> {
   const random = createRng(seed);
   const realRandom = Math.random;
   Math.random = () => random.next();
   try {
     const n = strategies.length;
     const ids = strategies.map((_, i) => String(i));
-    const order = [...ids].sort(() => random.next() - 0.5);
+    const order = fixedOrder ? [...ids] : [...ids].sort(() => random.next() - 0.5);
+    if (startingPairs && startingPairs.length !== n) throw new Error('startingPairs needs one pair a seat');
     const names = [...BOT_NAMES].sort(() => random.next() - 0.5).slice(0, n);
 
     useGameStore.getState().resetState(n);
@@ -128,7 +147,11 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets, poli
     let acted = false;
     const secondEngine: Record<string, number> = {};
     const counting: Policy = (world, rng) => {
-      const decision = policy(world, rng);
+      let decision = policy(world, rng);
+      if (startingPairs && decision.action.type === 'chooseStartingCities') {
+        const pair = startingPairs[ids.indexOf(world.playerID)];
+        decision = { ...decision, action: { type: 'chooseStartingCities', pair: [pair[0], pair[1]] } };
+      }
       const action = decision.action;
       const type = action.type;
       const counts = tally[world.playerID];
@@ -172,15 +195,24 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets, poli
     };
 
     let marketsPlaced = false;
+    const startingTies: Record<string, number> = {};
+    const startingPairNames: Record<string, string> = {};
     const errors: Record<string, number> = {};
     const maxTurns = maxRounds * n + n;
     for (let t = 0; t < maxTurns; t++) {
       const { ctx, G } = useGameStore.getState();
       if (ctx.phase === 'play' && !marketsPlaced) {
+        // Each seat's starting contract is its only contract until play starts.
+        for (const id of ids) {
+          const first = G.contracts.find((c) => c.playerID === id);
+          if (first) startingTies[id] = railroadTieValue(first);
+          startingPairNames[id] = startingPairOf(G.players.find(([pid]) => pid === id)![1].activeCities);
+        }
         for (let m = 0; m < (markets ?? marketTableauSize(n)); m++) generateMarketContract();
         marketsPlaced = true;
       }
-      if (ids.some((id) => gameEndTiesOf(G, id) >= GAME_END_TIES)) break;
+      // The rulebook's game end: once a seat has 40 ties, the round is played out, then play stops.
+      if (ctx.phase === 'game-end') break;
       if (ctx.phase === 'play' && ctx.round !== sampledRound) {
         sampledRound = ctx.round ?? -1;
         // Read the store again: opening the market above changed it after G was read.
@@ -218,6 +250,9 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets, poli
       return {
         playerID: id,
         strategy: strategies[i],
+        startingPair: startingPairNames[id] ?? '',
+        turnPosition: order.indexOf(id),
+        startingContractTies: startingTies[id] ?? null,
         ties: tieBreakdown(world).total,
         fulfillmentTies: fulfillmentTiesOf(G, id),
         deliveries: G.contracts.filter((c) => c.playerID === id && c.fulfilled).length,

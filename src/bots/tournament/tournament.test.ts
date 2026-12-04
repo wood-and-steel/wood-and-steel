@@ -3,6 +3,7 @@ import { STRATEGIES } from '../heuristic/strategies';
 import { playGame } from './playGame';
 import { runTournament, seating } from './runTournament';
 import { csvReport, markdownReport, summarize } from './summarize';
+import { clusteredHalfWidth, legalPairSets, pairGames, pairName, pairReport, PAIR_NAMES } from './startingPairs';
 
 describe('tournament seating', () => {
   test('a seeded shuffle of distinct strategies', () => {
@@ -46,4 +47,52 @@ describe('headless games', () => {
     for (const r of rows) expect(md).toContain(`| ${r.strategy} |`);
     expect(csvReport(games).trim().split('\n')).toHaveLength(1 + 4);
   }, 60000);
+});
+
+describe('starting pairs experiment', () => {
+  test('legal sets leave out the two Philadelphia pairs together', () => {
+    expect(legalPairSets(3)).toHaveLength(16);
+    expect(legalPairSets(4)).toHaveLength(9);
+    expect(legalPairSets(5)).toHaveLength(2);
+    for (const set of legalPairSets(5)) expect(new Set(set.flat()).size).toBe(10);
+  });
+
+  test('every pair sits in every turn position equally often, and a set shares its seed across turn orders', () => {
+    const games = pairGames(3, 2, 1);
+    expect(games).toHaveLength(16 * 6 * 2);
+    const counts = new Map<string, number>();
+    for (const g of games) g.pairs.forEach((p, i) => counts.set(`${pairName(p)}@${i}`, (counts.get(`${pairName(p)}@${i}`) ?? 0) + 1));
+    for (const name of PAIR_NAMES) {
+      const perPosition = [0, 1, 2].map((i) => counts.get(`${name}@${i}`));
+      expect(new Set(perPosition).size).toBe(1);
+    }
+    const seeds = new Set(games.filter((g) => g.set === 0 && g.seedIndex === 0).map((g) => g.seed));
+    expect(seeds.size).toBe(1);
+  });
+
+  test('seats get the pairs and turn order they are given', async () => {
+    const pairs: [string, string][] = [['Charleston', 'Savannah'], ['Montreal', 'Quebec City'], ['Philadelphia', 'Washington']];
+    const game = await playGame({ strategies: ['builder', 'builder', 'builder'], seed: 4, maxRounds: 3, fixedOrder: true, startingPairs: pairs });
+    expect(game.seats.map((s) => s.startingPair)).toEqual(pairs.map(pairName));
+    expect(game.seats.map((s) => s.turnPosition)).toEqual([0, 1, 2]);
+    expect(game.seats.every((s) => (s.startingContractTies ?? 0) > 0)).toBe(true);
+    const md = pairReport([game], { players: 3, strategy: 'builder', seeds: 1, seed: 4, maxRounds: 3, markets: 3 });
+    expect(md).toContain('| Charleston–Savannah |');
+  }, 60000);
+
+  test('a finished game plays out the round in which a seat reached 40 ties', async () => {
+    const game = await playGame({ strategies: ['builder', 'builder', 'builder'], seed: 5, maxRounds: 80 });
+    expect(game.finished).toBe(true);
+    const reached = game.seats.map((s) => s.roundTo40).filter((r): r is number => r !== null);
+    expect(Math.min(...reached)).toBe(game.rounds);
+  }, 120000);
+});
+
+describe('clustered intervals', () => {
+  test('copies of the same seed add no precision', () => {
+    const values = [1, 0, 1, 0, 0, 1];
+    const once = clusteredHalfWidth(values, [1, 2, 3, 4, 5, 6]);
+    const twice = clusteredHalfWidth([...values, ...values], [1, 2, 3, 4, 5, 6, 1, 2, 3, 4, 5, 6]);
+    expect(twice).toBeCloseTo(once);
+  });
 });

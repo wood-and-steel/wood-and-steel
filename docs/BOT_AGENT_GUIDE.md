@@ -48,6 +48,10 @@ Tuning: valuations are deliberately simple. Change them with `playthrough.test.t
 
 **Benchmarks.** The tournament summary has a Pace section: ties per round, the round each seat reached 20 and 40 ties, when it bought its second engine, and the share of Run Trains that moved both engines. `npm run bots:tournament -- --games 60 --players 1 --seed 2 --name solo` is the solo benchmark: one bot a game, rounds to 40 ties with no one in the way, written to `results/solo.md`. Compare both with the committed results, and with human games' turn logs ([TURN_LOG.md](TURN_LOG.md)).
 
+**Game end.** A headless game ends as the rulebook says: once a seat has 40 ties from contracts, the rest of the round is played, then play stops (`ctx.phase === 'game-end'`). Before December 2026 the harness stopped at the turn a seat reached 40, which favored early seats; results from before then aren't comparable on win rate.
+
+**Starting pairs experiment.** `npm run bots:tournament -- --experiment starting-pairs --players 3 --strategy builder --seeds 8` assigns starting pairs instead of letting bots choose, and plays every legal set of pairs in every turn order on shared seeds ([STARTING_PAIRS_EXPERIMENT.md](STARTING_PAIRS_EXPERIMENT.md)). `--shard k/n` and `--merge n` split it across processes.
+
 ## Runner (`src/bots/runner/`, `src/bots/host/`)
 
 | File | Role |
