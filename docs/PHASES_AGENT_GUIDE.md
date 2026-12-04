@@ -53,15 +53,14 @@ Phase transitions are triggered by **`checkPhaseTransition(G, ctx)`** in `src/st
   - Players take turns selecting from available starting city pairs.
   - On selection, a starting contract is generated (see “Starting contracts” below); turn advances.
   - Phase ends when all players have at least one private contract (`endIf` in `phaseConfig.ts`).
-- **Starting city pairs** (exactly 6; order in UI is defined in code):
+- **Starting city pairs** (exactly 5; order in UI is defined in code):
   1. Montreal & Quebec City  
   2. Boston & Portland ME  
   3. New York & Philadelphia  
-  4. Philadelphia & Washington  
-  5. Norfolk & Raleigh  
-  6. Charleston & Savannah  
+  4. Norfolk & Raleigh  
+  5. Charleston & Savannah  
 
-  Defined in `src/components/PlayerBoard.js` as `STARTING_CITY_PAIRS`. Current behavior keeps all six buttons visible and disables already-chosen pairs.
+  Defined in `src/data/startingRoutes.ts` as `STARTING_CITY_PAIRS`. Current behavior keeps all five buttons visible and disables already-chosen pairs.
 - **UI:** “Phase: Setup”; starting-city selector and “Choose Starting Cities” (no manual “End Turn” and no market contract button). Railroads are acquired from the Actions sheet, which only opens in `play`; move validation blocks `acquireIndependentRailroad` outside `play` as well.
 - **Moves allowed:** Only `generateStartingContract` (see `MOVES_BY_PHASE` in `moveValidation.js`).
 

@@ -29,7 +29,7 @@ describe('turn order and phase', () => {
     const { effects } = apply(world, { type: 'chooseStartingCities', pair: ['Boston', 'Portland ME'] });
     expect(moves(effects)).toEqual([{ name: 'generateStartingContract', args: [['Boston', 'Portland ME'], '0'] }]);
     expect(lines(effects)).toEqual(['Chose starting cities Boston & Portland ME']);
-    expect(applyAction(world, { type: 'chooseStartingCities', pair: ['Philadelphia', 'Washington'] }).ok).toBe(false);
+    expect(applyAction(world, { type: 'chooseStartingCities', pair: ['New York', 'Philadelphia'] }).ok).toBe(false);
   });
 
   test('the starting engine is placed first, on a network city', () => {

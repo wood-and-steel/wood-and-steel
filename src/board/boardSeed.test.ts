@@ -48,10 +48,10 @@ describe('seeding', () => {
 
   it('when several starting pairs match mid-game, prefers one no earlier player got', () => {
     const { G, ctx } = game({
-      '0': ['New York', 'Philadelphia'],
-      '1': ['New York', 'Philadelphia', 'Washington'],
+      '0': ['Boston', 'Portland ME'],
+      '1': ['Boston', 'Portland ME', 'New York', 'Philadelphia'],
       '2': ['Denver'],
     });
-    expect(startingRouteKeys(G, ctx)).toEqual({ '0': 'New York-Philadelphia', '1': 'Philadelphia-Washington' });
+    expect(startingRouteKeys(G, ctx)).toEqual({ '0': 'Boston-Portland ME', '1': 'New York-Philadelphia' });
   });
 });
