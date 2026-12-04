@@ -45,6 +45,9 @@ export interface SeatResult {
   turnPosition: number;
   /** Ties the starting contract was worth (null: none was found). */
   startingContractTies: number | null;
+  /** The starting contract, as "commodity to city", and the round it was fulfilled (null: never). */
+  startingContract: string;
+  startingContractRound: number | null;
   /** Final ties including end-of-game bonuses. */
   ties: number;
   fulfillmentTies: number;
@@ -197,6 +200,8 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets, poli
     let marketsPlaced = false;
     const startingTies: Record<string, number> = {};
     const startingPairNames: Record<string, string> = {};
+    const startingContract: Record<string, { id: string; label: string }> = {};
+    const startingContractRound: Record<string, number> = {};
     const errors: Record<string, number> = {};
     const maxTurns = maxRounds * n + n;
     for (let t = 0; t < maxTurns; t++) {
@@ -205,7 +210,10 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets, poli
         // Each seat's starting contract is its only contract until play starts.
         for (const id of ids) {
           const first = G.contracts.find((c) => c.playerID === id);
-          if (first) startingTies[id] = railroadTieValue(first);
+          if (first) {
+            startingTies[id] = railroadTieValue(first);
+            startingContract[id] = { id: first.id, label: `${first.commodity} to ${first.destinationKey}` };
+          }
           startingPairNames[id] = startingPairOf(G.players.find(([pid]) => pid === id)![1].activeCities);
         }
         for (let m = 0; m < (markets ?? marketTableauSize(n)); m++) generateMarketContract();
@@ -232,7 +240,16 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets, poli
         if (errors[player] === 1) console.error(`[tournament] seed ${seed}, player ${player}:`, e instanceof Error ? e.message : e);
       }
       // The round the turn was played in: the last seat's End turn has already moved ctx to the next.
-      if (turnPhase === 'play') notePace(useGameStore.getState().G, turnRound);
+      if (turnPhase === 'play') {
+        const after = useGameStore.getState().G;
+        notePace(after, turnRound);
+        for (const id of ids) {
+          const start = startingContract[id];
+          if (start && startingContractRound[id] === undefined && after.contracts.some((c) => c.id === start.id && c.fulfilled)) {
+            startingContractRound[id] = turnRound;
+          }
+        }
+      }
     }
 
     const { G, ctx } = useGameStore.getState();
@@ -253,6 +270,8 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets, poli
         startingPair: startingPairNames[id] ?? '',
         turnPosition: order.indexOf(id),
         startingContractTies: startingTies[id] ?? null,
+        startingContract: startingContract[id]?.label ?? '',
+        startingContractRound: startingContractRound[id] ?? null,
         ties: tieBreakdown(world).total,
         fulfillmentTies: fulfillmentTiesOf(G, id),
         deliveries: G.contracts.filter((c) => c.playerID === id && c.fulfilled).length,

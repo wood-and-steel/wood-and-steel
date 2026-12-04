@@ -24,10 +24,31 @@ Win rate by pair. Fair is 33% at 3 players and 20% at 5. Intervals are 95%, clus
 Bold: the interval excludes the fair share.
 
 - **The spread is large.** Boston–Portland ME wins about twice as often as Montreal–Quebec City at 3 players and 2.5 times as often at 5; head to head it finishes ahead of Montreal–Quebec City in 64–74% of games. For comparison, the best and worst strategies in the 4-player mixed tournament are 44% and 11%.
-- **The starting contract doesn't explain it.** It runs the other way: Montreal–Quebec City gets the richest starting contracts (1.6 ties on average) and Boston–Portland ME the poorest (1.1). The weak pairs end with fewer routes and fewer market deliveries, which points at geography: what's within reach in the first rounds.
+- **The starting contract explains a little of it, mostly through where it sends you.** See [Starting contracts](#starting-contracts) below. The weak pairs end with fewer routes and fewer market deliveries, which points at geography: what's within reach in the first rounds.
 - **Neighbors matter at 5 players.** Norfolk–Raleigh wins 27–32% of games on seeds where New York–Philadelphia is the Philadelphia pair at the table, and 12–24% where its neighbor Philadelphia–Washington is. So at 5 players, which Philadelphia pair is taken changes Norfolk–Raleigh's chances too.
 - **Turn position:** no effect at 3 players (35%, 32%, 32% with Builder; 31%, 35%, 35% with Express). At 5 players, position 3 wins 26% and positions 1–2 about 16%, but with clustered intervals none of the five win rates differs from fair. The 5-player run has only 8 distinct seeds, so its turn-position cut is the noisiest number here.
 - **The game-end fix barely moved the 4-player baseline** (`summary.md`): win rates by strategy changed by 1–2 points.
+
+### Starting contracts
+
+Does a starting contract that needs more track up front put a player behind for the rest of the game? From a rerun of the 3-player Builder games that also recorded each starting contract's destination and the round it was delivered. Track to build is the cheapest build from either starting city to the destination, at list prices.
+
+| Pair | Track to build | Needs 1 segment / 2 | Round delivered | Win rate |
+|---|---|---|---|---|
+| Boston–Portland ME | $4.5k | 44% / 56% | 3.9 | 40% |
+| Philadelphia–Washington | $6.1k | 13% / 88% | 4.2 | 40% |
+| Norfolk–Raleigh | $6.6k | 23% / 77% | 3.4 | 40% |
+| New York–Philadelphia | $3.1k | 81% / 19% | 2.6 | 32% |
+| Charleston–Savannah | $5.1k | 38% / 62% | 3.8 | 28% |
+| Montreal–Quebec City | $5.0k | 22% / 78% | 4.4 | 21% |
+
+- **One segment beats two, a little.** Starting contracts that need one segment win 38%; two segments, 31%. Within a pair, one segment does better for 5 of the 6 pairs.
+- **But it doesn't account for the gap between pairs.** Montreal–Quebec City's one-segment contracts still win only 28%, and Boston–Portland ME's two-segment ones 35%. New York–Philadelphia has the cheapest, fastest starting contracts (round 2.6) and is only fair.
+- **Delivering a round later costs about half a tie** of final margin, within a pair. That's a small effect, not a turn or two of lasting delay.
+- **Where the track goes matters more than what it costs.** Expensive starting contracts into the middle of the map do well: Philadelphia–Washington to Atlanta ($8k) wins 52%, Norfolk–Raleigh to Tallahassee ($8k) 53%. Ones to the edges do badly: Montreal–Quebec City to Sudbury ($6k, 31% of its contracts) wins 12%, and Charleston–Savannah to New Orleans ($7k) 18%. The first track a player builds is the start of their network, so a contract that leads toward more contracts pays off.
+- **Tie values don't track any of this.** A contract's ties depend on the regions of its commodity and destination, not on the track it needs. Montreal–Quebec City's 2-tie contracts (to Sudbury, Toronto and Cleveland) win 19% against 26% for its 1-tie ones; Philadelphia–Washington's 2-tie contracts (mostly to Atlanta and Charleston) win 50% against 21%.
+
+These cells are small (tens to a few hundred seats each) and destination is tied up with pair, so read them as directions, not measurements.
 
 ### Caveats
 
@@ -40,8 +61,9 @@ Bold: the interval excludes the fair share.
 
 Not decided; for Jeff.
 
-1. Change the weak pairs' surroundings on the map, or swap Montreal–Quebec City and Charleston–Savannah for other segments.
-2. Compensate in setup: extra starting cash or a better starting contract for the weak pairs, then rerun this experiment to check.
+1. Bias the weak pairs' starting contracts toward destinations that lead inland (for Montreal–Quebec City, toward Syracuse and away from Sudbury).
+2. Change the weak pairs' surroundings on the map, or swap Montreal–Quebec City and Charleston–Savannah for other segments.
+3. Compensate in setup: extra starting cash or a better starting contract for the weak pairs, then rerun this experiment to check.
 Changing the order players choose in won't help: turn position gives no edge to compensate with, so while the pairs are unequal, whoever chooses first simply gets the best one.
 
 ## Why the existing tournament can't answer it
@@ -115,7 +137,7 @@ Win rate is the headline. Margin is the primary statistic, because it uses every
 All in `src/bots/tournament/`; nothing in the bots' play changes.
 
 1. **End of game** (`playGame.ts`): when a seat reaches 40, keep playing until the round ends (stop on `ctx.phase === 'game-end'`, or when play returns to the first seat), as the rulebook says. Rerun `summary.md` as the new baseline.
-2. **Fixed seating** (`playGame.ts`): optional `order` (turn order) and `startingPairs` (pair per seat). With `startingPairs`, a policy wrapper swaps the bot's `chooseStartingCities` for the assigned pair, so it still goes through the real move and the real starting contract. Record `startingPair`, `turnPosition` and starting contract ties per seat.
+2. **Fixed seating** (`playGame.ts`): optional `order` (turn order) and `startingPairs` (pair per seat). With `startingPairs`, a policy wrapper swaps the bot's `chooseStartingCities` for the assigned pair, so it still goes through the real move and the real starting contract. Record `startingPair`, `turnPosition`, the starting contract, its ties and the round it was delivered per seat.
 3. **Experiment runner** (`startingPairs.ts`): enumerates the legal sets of pairs from `STARTING_CITY_PAIRS` and `availableStartingPairs`'s rule (no shared city), every turn order of each, and the seeds; `--shard k/n` to split it.
 4. **CLI and report:** `npm run bots:tournament -- --experiment starting-pairs --players 3 --strategy builder --seeds 8`, writing `results/starting-pairs-3p.md` and `.csv`. The CSV keeps every seat, for any further cuts.
 5. A test that a small run assigns every pair as given and that every pair lands in every turn position equally often.
