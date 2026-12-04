@@ -50,6 +50,8 @@ Tuning: valuations are deliberately simple. Change them with `playthrough.test.t
 
 **Game end.** A headless game ends as the rulebook says: once a seat has 40 ties from contracts, the rest of the round is played, then play stops (`ctx.phase === 'game-end'`). Before December 2026 the harness stopped at the turn a seat reached 40, which favored early seats; results from before then aren't comparable on win rate.
 
+**Replay.** A headless game depends only on its seed: not on the clock, and not on the games played before it in the same process (`tournament.test.ts`, "a game depends only on its seed"). `playGame` seeds `Math.random`; anything else a game reads must not vary between runs. Contract ids carry `Date.now()`, so `newContract` adds a serial to keep them unique: before December 2026, two contracts for the same commodity and city made in the same millisecond (two seats drawing the same starting contract, say) shared an id, and moves, which find contracts by id, sent one seat's delivery to the other's contract.
+
 **Starting pairs experiment.** `npm run bots:tournament -- --experiment starting-pairs --players 3 --strategy builder --seeds 8` assigns starting pairs instead of letting bots choose, and plays every legal set of pairs in every turn order on shared seeds ([STARTING_PAIRS_EXPERIMENT.md](STARTING_PAIRS_EXPERIMENT.md)). `--shard k/n` and `--merge n` split it across processes.
 
 ## Runner (`src/bots/runner/`, `src/bots/host/`)

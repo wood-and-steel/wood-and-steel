@@ -570,6 +570,9 @@ function citiesByDirection(
   return candidatesByDirection as Map<string, Set<string>>;
 }
 
+/** Contracts made by this page or process; part of each contract id (see newContract). */
+let contractSerial = 0;
+
 /**
  * Validates parameters and returns a contract object.
  *
@@ -600,8 +603,12 @@ export function newContract(
 
   const city = cities.get(destinationKey)!;
   const now = Date.now();
+  contractSerial += 1;
   return {
-    id: `${commodity.substring(0, 3)}-${city.id}-${now.toString(16)}`,
+    // The serial keeps ids unique when two contracts for the same commodity and city are made in
+    // the same millisecond (e.g. two players' starting contracts in a headless bot game): moves find
+    // contracts by id, so a shared id hands one player's delivery to the other's contract.
+    id: `${commodity.substring(0, 3)}-${city.id}-${now.toString(16)}-${contractSerial.toString(36)}`,
     destinationKey,
     commodity,
     type,

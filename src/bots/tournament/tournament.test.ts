@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { STRATEGIES } from '../heuristic/strategies';
 import { playGame } from './playGame';
 import { runTournament, seating } from './runTournament';
@@ -37,6 +37,34 @@ describe('headless games', () => {
     expect(solo.seats[0].roundTo40).toBe(solo.rounds);
     expect(solo.seats[0].tiesPerRound).toBeCloseTo(solo.seats[0].fulfillmentTies / solo.rounds);
   }, 60000);
+
+  describe('a game depends only on its seed', () => {
+    afterEach(() => vi.restoreAllMocks());
+    // Two seats' starting contracts here are both tobacco to Tallahassee, made in the same turn of setup.
+    const game = {
+      strategies: ['express', 'express', 'express'] as const,
+      seed: 1_215_598,
+      maxRounds: 12,
+      fixedOrder: true,
+      startingPairs: [['Norfolk', 'Raleigh'], ['Charleston', 'Savannah'], ['New York', 'Philadelphia']] as [string, string][],
+    };
+    const play = () => playGame({ ...game, strategies: [...game.strategies] });
+
+    test('not on the clock, nor on the games played before it in the same process', async () => {
+      // Every contract made in the same millisecond: ids mustn't rely on the clock to be unique.
+      vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+      const alone = await play();
+      vi.restoreAllMocks();
+
+      for (const seed of [11, 12, 13]) await playGame({ strategies: ['builder', 'express', 'merchant'], seed, maxRounds: 6 });
+      let tick = 1_800_000_000_000;
+      vi.spyOn(Date, 'now').mockImplementation(() => tick++);
+      const after = await play();
+
+      expect(after).toEqual(alone);
+      expect(alone.seats.every((s) => s.deliveries > 0)).toBe(true);
+    }, 60000);
+  });
 
   test('summaries and reports cover each strategy that played', async () => {
     const games = await runTournament({ games: 2, players: 2, seed: 9, maxRounds: 8 });

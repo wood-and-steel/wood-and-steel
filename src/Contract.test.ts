@@ -486,3 +486,16 @@ describe('moneyValue', () => {
     }
   });
 });
+
+describe('newContract', () => {
+  test('two contracts for the same commodity and city made in the same millisecond get different ids', () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+    try {
+      const a = newContract('Tallahassee', 'tobacco', { type: 'private', playerID: '0' })!;
+      const b = newContract('Tallahassee', 'tobacco', { type: 'private', playerID: '1' })!;
+      expect(a.id).not.toBe(b.id);
+    } finally {
+      now.mockRestore();
+    }
+  });
+});
