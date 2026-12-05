@@ -4,6 +4,7 @@
  * orders (common random numbers), with one strategy in every seat. Pairs are assigned, not chosen.
  */
 import { STARTING_CITY_PAIRS } from '../../data/startingRoutes';
+import { startingCashBonus } from '../../rules/rulesData';
 import type { StrategyId } from '../heuristic/strategies';
 import { playGame, type GameResult, type SeatResult } from './playGame';
 
@@ -224,7 +225,13 @@ export function pairReport(games: GameResult[], o: PairReportOptions): string {
   const lines = [
     `# Starting pairs: ${o.players} players, all ${o.strategy}${bonus.length ? ', with a starting cash bonus' : ''}`,
     '',
-    ...(bonus.length ? [`Starting cash bonus (an experiment, not a rule), added when play starts: ${bonus.map(([p, v]) => `${p} +$${v.toLocaleString('en-US')}`).join(', ')}.`, ''] : []),
+    `Starting cash bonuses in the game's rules at ${o.players} players: ${
+      STARTING_CITY_PAIRS.filter((pair) => startingCashBonus(pair, o.players) > 0)
+        .map((pair) => `${pairName(pair)} +$${startingCashBonus(pair, o.players).toLocaleString('en-US')}`)
+        .join(', ') || 'none'
+    }.`,
+    '',
+    ...(bonus.length ? [`Experimental starting cash bonus on top of those, added when play starts: ${bonus.map(([p, v]) => `${p} +$${v.toLocaleString('en-US')}`).join(', ')}.`, ''] : []),
     `${games.length} games: ${sets} sets of pairs × ${orderCount} turn orders${o.orders === 'rotations' ? ' (rotations)' : ''} × ${o.seeds} seeds (base seed ${o.seed}), round limit ${o.maxRounds}, ${o.markets} market contracts at the start. ${finished} reached 40 ties from contracts, in ${n1(mean(games.map((g) => g.rounds)))} rounds on average. A fair win rate is ${pct(fair)}.`,
     '',
     'Pairs are assigned, not chosen. Every set of pairs is played in every turn order on the same seeds, so each pair sits in each turn position equally often. Win rate counts a shared win as a share. Margin is a seat\'s final ties minus its table\'s average. ± figures are 95% intervals, clustered by seed (games on one seed share their draws, so the seed is the unit of sampling). "Favored" or "handicapped": win rate and margin both clear of fair; "leans": only one of them is.',
