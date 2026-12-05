@@ -2,17 +2,13 @@ import React from "react";
 import type { GameContext, GameState } from "../stores/gameStore";
 import { STARTING_CITY_PAIRS } from "../data/startingRoutes";
 import { startingCashBonus } from "../rules/rulesData";
+import { formatMoney } from "../utils/money";
 import { ListRow, Sheet } from "./Sheet";
 
 export interface StartingCitiesSheetProps {
   G: GameState;
   ctx: GameContext;
   onSelect: (pair: [string, string]) => void;
-}
-
-/** 4000 -> "$4,000": the bonus as the rulebook writes it. */
-function dollars(amount: number): string {
-  return `$${amount.toLocaleString("en-US")}`;
 }
 
 /**
@@ -37,7 +33,7 @@ export function StartingCitiesSheet({ G, ctx, onSelect }: StartingCitiesSheetPro
               {owner ? (
                 <span className="sheet__label">Taken by {owner}</span>
               ) : bonus > 0 ? (
-                <span className="sheet__label">With a {dollars(bonus)} starting cash bonus</span>
+                <span className="sheet__label">With a {formatMoney(bonus)} starting cash bonus</span>
               ) : null}
             </ListRow>
           );

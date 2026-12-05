@@ -17,8 +17,8 @@ function setUp(numPlayers: number) {
 describe('StartingCitiesSheet', () => {
   test('lists every pair; bonuses for this player count get a second line', () => {
     setUp(4);
-    expect(screen.getByRole('button', { name: 'New York & Philadelphia With a $3,000 starting cash bonus' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Montreal & Quebec City With a $4,000 starting cash bonus' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'New York & Philadelphia With a $3K starting cash bonus' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Montreal & Quebec City With a $4K starting cash bonus' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Boston & Portland ME' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Charleston & Savannah' })).toBeInTheDocument();
   });
