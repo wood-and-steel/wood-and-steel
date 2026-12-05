@@ -1,6 +1,7 @@
 import React from "react";
 import type { GameContext, GameState } from "../stores/gameStore";
-import { WEST_COAST_END_TIES } from "../rules/rulesData";
+import { GAME_END_TIES } from "../rules/rulesData";
+import { contractTies } from "../utils/ties";
 import { getPlayerAvatarColor } from "../utils/playerAvatar";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { Sheet } from "./Sheet";
@@ -11,25 +12,31 @@ export interface WestCoastSheetProps {
   /** The current answer, when changing it. */
   current?: string | null;
   onAnswer: (playerID: string | null) => void;
-  onClose: () => void;
+}
+
+/** "Ada has over 40 Railroad Ties, ending the game." or "2 players have over 40 …": who ended it. */
+export function gameEndedBy(G: GameState, seatIds: readonly string[]): string | null {
+  const enders = seatIds.filter((id) => contractTies(G.contracts, id) >= GAME_END_TIES);
+  if (enders.length === 0) return null;
+  const who = enders.length === 1 ? `${G.players.find(([pid]) => pid === enders[0])![1].name} has` : `${enders.length} players have`;
+  return `${who} over ${GAME_END_TIES} Railroad Ties, ending the game.`;
 }
 
 /**
  * The first thing the end of the game asks: who reached the West Coast first. Only the table knows
  * (the app never sees track), and only that player scores the bonus. Any player may answer, for
- * everyone; the final scores follow.
+ * everyone; the final scores follow. It has no Close: only an answer closes it.
  */
-export function WestCoastSheet({ G, ctx, current, onAnswer, onClose }: WestCoastSheetProps): React.ReactElement {
+export function WestCoastSheet({ G, ctx, current, onAnswer }: WestCoastSheetProps): React.ReactElement {
   const seatIds = ctx.playOrder.filter((id) => G.players.some(([pid]) => pid === id));
   const pressed = (id: string | null) => (current === undefined ? undefined : current === id);
+  const endedBy = gameEndedBy(G, seatIds);
 
   return (
-    <Sheet title="Game over" onClose={onClose}>
+    <Sheet title="The game has ended.">
+      {endedBy && <p className="westCoast__endedBy">{endedBy}</p>}
       <p className="westCoast__question" id="westCoastQuestion">
         Who reached the west coast first?
-      </p>
-      <p className="sheet__note">
-        Only they score the {WEST_COAST_END_TIES} railroad ties. Answer for everyone; then the final scores show.
       </p>
       <div className="westCoast__choices" role="group" aria-labelledby="westCoastQuestion">
         {seatIds.map((id) => {

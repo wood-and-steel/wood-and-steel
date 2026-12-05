@@ -230,7 +230,6 @@ export function WoodAndSteelState({
               onAnswer={(id) => {
                 if (moves.setWestCoastFirst(id)) setIsChangingWestCoast(false);
               }}
-              onClose={closeEndOfGame}
             />
           )}
           {isGameEnd && isEndOfGameOpen && G.westCoastFirst !== undefined && !isChangingWestCoast && (

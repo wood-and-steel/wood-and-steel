@@ -608,6 +608,10 @@
 }
 
 /* End of the game's first question: who reached the West Coast first */
+.westCoast__endedBy {
+  margin: 0;
+}
+
 .westCoast__question {
   margin: 0;
   font-weight: 700;
