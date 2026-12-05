@@ -5,7 +5,12 @@ import { useStorage } from "../providers/StorageProvider";
 import { SUPABASE_DASHBOARD_URL } from "../config/storage";
 import { CloudUnavailableError, isCloudUnreachableError } from "../utils/storage/cloudErrors";
 import type { GameListItem } from "../utils/storage/storageAdapter";
-import { isSupportedGameMetadata } from "../utils/gameManager";
+import {
+  getListedPlayerNames,
+  isDeviceInGame,
+  isSupportedGameMetadata,
+} from "../utils/gameManager";
+import { formatPhase } from "../utils/formatPhase";
 
 const NOT_PLAYING_MESSAGE = "This device is not playing this game.";
 
@@ -51,6 +56,7 @@ export function LobbyScreen({
   const { selectedGameCode, joinFormPrefill, clearJoinFormPrefill, setJoinFormPrefill } =
     useLobbyStore();
   const storage = useStorage();
+  const deviceId = storage.getDeviceId();
   const navigate = useNavigate();
 
   const doJoinGame = React.useCallback(
@@ -336,45 +342,43 @@ export function LobbyScreen({
           </div>
         ) : (
           <>
-            <table className="table">
-              <thead>
-                <tr className="table__header">
-                  <th className="table__headerCell">Code</th>
-                  <th className="table__headerCell">Phase</th>
-                  <th className="table__headerCell">Players</th>
-                  <th className="table__headerCell table__headerCell--hide-mobile">Last Turn</th>
-                  <th className="table__headerCell">Delete</th>
-                </tr>
-              </thead>
+            <table className="lobbyGames" aria-label="Games">
               <tbody>
-                {filteredGames.map((game: GameListItem) => (
-                  <tr
-                    key={game.code}
-                    className={`table__row ${game.code === selectedGameCode ? "table__row--current" : ""}`}
-                    onClick={() => handleRowClick(game)}
-                  >
-                    <td
-                      className={`table__cell ${game.code === selectedGameCode ? "table__cell--bold" : ""}`}
-                    >
-                      {game.code}
-                      {game.code === selectedGameCode && " (current)"}
-                    </td>
-                    <td className="table__cell">{game.phase}</td>
-                    <td className="table__cell">{game.numPlayers}</td>
-                    <td className="table__cell table__cell--hide-mobile">
-                      {formatLastModified(game.lastModified)}
-                    </td>
-                    <td className="table__cell table__cell--delete">
-                      <button
-                        className="button button--icon button--danger"
-                        onClick={(e) => handleDeleteGame(game.code, e)}
-                        aria-label={`Delete game ${game.code}`}
-                      >
-                        ✕
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {filteredGames.map((game: GameListItem) => {
+                  const isMine = isDeviceInGame(game.metadata, deviceId);
+                  const isCurrent = game.code === selectedGameCode;
+                  const playerNames = getListedPlayerNames(game).join(", ");
+                  const rowClass = [
+                    "lobbyGames__game",
+                    isMine && "lobbyGames__game--mine",
+                    isCurrent && "lobbyGames__game--current",
+                  ]
+                    .filter(Boolean)
+                    .join(" ");
+                  return (
+                    <tr key={game.code} className={rowClass} onClick={() => handleRowClick(game)}>
+                      <td className="lobbyGames__cell lobbyGames__code">{game.code}</td>
+                      <td className="lobbyGames__cell lobbyGames__phase">
+                        {formatPhase(game.phase)}
+                      </td>
+                      <td className="lobbyGames__cell lobbyGames__players" title={playerNames}>
+                        {playerNames}
+                      </td>
+                      <td className="lobbyGames__cell lobbyGames__lastTurn">
+                        {formatLastModified(game.lastModified)}
+                      </td>
+                      <td className="lobbyGames__cell lobbyGames__delete">
+                        <button
+                          className="button button--icon button--danger"
+                          onClick={(e) => handleDeleteGame(game.code, e)}
+                          aria-label={`Delete game ${game.code}`}
+                        >
+                          ✕
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
             <div className="lobbyScreen__actions">

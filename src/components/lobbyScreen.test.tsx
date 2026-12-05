@@ -1,0 +1,80 @@
+/// <reference types="@testing-library/jest-dom" />
+import { describe, test, expect, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { LobbyScreen } from './LobbyScreen';
+import { getListedPlayerNames, isDeviceInGame } from '../utils/gameManager';
+import type { GameListItem } from '../utils/storage/storageAdapter';
+
+const MY_DEVICE = 'device-mine';
+
+vi.mock('../providers/StorageProvider', () => ({
+  useStorage: () => ({ getDeviceId: () => MY_DEVICE, joinGame: vi.fn() }),
+}));
+
+function game(overrides: Partial<GameListItem>): GameListItem {
+  return {
+    code: 'ABCD',
+    phase: 'play',
+    turn: 1,
+    numPlayers: 2,
+    lastModified: '2026-12-01T12:00:00Z',
+    playerNames: [],
+    metadata: { gameMode: 'byod', playerSeats: {} },
+    ...overrides,
+  };
+}
+
+describe('getListedPlayerNames', () => {
+  test('uses the names in the game state', () => {
+    expect(getListedPlayerNames(game({ playerNames: ['Ada', 'Bo'] }))).toEqual(['Ada', 'Bo']);
+  });
+
+  test('falls back to seat names in join order before the game starts', () => {
+    const metadata = {
+      gameMode: 'byod',
+      playerSeats: {
+        b: { joinedAt: '2026-12-01T12:05:00Z', playerName: 'Second' },
+        a: { joinedAt: '2026-12-01T12:00:00Z', playerName: 'First' },
+      },
+    };
+    expect(getListedPlayerNames(game({ metadata }))).toEqual(['First', 'Second']);
+  });
+});
+
+describe('isDeviceInGame', () => {
+  test('is true only for a device with a seat', () => {
+    const metadata = { gameMode: 'byod', playerSeats: { [MY_DEVICE]: { joinedAt: '', playerName: 'Me' } } };
+    expect(isDeviceInGame(metadata, MY_DEVICE)).toBe(true);
+    expect(isDeviceInGame(metadata, 'someone-else')).toBe(false);
+    expect(isDeviceInGame(undefined, MY_DEVICE)).toBe(false);
+  });
+});
+
+describe('LobbyScreen game list', () => {
+  test('lists player names and highlights games this browser plays in', async () => {
+    const games = [
+      game({
+        code: 'MINE',
+        playerNames: ['Ada', 'Bo', 'Cy'],
+        metadata: { gameMode: 'byod', playerSeats: { [MY_DEVICE]: { joinedAt: '', playerName: 'Ada' } } },
+      }),
+      game({ code: 'THEM', phase: 'waiting_for_players', metadata: { gameMode: 'byod', playerSeats: {
+        other: { joinedAt: '', playerName: 'Dee' },
+      } } }),
+    ];
+    render(
+      <MemoryRouter>
+        <LobbyScreen gameManager={{ onListGames: async () => games, onDeleteGame: async () => true }} />
+      </MemoryRouter>
+    );
+
+    const mineRow = (await screen.findByText('MINE')).closest('tr')!;
+    const theirRow = screen.getByText('THEM').closest('tr')!;
+    expect(within(mineRow).getByText('Ada, Bo, Cy')).toBeInTheDocument();
+    expect(within(theirRow).getByText('Dee')).toBeInTheDocument();
+    expect(within(theirRow).getByText('Waiting for players')).toBeInTheDocument();
+    expect(mineRow).toHaveClass('lobbyGames__game--mine');
+    expect(theirRow).not.toHaveClass('lobbyGames__game--mine');
+  });
+});

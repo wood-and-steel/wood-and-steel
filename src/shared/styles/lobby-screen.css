@@ -167,6 +167,76 @@
   font-size: var(--font-size-sm);
 }
 
+/* Game list, styled like the board app's game picker (.boardPicker): borderless rows,
+   bold code, player names on one line, elided. Games this browser plays in are highlighted. */
+.lobbyGames {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.lobbyGames__game {
+  cursor: pointer;
+}
+
+.lobbyGames__cell {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  vertical-align: middle;
+  text-align: left;
+}
+
+.lobbyGames__cell:first-child {
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+
+.lobbyGames__cell:last-child {
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.lobbyGames__game:hover .lobbyGames__cell {
+  background: var(--color-bg-hover);
+}
+
+.lobbyGames__game--mine .lobbyGames__cell,
+.lobbyGames__game--mine:hover .lobbyGames__cell {
+  background: var(--color-accent);
+}
+
+.lobbyGames__game--current .lobbyGames__cell {
+  font-weight: 700;
+}
+
+.lobbyGames__code {
+  width: 5rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+/* Narrower on phones, where "Waiting for players" wraps */
+.lobbyGames__phase {
+  width: 6rem;
+}
+
+.lobbyGames__players {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Hidden on phones */
+.lobbyGames__lastTurn {
+  display: none;
+  width: 12rem;
+  color: var(--color-text-muted);
+}
+
+.lobbyGames__delete {
+  width: calc(var(--button-height) + 2 * var(--spacing-sm));
+  text-align: right;
+}
+
 /* Tablet Layout (768px - 1023px) */
 @media (min-width: 768px) {
   .lobbyScreen {
@@ -181,6 +251,14 @@
 
   .lobbyScreen__title {
     margin-bottom: var(--spacing-lg);
+  }
+
+  .lobbyGames__phase {
+    width: 8rem;
+  }
+
+  .lobbyGames__lastTurn {
+    display: table-cell;
   }
 
   .lobbyScreen__joinGame {
