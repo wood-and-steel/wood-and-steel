@@ -2,7 +2,7 @@
 
 **Question:** With equal players, does the Starting Segment a player takes change their chance of winning? If so, which pairs are strong or weak, and by how much?
 
-**Status:** run in December 2026; results below. Reports: `src/bots/tournament/results/starting-pairs-*.md`.
+**Status:** run in December 2026 with six pairs (results below, reports `src/bots/tournament/results/starting-pairs-*.md`). Philadelphia–Washington has since been removed from the game; the five-pair follow-up, with a starting cash bonus for the weakest pairs, is in [Five pairs and a cash bonus](#five-pairs-and-a-cash-bonus) (reports `five-pairs-*.md`).
 
 ---
 
@@ -65,6 +65,37 @@ Not decided; for Jeff.
 2. Change the weak pairs' surroundings on the map, or swap Montreal–Quebec City and Charleston–Savannah for other segments.
 3. Compensate in setup: extra starting cash or a better starting contract for the weak pairs, then rerun this experiment to check.
 Changing the order players choose in won't help: turn position gives no edge to compensate with, so while the pairs are unequal, whoever chooses first simply gets the best one.
+
+## Five pairs and a cash bonus
+
+After Philadelphia–Washington was removed, two versions, all Builder, on the same seeds (base seed 3):
+
+1. **As is:** five pairs, $10,000 starting cash for everyone.
+2. **Bonus:** $5,000 more starting cash (an experiment, not a rule) for Montreal–Quebec City and Charleston–Savannah, the two weakest pairs.
+
+3 players: all 10 sets of pairs × 6 turn orders × 16 seeds = 960 games. 5 players: the one set of pairs, its 5 rotations of turn order × 192 seeds = 960 games (rotations still put each pair in each position equally often, and leave room for many more seeds than all 120 orders would). Reports: `five-pairs-3p.md`, `five-pairs-3p-bonus.md`, `five-pairs-5p.md`, `five-pairs-5p-bonus.md`.
+
+Win rate, ±95% clustered by seed. Fair is 33.3% at 3 players and 20% at 5.
+
+| Pair | 3 players, as is | 3 players, bonus | 5 players, as is | 5 players, bonus |
+|---|---|---|---|---|
+| Montreal–Quebec City (bonus) | **20.7%** ±3.8 | 34.0% ±3.9 | **14.7%** ±2.3 | 18.9% ±2.5 |
+| Charleston–Savannah (bonus) | **24.7%** ±4.1 | 32.1% ±4.1 | **17.0%** ±2.4 | **23.3%** ±2.7 |
+| Boston–Portland ME | **48.6%** ±4.9 | **39.5%** ±4.2 | **29.4%** ±2.7 | **25.8%** ±2.7 |
+| Norfolk–Raleigh | 37.2% ±4.8 | 34.1% ±4.1 | 24.7% ±2.8 | 20.4% ±2.7 |
+| New York–Philadelphia | 35.5% ±4.3 | **26.9%** ±3.9 | **14.2%** ±2.1 | **11.6%** ±2.2 |
+| Best minus worst | 27.9 points | 12.6 points | 15.2 points | 14.2 points |
+
+Bold: the interval excludes the fair share.
+
+- **The bonus lifts both pairs to about fair.** At 3 players Montreal–Quebec City goes from 21% to 34% and Charleston–Savannah from 25% to 32%. At 5 players, 15% to 19% and 17% to 23%; Charleston–Savannah slightly overshoots.
+- **The other pairs pay for it, and New York–Philadelphia most.** It drops to 27% at 3 players and 12% at 5, becoming the weakest pair. It was already weak at 5 players without the bonus.
+- **Boston–Portland ME stays the strongest** (40% at 3 players, 26% at 5), though less so.
+- **At 3 players the bonus halves the spread** between the best and worst pair. At 5 players it hardly changes it: the bottom pair is now New York–Philadelphia instead of Montreal–Quebec City, and Boston–Portland ME is still on top.
+- Turn position still has no effect in any of the four runs.
+- Without Philadelphia–Washington, Boston–Portland ME is stronger at 3 players than before (49% against 40%).
+
+So a flat $5,000 for the two weakest pairs works for them, but doesn't balance the set. Options to test next: a bonus for New York–Philadelphia too at 5 players, a smaller bonus for Charleston–Savannah at 5 players, or a smaller starting cash for Boston–Portland ME. The bonus is set per pair with `--bonus` and `--bonus-cities`; a bonus that differs by pair or player count would need a small change to the CLI.
 
 ## Why the existing tournament can't answer it
 

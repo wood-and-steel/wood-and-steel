@@ -50,7 +50,7 @@ Tuning: valuations are deliberately simple. Change them with `playthrough.test.t
 
 **Game end.** A headless game ends as the rulebook says: once a seat has 40 ties from contracts, the rest of the round is played, then play stops (`ctx.phase === 'game-end'`). Before December 2026 the harness stopped at the turn a seat reached 40, which favored early seats; results from before then aren't comparable on win rate.
 
-**Starting pairs experiment.** `npm run bots:tournament -- --experiment starting-pairs --players 3 --strategy builder --seeds 8` assigns starting pairs instead of letting bots choose, and plays every legal set of pairs in every turn order on shared seeds ([STARTING_PAIRS_EXPERIMENT.md](STARTING_PAIRS_EXPERIMENT.md)). `--shard k/n` and `--merge n` split it across processes.
+**Starting pairs experiment.** `npm run bots:tournament -- --experiment starting-pairs --players 3 --strategy builder --seeds 8` assigns starting pairs instead of letting bots choose, and plays every legal set of pairs in every turn order on shared seeds ([STARTING_PAIRS_EXPERIMENT.md](STARTING_PAIRS_EXPERIMENT.md)). `--shard k/n` and `--merge n` split it across processes; `--orders rotations` plays only the rotations of each turn order; `--bonus 5000 --bonus-cities Montreal,Charleston` gives those cities' pairs extra starting cash.
 
 ## Runner (`src/bots/runner/`, `src/bots/host/`)
 
