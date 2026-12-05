@@ -96,6 +96,8 @@ On 2026-12-02 the John Bull became trade-in only (the next engine always replace
 
 On 2026-12-05 some starting city pairs gained a starting cash bonus that depends on the number of players (`STARTING_CASH_BONUSES`, `startingCashBonus`); the `generateStartingContract` move adds it to cash, and the engine mirrors it. Bots now choose their starting pair at random among the open pairs, not by value.
 
+Also on 2026-12-05, a starting Private Contract whose starting city with the commodity is 3 segments from the destination became worth at least $6,000 (`moneyValue`, via the contract's `subtype: 'starting'` and `startingCities`). Bots value contracts with `moneyValue`; the planner passes the held contract itself (`planDelivery`'s `target.contract`), not just its commodity and destination, so the bonus counts in plans too.
+
 Run Trains became once a turn on 2026-12-01, like every other action, and the Roundhouse's second engine may move any number of routes to meet the first. That meeting move follows the bot's own track like every engine move; a player's network is always connected, so the second engine can always reach the first.
 
 No open defaults remain. If a rules question comes up, mark the engine's choice `DEFAULT` in `engine/rulesData.ts`, list it here, and ask Jeff.

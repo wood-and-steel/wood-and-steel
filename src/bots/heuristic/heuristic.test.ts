@@ -5,7 +5,9 @@ import { createRng } from '../rng';
 import { createBotRecord } from '../state/botStates';
 import { TYPICAL_GAME_ROUNDS, incomeEstimate, investments, roundsLeft, worthwhile } from './invest';
 import { chooseWithinBand, params, paramsFromWeights } from './params';
-import { cheapestPath, estimateTurns, planDelivery, rankPlans } from './plans';
+import { cheapestPath, estimateTurns, planDelivery, planForContract, rankPlans } from './plans';
+import { deliveryPayment } from '../engine/finance';
+import { engineTypes } from '../engine/world';
 import { EMERGENCY_DEBT, advance, assignEngines, heuristicPolicy, strandsCargo } from './policy';
 import { runOptions } from '../engine/movement';
 import { applyAction } from '../engine/actions';
@@ -78,6 +80,20 @@ describe('plans', () => {
     expect(a.affordable).toBe(true);
     expect(b.affordable).toBe(false);
     expect(b.turns).toBeGreaterThan(a.turns);
+  });
+
+  test('a starting contract plans with the payout it will actually earn', () => {
+    // Wood to Toronto: $3,000 normally, $6,000 as a starting contract from Quebec City (3 segments)
+    const starting = {
+      id: 's1', commodity: 'wood', destinationKey: 'Toronto',
+      subtype: 'starting' as const, startingCities: ['Montreal', 'Quebec City'] as [string, string],
+    };
+    const world = makeWorld({ contracts: [starting] });
+    const contract = world.contracts.find((c) => c.id === 's1')!;
+    const plan = planForContract(world, params(world), contract)!;
+    const engine = engineTypes(world)[plan.slot];
+    expect(plan.payment).toBe(deliveryPayment(contract, engine, false));
+    expect(plan.payment).toBeGreaterThanOrEqual(6000);
   });
 });
 
