@@ -349,7 +349,6 @@ describe('PlayerBoard (Home)', () => {
         playerID="0"
         startingContractExists
         currentPhase="play"
-        onStartingPairSelect={() => {}}
         onToggleFulfilled={() => {}}
         onClaimContract={() => {}}
       />
@@ -369,7 +368,6 @@ describe('PlayerBoard (Home)', () => {
         playerID="0"
         startingContractExists
         currentPhase="play"
-        onStartingPairSelect={() => {}}
         onToggleFulfilled={() => {}}
       />
     );
@@ -400,7 +398,6 @@ describe('PlayerBoard (Home)', () => {
         playerID="0"
         startingContractExists
         currentPhase="play"
-        onStartingPairSelect={() => {}}
         onToggleFulfilled={() => {}}
         onClaimContract={() => {}}
       />
@@ -427,7 +424,6 @@ describe('Contract rows: ranges and empty states (review fixes)', () => {
         playerID="0"
         startingContractExists
         currentPhase="play"
-        onStartingPairSelect={() => {}}
         onToggleFulfilled={() => {}}
       />
     );

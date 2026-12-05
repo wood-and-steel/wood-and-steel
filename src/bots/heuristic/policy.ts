@@ -33,7 +33,7 @@ import type { Rng } from '../rng';
 import type { BotPlan } from '../state/botStates';
 import { incomeEstimate, investments, roundsLeft, worthwhile } from './invest';
 import { chooseWithinBand, params, type Params } from './params';
-import { commoditiesNear, planForOffer, plansBySlot, rankPlans, type DeliveryPlan } from './plans';
+import { planForOffer, plansBySlot, rankPlans, type DeliveryPlan } from './plans';
 
 /** A plan the bot keeps between turns gets this bonus, so it doesn't flip-flop. */
 export const STICKINESS = 1.25;
@@ -49,15 +49,12 @@ function toRecord(plan: DeliveryPlan): BotPlan {
 
 // --- Required choices -----------------------------------------------------------------
 
-function chooseStart(world: BotWorld, p: Params, rng: Rng): PolicyDecision | null {
+/** Starting cities are picked at random among the pairs still open, not by their value. */
+function chooseStart(world: BotWorld, rng: Rng): PolicyDecision | null {
   const pairs = availableStartingPairs(world);
   if (pairs.length === 0) return null;
-  const scored = pairs.map((pair) => {
-    const near = new Set([...commoditiesNear(pair[0]), ...commoditiesNear(pair[1])]);
-    return { pair, score: near.size };
-  });
-  const choice = chooseWithinBand(scored, p.band, () => rng.next())!;
-  return { action: { type: 'chooseStartingCities', pair: choice.pair }, plan: null };
+  const pair = pairs[Math.floor(rng.next() * pairs.length)];
+  return { action: { type: 'chooseStartingCities', pair }, plan: null };
 }
 
 function chooseOffer(world: BotWorld, p: Params, rng: Rng): PolicyDecision | null {
@@ -425,7 +422,7 @@ export function advance(world: BotWorld, p: Params, plan: DeliveryPlan): PolicyD
  */
 export const heuristicPolicy: Policy = (world, rng) => {
   const p = params(world);
-  if (world.phase === 'setup') return chooseStart(world, p, rng) ?? endTurn;
+  if (world.phase === 'setup') return chooseStart(world, rng) ?? endTurn;
   if (world.turnState.offers) return chooseOffer(world, p, rng) ?? endTurn;
   const placement = choosePlacement(world, p);
   if (placement) return placement;

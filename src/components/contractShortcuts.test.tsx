@@ -44,7 +44,6 @@ describe('tapping a contract on Home', () => {
       playerID="0"
       startingContractExists
       currentPhase="play"
-      onStartingPairSelect={() => {}}
       onToggleFulfilled={onToggleFulfilled}
       onClaimContract={onClaimContract}
     />

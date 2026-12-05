@@ -14,6 +14,7 @@ import { PlayerSheet } from './components/PlayerSheet';
 import { RoundReportSheet } from './components/RoundReportSheet';
 import { EndOfGameSheet } from './components/EndOfGameSheet';
 import { WestCoastSheet } from './components/WestCoastSheet';
+import { StartingCitiesSheet } from './components/StartingCitiesSheet';
 import { useRoundReport } from './hooks/useRoundReport';
 import type { Contract } from './Contract';
 import { contractTies } from './utils/ties';
@@ -222,6 +223,9 @@ export function WoodAndSteelState({
             onOpenEndOfGame={() => setIsEndOfGameOpen(true)}
             onGoToLobby={handleNavigateToLobby}
           />
+          {currentPhase === 'setup' && isMyTurn && myProps && myProps.activeCities.length === 0 && (
+            <StartingCitiesSheet G={G} ctx={ctx} onSelect={handleStartingPairSelect} />
+          )}
           {isGameEnd && isEndOfGameOpen && (G.westCoastFirst === undefined || isChangingWestCoast) && (
             <WestCoastSheet
               G={G}
@@ -313,7 +317,6 @@ export function WoodAndSteelState({
             playerID={playerID ?? ''}
             startingContractExists={startingContractExists}
             currentPhase={currentPhase}
-            onStartingPairSelect={handleStartingPairSelect}
             onOpenPrivateContractModal={() =>
               setIsPrivateContractModalOpen(true)
             }

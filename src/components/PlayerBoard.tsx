@@ -7,7 +7,6 @@ import { MARKET_CONTRACT_MIN_ENGINE } from "../rules/rulesData";
 import { upgradeLabels } from "../rules/upgradeLabels";
 import { bestEngineLevel, engineLevel } from "../rules/engines";
 import type { GameState, GameContext, PlayerProps } from "../stores/gameStore";
-import { STARTING_CITY_PAIRS } from "../data/startingRoutes";
 
 export type GamePhase = "setup" | "play" | "game-end";
 
@@ -17,7 +16,6 @@ export interface PlayerBoardProps {
   playerID: string | null;
   startingContractExists: boolean;
   currentPhase: GamePhase;
-  onStartingPairSelect: (pair: [string, string]) => void;
   onOpenPrivateContractModal?: () => void;
   /** Opens the delivery receipt for one of the player's contracts, when they tap it. */
   onToggleFulfilled: (contractID: string) => void;
@@ -29,7 +27,7 @@ export interface PlayerBoardProps {
 }
 
 /**
- * Home: during setup, the starting-city choice; in play, a card with the player's engines and
+ * Home: during setup, whose turn it is to choose starting cities; in play, a card with the player's engines and
  * contracts, then the market as rows valued for them (high enough to be seen without scrolling
  * on a small phone), then their upgrades and fulfilled contracts. Until they have either, those
  * two fold into one "Your railroad" line, so an early game isn't a column of empty sections.
@@ -39,7 +37,6 @@ export function PlayerBoard({
   ctx,
   playerID,
   currentPhase,
-  onStartingPairSelect,
   onToggleFulfilled,
   onClaimContract,
   onSetCargo,
@@ -55,22 +52,14 @@ export function PlayerBoard({
   const [key, playerProps] = activePlayer;
   const canAct = isPlayerTurn && playerID === key;
 
-  const getChosenCities = (): Set<string> => {
-    const chosenCities = new Set<string>();
-    G.players.forEach(([, player]) => {
-      player.activeCities.forEach((city) => chosenCities.add(city));
-    });
-    return chosenCities;
-  };
-
-  const chosenCities = currentPhase === "setup" ? getChosenCities() : new Set<string>();
-
-  const isPairChosen = (pair: [string, string]): boolean =>
-    chosenCities.has(pair[0]) || chosenCities.has(pair[1]);
-
-  const handlePairClick = (pair: [string, string]) => {
-    if (isPairChosen(pair) || !isPlayerTurn) return;
-    onStartingPairSelect(pair);
+  // The choice itself is in the starting cities sheet (Board), which opens on the player's turn.
+  const setupStatus = (): string => {
+    if (playerProps.activeCities.length > 0) {
+      return `Your starting cities are ${playerProps.activeCities.join(" & ")}.`;
+    }
+    if (isPlayerTurn) return "Choose your starting cities.";
+    const current = G.players.find(([id]) => id === ctx.currentPlayer)?.[1];
+    return current ? `Waiting for ${current.name} to choose starting cities.` : "Waiting to choose starting cities.";
   };
 
   const mine = G.contracts.filter((c: Contract) => c.playerID === key && !c.fulfilled);
@@ -92,23 +81,7 @@ export function PlayerBoard({
     <div className="playerBoard">
       <div className="playerBoard__player">
         {currentPhase === "setup" && (
-          <div className="playerBoard__startingPairs">
-            <div className="playerBoard__startingPairsLabel">Choose your starting cities:</div>
-            {STARTING_CITY_PAIRS.map((pair, index) => {
-              const disabled = isPairChosen(pair) || !isPlayerTurn;
-              return (
-                <button
-                  key={index}
-                  type="button"
-                  className="button playerBoard__pairButton"
-                  disabled={disabled}
-                  onClick={() => handlePairClick(pair)}
-                >
-                  {pair.join(" & ")}
-                </button>
-              );
-            })}
-          </div>
+          <p className="playerBoard__setupStatus">{setupStatus()}</p>
         )}
         {(currentPhase === "play" || currentPhase === "game-end") && (
           <div className="home">

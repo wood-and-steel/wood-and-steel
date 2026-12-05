@@ -82,13 +82,15 @@ Each round, the app will inform you how Independent Railroads grow and which con
 1. Put the map board in the middle of the table where everyone can reach it.
 2. One player, the host, opens the app at [woodandsteel.pettiross.com](https://woodandsteel.pettiross.com/), chooses the number of players, and shares the 5-letter game code or QR code so other players can join the game. When all other players have joined and typed in a name, the host starts the game.
 3. The app randomly assigns the player order and color. This order stays the same all game, so this is a good time to change seats if you'd like.
-4. Each player takes the 2 engine tokens, marker pen, and 2 upgrade discs of their color. Then, each player is prompted to choose one of the Starting Segments:
+4. Each player takes the 2 engine tokens, marker pen, and 2 upgrade discs of their color. Then, each player is prompted to choose one of the Starting Segments. Some come with a starting cash bonus, depending on the number of players; the app adds it to your Cash when you choose.
 
-   - Montreal – Quebec City
-   - Boston – Portland ME
-   - New York – Philadelphia
-   - Norfolk – Raleigh
-   - Charleston – Savannah
+   | Starting Segment | 2 players | 3 players | 4 players | 5 players |
+   |---|---|---|---|---|
+   | Montreal – Quebec City | — | — | $4,000 | $4,000 |
+   | Boston – Portland ME | — | — | — | — |
+   | New York – Philadelphia | — | $2,000 | $3,000 | $4,000 |
+   | Norfolk – Raleigh | — | — | — | $3,000 |
+   | Charleston – Savannah | — | — | — | $2,000 |
 
 5. Draw your Starting Segment on the map with your marker.
 6. When everyone has chosen, the app places the Independent Railroads. draw each of their Segments on the map with the black marker.
@@ -99,7 +101,7 @@ Each round, the app will inform you how Independent Railroads grow and which con
 
 Each player begins with:
 
-- $10,000 Cash
+- $10,000 Cash, plus any starting cash bonus for their Starting Segment
 - One Engine, the 2-4-0 John Bull (Range 1), assigned to their lighter-colored token
 - One Private Contract
 

@@ -94,6 +94,8 @@ The rules were clarified on 2026-11-09 and the engine follows them, including: t
 
 On 2026-12-02 the John Bull became trade-in only (the next engine always replaces it, so the Mogul is the first possible second engine; `enginePurchaseOptions`), the Market became one contract per player plus one (`marketTableauSize`), and the Regional Office dropped its condition on other players' routes in the region (`regionalOfficeRegions`; one office per region still holds).
 
+On 2026-12-05 some starting city pairs gained a starting cash bonus that depends on the number of players (`STARTING_CASH_BONUSES`, `startingCashBonus`); the `generateStartingContract` move adds it to cash, and the engine mirrors it. Bots now choose their starting pair at random among the open pairs, not by value.
+
 Run Trains became once a turn on 2026-12-01, like every other action, and the Roundhouse's second engine may move any number of routes to meet the first. That meeting move follows the bot's own track like every engine move; a player's network is always connected, so the second engine can always reach the first.
 
 No open defaults remain. If a rules question comes up, mark the engine's choice `DEFAULT` in `engine/rulesData.ts`, list it here, and ask Jeff.
