@@ -62,9 +62,14 @@ const tar = spawn('tar', ['-czf', '-', '-C', dist, '.'], { stdio: ['ignore', 'pi
 const ssh = spawn('ssh', ['-o', 'BatchMode=yes', HOST, remote], { stdio: ['pipe', 'inherit', 'inherit'] });
 tar.stdout.pipe(ssh.stdin);
 
+// If ssh exits early (e.g. it cannot connect), writing to its stdin fails with
+// EPIPE. Ignore that here and stop tar: ssh's exit code below reports the failure.
+ssh.stdin.on('error', () => tar.kill());
+
 const exitCode = (child) => new Promise((resolve) => child.on('close', resolve));
 const [tarCode, sshCode] = await Promise.all([exitCode(tar), exitCode(ssh)]);
 
+// ssh first: if it failed, tar was stopped on purpose and its code means nothing.
+if (sshCode !== 0) fail(`ssh exited with ${sshCode}; nothing was uploaded. Is ${HOST.split('@').pop()} reachable on port 22?`);
 if (tarCode !== 0) fail(`tar exited with ${tarCode}.`);
-if (sshCode !== 0) fail(`ssh exited with ${sshCode}.`);
 console.log('deploy: done. https://woodandsteel.pettiross.com');
