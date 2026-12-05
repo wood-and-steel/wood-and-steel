@@ -306,7 +306,7 @@ If you are the first player to build track to one of the west coast cities—Van
 >
 > Blue already has track on Philadelphia – Pittsburgh, so Red's is parallel: $6,000 + $2,000 = $8,000. Pittsburgh – Cleveland is empty: $2,000. **Total: $10,000.**
 >
-> *With a Hub in Philadelphia:* both Segments get the Hub discount. Philadelphia – Pittsburgh touches the Hub ($8,000 − $1,000 = $7,000), and Pittsburgh is one Segment from the Hub ($2,000 − $1,000 = $1,000). **Total: $8,000.**
+> *With a Hub in Philadelphia:* both Segments get the Hub discount. Philadelphia – Pittsburgh touches the Hub ($6,000 + $2,000 − $1,000 = $7,000), and Pittsburgh is one Segment from the Hub ($2,000 − $1,000 = $1,000). **Total: $8,000.**
 
 > 📲 **Actions → Pay for track:** and type what the Segments cost in total. The app takes the money; it doesn't check the prices, so say them out loud.
 
