@@ -4,7 +4,12 @@ import { formatMoney } from "../utils/money";
 
 export interface SheetProps {
   title: React.ReactNode;
-  onClose: () => void;
+  /**
+   * Closes the sheet on the Close button, a backdrop click, or Escape. Omit it for a sheet that
+   * closes only by answering it (who reached the West Coast first): no Close button, and neither
+   * the backdrop nor Escape closes it.
+   */
+  onClose?: () => void;
   /** Shown left of the title, e.g. a Back button inside a multi-step sheet. */
   onBack?: () => void;
   children: React.ReactNode;
@@ -68,7 +73,7 @@ let opener: HTMLElement | null = null;
 
 /**
  * A dialog over the game for one task (loans, actions, a delivery). Closes on the Close
- * button, a backdrop click, or Escape. Rendered into document.body: the game page is one big
+ * button, a backdrop click, or Escape, unless it has no onClose. Rendered into document.body: the game page is one big
  * form, and pressing Enter in a field inside it would submit the form with its first submit
  * button (+M or End Turn). Focus moves into the sheet when it opens, Tab stays inside it (plus
  * the money strip's Loans button), everything else behind it is inert, and focus returns to
@@ -92,7 +97,7 @@ export function Sheet({ title, onClose, onBack, children }: SheetProps): React.R
       if (openSheets[openSheets.length - 1] !== self.current) return;
       if (event.key === "Escape") {
         event.stopPropagation();
-        onCloseRef.current();
+        onCloseRef.current?.();
       } else if (event.key === "Tab") {
         cycleFocus(event, self.current.content);
       }
@@ -140,7 +145,7 @@ export function Sheet({ title, onClose, onBack, children }: SheetProps): React.R
       role="dialog"
       aria-labelledby={titleId}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) onClose?.();
       }}
     >
       <div
@@ -162,11 +167,13 @@ export function Sheet({ title, onClose, onBack, children }: SheetProps): React.R
           <h2 className="sheet__title" id={titleId}>
             {title}
           </h2>
-          <button type="button" className="plainButton sheet__iconButton" aria-label="Close" onClick={onClose}>
-            <svg className="sheet__icon" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M3 3l10 10M13 3 3 13" />
-            </svg>
-          </button>
+          {onClose && (
+            <button type="button" className="plainButton sheet__iconButton" aria-label="Close" onClick={onClose}>
+              <svg className="sheet__icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3 3l10 10M13 3 3 13" />
+              </svg>
+            </button>
+          )}
         </div>
         {children}
       </div>
