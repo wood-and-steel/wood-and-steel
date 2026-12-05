@@ -90,8 +90,6 @@ Each round, the app will inform you how Independent Railroads grow and which con
    - Norfolk – Raleigh
    - Charleston – Savannah
 
-   No two players may share a Starting Segment.
-
 5. Draw your Starting Segment on the map with your marker.
 6. When everyone has chosen, the app places the Independent Railroads. draw each of their Segments on the map with the black marker.
 7. The app deals each player a Private Contract, which they can see in their app.
