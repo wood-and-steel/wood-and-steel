@@ -34,6 +34,8 @@ export interface GameOptions {
   fixedOrder?: boolean;
   /** A starting pair for each seat, taken in place of the bot's own choice (a legal set: no shared city). */
   startingPairs?: [string, string][];
+  /** Extra starting cash by starting pair ("City A–City B"), added when play starts. An experiment, not a rule. */
+  startingCashBonus?: Record<string, number>;
 }
 
 export interface SeatResult {
@@ -97,6 +99,14 @@ export interface GameResult {
   seats: SeatResult[];
 }
 
+/** G with extra cash for each player whose starting pair has a bonus (the starting pairs experiment). */
+export function withStartingCashBonus(G: GameState, pairOf: Record<string, string>, bonus: Record<string, number>): GameState {
+  return {
+    ...G,
+    players: G.players.map(([id, props]) => [id, { ...props, cash: props.cash + (bonus[pairOf[id]] ?? 0) }]),
+  };
+}
+
 /** The starting pair among a seat's active cities. */
 function startingPairOf(activeCities: string[]): string {
   const active = new Set(activeCities);
@@ -113,7 +123,7 @@ function gameEndTiesOf(G: GameState, playerID: string): number {
   return fulfillmentTiesOf(G, playerID);
 }
 
-export async function playGame({ strategies, seed, maxRounds = 80, markets, policy = heuristicPolicy, fixedOrder = false, startingPairs }: GameOptions): Promise<GameResult> {
+export async function playGame({ strategies, seed, maxRounds = 80, markets, policy = heuristicPolicy, fixedOrder = false, startingPairs, startingCashBonus }: GameOptions): Promise<GameResult> {
   const random = createRng(seed);
   const realRandom = Math.random;
   Math.random = () => random.next();
@@ -216,6 +226,7 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets, poli
           }
           startingPairNames[id] = startingPairOf(G.players.find(([pid]) => pid === id)![1].activeCities);
         }
+        if (startingCashBonus) useGameStore.setState({ G: withStartingCashBonus(G, startingPairNames, startingCashBonus) });
         for (let m = 0; m < (markets ?? marketTableauSize(n)); m++) generateMarketContract();
         marketsPlaced = true;
       }
