@@ -215,7 +215,7 @@
 
 /* Narrower on phones, where "Waiting for players" wraps */
 .lobbyGames__phase {
-  width: 6rem;
+  width: 4rem;
 }
 
 .lobbyGames__players {
@@ -228,7 +228,7 @@
 /* Hidden on phones */
 .lobbyGames__lastTurn {
   display: none;
-  width: 12rem;
+  width: 10rem;
   color: var(--color-text-muted);
 }
 
@@ -254,11 +254,21 @@
   }
 
   .lobbyGames__phase {
-    width: 8rem;
+    width: 5.5rem;
+  }
+
+  /* Fixed width here; on phones the names take what the other columns leave */
+  .lobbyGames__players {
+    width: 14rem;
   }
 
   .lobbyGames__lastTurn {
     display: table-cell;
+  }
+
+  /* Takes the table's leftover width, so the fixed columns keep theirs */
+  .lobbyGames__delete {
+    width: auto;
   }
 
   .lobbyScreen__joinGame {

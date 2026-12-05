@@ -239,7 +239,13 @@ export function LobbyScreen({
   const formatLastModified = (isoString: string): string => {
     try {
       const date = new Date(isoString);
-      return date.toLocaleString();
+      // Month, day and time, without the year or seconds
+      return date.toLocaleString(undefined, {
+        month: "numeric",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      });
     } catch {
       return "Unknown";
     }
@@ -297,7 +303,7 @@ export function LobbyScreen({
               type="text"
               value={joinGameCode}
               onChange={handleJoinCodeChange}
-              placeholder="Enter game code"
+              placeholder="Game code"
               className="lobbyScreen__joinInput"
               maxLength={6}
               disabled={isJoining || !!cloudError}
