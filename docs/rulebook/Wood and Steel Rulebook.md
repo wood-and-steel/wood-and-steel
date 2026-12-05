@@ -86,12 +86,9 @@ Each round, the app will inform you how Independent Railroads grow and which con
 
    - Montreal – Quebec City
    - Boston – Portland ME
-   - New York – Philadelphia*
-   - Philadelphia* – Washington
+   - New York – Philadelphia
    - Norfolk – Raleigh
    - Charleston – Savannah
-
-   *No two players may share a Starting Segment or a city, so only one player can take one of the two Segments including Philadelphia.
 
 5. Draw your Starting Segment on the map with your marker.
 6. When everyone has chosen, the app places the Independent Railroads. draw each of their Segments on the map with the black marker.
@@ -114,7 +111,7 @@ Each player begins with:
 
 A Segment is the line between two neighboring cities. Each Segment has its build price printed on it. A mountain symbol marks a Mountain Segment; these are more expensive to build. Larger cities are more likely to have contracts assigned to them. Some cities start larger than others, but delivering to a city or delivering a commodity supplied by a city make that city grow.
 
-![Fig. 4 — Reading the map: a city, its Commodities, a Segment with its price, a Mountain Segment, and a Region border](illustrations/fig-04-map-anatomy.svg)
+![Fig. XX — Reading the map: a city, its Commodities, a Segment with its price, a Mountain Segment, and a Region border](illustrations/fig-xx-map-anatomy.webp)
 
 Movement and building count Segments: an Engine with Range 3 moves along up to 3 Segments in a single Action. Segment price does not affect how far an Engine can travel.
 
@@ -230,7 +227,7 @@ When an Engine carrying a Commodity is in the destination city of one of your Co
 
 > 📲 Press the Contract. The receipt shows the payment line by line. Confirm to collect.
 
-![Fig. 7 — Red runs a Mogul from Portland ME via Boston to New York, picking up Machinery in Boston and delivering it in New York](illustrations/fig-xx-run-trains.png)
+![Fig. 7 — Red runs a Mogul from Portland ME via Boston to New York, picking up Machinery in Boston and delivering it in New York](illustrations/fig-xx-run-trains.webp)
 
 > **EXAMPLE.** Red's Network includes the segments along Portland ME – Boston – New York. Red's 2-6-0 Mogul (Range 3) **(1)** is empty in Portland, and Red's Private Contract is *Machinery to New York: $3,000, 1 Railroad Tie*.
 >
@@ -526,7 +523,7 @@ After the last player in order ends their turn, the round ends and the app repor
 1. **The Market ages.** Any Market Contracts that have expired leaves the Market, and a new one replaces it. Another unclaimed Market Contract may start expiring, counting down 5 rounds.
 2. **Independent Railroads grow.** From the end of round 2 on, each Independent Railroad has a chance to add new Segments. Draw the new segments on the map using the black market. Independent Railroads will never take a Mountain Segment printed $10,000 or more.
 
-![Fig. 14 — The Round Report](illustrations/fig-14-round-report.svg)
+![Fig. 14 — The Round Report](illustrations/fig-xx-round-report.webp)
 
 > 📲 The round label in the top bar opens the latest Round Report.
 
