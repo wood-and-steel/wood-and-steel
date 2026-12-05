@@ -482,22 +482,9 @@
   background-color: var(--color-notification);
 }
 
-.playerBoard__startingPairs {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-md);
-  padding: var(--spacing-sm);
-  padding-top: var(--spacing-sm);
-}
-
-.playerBoard__startingPairsLabel {
-  margin-top: var(--spacing-md);
-  margin-bottom: var(--spacing-sm);
-  font-weight: bold;
-}
-
-.playerBoard__pairButton {
-  width: 100%;
+.playerBoard__setupStatus {
+  margin: var(--spacing-md) var(--spacing-sm);
+  color: var(--color-text-subtle);
 }
 
 /* Tablet Layout (768px - 1023px) */
@@ -506,10 +493,6 @@
     margin-left: calc(-1 * var(--spacing-md));
     margin-right: calc(-1 * var(--spacing-md));
     width: calc(100% + 2 * var(--spacing-md));
-  }
-
-  .playerBoard__pairButton {
-    width: 15rem;
   }
 }
 

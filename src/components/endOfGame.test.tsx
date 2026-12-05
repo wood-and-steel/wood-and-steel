@@ -5,6 +5,8 @@ import { describe, expect, test, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { newPlayerProps } from '../stores/playerDefaults';
 import type { GameContext, GameState, PlayerProps } from '../stores/gameStore';
+import type { Contract } from '../Contract';
+import { GAME_END_TIES } from '../rules/rulesData';
 import { PlayerToolbar } from './PlayerToolbar';
 import { EndOfGameSheet } from './EndOfGameSheet';
 import { WestCoastSheet } from './WestCoastSheet';
@@ -48,10 +50,26 @@ describe('PlayerToolbar at game end', () => {
   });
 });
 
+/** `ties` fulfilled 1-tie contracts (coal to Pittsburgh) for `playerID`. */
+const delivered = (playerID: string, ties: number): Contract[] =>
+  Array.from({ length: ties }, (_, i) => ({
+    id: `${playerID}-${i}`,
+    commodity: 'coal',
+    destinationKey: 'Pittsburgh',
+    type: 'private',
+    fulfilled: true,
+    playerID,
+    creationTime: 0,
+    turnsHeld: 0,
+  })) as Contract[];
+
 describe('WestCoastSheet', () => {
-  test('asks who reached the west coast first, with a button per player and Nobody', () => {
+  test('says who ended the game, asks who reached the west coast first, with a button per player and Nobody', () => {
     const onAnswer = vi.fn();
-    render(<WestCoastSheet G={G} ctx={ctx} onAnswer={onAnswer} onClose={() => {}} />);
+    const ended = { ...G, contracts: [...delivered('1', GAME_END_TIES), ...delivered('2', GAME_END_TIES - 1)] } as GameState;
+    render(<WestCoastSheet G={ended} ctx={ctx} onAnswer={onAnswer} />);
+    expect(screen.getByRole('heading', { name: 'The game has ended.' })).toBeInTheDocument();
+    expect(screen.getByText(`Ben has ${GAME_END_TIES} or more Railroad Ties, ending the game.`)).toBeInTheDocument();
     expect(screen.getByText('Who reached the west coast first?')).toBeInTheDocument();
     const choices = within(screen.getByRole('group', { name: 'Who reached the west coast first?' })).getAllByRole('button');
     expect(choices.map((b) => b.textContent)).toEqual(['AAda', 'BBen', 'CCy', 'Nobody']);
@@ -59,6 +77,22 @@ describe('WestCoastSheet', () => {
     expect(onAnswer).toHaveBeenLastCalledWith('2');
     fireEvent.click(screen.getByRole('button', { name: 'Nobody' }));
     expect(onAnswer).toHaveBeenLastCalledWith(null);
+  });
+
+  test('counts the players who ended it when there are several', () => {
+    const ended = { ...G, contracts: [...delivered('0', GAME_END_TIES), ...delivered('2', GAME_END_TIES + 2)] } as GameState;
+    render(<WestCoastSheet G={ended} ctx={ctx} onAnswer={() => {}} />);
+    expect(screen.getByText(`2 players have ${GAME_END_TIES} or more Railroad Ties, ending the game.`)).toBeInTheDocument();
+  });
+
+  test('only an answer closes it: no Close button, and neither Escape nor the backdrop does', () => {
+    const onAnswer = vi.fn();
+    render(<WestCoastSheet G={G} ctx={ctx} onAnswer={onAnswer} />);
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.click(screen.getByRole('dialog'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(onAnswer).not.toHaveBeenCalled();
   });
 });
 

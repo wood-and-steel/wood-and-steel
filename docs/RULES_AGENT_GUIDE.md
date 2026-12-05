@@ -71,6 +71,7 @@ Contract generation uses it to pick commodities and destinations near the player
 | Engine, light / dark token | `EngineSlot` `0` (light) / `1` (dark). `engines: [EngineTypeId \| null, EngineTypeId \| null]`, `cargo` likewise. |
 | Engine level | `engineLevel()`; John Bull = 0, Challenger = 8 |
 | Private Contract | `Contract` with `type: 'private'` |
+| Starting Private Contract | `type: 'private'`, `subtype: 'starting'`, with the two `startingCities` on the contract so `moneyValue()` can apply the starting bonus (`STARTING_BONUS_DISTANCE`, `STARTING_BONUS_VALUE`) without game state. Contracts saved before this have no subtype and get no bonus. |
 | Market Contract (open) | `type: 'market'`, `playerID: null`, not fulfilled. The open ones are the tableau (`openMarketContracts()`); it holds one more than the players (`marketTableauSize()`). |
 | Claimed Market Contract | `type: 'market'` with `playerID` set |
 | Countdown ("3 rounds left") | `roundsLeft` on an open market contract |
