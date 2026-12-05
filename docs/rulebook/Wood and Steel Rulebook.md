@@ -86,12 +86,9 @@ Each round, the app will inform you how Independent Railroads grow and which con
 
    - Montreal – Quebec City
    - Boston – Portland ME
-   - New York – Philadelphia*
-   - Philadelphia* – Washington
+   - New York – Philadelphia
    - Norfolk – Raleigh
    - Charleston – Savannah
-
-   *No two players may share a Starting Segment or a city, so only one player can take one of the two Segments including Philadelphia.
 
 5. Draw your Starting Segment on the map with your marker.
 6. When everyone has chosen, the app places the Independent Railroads. draw each of their Segments on the map with the black marker.

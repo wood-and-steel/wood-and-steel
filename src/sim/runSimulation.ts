@@ -1,4 +1,5 @@
 import { routes } from '../data';
+import { STARTING_CITY_PAIRS } from '../data/startingRoutes';
 import {
   growIndependentRailroads,
   initializeIndependentRailroads,
@@ -12,15 +13,6 @@ import { citiesConnectedTo } from '../utils/graph';
 import { getPlayerAvatarColorForIndex } from '../utils/playerAvatar';
 import { newPlayerProps } from '../stores/playerDefaults';
 import { randomArrayItem, shuffleArray } from '../utils/random';
-
-export const STARTING_CITY_PAIRS: readonly [string, string][] = [
-  ['Montreal', 'Quebec City'],
-  ['Boston', 'Portland ME'],
-  ['New York', 'Philadelphia'],
-  // ['Philadelphia', 'Washington'], -- omitting one of the Phildelphia dupes to simplify implementation
-  ['Norfolk', 'Raleigh'],
-  ['Charleston', 'Savannah'],
-];
 
 export interface SimulationParams {
   numPlayers: number;
