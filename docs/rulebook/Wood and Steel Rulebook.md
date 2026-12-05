@@ -147,6 +147,8 @@ Market Contracts age out of the market tableau, reflecting the changing tastes o
 
 - **Cash:** $3,000 for every Segment between the destination and the nearest city that supplies the Commodity, counted along the map's shortest path, not your track.
 
+  Your starting Private Contract may carry a bonus: if your starting city that supplies its Commodity is 3 Segments from the destination, it's worth at least $6,000.
+
 - **Railroad Ties:** One, plus 1 for each Region border between the destination and the nearest Region that supplies the Commodity, up to a maximum of 4. See Fig. 5.
 
 ### Regions
