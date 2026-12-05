@@ -14,12 +14,12 @@ export interface WestCoastSheetProps {
   onAnswer: (playerID: string | null) => void;
 }
 
-/** "Ada has over 40 Railroad Ties, ending the game." or "2 players have over 40 …": who ended it. */
+/** "Ada has 40 or more Railroad Ties, ending the game." or "2 players have 40 or more …": who ended it. */
 export function gameEndedBy(G: GameState, seatIds: readonly string[]): string | null {
   const enders = seatIds.filter((id) => contractTies(G.contracts, id) >= GAME_END_TIES);
   if (enders.length === 0) return null;
   const who = enders.length === 1 ? `${G.players.find(([pid]) => pid === enders[0])![1].name} has` : `${enders.length} players have`;
-  return `${who} over ${GAME_END_TIES} Railroad Ties, ending the game.`;
+  return `${who} ${GAME_END_TIES} or more Railroad Ties, ending the game.`;
 }
 
 /**

@@ -69,7 +69,7 @@ describe('WestCoastSheet', () => {
     const ended = { ...G, contracts: [...delivered('1', GAME_END_TIES), ...delivered('2', GAME_END_TIES - 1)] } as GameState;
     render(<WestCoastSheet G={ended} ctx={ctx} onAnswer={onAnswer} />);
     expect(screen.getByRole('heading', { name: 'The game has ended.' })).toBeInTheDocument();
-    expect(screen.getByText(`Ben has over ${GAME_END_TIES} Railroad Ties, ending the game.`)).toBeInTheDocument();
+    expect(screen.getByText(`Ben has ${GAME_END_TIES} or more Railroad Ties, ending the game.`)).toBeInTheDocument();
     expect(screen.getByText('Who reached the west coast first?')).toBeInTheDocument();
     const choices = within(screen.getByRole('group', { name: 'Who reached the west coast first?' })).getAllByRole('button');
     expect(choices.map((b) => b.textContent)).toEqual(['AAda', 'BBen', 'CCy', 'Nobody']);
@@ -82,7 +82,7 @@ describe('WestCoastSheet', () => {
   test('counts the players who ended it when there are several', () => {
     const ended = { ...G, contracts: [...delivered('0', GAME_END_TIES), ...delivered('2', GAME_END_TIES + 2)] } as GameState;
     render(<WestCoastSheet G={ended} ctx={ctx} onAnswer={() => {}} />);
-    expect(screen.getByText(`2 players have over ${GAME_END_TIES} Railroad Ties, ending the game.`)).toBeInTheDocument();
+    expect(screen.getByText(`2 players have ${GAME_END_TIES} or more Railroad Ties, ending the game.`)).toBeInTheDocument();
   });
 
   test('only an answer closes it: no Close button, and neither Escape nor the backdrop does', () => {
