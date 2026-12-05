@@ -5,12 +5,13 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { useGameStore } from '../stores/gameStore';
 import { StartingCitiesSheet } from './StartingCitiesSheet';
 
-function setUp(numPlayers: number) {
+function setUp(numPlayers: number, { benName = 'Ben', myCities = [] as string[] } = {}) {
   useGameStore.getState().resetState(numPlayers);
   const { G, ctx } = structuredClone({ G: useGameStore.getState().G, ctx: useGameStore.getState().ctx });
-  G.players[1][1] = { ...G.players[1][1], name: 'Ben', activeCities: ['Norfolk', 'Raleigh'] };
+  G.players[0][1] = { ...G.players[0][1], activeCities: myCities };
+  G.players[1][1] = { ...G.players[1][1], name: benName, activeCities: ['Norfolk', 'Raleigh'] };
   const onSelect = vi.fn();
-  render(<StartingCitiesSheet G={G} ctx={ctx} onSelect={onSelect} />);
+  render(<StartingCitiesSheet G={G} ctx={ctx} playerID="0" onSelect={onSelect} />);
   return onSelect;
 }
 
@@ -27,6 +28,19 @@ describe('StartingCitiesSheet', () => {
     setUp(5);
     expect(screen.getByText('Taken by Ben')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Norfolk & Raleigh/ })).toBeNull();
+  });
+
+  test('a pair taken by a player with a blank name is still taken', () => {
+    setUp(5, { benName: '' });
+    expect(screen.getByText('Taken by another player')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Norfolk & Raleigh/ })).toBeNull();
+  });
+
+  test('with cities already chosen (an older save), only the player’s own pair can be chosen', () => {
+    const onSelect = setUp(3, { myCities: ['Boston', 'Portland ME'] });
+    expect(screen.queryByRole('button', { name: /New York & Philadelphia/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Boston & Portland ME Your starting cities' }));
+    expect(onSelect).toHaveBeenCalledWith(['Boston', 'Portland ME']);
   });
 
   test('choosing a pair passes it on; there is no Close', () => {

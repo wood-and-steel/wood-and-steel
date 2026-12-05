@@ -223,8 +223,10 @@ export function WoodAndSteelState({
             onOpenEndOfGame={() => setIsEndOfGameOpen(true)}
             onGoToLobby={handleNavigateToLobby}
           />
-          {currentPhase === 'setup' && isMyTurn && myProps && myProps.activeCities.length === 0 && (
-            <StartingCitiesSheet G={G} ctx={ctx} onSelect={handleStartingPairSelect} />
+          {/* Also when this player's cities are already chosen but an older save left the turn
+              with them: their own pair then just passes the turn. */}
+          {currentPhase === 'setup' && isMyTurn && myProps && playerID && (
+            <StartingCitiesSheet G={G} ctx={ctx} playerID={playerID} onSelect={handleStartingPairSelect} />
           )}
           {isGameEnd && isEndOfGameOpen && (G.westCoastFirst === undefined || isChangingWestCoast) && (
             <WestCoastSheet

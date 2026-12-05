@@ -37,6 +37,17 @@ describe('generateStartingContract', () => {
     expect(cashOf('1')).toBe(STARTING_CASH);
   });
 
+  test('with cities already chosen (an older save), it passes the turn without a second bonus', () => {
+    useGameStore.setState((s) => ({
+      G: { ...s.G, players: s.G.players.map(([id, p]) => [id, id === '0' ? { ...p, activeCities: ['New York', 'Philadelphia'] } : p]) },
+    }));
+    const contracts = useGameStore.getState().G.contracts.length;
+    generateStartingContract(['New York', 'Philadelphia'], '0');
+    expect(cashOf('0')).toBe(STARTING_CASH);
+    expect(useGameStore.getState().G.contracts.length).toBe(contracts);
+    expect(useGameStore.getState().ctx.currentPlayer).not.toBe('0');
+  });
+
   test('a pair without a bonus leaves cash alone', () => {
     generateStartingContract(['Boston', 'Portland ME'], '0');
     expect(cashOf('0')).toBe(STARTING_CASH);
