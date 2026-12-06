@@ -2,7 +2,7 @@
 
 **Question:** With equal players, does the Starting Segment a player takes change their chance of winning? If so, which pairs are strong or weak, and by how much?
 
-**Status:** run in December 2026 with six pairs (results below, reports `src/bots/tournament/results/starting-pairs-*.md`). Philadelphia–Washington has since been removed from the game; the five-pair follow-up, with a starting cash bonus for the weakest pairs, is in [Five pairs and a cash bonus](#five-pairs-and-a-cash-bonus) (reports `five-pairs-*.md`).
+**Status:** run in December 2026 with six pairs (results below, reports `src/bots/tournament/results/starting-pairs-*.md`). Philadelphia–Washington has since been removed from the game; the five-pair follow-up, with a starting cash bonus for the weakest pairs, is in [Five pairs and a cash bonus](#five-pairs-and-a-cash-bonus) (reports `five-pairs-*.md`). The latest run, with the game's tuned bonuses and starting contract pricing, is in [Tuned bonuses and starting contract pricing](#tuned-bonuses-and-starting-contract-pricing) (reports `tuned-*.md`).
 
 ---
 
@@ -96,6 +96,31 @@ Bold: the interval excludes the fair share.
 - Without Philadelphia–Washington, Boston–Portland ME is stronger at 3 players than before (49% against 40%).
 
 So a flat $5,000 for the two weakest pairs works for them, but doesn't balance the set. Options to test next: a bonus for New York–Philadelphia too at 5 players, a smaller bonus for Charleston–Savannah at 5 players, or a smaller starting cash for Boston–Portland ME. The bonus is set per pair with `--bonus` and `--bonus-cities`; a bonus that differs by pair or player count would need a small change to the CLI.
+
+## Tuned bonuses and starting contract pricing
+
+After two rules changes on main: starting cash bonuses by pair and player count (`STARTING_CASH_BONUSES` in `src/rules/rulesData.ts`), and a $6,000 minimum for starting contracts 3 segments from their starting supplier. All Builder, base seed 3, 960 games at each player count: 3 players in all 6 turn orders × 16 seeds; 4 and 5 players in rotations (48 and 192 seeds). No experimental bonus: the game's own bonuses only. Reports: `tuned-3p.md`, `tuned-4p.md`, `tuned-5p.md`.
+
+Win rate, ±95% clustered by seed; the game's bonus in parentheses. Fair is 33.3%, 25% and 20%.
+
+| Pair | 3 players | 4 players | 5 players |
+|---|---|---|---|
+| Boston–Portland ME | **45.0%** ±4.8 | **33.8%** ±3.4 | 22.1% ±2.5 |
+| New York–Philadelphia | **40.9%** ±4.2 (+$2k) | 26.1% ±3.0 (+$3k) | 21.8% ±2.6 (+$4k) |
+| Norfolk–Raleigh | 32.7% ±4.3 | 25.5% ±3.1 | 19.2% ±2.6 (+$3k) |
+| Montreal–Quebec City | **24.3%** ±4.1 | 22.1% ±3.0 (+$4k) | **17.2%** ±2.4 (+$4k) |
+| Charleston–Savannah | **23.8%** ±3.7 | **17.6%** ±2.7 | 19.7% ±2.7 (+$2k) |
+| Best minus worst | 21 points | 16 points | 5 points |
+
+Bold: the interval excludes the fair share.
+
+- **5 players is balanced.** Every pair is within about 3 points of fair; the spread fell from 15 points to 5. Montreal–Quebec City is still a little behind (17%), but its margin is fair.
+- **3 players isn't.** Montreal–Quebec City and Charleston–Savannah have no bonus at 3 players and stay about 9 points below fair, as before. New York–Philadelphia's $2,000 pushes it from about fair (36% in the five-pair run) to 41%, alongside Boston–Portland ME (45%). In the earlier run, $5,000 for Montreal–Quebec City and Charleston–Savannah at 3 players brought both to fair.
+- **At 4 players, Charleston–Savannah is the one left behind** (18%, no bonus), and Boston–Portland ME is ahead (34%). Montreal–Quebec City and New York–Philadelphia are about fair with their bonuses.
+- The $6,000 starting contract minimum can't be separated from the bonuses in these runs. Montreal–Quebec City at 3 players, with no bonus in either run, went from 21% to 24%, which is within noise.
+- Turn position: no effect at 3 or 4 players. At 5 players, first is 23% and last 17%, each only just clear of fair on win rate and not on margin; probably noise, but worth watching.
+
+Suggested next tuning: at 3 players, drop New York–Philadelphia's bonus and give Montreal–Quebec City and Charleston–Savannah about $4,000–5,000; at 4 players, give Charleston–Savannah about $3,000–4,000. Boston–Portland ME stays ahead at 3 and 4 players; if bonuses alone can't bring the others up to it, a smaller starting cash for it is the other lever.
 
 ## Why the existing tournament can't answer it
 
