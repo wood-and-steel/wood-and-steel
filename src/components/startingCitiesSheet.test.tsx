@@ -21,7 +21,7 @@ describe('StartingCitiesSheet', () => {
     expect(screen.getByRole('button', { name: 'New York & Philadelphia With a $3K starting cash bonus' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Montreal & Quebec City With a $4K starting cash bonus' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Boston & Portland ME' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Charleston & Savannah' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Charleston & Savannah With a $4K starting cash bonus' })).toBeInTheDocument();
   });
 
   test('a taken pair says who took it and can’t be chosen', () => {
