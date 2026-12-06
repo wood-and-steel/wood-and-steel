@@ -2,7 +2,7 @@
 
 A railroad strategy board game for 2–5 players, set in the age of steam from 1830 on, with a companion web app that runs on every player's phone.
 
-**📖 [Read the rulebook](docs/rulebook/Wood%20and%20Steel%20Rulebook.md)** · [Quick reference](docs/rulebook/Quick%20reference.md)
+**📖 [Read the rulebook](docs/rulebook/Wood%20and%20Steel%20Rulebook.md)**
 
 <p>
   <img width="260" alt="The player app mid-game: cash and debt, every player's Railroad Ties, your engines and contracts, and the open market" src="docs/images/readme-player.webp" />
