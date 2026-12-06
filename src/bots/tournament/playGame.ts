@@ -50,6 +50,9 @@ export interface SeatResult {
   /** The starting contract, as "commodity to city", and the round it was fulfilled (null: never). */
   startingContract: string;
   startingContractRound: number | null;
+  /** End-of-game breadth and depth bonuses included in ties. */
+  breadthTies: number;
+  depthTies: number;
   /** Final ties including end-of-game bonuses. */
   ties: number;
   fulfillmentTies: number;
@@ -284,6 +287,8 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets, poli
         startingContract: startingContract[id]?.label ?? '',
         startingContractRound: startingContractRound[id] ?? null,
         ties: tieBreakdown(world).total,
+        breadthTies: tieBreakdown(world).breadth,
+        depthTies: tieBreakdown(world).depth,
         fulfillmentTies: fulfillmentTiesOf(G, id),
         deliveries: G.contracts.filter((c) => c.playerID === id && c.fulfilled).length,
         marketDeliveries: G.contracts.filter((c) => c.playerID === id && c.fulfilled && c.type === 'market').length,

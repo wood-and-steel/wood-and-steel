@@ -198,7 +198,7 @@ const CSV_HEADER = [
   'best_engine', 'upgrades', 'hub', 'railyard', 'regional_office', 'exchange', 'routes', 'acquisitions', 'borrows',
   'redraws', 'idle_turns', 'errors', 'market_deliveries', 'market_access', 'market_access_gap',
   'ties_per_round', 'round_to_20', 'round_to_40', 'second_engine_round', 'run_actions', 'run_both', 'relays',
-  'starting_pair', 'turn_position', 'starting_contract_ties', 'starting_contract', 'starting_contract_round',
+  'starting_pair', 'turn_position', 'starting_contract_ties', 'starting_contract', 'starting_contract_round', 'breadth_ties', 'depth_ties',
 ];
 
 export function csvReport(games: GameResult[]): string {
@@ -210,7 +210,7 @@ export function csvReport(games: GameResult[]): string {
         s.borrows, s.redraws, s.idleTurns, s.errors, s.marketDeliveries, s.marketAccess.toFixed(2),
         g.marketAccessGap.toFixed(2),
         s.tiesPerRound.toFixed(2), s.roundTo20 ?? '', s.roundTo40 ?? '', s.secondEngineRound ?? '', s.runActions, s.runBoth,
-        s.relays, s.startingPair, s.turnPosition, s.startingContractTies ?? '', s.startingContract, s.startingContractRound ?? '',
+        s.relays, s.startingPair, s.turnPosition, s.startingContractTies ?? '', s.startingContract, s.startingContractRound ?? '', s.breadthTies, s.depthTies,
       ].join(',')
     )
   );
