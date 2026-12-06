@@ -10,9 +10,9 @@ A railroad strategy board game for 2–5 players, set in the age of steam from 1
   <img width="260" alt="The Actions sheet in the player app: buy an engine or upgrade, acquire a railroad, pay for track" src="docs/images/readme-actions.webp" />
 </p>
 
-You start with a two-city railroad on the East Coast. Build track, buy faster engines, and deliver goods under contract across the continent's six regions. The farther a delivery travels, the more Railroad Ties (victory points) it earns. The game ends after the round in which someone reaches 40 ties from deliveries.
+Each player starts with a two-city railroad on the East Coast. Build track, buy faster engines, and deliver goods under contract across the continent's six regions. The farther a delivery travels, the more Railroad Ties (victory points) it earns. At game start, a host goes into a lobby to start a new game and then each player joins the host's game by entering a game code or scanning a QR code on their own device.
 
-The map, track and engines are on the table. The app handles what would otherwise take cards, dice and a calculator: it deals private and market contracts, grows the independent railroads, tracks cash, debt and upgrades, and moves the game through its phases. Each player joins the host's game with a short game code on their own device.
+The map, track and engines are on the tabletop board. The app handles randomness and tracking per-player game state. The randomness is dealing private and market contracts and growing the independent railroads. For each player, it tracks their cash, debt, and upgrades. 
 
 ---
 
