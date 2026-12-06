@@ -71,6 +71,7 @@ These invariants must hold. Code and tests must respect them.
 - `code: string` — game code
 - `phase: string` — e.g. `'setup'`, `'play'`, `'waiting_for_players'`
 - `numPlayers: number`
+- `playerNames: string[]` — names in `G.players` (empty before the game starts)
 - `lastModified: string` — ISO 8601 timestamp of the last state change, from the server (joining or renaming a seat doesn't change it)
 - `metadata?: object` — includes `gameMode: 'byod'` (older rows may lack it; the lobby hides them)
 
@@ -85,13 +86,15 @@ Games are sorted by `lastModified` descending (most recent first).
 
 **Layout:** title (with loading spinner), cloud-error banner when Supabase is unreachable, Join form, games list (only games where `isSupportedGameMetadata(metadata)`), New Game controls. There are no mode or storage tabs.
 
+**Games list:** styled like the board app's game picker (borderless rows, bold code). Columns: code, phase (`formatPhase`), player names joined on one line and elided (`getListedPlayerNames`: `playerNames`, else the joined seats' names in join order), last turn (hidden on phones), delete. Rows for games this browser holds a seat in (`isDeviceInGame(metadata, storage.getDeviceId())`) are highlighted.
+
 **UI behavior:**
 - Row click: enter game; for `waiting_for_players` games, join first then enter
 - Delete button: `window.confirm`, then `gameManager.onDeleteGame(code)`, then refresh list
 - New game: player count buttons (2–5), `onNewGame(num)`
 - Join form: `storage.joinGame(code)` then `onEnterGame(code)`
 
-**CSS:** Uses `lobbyScreen`, `lobbyScreen__*` BEM classes. See `docs/CSS_ARCHITECTURE.md`.
+**CSS:** Uses `lobbyScreen`, `lobbyScreen__*` and `lobbyGames__*` BEM classes. See `docs/CSS_ARCHITECTURE.md`.
 
 ### 4. `App.js` — Entry and Handlers
 
@@ -170,7 +173,7 @@ beforeEach(() => {
 
 **LobbyScreen unit:**
 - [ ] Empty state: shows "No games found" and New Game controls
-- [ ] Games list: shows Code, Phase, Players, Last Turn; sorted by recency
+- [ ] Games list: shows Code, Phase, player names (one line, elided; seat names before the game starts, via `getListedPlayerNames`), Last Turn; sorted by recency; games this device has a seat in (`isDeviceInGame`) are highlighted
 - [ ] Row click enters game
 - [ ] Delete with confirm removes game and refreshes list
 - [ ] New Game buttons call `onNewGame(numPlayers)` with correct args

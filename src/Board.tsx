@@ -14,6 +14,7 @@ import { PlayerSheet } from './components/PlayerSheet';
 import { RoundReportSheet } from './components/RoundReportSheet';
 import { EndOfGameSheet } from './components/EndOfGameSheet';
 import { WestCoastSheet } from './components/WestCoastSheet';
+import { StartingCitiesSheet } from './components/StartingCitiesSheet';
 import { useRoundReport } from './hooks/useRoundReport';
 import type { Contract } from './Contract';
 import { contractTies } from './utils/ties';
@@ -222,6 +223,11 @@ export function WoodAndSteelState({
             onOpenEndOfGame={() => setIsEndOfGameOpen(true)}
             onGoToLobby={handleNavigateToLobby}
           />
+          {/* Also when this player's cities are already chosen but an older save left the turn
+              with them: their own pair then just passes the turn. */}
+          {currentPhase === 'setup' && isMyTurn && myProps && playerID && (
+            <StartingCitiesSheet G={G} ctx={ctx} playerID={playerID} onSelect={handleStartingPairSelect} />
+          )}
           {isGameEnd && isEndOfGameOpen && (G.westCoastFirst === undefined || isChangingWestCoast) && (
             <WestCoastSheet
               G={G}
@@ -230,7 +236,6 @@ export function WoodAndSteelState({
               onAnswer={(id) => {
                 if (moves.setWestCoastFirst(id)) setIsChangingWestCoast(false);
               }}
-              onClose={closeEndOfGame}
             />
           )}
           {isGameEnd && isEndOfGameOpen && G.westCoastFirst !== undefined && !isChangingWestCoast && (
@@ -314,7 +319,6 @@ export function WoodAndSteelState({
             playerID={playerID ?? ''}
             startingContractExists={startingContractExists}
             currentPhase={currentPhase}
-            onStartingPairSelect={handleStartingPairSelect}
             onOpenPrivateContractModal={() =>
               setIsPrivateContractModalOpen(true)
             }

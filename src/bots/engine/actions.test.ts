@@ -29,7 +29,15 @@ describe('turn order and phase', () => {
     const { effects } = apply(world, { type: 'chooseStartingCities', pair: ['Boston', 'Portland ME'] });
     expect(moves(effects)).toEqual([{ name: 'generateStartingContract', args: [['Boston', 'Portland ME'], '0'] }]);
     expect(lines(effects)).toEqual(['Chose starting cities Boston & Portland ME']);
-    expect(applyAction(world, { type: 'chooseStartingCities', pair: ['Philadelphia', 'Washington'] }).ok).toBe(false);
+    expect(applyAction(world, { type: 'chooseStartingCities', pair: ['New York', 'Philadelphia'] }).ok).toBe(false);
+  });
+
+  test('setup: a pair with a starting cash bonus adds it to the bot’s cash', () => {
+    const world = makeWorld({ phase: 'setup', players: { '0': { activeCities: [] }, '1': { activeCities: [] }, '2': { activeCities: [] } } });
+    const { effects, world: next } = apply(world, { type: 'chooseStartingCities', pair: ['Charleston', 'Savannah'] });
+    expect(lines(effects)).toEqual(['Chose starting cities Charleston & Savannah with a $5,000 starting cash bonus']);
+    expect(next.bot.cash).toBe(15000);
+    expect(next.players.find(([id]) => id === '0')![1].cash).toBe(15000);
   });
 
   test('the starting engine is placed first, on a network city', () => {

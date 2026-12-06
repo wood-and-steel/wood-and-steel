@@ -98,6 +98,27 @@ export function isSupportedGameMetadata(metadata: Record<string, unknown> | null
   return metadata?.gameMode === 'byod';
 }
 
+/**
+ * The names a game list shows for a game: the players in the game state, or, before the game
+ * starts (when the state has none yet), the joined seats in join order.
+ */
+export function getListedPlayerNames(game: Pick<GameListItem, 'playerNames' | 'metadata'>): string[] {
+  const names = game.playerNames.filter(Boolean);
+  if (names.length > 0) return names;
+  const seats = Object.values((game.metadata as Partial<GameMetadata>).playerSeats ?? {});
+  return seats
+    .slice()
+    .sort((a, b) => a.joinedAt.localeCompare(b.joinedAt))
+    .map((seat) => seat.playerName)
+    .filter(Boolean);
+}
+
+/** Whether this device (browser) holds a seat in the game. */
+export function isDeviceInGame(metadata: Record<string, unknown> | null | undefined, deviceId: string): boolean {
+  const seats = (metadata as Partial<GameMetadata> | null | undefined)?.playerSeats;
+  return !!deviceId && !!seats && Object.prototype.hasOwnProperty.call(seats, deviceId);
+}
+
 export async function switchToGame(
   code: string
 ): Promise<boolean> {

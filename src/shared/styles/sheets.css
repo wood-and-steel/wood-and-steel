@@ -147,10 +147,16 @@
   flex-direction: column;
 }
 
+/*
+ * Every row is as tall as a two-line row (title and description), so a list mixing one- and
+ * two-line rows stays even; a one-line row centers its title.
+ */
 .sheet__listItem {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 0.125rem;
+  min-height: calc(2lh + 0.125rem + 2 * var(--spacing-sm) + var(--border-width-md));
   padding: var(--spacing-sm);
   border-bottom: var(--border-width-md) solid var(--color-border-light);
 }
@@ -608,6 +614,10 @@
 }
 
 /* End of the game's first question: who reached the West Coast first */
+.westCoast__endedBy {
+  margin: 0;
+}
+
 .westCoast__question {
   margin: 0;
   font-weight: 700;

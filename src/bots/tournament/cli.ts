@@ -15,6 +15,9 @@
  *
  * writes results/starting-pairs-3p-builder.md and .csv. To split it across processes, run each with
  * `--shard k/n` (k from 0), which writes a .shard-k-of-n.json, then once more with `--merge n`.
+ * `--orders rotations` plays each set in its rotations only (each pair in each turn position once),
+ * so more seeds fit in the same games. `--bonus 5000 --bonus-cities Montreal,Charleston` gives the
+ * pairs with those cities extra starting cash (an experiment, not a rule).
  */
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -78,8 +81,18 @@ if (text('experiment') === 'starting-pairs') {
   const { runPairExperiment, pairReport } = await import('./startingPairs');
   const strategy = text('strategy') ?? 'builder';
   if (!isStrategyId(strategy)) throw new Error(`--strategy: unknown strategy ${strategy}`);
-  const pairOptions = { players, strategy, seeds: arg('seeds', 8), seed: options.seed, maxRounds: options.maxRounds, markets: options.markets };
-  const base = name(`starting-pairs-${players}p-${strategy}`);
+  const orders = text('orders') ?? 'all';
+  if (orders !== 'all' && orders !== 'rotations') throw new Error('--orders must be all or rotations');
+  // --bonus 5000 --bonus-cities Montreal,Charleston: extra starting cash for pairs with those cities.
+  const bonusCities = (text('bonus-cities') ?? '').split(',').filter(Boolean);
+  const { STARTING_CITY_PAIRS } = await import('../../data/startingRoutes');
+  const startingCashBonus = Object.fromEntries(
+    STARTING_CITY_PAIRS.filter((pair) => pair.some((c) => bonusCities.includes(c))).map(([a, b]) => [`${a}–${b}`, arg('bonus', 0)])
+  );
+  if (bonusCities.length > Object.keys(startingCashBonus).length) throw new Error('--bonus-cities: a city is in no starting pair');
+  const pairOptions = { players, strategy, seeds: arg('seeds', 8), seed: options.seed, maxRounds: options.maxRounds, markets: options.markets, orders, startingCashBonus } as const;
+  const bonusSuffix = arg('bonus', 0) > 0 && bonusCities.length > 0 ? '-bonus' : '';
+  const base = name(`starting-pairs-${players}p-${strategy}${bonusSuffix}`);
   const shardText = text('shard');
   const merge = text('merge');
   let games: Awaited<ReturnType<typeof runPairExperiment>>;

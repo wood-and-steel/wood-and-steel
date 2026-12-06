@@ -43,14 +43,17 @@ Spend that cash along with money you borrow to build new tracks, buy faster engi
 Component | Used for |
 |---|---|
 | Map board | Cities, Segments, Commodities, Regions |
-| Black erasable marker | Drawing the Independent Railroads' Segments |
+| Black marker | Drawing the Independent Railroads' Segments |
+| West coast token | 3 Railroad Tie end-of-game bonus for first person to reach a west coast city |
+
+![Fig. XX — Map board](illustrations/fig-xx-map-board.webp)
 
 ### For each player
 
 | Component | Used for |
 |---|---|
 | 2 engine tokens, one light and one dark | Where your Engines are |
-| Erasable marker in your color | Drawing your track |
+| Marker in your color | Drawing your track |
 | 2 discs: Hub, Railyard | Marking those Upgrades on their cities on the map |
 
 ## The Map Board and the App
@@ -63,7 +66,7 @@ In addition to the components in the box, each player needs a phone, tablet, or 
 
 > 📲 This icon appears next to explanations how to use the app.
 
-Each player also has the website app open on their own device. For each player, the app tracks:
+For each player, the app tracks:
 
 - Cash and Debt
 - Engine types and the commodity each carries
@@ -79,30 +82,29 @@ Each round, the app will inform you how Independent Railroads grow and which con
 
 ## Setup
 
-1. Put the map board in the middle of the table where everyone can reach it.
-2. One player, the host, opens the app at woodandsteel.pettiross.com, chooses the number of players, and shares the 5-letter game code or QR code so other players can join the game. When all other players have joined and typed in a name, the host starts the game.
+1. Put the map board in the middle of the table. Set the West Coast token nearby.
+2. One player, the host, opens the app at [woodandsteel.pettiross.com](https://woodandsteel.pettiross.com/), chooses the number of players, and shares the 5-letter game code or QR code so other players can join the game. When all other players have joined and typed in a name, the host starts the game.
 3. The app randomly assigns the player order and color. This order stays the same all game, so this is a good time to change seats if you'd like.
-4. Each player takes the 2 engine tokens, marker pen, and 2 upgrade discs of their color. Then, each player is prompted to choose one of the Starting Segments:
+4. Each player takes the 2 engine tokens, marker pen, and 2 upgrade discs of their color. Then, each player is prompted to choose one of the Starting Segments. Some come with a starting cash bonus, depending on the number of players; the app adds it to your Cash when you choose.
 
-   - Montreal – Quebec City
-   - Boston – Portland ME
-   - New York – Philadelphia*
-   - Philadelphia* – Washington
-   - Norfolk – Raleigh
-   - Charleston – Savannah
-
-   *No two players may share a Starting Segment or a city, so only one player can take one of the two Segments including Philadelphia.
+   | Starting Segment | 2 players | 3 players | 4 players | 5 players |
+   |---|---|---|---|---|
+   | Montreal – Quebec City | — | $4,000 | $4,000 | $4,000 |
+   | Boston – Portland ME | — | — | — | — |
+   | New York – Philadelphia | — | — | $3,000 | $4,000 |
+   | Norfolk – Raleigh | — | — | — | $3,000 |
+   | Charleston – Savannah | — | $5,000 | $4,000 | $2,000 |
 
 5. Draw your Starting Segment on the map with your marker.
 6. When everyone has chosen, the app places the Independent Railroads. draw each of their Segments on the map with the black marker.
-7. The app deals each player a Private Contract, which they can see in their app.
+7. Each player receives a Private Contract, which they can see in their app.
 8. Put your lighter-colored engine token on either of your two cities.
 
 ### Starting state
 
 Each player begins with:
 
-- $10,000 Cash
+- $10,000 Cash, plus any starting cash bonus for their Starting Segment
 - One Engine, the 2-4-0 John Bull (Range 1), assigned to their lighter-colored token
 - One Private Contract
 
@@ -147,6 +149,8 @@ Market Contracts age out of the market tableau, reflecting the changing tastes o
 **Contract Value:** Contracts have a value in both Cash and Railroad Ties.
 
 - **Cash:** $3,000 for every Segment between the destination and the nearest city that supplies the Commodity, counted along the map's shortest path, not your track.
+
+  Your starting Private Contract may carry a bonus: if your starting city that supplies its Commodity is 3 Segments from the destination, it's worth at least $6,000.
 
 - **Railroad Ties:** One, plus 1 for each Region border between the destination and the nearest Region that supplies the Commodity, up to a maximum of 4. See Fig. 5.
 
@@ -201,6 +205,7 @@ Free Actions don't count toward your two Actions. You may take them any time dur
 - **Pick up a Commodity** with an empty Engine that is in a city supplying it: where it starts, any city it passes through, where it stops, or where it is placed at the start of the game.
 - **Claim a Market Contract** when you pick up its Commodity.
 - **Record Cargo** in the app. This is optional: it's a reminder to help you keep track.
+- **Claim the West Coast token** when the first player builds track to one of the west coast cities.
 
 > **TIP.** The app doesn't count your Actions. It's helpful (and friendly!) to narrate your actions out loud as you take them.
 
@@ -230,7 +235,7 @@ When an Engine carrying a Commodity is in the destination city of one of your Co
 
 > 📲 Press the Contract. The receipt shows the payment line by line. Confirm to collect.
 
-![Fig. 7 — Red runs a Mogul from Portland ME via Boston to New York, picking up Machinery in Boston and delivering it in New York](illustrations/fig-xx-run-trains.png)
+![Fig. 7 — Red runs a Mogul from Portland ME via Boston to New York, picking up Machinery in Boston and delivering it in New York](illustrations/fig-xx-run-trains.webp)
 
 > **EXAMPLE.** Red's Network includes the segments along Portland ME – Boston – New York. Red's 2-6-0 Mogul (Range 3) **(1)** is empty in Portland, and Red's Private Contract is *Machinery to New York: $3,000, 1 Railroad Tie*.
 >
@@ -293,13 +298,15 @@ Debt Service is $1,000 for every $5,000 of Debt you have. Whether it's due on a 
 | Mountain Segment ($4,000 – $12,000 printed) | Printed price | Printed price + $2,000 |
 | Near your Hub city | $1,000 less | $1,000 less |
 
+If you are the first player to build track to one of the west coast cities—Vancouver, Seattle, Portland, San Francisco, Los Angeles, or San Diego—take the West Coast Token.
+
 ![Fig. 9 — Red builds two Segments west from Philadelphia](illustrations/fig-09-build-track.svg)
 
 > **EXAMPLE.** Red builds Philadelphia – Pittsburgh (a Mountain Segment, printed $6,000) and Pittsburgh – Cleveland (printed $2,000). Pittsburgh – Cleveland doesn't touch Red's Network, but it touches the other Segment Red is building, so it's allowed.
 >
 > Blue already has track on Philadelphia – Pittsburgh, so Red's is parallel: $6,000 + $2,000 = $8,000. Pittsburgh – Cleveland is empty: $2,000. **Total: $10,000.**
 >
-> *With a Hub in Philadelphia:* both Segments get the Hub discount. Philadelphia – Pittsburgh touches the Hub ($8,000 − $1,000 = $7,000), and Pittsburgh is one Segment from the Hub ($2,000 − $1,000 = $1,000). **Total: $8,000.**
+> *With a Hub in Philadelphia:* both Segments get the Hub discount. Philadelphia – Pittsburgh touches the Hub ($6,000 + $2,000 − $1,000 = $7,000), and Pittsburgh is one Segment from the Hub ($2,000 − $1,000 = $1,000). **Total: $8,000.**
 
 > 📲 **Actions → Pay for track:** and type what the Segments cost in total. The app takes the money; it doesn't check the prices, so say them out loud.
 
@@ -366,7 +373,7 @@ Debt Service is $1,000 for every $5,000 of Debt you have. Whether it's due on a 
 
 **Cost:** $5,000 or $10,000 of Cash.
 
-*Pay back $5,000 or $10,000 of Debt.* 
+*Pay back $5,000 or $10,000 of Debt.*
 
 - You must have $20,000 or more of Debt to take this action.
 - Your Debt cannot be reduced below $15,000 (or when it is below $15,000).
@@ -526,7 +533,7 @@ After the last player in order ends their turn, the round ends and the app repor
 1. **The Market ages.** Any Market Contracts that have expired leaves the Market, and a new one replaces it. Another unclaimed Market Contract may start expiring, counting down 5 rounds.
 2. **Independent Railroads grow.** From the end of round 2 on, each Independent Railroad has a chance to add new Segments. Draw the new segments on the map using the black market. Independent Railroads will never take a Mountain Segment printed $10,000 or more.
 
-![Fig. 14 — The Round Report](illustrations/fig-14-round-report.svg)
+![Fig. 14 — The Round Report](illustrations/fig-xx-round-report.webp)
 
 > 📲 The round label in the top bar opens the latest Round Report.
 

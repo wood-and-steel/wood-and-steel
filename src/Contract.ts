@@ -17,7 +17,19 @@ export interface Contract {
   turnsHeld: number | null;
   /** Rounds left before this open market contract leaves the tableau; absent when not expiring. */
   roundsLeft?: number;
+  /** Special kind of contract; absent for most. "starting": a player's starting private contract. */
+  subtype?: ContractSubtype;
+  /** The holder's two starting cities, on a "starting" contract only (see moneyValue). */
+  startingCities?: [string, string];
 }
+
+/** Values of Contract.subtype. */
+export type ContractSubtype = "starting";
+
+/** A starting contract whose starting city with the commodity is this many segments from the destination... */
+export const STARTING_BONUS_DISTANCE = 3;
+/** ...is worth at least this much. */
+export const STARTING_BONUS_VALUE = 6000;
 
 /** Spec for a private contract before it is assigned to a player. */
 export interface PrivateContractSpec {
@@ -128,7 +140,9 @@ export function generateStartingContract(
   );
   if (!contractCity) return undefined;
 
-  return newContract(contractCity, contractCommodity, { type: "private", playerID });
+  const contract = newContract(contractCity, contractCommodity, { type: "private", playerID });
+  if (!contract) return undefined;
+  return { ...contract, subtype: "starting", startingCities: [activeCitiesKeys[0], activeCitiesKeys[1]] };
 }
 
 /**
@@ -673,16 +687,25 @@ export function valueOfCity(
 /**
  * Dollar value of this contract if fulfilled.
  * $3,000 per segment of the distance between the destination city and the closest city that provides the commodity.
+ * A starting private contract is worth at least $6,000 when the holder's starting city that supplies the
+ * commodity is 3 segments from the destination (the nearer one, if both supply it).
  *
  * @param contract - The contract or spec (needs destinationKey and commodity)
  * @returns Dollar value
  */
-export function moneyValue(contract: Pick<Contract, "destinationKey" | "commodity">): number {
-  return (
-    shortestDistance(contract.destinationKey, (c: string) =>
+export function moneyValue(
+  contract: Pick<Contract, "destinationKey" | "commodity"> & { type?: string; subtype?: string; startingCities?: readonly string[] }
+): number {
+  const value =
+    (shortestDistance(contract.destinationKey, (c: string) =>
       cities.get(c)?.commodities.includes(contract.commodity) ?? false
-    ) ?? 0
-  ) * 3000;
+    ) ?? 0) * 3000;
+  if (contract.type !== "private" || contract.subtype !== "starting" || !contract.startingCities) return value;
+
+  const suppliers = contract.startingCities.filter((c) => cities.get(c)?.commodities.includes(contract.commodity));
+  if (suppliers.length === 0) return value;
+  const fromStart = shortestDistance(contract.destinationKey, (c: string) => suppliers.includes(c));
+  return fromStart !== undefined && fromStart >= STARTING_BONUS_DISTANCE ? Math.max(value, STARTING_BONUS_VALUE) : value;
 }
 
 /**

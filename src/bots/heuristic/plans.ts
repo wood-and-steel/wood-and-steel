@@ -163,15 +163,19 @@ function engineStarts(world: BotWorld): { slot: EngineSlot; city: string; reach:
   return starts;
 }
 
-/** The best plan to deliver `commodity` to `destination`, or null if it can't be reached. */
+/**
+ * The best plan to deliver `commodity` to `destination`, or null if it can't be reached. Pass the
+ * held contract as `target.contract` so its value includes any starting bonus (moneyValue); an
+ * offer has none.
+ */
 export function planDelivery(
   world: BotWorld,
   p: Params,
-  target: { contractId: string | null; commodity: string; destination: string; claim?: boolean },
+  target: { contractId: string | null; commodity: string; destination: string; claim?: boolean; contract?: Contract },
   only?: EngineSlot
 ): DeliveryPlan | null {
   const suppliers = supplyCities(world, target.commodity);
-  const contract = { commodity: target.commodity, destinationKey: target.destination };
+  const contract = target.contract ?? { commodity: target.commodity, destinationKey: target.destination };
   const ties = railroadTieValue(contract);
   let best: DeliveryPlan | null = null;
   for (const start of engineStarts(world)) {
@@ -230,7 +234,7 @@ export function planDelivery(
 
 export function planForContract(world: BotWorld, p: Params, contract: Contract, only?: EngineSlot): DeliveryPlan | null {
   const claim = contract.type === 'market' && contract.playerID === null;
-  return planDelivery(world, p, { contractId: contract.id, commodity: contract.commodity, destination: contract.destinationKey, claim }, only);
+  return planDelivery(world, p, { contractId: contract.id, commodity: contract.commodity, destination: contract.destinationKey, claim, contract }, only);
 }
 
 export function planForOffer(world: BotWorld, p: Params, offer: PrivateContractSpec): DeliveryPlan | null {

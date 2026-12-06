@@ -16,10 +16,9 @@ The player app's CSS is all imported, in order, through `src/shared/styles/index
 | `modal.css` | `.modal` scrim and dialog, the sheet layout on phones, the playtest dialog |
 | `sheets.css` | Sheet contents: Loans, Actions, upgrades, track, receipts, round report, cargo |
 | `map.css` | Map drawing shared with the board app (`src/map/`): indie route strokes and the round report's mini maps. Colors are `--map-*` tokens, which the dark theme leaves alone because the map art is always light |
-| `tables.css` | `.table` (the lobby's game list) |
 | `popup-menu.css` | `.popupMenu` |
 | `nav-bar.css` | Floating menu button (phones, tablets) and the desktop nav row |
-| `lobby-screen.css`, `waiting-screen.css` | The two pre-game screens |
+| `lobby-screen.css`, `waiting-screen.css` | The two pre-game screens (the lobby's game list is `.lobbyGames`, styled like the board app's game picker) |
 | `utilities.css` | The few single-purpose classes (`.text-center`, `.padding-xl`, `.visuallyHidden` for words only screen readers need) |
 
 Later files win ties, so `utilities.css` comes last. Put a new component's rules in the file that holds its neighbors, or a new file imported from `index.css`.
@@ -127,8 +126,8 @@ Phone-specific pieces of the layout:
 // Conditional modifiers
 <button className={`contractRow${fulfilled ? " contractRow--fulfilled" : ""}`}>
 
-// Hide a table column on phones
-<th className="table__headerCell table__headerCell--hide-mobile">Last Turn</th>
+// A column hidden on phones: its own element's rule hides it, a media query shows it
+<td className="lobbyGames__cell lobbyGames__lastTurn">…</td>
 ```
 
 Hide things with a modifier on their own block, or don't render them; there is no global `.hidden` class.

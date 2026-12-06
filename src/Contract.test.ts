@@ -9,6 +9,7 @@ import {
   newContract,
   generatePrivateContractSpec,
   generatePrivateContractOffers,
+  generateStartingContract,
 } from './Contract';
 import { cities, commodities } from './data';
 import type { GameContext, GameState, PlayerProps, RegionCode } from './stores/gameStore';
@@ -484,6 +485,38 @@ describe('moneyValue', () => {
       expect(value).toBeGreaterThanOrEqual(0);
       expect(value % 3000).toBe(0);
     }
+  });
+
+  // Toronto is 1 segment from a wood supplier but 3 from Quebec City
+  const wood = (extra: Partial<Contract>) =>
+    ({ ...newContract('Toronto', 'wood', { type: 'private', playerID: '0' })!, ...extra });
+
+  test('a starting contract 3 segments from its starting supplier is worth $6,000', () => {
+    expect(moneyValue(wood({}))).toBe(3000);
+    expect(moneyValue(wood({ subtype: 'starting', startingCities: ['Montreal', 'Quebec City'] }))).toBe(6000);
+  });
+
+  test('the bonus needs a private starting contract', () => {
+    expect(moneyValue(wood({ type: 'market', subtype: 'starting', startingCities: ['Montreal', 'Quebec City'] }))).toBe(3000);
+    expect(moneyValue(wood({ startingCities: ['Montreal', 'Quebec City'] }))).toBe(3000);
+  });
+
+  test('the bonus measures from the nearer starting city that supplies the commodity', () => {
+    // Both New York and Philadelphia supply tourists; Saint Louis is 3 segments from each
+    const tourists = { ...newContract('Saint Louis', 'tourists', { type: 'private' })!, subtype: 'starting' as const };
+    expect(moneyValue({ ...tourists, startingCities: ['New York', 'Philadelphia'] })).toBe(6000);
+    // Not 3 segments from the starting supplier: no bonus
+    expect(moneyValue({ ...tourists, destinationKey: 'Pittsburgh', startingCities: ['New York', 'Philadelphia'] })).toBe(
+      moneyValue({ destinationKey: 'Pittsburgh', commodity: 'tourists' })
+    );
+  });
+});
+
+describe('generateStartingContract', () => {
+  test('marks the contract as starting and records the starting cities', () => {
+    const G = { contracts: [], players: [] } as unknown as GameState;
+    const contract = generateStartingContract(G, ['Boston', 'Portland ME'], '0');
+    expect(contract).toMatchObject({ type: 'private', subtype: 'starting', startingCities: ['Boston', 'Portland ME'], playerID: '0' });
   });
 });
 

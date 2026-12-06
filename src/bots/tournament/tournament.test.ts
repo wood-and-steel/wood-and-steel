@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { STRATEGIES } from '../heuristic/strategies';
-import { playGame } from './playGame';
+import { playGame, withStartingCashBonus } from './playGame';
 import { runTournament, seating } from './runTournament';
 import { csvReport, markdownReport, summarize } from './summarize';
 import { clusteredHalfWidth, legalPairSets, pairGames, pairName, pairReport, PAIR_NAMES } from './startingPairs';
@@ -78,16 +78,21 @@ describe('headless games', () => {
 });
 
 describe('starting pairs experiment', () => {
-  test('legal sets leave out the two Philadelphia pairs together', () => {
-    expect(legalPairSets(3)).toHaveLength(16);
-    expect(legalPairSets(4)).toHaveLength(9);
-    expect(legalPairSets(5)).toHaveLength(2);
-    for (const set of legalPairSets(5)) expect(new Set(set.flat()).size).toBe(10);
+  test('legal sets share no city', () => {
+    expect(legalPairSets(3)).toHaveLength(10);
+    expect(legalPairSets(5)).toHaveLength(1);
+    for (const set of legalPairSets(3)) expect(new Set(set.flat()).size).toBe(6);
+  });
+
+  test('rotations put each pair in each turn position once a set', () => {
+    const games = pairGames(5, 2, 1, 'rotations');
+    expect(games).toHaveLength(5 * 2);
+    for (let i = 0; i < 5; i++) expect(new Set(games.slice(0, 5).map((g) => pairName(g.pairs[i]))).size).toBe(5);
   });
 
   test('every pair sits in every turn position equally often, and a set shares its seed across turn orders', () => {
     const games = pairGames(3, 2, 1);
-    expect(games).toHaveLength(16 * 6 * 2);
+    expect(games).toHaveLength(10 * 6 * 2);
     const counts = new Map<string, number>();
     for (const g of games) g.pairs.forEach((p, i) => counts.set(`${pairName(p)}@${i}`, (counts.get(`${pairName(p)}@${i}`) ?? 0) + 1));
     for (const name of PAIR_NAMES) {
@@ -99,7 +104,7 @@ describe('starting pairs experiment', () => {
   });
 
   test('seats get the pairs and turn order they are given', async () => {
-    const pairs: [string, string][] = [['Charleston', 'Savannah'], ['Montreal', 'Quebec City'], ['Philadelphia', 'Washington']];
+    const pairs: [string, string][] = [['Charleston', 'Savannah'], ['Montreal', 'Quebec City'], ['New York', 'Philadelphia']];
     const game = await playGame({ strategies: ['builder', 'builder', 'builder'], seed: 4, maxRounds: 3, fixedOrder: true, startingPairs: pairs });
     expect(game.seats.map((s) => s.startingPair)).toEqual(pairs.map(pairName));
     expect(game.seats.map((s) => s.turnPosition)).toEqual([0, 1, 2]);
@@ -107,6 +112,16 @@ describe('starting pairs experiment', () => {
     const md = pairReport([game], { players: 3, strategy: 'builder', seeds: 1, seed: 4, maxRounds: 3, markets: 3 });
     expect(md).toContain('| Charleston–Savannah |');
   }, 60000);
+
+  test('a starting cash bonus goes to the named pairs only', () => {
+    const G = {
+      contracts: [],
+      players: [['0', { cash: 10000 }], ['1', { cash: 10000 }]],
+      independentRailroads: {},
+    } as unknown as Parameters<typeof withStartingCashBonus>[0];
+    const after = withStartingCashBonus(G, { 0: 'Charleston–Savannah', 1: 'New York–Philadelphia' }, { 'Charleston–Savannah': 5000 });
+    expect(after.players.map(([, p]) => p.cash)).toEqual([15000, 10000]);
+  });
 
   test('a finished game plays out the round in which a seat reached 40 ties', async () => {
     const game = await playGame({ strategies: ['builder', 'builder', 'builder'], seed: 5, maxRounds: 80 });

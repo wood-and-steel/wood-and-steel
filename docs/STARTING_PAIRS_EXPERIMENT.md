@@ -2,7 +2,7 @@
 
 **Question:** With equal players, does the Starting Segment a player takes change their chance of winning? If so, which pairs are strong or weak, and by how much?
 
-**Status:** run in December 2026; results below. Reports: `src/bots/tournament/results/starting-pairs-*.md`.
+**Status:** run in December 2026 with six pairs (results below, reports `src/bots/tournament/results/starting-pairs-*.md`). Philadelphia–Washington has since been removed from the game; the five-pair follow-up, with a starting cash bonus for the weakest pairs, is in [Five pairs and a cash bonus](#five-pairs-and-a-cash-bonus) (reports `five-pairs-*.md`). The latest run, with the game's tuned bonuses and starting contract pricing, is in [Tuned bonuses and starting contract pricing](#tuned-bonuses-and-starting-contract-pricing) (reports `tuned-*.md`).
 
 ---
 
@@ -24,10 +24,31 @@ Win rate by pair. Fair is 33% at 3 players and 20% at 5. Intervals are 95%, clus
 Bold: the interval excludes the fair share.
 
 - **The spread is large.** Boston–Portland ME wins about twice as often as Montreal–Quebec City at 3 players and 2.5 times as often at 5; head to head it finishes ahead of Montreal–Quebec City in 64–74% of games. For comparison, the best and worst strategies in the 4-player mixed tournament are 44% and 11%.
-- **The starting contract doesn't explain it.** It runs the other way: Montreal–Quebec City gets the richest starting contracts (1.6 ties on average) and Boston–Portland ME the poorest (1.1). The weak pairs end with fewer routes and fewer market deliveries, which points at geography: what's within reach in the first rounds.
+- **The starting contract explains a little of it, mostly through where it sends you.** See [Starting contracts](#starting-contracts) below. The weak pairs end with fewer routes and fewer market deliveries, which points at geography: what's within reach in the first rounds.
 - **Neighbors matter at 5 players.** Norfolk–Raleigh wins 27–34% of games on seeds where New York–Philadelphia is the Philadelphia pair at the table, and 13–24% where its neighbor Philadelphia–Washington is. So at 5 players, which Philadelphia pair is taken changes Norfolk–Raleigh's chances too.
 - **Turn position:** no effect at 3 players (35%, 33%, 32% with Builder; 31%, 35%, 35% with Express). At 5 players, position 3 wins 26% and positions 1–2 about 16%, but with clustered intervals none of the five win rates differs from fair. The 5-player run has only 8 distinct seeds, so its turn-position cut is the noisiest number here.
 - **The game-end fix barely moved the 4-player baseline** (`summary.md`): win rates by strategy changed by 1–2 points.
+
+### Starting contracts
+
+Does a starting contract that needs more track up front put a player behind for the rest of the game? From a rerun of the 3-player Builder games that also recorded each starting contract's destination and the round it was delivered. Track to build is the cheapest build from either starting city to the destination, at list prices.
+
+| Pair | Track to build | Needs 1 segment / 2 | Round delivered | Win rate |
+|---|---|---|---|---|
+| Boston–Portland ME | $4.5k | 44% / 56% | 3.9 | 40% |
+| Philadelphia–Washington | $6.1k | 13% / 88% | 4.2 | 40% |
+| Norfolk–Raleigh | $6.6k | 23% / 77% | 3.4 | 40% |
+| New York–Philadelphia | $3.1k | 81% / 19% | 2.6 | 32% |
+| Charleston–Savannah | $5.1k | 38% / 62% | 3.8 | 28% |
+| Montreal–Quebec City | $5.0k | 22% / 78% | 4.4 | 21% |
+
+- **One segment beats two, a little.** Starting contracts that need one segment win 38%; two segments, 31%. Within a pair, one segment does better for 5 of the 6 pairs.
+- **But it doesn't account for the gap between pairs.** Montreal–Quebec City's one-segment contracts still win only 28%, and Boston–Portland ME's two-segment ones 35%. New York–Philadelphia has the cheapest, fastest starting contracts (round 2.6) and is only fair.
+- **Delivering a round later costs about half a tie** of final margin, within a pair. That's a small effect, not a turn or two of lasting delay.
+- **Where the track goes matters more than what it costs.** Expensive starting contracts into the middle of the map do well: Philadelphia–Washington to Atlanta ($8k) wins 52%, Norfolk–Raleigh to Tallahassee ($8k) 53%. Ones to the edges do badly: Montreal–Quebec City to Sudbury ($6k, 31% of its contracts) wins 12%, and Charleston–Savannah to New Orleans ($7k) 18%. The first track a player builds is the start of their network, so a contract that leads toward more contracts pays off.
+- **Tie values don't track any of this.** A contract's ties depend on the regions of its commodity and destination, not on the track it needs. Montreal–Quebec City's 2-tie contracts (to Sudbury, Toronto and Cleveland) win 19% against 26% for its 1-tie ones; Philadelphia–Washington's 2-tie contracts (mostly to Atlanta and Charleston) win 50% against 21%.
+
+These cells are small (tens to a few hundred seats each) and destination is tied up with pair, so read them as directions, not measurements.
 
 ### Caveats
 
@@ -40,9 +61,82 @@ Bold: the interval excludes the fair share.
 
 Not decided; for Jeff.
 
-1. Change the weak pairs' surroundings on the map, or swap Montreal–Quebec City and Charleston–Savannah for other segments.
-2. Compensate in setup: extra starting cash or a better starting contract for the weak pairs, then rerun this experiment to check.
+1. Bias the weak pairs' starting contracts toward destinations that lead inland (for Montreal–Quebec City, toward Syracuse and away from Sudbury).
+2. Change the weak pairs' surroundings on the map, or swap Montreal–Quebec City and Charleston–Savannah for other segments.
+3. Compensate in setup: extra starting cash or a better starting contract for the weak pairs, then rerun this experiment to check.
 Changing the order players choose in won't help: turn position gives no edge to compensate with, so while the pairs are unequal, whoever chooses first simply gets the best one.
+
+## Five pairs and a cash bonus
+
+After Philadelphia–Washington was removed, two versions, all Builder, on the same seeds (base seed 3):
+
+1. **As is:** five pairs, $10,000 starting cash for everyone.
+2. **Bonus:** $5,000 more starting cash (an experiment, not a rule) for Montreal–Quebec City and Charleston–Savannah, the two weakest pairs.
+
+3 players: all 10 sets of pairs × 6 turn orders × 16 seeds = 960 games. 5 players: the one set of pairs, its 5 rotations of turn order × 192 seeds = 960 games (rotations still put each pair in each position equally often, and leave room for many more seeds than all 120 orders would). Reports: `five-pairs-3p.md`, `five-pairs-3p-bonus.md`, `five-pairs-5p.md`, `five-pairs-5p-bonus.md`.
+
+Win rate, ±95% clustered by seed. Fair is 33.3% at 3 players and 20% at 5.
+
+| Pair | 3 players, as is | 3 players, bonus | 5 players, as is | 5 players, bonus |
+|---|---|---|---|---|
+| Montreal–Quebec City (bonus) | **20.7%** ±3.8 | 34.0% ±3.9 | **14.7%** ±2.3 | 18.9% ±2.5 |
+| Charleston–Savannah (bonus) | **24.7%** ±4.1 | 32.1% ±4.1 | **17.0%** ±2.4 | **23.3%** ±2.7 |
+| Boston–Portland ME | **48.6%** ±4.9 | **39.5%** ±4.2 | **29.4%** ±2.7 | **25.8%** ±2.7 |
+| Norfolk–Raleigh | 37.2% ±4.8 | 34.1% ±4.1 | 24.7% ±2.8 | 20.4% ±2.7 |
+| New York–Philadelphia | 35.5% ±4.3 | **26.9%** ±3.9 | **14.2%** ±2.1 | **11.6%** ±2.2 |
+| Best minus worst | 27.9 points | 12.6 points | 15.2 points | 14.2 points |
+
+Bold: the interval excludes the fair share.
+
+- **The bonus lifts both pairs to about fair.** At 3 players Montreal–Quebec City goes from 21% to 34% and Charleston–Savannah from 25% to 32%. At 5 players, 15% to 19% and 17% to 23%; Charleston–Savannah slightly overshoots.
+- **The other pairs pay for it, and New York–Philadelphia most.** It drops to 27% at 3 players and 12% at 5, becoming the weakest pair. It was already weak at 5 players without the bonus.
+- **Boston–Portland ME stays the strongest** (40% at 3 players, 26% at 5), though less so.
+- **At 3 players the bonus halves the spread** between the best and worst pair. At 5 players it hardly changes it: the bottom pair is now New York–Philadelphia instead of Montreal–Quebec City, and Boston–Portland ME is still on top.
+- Turn position still has no effect in any of the four runs.
+- Without Philadelphia–Washington, Boston–Portland ME is stronger at 3 players than before (49% against 40%).
+
+So a flat $5,000 for the two weakest pairs works for them, but doesn't balance the set. Options to test next: a bonus for New York–Philadelphia too at 5 players, a smaller bonus for Charleston–Savannah at 5 players, or a smaller starting cash for Boston–Portland ME. The bonus is set per pair with `--bonus` and `--bonus-cities`; a bonus that differs by pair or player count would need a small change to the CLI.
+
+## Tuned bonuses and starting contract pricing
+
+After two rules changes on main: starting cash bonuses by pair and player count (`STARTING_CASH_BONUSES` in `src/rules/rulesData.ts`), and a $6,000 minimum for starting contracts 3 segments from their starting supplier. All Builder, base seed 3, 960 games at each player count: 3 players in all 6 turn orders × 16 seeds; 4 and 5 players in rotations (48 and 192 seeds). No experimental bonus: the game's own bonuses only. Reports: `tuned-3p.md`, `tuned-4p.md`, `tuned-5p.md`.
+
+Win rate, ±95% clustered by seed; the game's bonus in parentheses. Fair is 33.3%, 25% and 20%.
+
+| Pair | 3 players | 4 players | 5 players |
+|---|---|---|---|
+| Boston–Portland ME | **45.0%** ±4.8 | **33.8%** ±3.4 | 22.1% ±2.5 |
+| New York–Philadelphia | **40.9%** ±4.2 (+$2k) | 26.1% ±3.0 (+$3k) | 21.8% ±2.6 (+$4k) |
+| Norfolk–Raleigh | 32.7% ±4.3 | 25.5% ±3.1 | 19.2% ±2.6 (+$3k) |
+| Montreal–Quebec City | **24.3%** ±4.1 | 22.1% ±3.0 (+$4k) | **17.2%** ±2.4 (+$4k) |
+| Charleston–Savannah | **23.8%** ±3.7 | **17.6%** ±2.7 | 19.7% ±2.7 (+$2k) |
+| Best minus worst | 21 points | 16 points | 5 points |
+
+Bold: the interval excludes the fair share.
+
+- **5 players is balanced.** Every pair is within about 3 points of fair; the spread fell from 15 points to 5. Montreal–Quebec City is still a little behind (17%), but its margin is fair.
+- **3 players isn't.** Montreal–Quebec City and Charleston–Savannah have no bonus at 3 players and stay about 9 points below fair, as before. New York–Philadelphia's $2,000 pushes it from about fair (36% in the five-pair run) to 41%, alongside Boston–Portland ME (45%). In the earlier run, $5,000 for Montreal–Quebec City and Charleston–Savannah at 3 players brought both to fair.
+- **At 4 players, Charleston–Savannah is the one left behind** (18%, no bonus), and Boston–Portland ME is ahead (34%). Montreal–Quebec City and New York–Philadelphia are about fair with their bonuses.
+- The $6,000 starting contract minimum can't be separated from the bonuses in these runs. Montreal–Quebec City at 3 players, with no bonus in either run, went from 21% to 24%, which is within noise.
+- Turn position: no effect at 3 or 4 players. At 5 players, first is 23% and last 17%, each only just clear of fair on win rate and not on margin; probably noise, but worth watching.
+
+Suggested next tuning: at 3 players, drop New York–Philadelphia's bonus and give Montreal–Quebec City and Charleston–Savannah about $4,000–5,000; at 4 players, give Charleston–Savannah about $3,000–4,000. Boston–Portland ME stays ahead at 3 and 4 players; if bonuses alone can't bring the others up to it, a smaller starting cash for it is the other lever.
+
+### Without the breadth and depth bonuses
+
+The same games, replayed with each seat's breadth and depth bonuses recorded, then rescored without them (ties tie-broken by fulfillment ties, as before). The bots still played for those bonuses, so this is who would have won these games, not how play would change. The replay reproduced all but 11, 19 and 23 of the 960 games at 3, 4 and 5 players.
+
+Breadth and depth are a big part of every score, 16–19 ties a seat against about 52 in all, and removing them changes the winner in 12% of games at 3 players, 13% at 4 and 19% at 5. But every pair earns about the same from them, so win rates by pair barely move:
+
+| Pair | 3 players | 4 players | 5 players |
+|---|---|---|---|
+| Boston–Portland ME | 44.8% → 44.6% | 33.8% → 33.1% | 21.8% → 21.6% |
+| New York–Philadelphia | 40.9% → 42.5% | 26.4% → 25.4% | 21.8% → 22.9% |
+| Norfolk–Raleigh | 32.7% → 32.1% | 24.7% → 27.1% | 19.2% → 19.4% |
+| Montreal–Quebec City | 24.1% → 25.4% | 22.1% → 22.1% | 17.1% → 18.3% |
+| Charleston–Savannah | 24.1% → **22.0%** | 18.1% → 17.4% | 20.2% → **17.9%** |
+
+Changes are paired (same games), ±1.6–2.6 points at 95%. Only Charleston–Savannah's drop at 3 and 5 players (about 2 points) and Norfolk–Raleigh's rise at 4 (2.4) clear that. So the bonuses aren't what makes the pairs unequal, and removing them would leave the starting cash bonuses' tuning about where it is, with a little less for Charleston–Savannah.
 
 ## Why the existing tournament can't answer it
 
@@ -115,7 +209,7 @@ Win rate is the headline. Margin is the primary statistic, because it uses every
 All in `src/bots/tournament/`; nothing in the bots' play changes.
 
 1. **End of game** (`playGame.ts`): when a seat reaches 40, keep playing until the round ends (stop on `ctx.phase === 'game-end'`, or when play returns to the first seat), as the rulebook says. Rerun `summary.md` as the new baseline.
-2. **Fixed seating** (`playGame.ts`): optional `order` (turn order) and `startingPairs` (pair per seat). With `startingPairs`, a policy wrapper swaps the bot's `chooseStartingCities` for the assigned pair, so it still goes through the real move and the real starting contract. Record `startingPair`, `turnPosition` and starting contract ties per seat.
+2. **Fixed seating** (`playGame.ts`): optional `order` (turn order) and `startingPairs` (pair per seat). With `startingPairs`, a policy wrapper swaps the bot's `chooseStartingCities` for the assigned pair, so it still goes through the real move and the real starting contract. Record `startingPair`, `turnPosition`, the starting contract, its ties and the round it was delivered per seat.
 3. **Experiment runner** (`startingPairs.ts`): enumerates the legal sets of pairs from `STARTING_CITY_PAIRS` and `availableStartingPairs`'s rule (no shared city), every turn order of each, and the seeds; `--shard k/n` to split it.
 4. **CLI and report:** `npm run bots:tournament -- --experiment starting-pairs --players 3 --strategy builder --seeds 8`, writing `results/starting-pairs-3p.md` and `.csv`. The CSV keeps every seat, for any further cuts.
 5. A test that a small run assigns every pair as given and that every pair lands in every turn position equally often.

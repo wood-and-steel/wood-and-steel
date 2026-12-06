@@ -17,25 +17,24 @@
 | Repay Debt | $5,000 or $10,000, from $20,000+ Debt, never below $15,000 |
 | Discard and Draw a New Private Contract | — |
 
-Free Actions: pick up a Commodity · claim a Market Contract (Mogul or better, 1 at a time) · record Cargo · Undo.
+Free Actions: pick up a Commodity · claim a Market Contract (Mogul or better, 1 at a time)
 
 The Market holds one more Market Contract than there are players.
 
 ## Track
 
-| | Nobody there | Parallel |
-|---|---|---|
-| Segment | Printed | + $1,000 |
-| Mountain Segment | Printed | + $2,000 |
+| | Nobody there | Parallel | With Hub |
+|---|---|---|---|
+| Segment | Printed | + $1,000 | - $1,000 |
+| Mountain Segment | Printed | + $2,000 | - $1,000 |
 
-Hub: $1,000 less if either city is your Hub or one Segment from it.
+Hub discount applies if either city has your Hub or one Segment from it.
 
 ## Fulfilling a Contract
 
 1. The Engine stops (Timetable: it may go on).
-2. Value (× 1⅓ for a Mountain or Challenger) + $3,000 (Upgraded Stations) − Debt Service.
-3. Collect the Railroad Ties.
-4. Private: choose a new one (2 offers; +1 Hub; +1 Regional Office). Market: you may claim another.
+2. Collect cash value (× 1⅓ for a Mountain or Challenger) + $3,000 (Upgraded Stations) − Debt Service and Railroad Tie.
+3. Private: choose a new one (2 offers; +1 with Hub; +1 with Regional Office).
 
 Debt Service = $1,000 per $5,000 of Debt. Due: never while you've delivered only in the East · once, on your first Central delivery · on every delivery from your first Western one.
 
@@ -71,9 +70,9 @@ One level above your best (two with a Hub, +$5,000). At most 2 Engines. Your nex
 
 ## End of the round
 
-1. Market countdowns tick; expired Contracts are replaced; maybe a new countdown starts at 5.
-2. Independent Railroads grow (from the end of round 2): draw them in black.
-3. Round Report.
+1. Expiring Market Contracts count down and expired ones are replaced.
+2. A Market Contract may start to expire.
+3. Independent Railroads may grow: draw them in black.
 
 ## End of the game
 

@@ -52,7 +52,7 @@ Tuning: valuations are deliberately simple. Change them with `playthrough.test.t
 
 **Replay.** A headless game depends only on its seed: not on the clock, and not on the games played before it in the same process (`tournament.test.ts`, "a game depends only on its seed"). `playGame` seeds `Math.random`; anything else a game reads must not vary between runs. Contract ids carry `Date.now()`, so `newContract` adds a serial to keep them unique: before December 2026, two contracts for the same commodity and city made in the same millisecond (two seats drawing the same starting contract, say) shared an id, and moves, which find contracts by id, sent one seat's delivery to the other's contract.
 
-**Starting pairs experiment.** `npm run bots:tournament -- --experiment starting-pairs --players 3 --strategy builder --seeds 8` assigns starting pairs instead of letting bots choose, and plays every legal set of pairs in every turn order on shared seeds ([STARTING_PAIRS_EXPERIMENT.md](STARTING_PAIRS_EXPERIMENT.md)). `--shard k/n` and `--merge n` split it across processes.
+**Starting pairs experiment.** `npm run bots:tournament -- --experiment starting-pairs --players 3 --strategy builder --seeds 8` assigns starting pairs instead of letting bots choose, and plays every legal set of pairs in every turn order on shared seeds ([STARTING_PAIRS_EXPERIMENT.md](STARTING_PAIRS_EXPERIMENT.md)). `--shard k/n` and `--merge n` split it across processes; `--orders rotations` plays only the rotations of each turn order; `--bonus 5000 --bonus-cities Montreal,Charleston` gives those cities' pairs extra starting cash.
 
 ## Runner (`src/bots/runner/`, `src/bots/host/`)
 
@@ -99,6 +99,10 @@ The fingerprint covers the rulebook (`docs/rulebook/Wood and Steel Rulebook.md`)
 The rules were clarified on 2026-11-09 and the engine follows them, including: track and acquired railroads must connect to the network; a flat parallel surcharge; pickups any time an empty engine is in a supplying city; the repay threshold; when the Service Yard opens; Upgraded Stations outside the engine bonus; the Hub discount and when it applies; Mountain and Challenger rounding; one claimed market contract; and the bonuses.
 
 On 2026-12-02 the John Bull became trade-in only (the next engine always replaces it, so the Mogul is the first possible second engine; `enginePurchaseOptions`), the Market became one contract per player plus one (`marketTableauSize`), and the Regional Office dropped its condition on other players' routes in the region (`regionalOfficeRegions`; one office per region still holds).
+
+On 2026-12-05 some starting city pairs gained a starting cash bonus that depends on the number of players (`STARTING_CASH_BONUSES`, `startingCashBonus`); the `generateStartingContract` move adds it to cash, and the engine mirrors it. Bots now choose their starting pair at random among the open pairs, not by value.
+
+Also on 2026-12-05, a starting Private Contract whose starting city with the commodity is 3 segments from the destination became worth at least $6,000 (`moneyValue`, via the contract's `subtype: 'starting'` and `startingCities`). Bots value contracts with `moneyValue`; the planner passes the held contract itself (`planDelivery`'s `target.contract`), not just its commodity and destination, so the bonus counts in plans too.
 
 Run Trains became once a turn on 2026-12-01, like every other action, and the Roundhouse's second engine may move any number of routes to meet the first. That meeting move follows the bot's own track like every engine move; a player's network is always connected, so the second engine can always reach the first.
 

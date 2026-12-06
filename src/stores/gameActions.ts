@@ -32,6 +32,7 @@ import {
   MARKET_CONTRACT_MIN_ENGINE,
   UPGRADE_NAMES,
   UPGRADE_PRICES,
+  startingCashBonus,
   type UpgradeKey,
 } from '../rules/rulesData';
 import { LEDGER_LABELS, defaultDeliveringEngine, deliveryBreakdown, repayOptions } from '../rules/finance';
@@ -141,6 +142,9 @@ export function generateStartingContract(
     return;
   }
 
+  // Some pairs come with extra starting cash, depending on the number of players.
+  const bonus = startingCashBonus(activeCitiesTuple, ctx.numPlayers);
+
   useGameStore.setState((state) => ({
     G: {
       ...state.G,
@@ -148,7 +152,7 @@ export function generateStartingContract(
       contracts: [contract, ...state.G.contracts],
       players: state.G.players.map(([id, props]) =>
         id === ctx.currentPlayer
-          ? [id, { ...props, activeCities: [...activeCitiesTuple] }]
+          ? [id, { ...props, activeCities: [...activeCitiesTuple], cash: props.cash + bonus }]
           : [id, props]
       ),
     },

@@ -4,6 +4,7 @@
  * orders (common random numbers), with one strategy in every seat. Pairs are assigned, not chosen.
  */
 import { STARTING_CITY_PAIRS } from '../../data/startingRoutes';
+import { startingCashBonus } from '../../rules/rulesData';
 import type { StrategyId } from '../heuristic/strategies';
 import { playGame, type GameResult, type SeatResult } from './playGame';
 
@@ -34,14 +35,22 @@ export interface PairGame {
   pairs: [string, string][];
 }
 
+/** Turn orders for a set: every order, or only its rotations (each pair in each position once). */
+export type OrderPlan = 'all' | 'rotations';
+
+function orders<T>(set: T[], plan: OrderPlan): T[][] {
+  if (plan === 'all') return permutations(set);
+  return set.map((_, r) => [...set.slice(r), ...set.slice(0, r)]);
+}
+
 /** Every game of the experiment, in a fixed order: by seed, then set, then turn order. */
-export function pairGames(players: number, seeds: number, baseSeed: number): PairGame[] {
+export function pairGames(players: number, seeds: number, baseSeed: number, plan: OrderPlan = 'all'): PairGame[] {
   const sets = legalPairSets(players);
   const games: PairGame[] = [];
   for (let k = 0; k < seeds; k++) {
     sets.forEach((set, s) => {
       const seed = (baseSeed * 1_000_003 + s * 7_919 + k * 104_729) >>> 0;
-      for (const pairs of permutations(set)) games.push({ set: s, seedIndex: k, seed, pairs });
+      for (const pairs of orders(set, plan)) games.push({ set: s, seedIndex: k, seed, pairs });
     });
   }
   return games;
@@ -54,14 +63,17 @@ export interface PairExperimentOptions {
   seed: number;
   maxRounds: number;
   markets?: number;
+  orders?: OrderPlan;
+  /** Extra starting cash by pair name, added when play starts. */
+  startingCashBonus?: Record<string, number>;
   /** Play only games whose index is `index` mod `count`. */
   shard?: { index: number; count: number };
   onGame?: (result: GameResult, done: number, total: number) => void;
 }
 
 export async function runPairExperiment(options: PairExperimentOptions): Promise<GameResult[]> {
-  const { players, strategy, seeds, seed, maxRounds, markets, shard } = options;
-  const all = pairGames(players, seeds, seed);
+  const { players, strategy, seeds, seed, maxRounds, markets, shard, startingCashBonus } = options;
+  const all = pairGames(players, seeds, seed, options.orders);
   const mine = all.filter((_, i) => !shard || i % shard.count === shard.index);
   const results: GameResult[] = [];
   for (const game of mine) {
@@ -72,6 +84,7 @@ export async function runPairExperiment(options: PairExperimentOptions): Promise
       markets,
       fixedOrder: true,
       startingPairs: game.pairs,
+      startingCashBonus,
     });
     results.push(result);
     options.onGame?.(result, results.length, mine.length);
@@ -193,6 +206,8 @@ export interface PairReportOptions {
   seed: number;
   maxRounds: number;
   markets: number;
+  orders?: OrderPlan;
+  startingCashBonus?: Record<string, number>;
 }
 
 export function pairReport(games: GameResult[], o: PairReportOptions): string {
@@ -204,11 +219,20 @@ export function pairReport(games: GameResult[], o: PairReportOptions): string {
   const byPosition = positions.map((i) => groupStats(`${i + 1}`, seats.filter((s) => s.turnPosition === i)));
   const finished = games.filter((g) => g.finished).length;
   const sets = legalPairSets(o.players).length;
+  const orderCount = o.orders === 'rotations' ? o.players : permutations(positions).length;
+  const bonus = Object.entries(o.startingCashBonus ?? {}).filter(([, v]) => v > 0);
 
   const lines = [
-    `# Starting pairs: ${o.players} players, all ${o.strategy}`,
+    `# Starting pairs: ${o.players} players, all ${o.strategy}${bonus.length ? ', with a starting cash bonus' : ''}`,
     '',
-    `${games.length} games: ${sets} sets of pairs × ${positions.length === 0 ? 0 : permutations(positions).length} turn orders × ${o.seeds} seeds (base seed ${o.seed}), round limit ${o.maxRounds}, ${o.markets} market contracts at the start. ${finished} reached 40 ties from contracts, in ${n1(mean(games.map((g) => g.rounds)))} rounds on average. A fair win rate is ${pct(fair)}.`,
+    `Starting cash bonuses in the game's rules at ${o.players} players: ${
+      STARTING_CITY_PAIRS.filter((pair) => startingCashBonus(pair, o.players) > 0)
+        .map((pair) => `${pairName(pair)} +$${startingCashBonus(pair, o.players).toLocaleString('en-US')}`)
+        .join(', ') || 'none'
+    }.`,
+    '',
+    ...(bonus.length ? [`Experimental starting cash bonus on top of those, added when play starts: ${bonus.map(([p, v]) => `${p} +$${v.toLocaleString('en-US')}`).join(', ')}.`, ''] : []),
+    `${games.length} games: ${sets} sets of pairs × ${orderCount} turn orders${o.orders === 'rotations' ? ' (rotations)' : ''} × ${o.seeds} seeds (base seed ${o.seed}), round limit ${o.maxRounds}, ${o.markets} market contracts at the start. ${finished} reached 40 ties from contracts, in ${n1(mean(games.map((g) => g.rounds)))} rounds on average. A fair win rate is ${pct(fair)}.`,
     '',
     'Pairs are assigned, not chosen. Every set of pairs is played in every turn order on the same seeds, so each pair sits in each turn position equally often. Win rate counts a shared win as a share. Margin is a seat\'s final ties minus its table\'s average. ± figures are 95% intervals, clustered by seed (games on one seed share their draws, so the seed is the unit of sampling). "Favored" or "handicapped": win rate and margin both clear of fair; "leans": only one of them is.',
     '',
