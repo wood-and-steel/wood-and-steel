@@ -79,9 +79,10 @@ mkdirSync(out, { recursive: true });
 if (text('experiment') === 'starting-pairs') {
   const { isStrategyId } = await import('../heuristic/strategies');
   const { runPairExperiment, pairReport } = await import('./startingPairs');
+  type PairOptions = import('./startingPairs').PairReportOptions;
   const strategy = text('strategy') ?? 'builder';
   if (!isStrategyId(strategy)) throw new Error(`--strategy: unknown strategy ${strategy}`);
-  const orders = text('orders') ?? 'all';
+  const orders = (text('orders') ?? 'all') as 'all' | 'rotations';
   if (orders !== 'all' && orders !== 'rotations') throw new Error('--orders must be all or rotations');
   // --bonus 5000 --bonus-cities Montreal,Charleston: extra starting cash for pairs with those cities.
   const bonusCities = (text('bonus-cities') ?? '').split(',').filter(Boolean);
@@ -89,8 +90,9 @@ if (text('experiment') === 'starting-pairs') {
   const startingCashBonus = Object.fromEntries(
     STARTING_CITY_PAIRS.filter((pair) => pair.some((c) => bonusCities.includes(c))).map(([a, b]) => [`${a}–${b}`, arg('bonus', 0)])
   );
-  if (bonusCities.length > Object.keys(startingCashBonus).length) throw new Error('--bonus-cities: a city is in no starting pair');
-  const pairOptions = { players, strategy, seeds: arg('seeds', 8), seed: options.seed, maxRounds: options.maxRounds, markets: options.markets, orders, startingCashBonus } as const;
+  const unknownCities = bonusCities.filter((city) => !STARTING_CITY_PAIRS.some((pair) => pair.includes(city)));
+  if (unknownCities.length > 0) throw new Error(`--bonus-cities: not in any starting pair: ${unknownCities.join(', ')}`);
+  let pairOptions: PairOptions = { players, strategy, seeds: arg('seeds', 8), seed: options.seed, maxRounds: options.maxRounds, markets: options.markets, orders, startingCashBonus };
   const bonusSuffix = arg('bonus', 0) > 0 && bonusCities.length > 0 ? '-bonus' : '';
   const base = name(`starting-pairs-${players}p-${strategy}${bonusSuffix}`);
   const shardText = text('shard');
@@ -99,7 +101,12 @@ if (text('experiment') === 'starting-pairs') {
   if (merge !== undefined) {
     const count = Number(merge);
     const files = Array.from({ length: count }, (_, k) => join(out, `${base}.shard-${k}-of-${count}.json`));
-    games = files.flatMap((f) => JSON.parse(readFileSync(f, 'utf8')));
+    // Each shard records the options it ran with; the report uses those, not this command's flags.
+    const shards: { options: typeof pairOptions; games: typeof games }[] = files.map((f) => JSON.parse(readFileSync(f, 'utf8')));
+    const recorded = shards.map((s) => JSON.stringify(s.options));
+    if (recorded.some((o) => o !== recorded[0])) throw new Error('--merge: the shards were run with different options');
+    pairOptions = shards[0].options;
+    games = shards.flatMap((s) => s.games);
     games.sort((a, b) => a.seed - b.seed);
     for (const f of files) rmSync(f);
   } else {
@@ -115,7 +122,7 @@ if (text('experiment') === 'starting-pairs') {
     });
     if (shard) {
       const file = join(out, `${base}.shard-${shard.index}-of-${shard.count}.json`);
-      writeFileSync(file, JSON.stringify(games));
+      writeFileSync(file, JSON.stringify({ options: pairOptions, games }));
       print(`Wrote ${file}`);
       process.exit(0);
     }

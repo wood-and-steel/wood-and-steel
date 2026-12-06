@@ -100,7 +100,7 @@ const meanOf = (xs: (number | null)[]) => mean(xs.filter((x): x is number => x !
 /**
  * 95% half-width of the mean of `values`, clustered by `clusters`. Games on the same seed share
  * their draws (common random numbers), so they aren't independent: the cluster, not the seat, is
- * the unit of sampling. The t multiplier is an approximation (1.96 + 2.4/df) for few clusters.
+ * the unit of sampling. The multiplier is Student's t for (clusters − 1) degrees of freedom.
  */
 export function clusteredHalfWidth(values: number[], clusters: number[]): number {
   const n = values.length;
@@ -111,7 +111,16 @@ export function clusteredHalfWidth(values: number[], clusters: number[]): number
   const c = sums.size;
   if (c < 2) return NaN;
   const variance = ([...sums.values()].reduce((a, s) => a + s * s, 0) / (n * n)) * (c / (c - 1));
-  return (1.96 + 2.4 / (c - 1)) * Math.sqrt(variance);
+  return tCritical95(c - 1) * Math.sqrt(variance);
+}
+
+/** Two-sided 95% critical value of Student's t, df 1–30 exact; beyond, an approximation within 0.01. */
+const T95 = [
+  12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.16, 2.145, 2.131, 2.12,
+  2.11, 2.101, 2.093, 2.086, 2.08, 2.074, 2.069, 2.064, 2.06, 2.056, 2.052, 2.048, 2.045, 2.042,
+];
+export function tCritical95(df: number): number {
+  return df <= T95.length ? T95[df - 1] : 1.96 + 2.4 / df;
 }
 
 interface ScoredSeat extends SeatResult {
