@@ -1,24 +1,88 @@
 # Wood and Steel
 
-Wood and Steel is a React app that is a companion to a board game in development. The game is a train-themed strategy game for 2-5 players set in the age of steam engines, spanning from 1830 to approximately 1940. Players take on the role of railroad owners, starting with small two-city routes in the eastern United States and expanding their networks through track building, contract fulfillment, and strategic acquisitions.
+A railroad strategy board game for 2–5 players, set in the age of steam from 1830 on, with a companion web app that runs on every player's phone.
+
+**📖 [Read the rulebook](docs/rulebook/Wood%20and%20Steel%20Rulebook.md)**
+
+<p>
+  <img width="260" alt="The player app mid-game: cash and debt, every player's Railroad Ties, your engines and contracts, and the open market" src="docs/images/readme-player.webp" />
+  &nbsp;
+  <img width="260" alt="The Actions sheet in the player app: buy an engine or upgrade, acquire a railroad, pay for track" src="docs/images/readme-actions.webp" />
+</p>
+
+Each player starts with a two-city railroad on the East Coast. Build track, buy faster engines, and deliver goods under contract across the continent's six regions. The farther a delivery travels, the more Railroad Ties (victory points) it earns. At game start, a host goes into a lobby to start a new game and then each player joins the host's game by entering a game code or scanning a QR code on their own device.
+
+The map, track and engines are on the tabletop board. The app handles randomness and tracking per-player game state. The randomness is dealing private and market contracts and growing the independent railroads. For each player, it tracks their cash, debt, and upgrades. 
 
 ---
 
-<img width="300" alt="lobby screen" src="https://github.com/user-attachments/assets/35677726-7bee-4d2e-8b5a-da97d7724ce7" />
+## Build and run
 
-<img width="300" alt="player contracts" src="https://github.com/user-attachments/assets/e54214a2-89dd-401e-a710-a02082bce84a" />
+Requires Node.js 24.
 
----
+```bash
+npm install
+```
 
-This application handles the random elements and some computational aspects of the game, such as generating contracts (both private and market contracts), managing independent railroads, tracking player progress, and determining game phases. The goal is to allow players to focus on the engaging physical components of the game while the app handles the calculations and random generation that would traditionally require cards or dice.
+Create `.env.local` in the project root with your Supabase project's details (every game is stored in Supabase):
 
-The project is currently in active development, with core functionality implemented for contract generation, independent railroad management, and game state tracking. Each player plays on their own device (BYOD), joining the host's game with a game code; games are stored in Supabase. For detailed information about the game rules, mechanics, and implementation status, see the [rulebook](docs/rulebook/Wood%20and%20Steel%20Rulebook.md) and, for implementation status, [RULES_AGENT_GUIDE.md](docs/RULES_AGENT_GUIDE.md).
+```
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_ANON_KEY=your-anon-key
+```
 
-## Available Scripts
+Start the dev server with hot reload, then open the URL it prints (usually http://localhost:5173):
 
-In the project directory, you can run:
+```bash
+npm start
+```
 
-- `npm start` - Runs the app in development mode
-- `npm test` - Launches the test runner
-- `npm run build` - Builds the app for production
-- `npm run eject` - Ejects from Create React App (one-way operation)
+Build the production site into `dist/`:
+
+```bash
+npm run build
+```
+
+Build the playtest version, which adds the shared map board at `/board` and bot players:
+
+```bash
+npm run build:board
+```
+
+Serve `dist/` locally to check a build before deploying:
+
+```bash
+npm run preview
+```
+
+Run the tests and the type check:
+
+```bash
+npm test
+```
+
+```bash
+npm run typecheck
+```
+
+The board and the bots each need one extra Supabase table. See [docs/BUILD_AND_RUN.md](docs/BUILD_AND_RUN.md) for those, the simulator build, and deploying.
+
+## The playtest board
+
+The playtest build adds a shared map at `/board` for a TV or laptop on the table. It shows every railroad's track, engines, contracts and upgrades as the game plays out.
+
+<img alt="The playtest board: the map of North America with built track, city commodities and segment prices, beside a panel for each player" src="docs/images/readme-board.webp" />
+
+## Project layout
+
+| Path | What's there |
+| --- | --- |
+| `src/stores/` | Game state (Zustand), moves, and phases |
+| `src/rules/` | Prices, debt service and other rules numbers, shared by every app |
+| `src/components/` | Player app screens |
+| `src/board/` | Playtest board app (`/board`) |
+| `src/bots/` | Playtest bot players and the bot tournament |
+| `src/map/` | Map drawing shared by the player app and the board |
+| `docs/` | Rulebook, design notes, and agent guides |
+
+Contributing with an AI agent? Start at [AGENTS.md](AGENTS.md).

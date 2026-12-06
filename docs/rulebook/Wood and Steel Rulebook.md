@@ -89,11 +89,11 @@ Each round, the app will inform you how Independent Railroads grow and which con
 
    | Starting Segment | 2 players | 3 players | 4 players | 5 players |
    |---|---|---|---|---|
-   | Montreal – Quebec City | — | — | $4,000 | $4,000 |
+   | Montreal – Quebec City | — | $4,000 | $4,000 | $4,000 |
    | Boston – Portland ME | — | — | — | — |
-   | New York – Philadelphia | — | $2,000 | $3,000 | $4,000 |
+   | New York – Philadelphia | — | — | $3,000 | $4,000 |
    | Norfolk – Raleigh | — | — | — | $3,000 |
-   | Charleston – Savannah | — | — | — | $2,000 |
+   | Charleston – Savannah | — | $5,000 | $4,000 | $2,000 |
 
 5. Draw your Starting Segment on the map with your marker.
 6. When everyone has chosen, the app places the Independent Railroads. draw each of their Segments on the map with the black marker.

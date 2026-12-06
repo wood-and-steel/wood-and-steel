@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { STRATEGIES } from '../heuristic/strategies';
-import { playGame } from './playGame';
+import { playGame, withStartingCashBonus } from './playGame';
 import { runTournament, seating } from './runTournament';
 import { csvReport, markdownReport, summarize } from './summarize';
+import { clusteredHalfWidth, tCritical95, legalPairSets, pairGames, pairName, pairReport, PAIR_NAMES } from './startingPairs';
 
 describe('tournament seating', () => {
   test('a seeded shuffle of distinct strategies', () => {
@@ -46,4 +47,82 @@ describe('headless games', () => {
     for (const r of rows) expect(md).toContain(`| ${r.strategy} |`);
     expect(csvReport(games).trim().split('\n')).toHaveLength(1 + 4);
   }, 60000);
+});
+
+describe('starting pairs experiment', () => {
+  test('legal sets share no city', () => {
+    expect(legalPairSets(3)).toHaveLength(10);
+    expect(legalPairSets(5)).toHaveLength(1);
+    for (const set of legalPairSets(3)) expect(new Set(set.flat()).size).toBe(6);
+  });
+
+  test('rotations put each pair in each turn position once a set', () => {
+    const games = pairGames(5, 2, 1, 'rotations');
+    expect(games).toHaveLength(5 * 2);
+    for (let i = 0; i < 5; i++) expect(new Set(games.slice(0, 5).map((g) => pairName(g.pairs[i]))).size).toBe(5);
+  });
+
+  test('every pair sits in every turn position equally often, and a set shares its seed across turn orders', () => {
+    const games = pairGames(3, 2, 1);
+    expect(games).toHaveLength(10 * 6 * 2);
+    const counts = new Map<string, number>();
+    for (const g of games) g.pairs.forEach((p, i) => counts.set(`${pairName(p)}@${i}`, (counts.get(`${pairName(p)}@${i}`) ?? 0) + 1));
+    for (const name of PAIR_NAMES) {
+      const perPosition = [0, 1, 2].map((i) => counts.get(`${name}@${i}`));
+      expect(new Set(perPosition).size).toBe(1);
+    }
+    const seeds = new Set(games.filter((g) => g.set === 0 && g.seedIndex === 0).map((g) => g.seed));
+    expect(seeds.size).toBe(1);
+  });
+
+  test('seats get the pairs and turn order they are given', async () => {
+    const pairs: [string, string][] = [['Charleston', 'Savannah'], ['Montreal', 'Quebec City'], ['New York', 'Philadelphia']];
+    const game = await playGame({ strategies: ['builder', 'builder', 'builder'], seed: 4, maxRounds: 3, fixedOrder: true, startingPairs: pairs });
+    expect(game.seats.map((s) => s.startingPair)).toEqual(pairs.map(pairName));
+    expect(game.seats.map((s) => s.turnPosition)).toEqual([0, 1, 2]);
+    expect(game.seats.every((s) => (s.startingContractTies ?? 0) > 0)).toBe(true);
+    const md = pairReport([game], { players: 3, strategy: 'builder', seeds: 1, seed: 4, maxRounds: 3, markets: 3 });
+    expect(md).toContain('| Charleston–Savannah |');
+  }, 60000);
+
+  test('a starting cash bonus goes to the named pairs only', () => {
+    const G = {
+      contracts: [],
+      players: [['0', { cash: 10000 }], ['1', { cash: 10000 }]],
+      independentRailroads: {},
+    } as unknown as Parameters<typeof withStartingCashBonus>[0];
+    const after = withStartingCashBonus(G, { 0: 'Charleston–Savannah', 1: 'New York–Philadelphia' }, { 'Charleston–Savannah': 5000 });
+    expect(after.players.map(([, p]) => p.cash)).toEqual([15000, 10000]);
+  });
+
+  test('a finished game plays out the round in which a seat reached 40 ties, and no more', async () => {
+    const { useGameStore } = await import('../../stores/gameStore');
+    // Seed 1: the second seat in the final round's turn order reaches 40, so the third
+    // still has that round's turn to play (stopping at once would skip it).
+    const game = await playGame({ strategies: ['builder', 'builder', 'builder'], seed: 1, maxRounds: 80 });
+    const { ctx } = useGameStore.getState();
+    expect(game.finished).toBe(true);
+    const firstTo40 = game.seats.filter((s) => s.roundTo40 === game.rounds).map((s) => ctx.playOrder.indexOf(s.playerID));
+    expect(Math.min(...firstTo40)).toBeLessThan(2);
+    // The round was finished (the game-end phase starts only after the last seat ends its turn)…
+    expect(ctx.phase).toBe('game-end');
+    // …and no seat began the next one.
+    expect(ctx.playOrderPos).toBe(0);
+    expect(game.seats.every((s) => s.roundTo40 === null || s.roundTo40 === game.rounds)).toBe(true);
+  }, 120000);
+});
+
+describe('clustered intervals', () => {
+  test('use Student\'s t for few clusters', () => {
+    expect(tCritical95(1)).toBe(12.706);
+    expect(tCritical95(7)).toBe(2.365);
+    expect(Math.abs(tCritical95(60) - 2.0)).toBeLessThan(0.01);
+  });
+
+  test('copies of the same seed add no precision', () => {
+    const values = [1, 0, 1, 0, 0, 1];
+    const once = clusteredHalfWidth(values, [1, 2, 3, 4, 5, 6]);
+    const twice = clusteredHalfWidth([...values, ...values], [1, 2, 3, 4, 5, 6, 1, 2, 3, 4, 5, 6]);
+    expect(twice).toBeCloseTo(once);
+  });
 });

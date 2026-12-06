@@ -14,11 +14,11 @@ describe('startingCashBonus', () => {
   test('matches the rulebook table', () => {
     const table = STARTING_CITY_PAIRS.map((pair) => [2, 3, 4, 5].map((n) => startingCashBonus(pair, n)));
     expect(table).toEqual([
-      [0, 0, 4000, 4000], // Montreal – Quebec City
+      [0, 4000, 4000, 4000], // Montreal – Quebec City
       [0, 0, 0, 0], // Boston – Portland ME
-      [0, 2000, 3000, 4000], // New York – Philadelphia
+      [0, 0, 3000, 4000], // New York – Philadelphia
       [0, 0, 0, 3000], // Norfolk – Raleigh
-      [0, 0, 0, 2000], // Charleston – Savannah
+      [0, 5000, 4000, 2000], // Charleston – Savannah
     ]);
   });
 
