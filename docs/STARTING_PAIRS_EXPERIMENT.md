@@ -122,6 +122,22 @@ Bold: the interval excludes the fair share.
 
 Suggested next tuning: at 3 players, drop New York–Philadelphia's bonus and give Montreal–Quebec City and Charleston–Savannah about $4,000–5,000; at 4 players, give Charleston–Savannah about $3,000–4,000. Boston–Portland ME stays ahead at 3 and 4 players; if bonuses alone can't bring the others up to it, a smaller starting cash for it is the other lever.
 
+### Without the breadth and depth bonuses
+
+The same games, replayed with each seat's breadth and depth bonuses recorded, then rescored without them (ties tie-broken by fulfillment ties, as before). The bots still played for those bonuses, so this is who would have won these games, not how play would change. The replay reproduced all but 11, 19 and 23 of the 960 games at 3, 4 and 5 players.
+
+Breadth and depth are a big part of every score, 16–19 ties a seat against about 52 in all, and removing them changes the winner in 12% of games at 3 players, 13% at 4 and 19% at 5. But every pair earns about the same from them, so win rates by pair barely move:
+
+| Pair | 3 players | 4 players | 5 players |
+|---|---|---|---|
+| Boston–Portland ME | 44.8% → 44.6% | 33.8% → 33.1% | 21.8% → 21.6% |
+| New York–Philadelphia | 40.9% → 42.5% | 26.4% → 25.4% | 21.8% → 22.9% |
+| Norfolk–Raleigh | 32.7% → 32.1% | 24.7% → 27.1% | 19.2% → 19.4% |
+| Montreal–Quebec City | 24.1% → 25.4% | 22.1% → 22.1% | 17.1% → 18.3% |
+| Charleston–Savannah | 24.1% → **22.0%** | 18.1% → 17.4% | 20.2% → **17.9%** |
+
+Changes are paired (same games), ±1.6–2.6 points at 95%. Only Charleston–Savannah's drop at 3 and 5 players (about 2 points) and Norfolk–Raleigh's rise at 4 (2.4) clear that. So the bonuses aren't what makes the pairs unequal, and removing them would leave the starting cash bonuses' tuning about where it is, with a little less for Charleston–Savannah.
+
 ## Why the existing tournament can't answer it
 
 - **Bots choose their own pair.** `chooseStart` (`src/bots/heuristic/policy.ts`) takes the pair with the most commodities nearby, within a random band, from the pairs still free. The first players in turn order get the pairs the heuristic likes, so a pair's win rate would mix the pair's value with turn position and with being the bot's favorite.
