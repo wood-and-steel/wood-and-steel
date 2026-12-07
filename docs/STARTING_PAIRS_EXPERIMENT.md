@@ -128,14 +128,14 @@ Following the suggestion above, the game's bonuses changed: at 3 players Montrea
 
 | Pair | 3 players, tuned → rebalanced | 4 players, tuned → rebalanced |
 |---|---|---|
-| Boston–Portland ME | 45.1% → **41.0%** ±4.3 | 33.8% → **29.7%** ±3.2 |
-| Norfolk–Raleigh | 32.7% → 33.6% ±4.2 | 25.4% → 24.5% ±2.9 |
-| Montreal–Quebec City | 24.5% → 32.2% ±4.2 | 22.2% → 23.3% ±3.0 |
-| Charleston–Savannah | 23.6% → 30.1% ±3.9 | 17.3% → 23.0% ±3.0 |
-| New York–Philadelphia | 40.7% → 29.8% ±4.0 | 26.4% → 24.5% ±3.0 |
-| Best minus worst | 22 → 11 points | 16 → 7 points |
+| Boston–Portland ME | 45.1% → **40.8%** ±4.3 | 33.8% → **29.4%** ±3.1 |
+| Norfolk–Raleigh | 32.7% → 33.6% ±4.2 | 25.4% → 25.1% ±2.9 |
+| Montreal–Quebec City | 24.5% → 32.4% ±4.2 | 22.2% → 23.0% ±2.9 |
+| Charleston–Savannah | 23.6% → 29.8% ±4.0 | 17.3% → 23.3% ±3.1 |
+| New York–Philadelphia | 40.7% → 30.1% ±4.1 | 26.4% → 24.1% ±3.0 |
+| Best minus worst | 22 → 11 points | 16 → 6 points |
 
-Every pair but Boston–Portland ME is now within noise of fair at 3 and 4 players. Boston–Portland ME is still ahead by about 8 points at 3 players and 5 at 4; it has no bonus to remove, so a smaller starting cash for it is the remaining lever. At 3 players the first seat won 29.1% ±2.9, just short of fair; the earlier 3-player runs showed no turn-order effect, so watch it rather than act on it.
+Every pair but Boston–Portland ME is now within noise of fair at 3 and 4 players. Boston–Portland ME is still ahead by about 8 points at 3 players and 4 at 4; it has no bonus to remove, so a smaller starting cash for it is the remaining lever. At 3 players the first seat won 29.1% ±2.9, just short of fair on win rate though not on margin; the earlier 3-player runs showed no turn-order effect, so watch it rather than act on it.
 
 ### Without the breadth and depth bonuses
 
