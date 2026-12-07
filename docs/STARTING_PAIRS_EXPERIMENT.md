@@ -122,6 +122,21 @@ Bold: the interval excludes the fair share.
 
 Suggested next tuning: at 3 players, drop New York–Philadelphia's bonus and give Montreal–Quebec City and Charleston–Savannah about $4,000–5,000; at 4 players, give Charleston–Savannah about $3,000–4,000. Boston–Portland ME stays ahead at 3 and 4 players; if bonuses alone can't bring the others up to it, a smaller starting cash for it is the other lever.
 
+### Rebalanced bonuses at 3 and 4 players
+
+Following the suggestion above, the game's bonuses changed: at 3 players Montreal–Quebec City +$4,000, Charleston–Savannah +$5,000, New York–Philadelphia none; at 4 players Charleston–Savannah +$4,000. Same design and seeds as the tuned runs. Reports: `rebalanced-3p.md`, `rebalanced-4p.md`.
+
+| Pair | 3 players, tuned → rebalanced | 4 players, tuned → rebalanced |
+|---|---|---|
+| Boston–Portland ME | 45.0% → **41.0%** ±4.3 | 33.8% → **29.7%** ±3.2 |
+| Norfolk–Raleigh | 32.7% → 33.6% ±4.2 | 25.5% → 24.5% ±2.9 |
+| Montreal–Quebec City | 24.3% → 32.2% ±4.2 | 22.1% → 23.3% ±3.0 |
+| Charleston–Savannah | 23.8% → 30.1% ±3.9 | 17.6% → 23.0% ±3.0 |
+| New York–Philadelphia | 40.9% → 29.8% ±4.0 | 26.1% → 24.5% ±3.0 |
+| Best minus worst | 21 → 11 points | 16 → 7 points |
+
+Every pair but Boston–Portland ME is now within noise of fair at 3 and 4 players. Boston–Portland ME is still ahead by about 8 points at 3 players and 5 at 4; it has no bonus to remove, so a smaller starting cash for it is the remaining lever. At 3 players the first seat won 29.1% ±2.9, just short of fair; the earlier 3-player runs showed no turn-order effect, so watch it rather than act on it.
+
 ### Without the breadth and depth bonuses
 
 The same games, replayed with each seat's breadth and depth bonuses recorded, then rescored without them (ties tie-broken by fulfillment ties, as before). The bots still played for those bonuses, so this is who would have won these games, not how play would change. The replay reproduced all but 11, 19 and 23 of the 960 games at 3, 4 and 5 players.
