@@ -163,17 +163,5 @@ export const WEST_COAST_END_TIES = 3;
 
 /** The game ends when a player has 40 railroad ties from contract fulfillment. Acquisition ties don't count toward it. */
 export const GAME_END_TIES = 40;
-/** Breadth bonus per distinct commodity delivered: the first 8 are worth 1 tie, the next 4 are worth 2, the rest 3. */
-export function breadthBonus(distinctCommodities: number): number {
-  const n = Math.max(0, distinctCommodities);
-  return Math.min(n, 8) + 2 * Math.min(Math.max(n - 8, 0), 4) + 3 * Math.max(n - 12, 0);
-}
-/**
- * Depth bonus, awarded at the end of the game: one plus the number of times the player delivered
- * their most-delivered commodity. (A mid-game estimate with no deliveries yet counts 0.)
- */
-export function depthBonus(mostDeliveredCount: number): number {
-  return mostDeliveredCount > 0 ? 1 + mostDeliveredCount : 0;
-}
 /** Monopoly ties by how many cities supply the commodity (4, 5, or 6); other commodities can't be monopolized. */
 export const MONOPOLY_TIES: Record<number, number> = { 4: 2, 5: 3, 6: 4 };

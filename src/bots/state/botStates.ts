@@ -44,7 +44,7 @@ export interface BotRecord {
   weights: Weights;
   /** Seeded generator state; advanced and saved after each use. */
   rngState: number;
-  /** Deliveries per commodity, for breadth and depth bonuses. */
+  /** Deliveries per commodity. */
   deliveries: Record<string, number>;
   plan: BotPlan | null;
   turnInProgress: TurnInProgress | null;

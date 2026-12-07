@@ -102,6 +102,8 @@ On 2026-12-05 some starting city pairs gained a starting cash bonus that depends
 
 Also on 2026-12-05, a starting Private Contract whose starting city with the commodity is 3 segments from the destination became worth at least $6,000 (`moneyValue`, via the contract's `subtype: 'starting'` and `startingCities`). Bots value contracts with `moneyValue`; the planner passes the held contract itself (`planDelivery`'s `target.contract`), not just its commodity and destination, so the bonus counts in plans too.
 
+On 2026-12-07 the breadth and depth end-of-game bonuses were removed. The bots never planned for them; only their tie tally (`tieBreakdown`) counted them, and it no longer does, so tournament win rates from before then include them.
+
 Run Trains became once a turn on 2026-12-01, like every other action, and the Roundhouse's second engine may move any number of routes to meet the first. That meeting move follows the bot's own track like every engine move; a player's network is always connected, so the second engine can always reach the first.
 
 No open defaults remain. If a rules question comes up, mark the engine's choice `DEFAULT` in `engine/rulesData.ts`, list it here, and ask Jeff.
