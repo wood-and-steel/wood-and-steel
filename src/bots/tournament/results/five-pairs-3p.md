@@ -8,29 +8,29 @@ Pairs are assigned, not chosen. Every set of pairs is played in every turn order
 
 | Pair | Seats | Win rate | Margin | Ties | Fulfillment ties | Ties per round | Round to 20 | Starting contract ties | Market deliveries | Routes | Reads |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Montreal–Quebec City | 576 | 20.7% ±3.8 | -3.3 ±1.1 | 52.5 | 32.6 | 1.15 | 21.1 | 1.62 | 6.8 | 27.0 | handicapped |
-| Boston–Portland ME | 576 | 48.6% ±4.9 | +3.9 ±0.9 | 59.7 | 36.9 | 1.32 | 19.7 | 1.13 | 8.1 | 29.0 | favored |
-| New York–Philadelphia | 576 | 35.5% ±4.3 | +1.1 ±0.9 | 56.9 | 35.6 | 1.27 | 19.9 | 1.53 | 7.6 | 27.8 | leans ahead |
-| Norfolk–Raleigh | 576 | 37.2% ±4.8 | +0.7 ±1.0 | 56.1 | 35.0 | 1.25 | 19.9 | 1.39 | 7.5 | 27.9 |  |
-| Charleston–Savannah | 576 | 24.7% ±4.1 | -2.4 ±1.0 | 53.2 | 33.1 | 1.17 | 20.7 | 1.23 | 7.0 | 27.0 | handicapped |
+| Montreal–Quebec City | 576 | 20.8% ±3.7 | -3.1 ±1.0 | 52.9 | 32.9 | 1.16 | 21.2 | 1.62 | 6.9 | 27.2 | handicapped |
+| Boston–Portland ME | 576 | 48.4% ±4.9 | +3.9 ±0.9 | 59.8 | 37.0 | 1.33 | 19.7 | 1.13 | 8.2 | 29.1 | favored |
+| New York–Philadelphia | 576 | 35.3% ±4.3 | +1.0 ±0.9 | 57.0 | 35.7 | 1.27 | 19.9 | 1.53 | 7.6 | 27.9 | leans ahead |
+| Norfolk–Raleigh | 576 | 37.2% ±4.7 | +0.6 ±0.9 | 56.1 | 35.1 | 1.25 | 19.9 | 1.39 | 7.5 | 27.9 |  |
+| Charleston–Savannah | 576 | 24.9% ±4.1 | -2.3 ±0.9 | 53.4 | 33.2 | 1.18 | 20.7 | 1.23 | 7.0 | 27.1 | handicapped |
 
 ## By turn position
 
 | Turn position | Seats | Win rate | Margin | Ties | Fulfillment ties | Ties per round | Round to 20 | Starting contract ties | Market deliveries | Routes | Reads |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 960 | 33.3% ±3.3 | -0.6 ±0.7 | 55.1 | 34.3 | 1.22 | 20.4 | 1.37 | 7.3 | 27.6 |  |
-| 2 | 960 | 33.3% ±3.0 | +0.2 ±0.7 | 55.9 | 34.8 | 1.24 | 20.3 | 1.38 | 7.5 | 27.6 |  |
-| 3 | 960 | 33.4% ±2.9 | +0.4 ±0.7 | 56.0 | 34.8 | 1.24 | 20.2 | 1.38 | 7.4 | 28.0 |  |
+| 1 | 960 | 33.6% ±3.3 | -0.3 ±0.7 | 55.5 | 34.6 | 1.23 | 20.3 | 1.37 | 7.4 | 27.8 |  |
+| 2 | 960 | 33.4% ±3.0 | +0.2 ±0.7 | 56.1 | 34.9 | 1.24 | 20.3 | 1.38 | 7.5 | 27.7 |  |
+| 3 | 960 | 33.0% ±2.9 | +0.1 ±0.7 | 56.0 | 34.8 | 1.24 | 20.2 | 1.38 | 7.4 | 28.0 |  |
 
 ## Win rate by pair and turn position
 
 | Pair | 1 | 2 | 3 |
 |---|---|---|---|
-| Montreal–Quebec City | 20.3% (192) | 22.4% (192) | 19.3% (192) |
-| Boston–Portland ME | 47.4% (192) | 45.8% (192) | 52.6% (192) |
-| New York–Philadelphia | 33.9% (192) | 38.0% (192) | 34.6% (192) |
-| Norfolk–Raleigh | 38.5% (192) | 38.0% (192) | 34.9% (192) |
-| Charleston–Savannah | 26.6% (192) | 22.1% (192) | 25.5% (192) |
+| Montreal–Quebec City | 20.8% (192) | 22.9% (192) | 18.8% (192) |
+| Boston–Portland ME | 47.9% (192) | 45.3% (192) | 52.1% (192) |
+| New York–Philadelphia | 34.4% (192) | 37.5% (192) | 34.1% (192) |
+| Norfolk–Raleigh | 38.0% (192) | 39.1% (192) | 34.4% (192) |
+| Charleston–Savannah | 27.1% (192) | 22.1% (192) | 25.5% (192) |
 
 ## Head to head
 
@@ -38,8 +38,8 @@ In games where both pairs played: how often the row pair finished with more ties
 
 | Pair | Montreal–Quebec City | Boston–Portland ME | New York–Philadelphia | Norfolk–Raleigh | Charleston–Savannah |
 |---|---|---|---|---|---|
-| Montreal–Quebec City |  | 26.7% (288) | 39.1% (288) | 42.5% (288) | 44.1% (288) |
-| Boston–Portland ME | 73.3% (288) |  | 54.0% (288) | 58.9% (288) | 72.4% (288) |
-| New York–Philadelphia | 60.9% (288) | 46.0% (288) |  | 49.5% (288) | 57.6% (288) |
-| Norfolk–Raleigh | 57.5% (288) | 41.1% (288) | 50.5% (288) |  | 62.8% (288) |
-| Charleston–Savannah | 55.9% (288) | 27.6% (288) | 42.4% (288) | 37.2% (288) |  |
+| Montreal–Quebec City |  | 26.7% (288) | 39.9% (288) | 42.7% (288) | 43.8% (288) |
+| Boston–Portland ME | 73.3% (288) |  | 54.3% (288) | 58.7% (288) | 72.4% (288) |
+| New York–Philadelphia | 60.1% (288) | 45.7% (288) |  | 49.8% (288) | 57.3% (288) |
+| Norfolk–Raleigh | 57.3% (288) | 41.3% (288) | 50.2% (288) |  | 62.8% (288) |
+| Charleston–Savannah | 56.3% (288) | 27.6% (288) | 42.7% (288) | 37.2% (288) |  |

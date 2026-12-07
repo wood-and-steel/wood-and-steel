@@ -14,19 +14,19 @@ Win rate by pair. Fair is 33% at 3 players and 20% at 5. Intervals are 95%, clus
 
 | Pair | 3 players, Builder | 5 players, Builder | 3 players, Express | Reads |
 |---|---|---|---|---|
-| Boston–Portland ME | **40.3%** (35–46) | **30.1%** (25–35) | **49.3%** (43–56) | strong everywhere |
-| Philadelphia–Washington | 40.5% (33–49) | 23.8% (20–28) | 39.6% (29–51) | leans strong everywhere |
-| Norfolk–Raleigh | **39.9%** (34–45) | 23.8% (18–30) | 31.3% (25–38) | strong only at 3 players with Builder |
-| New York–Philadelphia | 32.3% (26–39) | **14.0%** (9–19) | 33.3% (26–40) | fair at 3, weak at 5 |
-| Charleston–Savannah | 28.0% (22–34) | **15.5%** (13–18) | 27.8% (22–34) | weak at 5, leans weak at 3 |
-| Montreal–Quebec City | **21.1%** (17–25) | **11.8%** (7–17) | **20.8%** (15–26) | weak everywhere |
+| Boston–Portland ME | **40.0%** (35–45) | **29.8%** (25–35) | **49.3%** (43–56) | strong everywhere |
+| Philadelphia–Washington | 40.1% (32–48) | 23.5% (18–29) | 39.6% (29–51) | leans strong everywhere |
+| Norfolk–Raleigh | **40.4%** (35–46) | 24.0% (18–30) | 30.8% (24–37) | strong only at 3 players with Builder |
+| New York–Philadelphia | 32.3% (26–39) | **13.8%** (8–19) | 34.7% (28–42) | fair at 3, weak at 5 |
+| Charleston–Savannah | 28.0% (22–34) | **15.6%** (13–18) | **27.3%** (22–33) | weak at 5 and with Express at 3, leans weak with Builder at 3 |
+| Montreal–Quebec City | **21.1%** (17–25) | **11.9%** (7–17) | **20.8%** (15–26) | weak everywhere |
 
 Bold: the interval excludes the fair share.
 
 - **The spread is large.** Boston–Portland ME wins about twice as often as Montreal–Quebec City at 3 players and 2.5 times as often at 5; head to head it finishes ahead of Montreal–Quebec City in 64–74% of games. For comparison, the best and worst strategies in the 4-player mixed tournament are 44% and 11%.
 - **The starting contract explains a little of it, mostly through where it sends you.** See [Starting contracts](#starting-contracts) below. The weak pairs end with fewer routes and fewer market deliveries, which points at geography: what's within reach in the first rounds.
-- **Neighbors matter at 5 players.** Norfolk–Raleigh wins 27–32% of games on seeds where New York–Philadelphia is the Philadelphia pair at the table, and 12–24% where its neighbor Philadelphia–Washington is. So at 5 players, which Philadelphia pair is taken changes Norfolk–Raleigh's chances too.
-- **Turn position:** no effect at 3 players (35%, 32%, 32% with Builder; 31%, 35%, 35% with Express). At 5 players, position 3 wins 26% and positions 1–2 about 16%, but with clustered intervals none of the five win rates differs from fair. The 5-player run has only 8 distinct seeds, so its turn-position cut is the noisiest number here.
+- **Neighbors matter at 5 players.** Norfolk–Raleigh wins 27–34% of games on seeds where New York–Philadelphia is the Philadelphia pair at the table, and 13–24% where its neighbor Philadelphia–Washington is. So at 5 players, which Philadelphia pair is taken changes Norfolk–Raleigh's chances too.
+- **Turn position:** no effect at 3 players (35%, 33%, 32% with Builder; 31%, 35%, 35% with Express). At 5 players, position 3 wins 26% and positions 1–2 about 16%, but with clustered intervals none of the five win rates differs from fair. The 5-player run has only 8 distinct seeds, so its turn-position cut is the noisiest number here.
 - **The game-end fix barely moved the 4-player baseline** (`summary.md`): win rates by strategy changed by 1–2 points.
 
 ### Starting contracts
@@ -54,7 +54,7 @@ These cells are small (tens to a few hundred seats each) and destination is tied
 
 - These are bots. Builder and Express agree on the ranking, but both use the same heuristic for routes and contracts. Human playtests choosing their own pairs are the check; the turn log ([TURN_LOG.md](TURN_LOG.md)) records each player's cities.
 - In play, the first players choose; the bots' own choice (`chooseStart`) scores pairs by commodities nearby, which doesn't track these results (it isn't used here).
-- Replay isn't quite exact: rerunning the same seeds changed 1 game in 384 (one where a seat made no deliveries all game), which moves win rates by a few tenths of a point. It doesn't change any finding.
+- Replay is exact. The first runs weren't quite: when two seats drew the same starting contract, both contracts usually got the same id (ids were commodity, city, and the millisecond), and that seat's deliveries went to the other seat's contract, so it made none all game. Whether the two were made in the same millisecond depended on timing, so reruns differed in a game or a few per 384. The results above are from reruns with unique ids (BOT_AGENT_GUIDE.md, Replay); win rates moved by at most a point, and Charleston–Savannah's lean at 3 players with Express became a clear weakness.
 - Intervals are clustered by seed. The 5-player run's 8 seeds make its intervals the least certain; more seeds (not more turn orders) would tighten them.
 
 ### Possible responses
@@ -79,21 +79,21 @@ Win rate, ±95% clustered by seed. Fair is 33.3% at 3 players and 20% at 5.
 
 | Pair | 3 players, as is | 3 players, bonus | 5 players, as is | 5 players, bonus |
 |---|---|---|---|---|
-| Montreal–Quebec City (bonus) | **20.7%** ±3.8 | 34.0% ±3.9 | **14.7%** ±2.3 | 18.9% ±2.5 |
-| Charleston–Savannah (bonus) | **24.7%** ±4.1 | 32.1% ±4.1 | **17.0%** ±2.4 | **23.3%** ±2.7 |
-| Boston–Portland ME | **48.6%** ±4.9 | **39.5%** ±4.2 | **29.4%** ±2.7 | **25.8%** ±2.7 |
-| Norfolk–Raleigh | 37.2% ±4.8 | 34.1% ±4.1 | 24.7% ±2.8 | 20.4% ±2.7 |
-| New York–Philadelphia | 35.5% ±4.3 | **26.9%** ±3.9 | **14.2%** ±2.1 | **11.6%** ±2.2 |
-| Best minus worst | 27.9 points | 12.6 points | 15.2 points | 14.2 points |
+| Montreal–Quebec City (bonus) | **20.8%** ±3.7 | 33.7% ±3.9 | **14.9%** ±2.4 | 19.3% ±2.6 |
+| Charleston–Savannah (bonus) | **24.9%** ±4.1 | 32.3% ±4.1 | **17.0%** ±2.4 | 22.7% ±2.7 |
+| Boston–Portland ME | **48.4%** ±4.9 | **39.3%** ±4.2 | **28.6%** ±2.7 | **25.3%** ±2.8 |
+| Norfolk–Raleigh | 37.2% ±4.7 | 34.5% ±4.1 | **25.2%** ±2.8 | 21.0% ±2.8 |
+| New York–Philadelphia | 35.3% ±4.3 | **26.9%** ±3.9 | **14.3%** ±2.2 | **11.7%** ±2.2 |
+| Best minus worst | 27.6 points | 12.4 points | 14.3 points | 13.6 points |
 
 Bold: the interval excludes the fair share.
 
-- **The bonus lifts both pairs to about fair.** At 3 players Montreal–Quebec City goes from 21% to 34% and Charleston–Savannah from 25% to 32%. At 5 players, 15% to 19% and 17% to 23%; Charleston–Savannah slightly overshoots.
+- **The bonus lifts both pairs to about fair.** At 3 players Montreal–Quebec City goes from 21% to 34% and Charleston–Savannah from 25% to 32%. At 5 players, 15% to 19% and 17% to 23%; Charleston–Savannah slightly overshoots, though not clear of fair.
 - **The other pairs pay for it, and New York–Philadelphia most.** It drops to 27% at 3 players and 12% at 5, becoming the weakest pair. It was already weak at 5 players without the bonus.
-- **Boston–Portland ME stays the strongest** (40% at 3 players, 26% at 5), though less so.
+- **Boston–Portland ME stays the strongest** (39% at 3 players, 25% at 5), though less so. Norfolk–Raleigh is a little ahead at 5 players without the bonus (25%).
 - **At 3 players the bonus halves the spread** between the best and worst pair. At 5 players it hardly changes it: the bottom pair is now New York–Philadelphia instead of Montreal–Quebec City, and Boston–Portland ME is still on top.
 - Turn position still has no effect in any of the four runs.
-- Without Philadelphia–Washington, Boston–Portland ME is stronger at 3 players than before (49% against 40%).
+- Without Philadelphia–Washington, Boston–Portland ME is stronger at 3 players than before (48% against 40%).
 
 So a flat $5,000 for the two weakest pairs works for them, but doesn't balance the set. Options to test next: a bonus for New York–Philadelphia too at 5 players, a smaller bonus for Charleston–Savannah at 5 players, or a smaller starting cash for Boston–Portland ME. The bonus is set per pair with `--bonus` and `--bonus-cities`; a bonus that differs by pair or player count would need a small change to the CLI.
 
@@ -105,20 +105,20 @@ Win rate, ±95% clustered by seed; the game's bonus in parentheses. Fair is 33.3
 
 | Pair | 3 players | 4 players | 5 players |
 |---|---|---|---|
-| Boston–Portland ME | **45.0%** ±4.8 | **33.8%** ±3.4 | 22.1% ±2.5 |
-| New York–Philadelphia | **40.9%** ±4.2 (+$2k) | 26.1% ±3.0 (+$3k) | 21.8% ±2.6 (+$4k) |
-| Norfolk–Raleigh | 32.7% ±4.3 | 25.5% ±3.1 | 19.2% ±2.6 (+$3k) |
-| Montreal–Quebec City | **24.3%** ±4.1 | 22.1% ±3.0 (+$4k) | **17.2%** ±2.4 (+$4k) |
-| Charleston–Savannah | **23.8%** ±3.7 | **17.6%** ±2.7 | 19.7% ±2.7 (+$2k) |
-| Best minus worst | 21 points | 16 points | 5 points |
+| Boston–Portland ME | **45.1%** ±4.8 | **33.8%** ±3.4 | 22.3% ±2.5 |
+| New York–Philadelphia | **40.7%** ±4.2 (+$2k) | 26.4% ±3.1 (+$3k) | 21.6% ±2.6 (+$4k) |
+| Norfolk–Raleigh | 32.7% ±4.3 | 25.4% ±3.0 | 19.6% ±2.6 (+$3k) |
+| Montreal–Quebec City | **24.5%** ±3.9 | 22.2% ±3.0 (+$4k) | **17.2%** ±2.4 (+$4k) |
+| Charleston–Savannah | **23.6%** ±3.7 | **17.3%** ±2.7 | 19.3% ±2.7 (+$2k) |
+| Best minus worst | 22 points | 16 points | 5 points |
 
 Bold: the interval excludes the fair share.
 
-- **5 players is balanced.** Every pair is within about 3 points of fair; the spread fell from 15 points to 5. Montreal–Quebec City is still a little behind (17%), but its margin is fair.
-- **3 players isn't.** Montreal–Quebec City and Charleston–Savannah have no bonus at 3 players and stay about 9 points below fair, as before. New York–Philadelphia's $2,000 pushes it from about fair (36% in the five-pair run) to 41%, alongside Boston–Portland ME (45%). In the earlier run, $5,000 for Montreal–Quebec City and Charleston–Savannah at 3 players brought both to fair.
-- **At 4 players, Charleston–Savannah is the one left behind** (18%, no bonus), and Boston–Portland ME is ahead (34%). Montreal–Quebec City and New York–Philadelphia are about fair with their bonuses.
-- The $6,000 starting contract minimum can't be separated from the bonuses in these runs. Montreal–Quebec City at 3 players, with no bonus in either run, went from 21% to 24%, which is within noise.
-- Turn position: no effect at 3 or 4 players. At 5 players, first is 23% and last 17%, each only just clear of fair on win rate and not on margin; probably noise, but worth watching.
+- **5 players is balanced.** Every pair is within about 3 points of fair; the spread fell from 14 points to 5. Montreal–Quebec City is still a little behind (17%), but its margin is fair.
+- **3 players isn't.** Montreal–Quebec City and Charleston–Savannah have no bonus at 3 players and stay about 9 points below fair, as before. New York–Philadelphia's $2,000 pushes it from about fair (35% in the five-pair run) to 41%, alongside Boston–Portland ME (45%). In the earlier run, $5,000 for Montreal–Quebec City and Charleston–Savannah at 3 players brought both to fair.
+- **At 4 players, Charleston–Savannah is the one left behind** (17%, no bonus), and Boston–Portland ME is ahead (34%). Montreal–Quebec City and New York–Philadelphia are about fair with their bonuses.
+- The $6,000 starting contract minimum can't be separated from the bonuses in these runs. Montreal–Quebec City at 3 players, with no bonus in either run, went from 21% to 25%, which is within noise.
+- Turn position: no effect at 3 or 4 players. At 5 players, first is 22% and last 17%; last is just clear of fair on both win rate and margin (−0.7 ±0.6 ties). Probably noise, but worth watching.
 
 Suggested next tuning: at 3 players, drop New York–Philadelphia's bonus and give Montreal–Quebec City and Charleston–Savannah about $4,000–5,000; at 4 players, give Charleston–Savannah about $3,000–4,000. Boston–Portland ME stays ahead at 3 and 4 players; if bonuses alone can't bring the others up to it, a smaller starting cash for it is the other lever.
 
@@ -128,30 +128,30 @@ Following the suggestion above, the game's bonuses changed: at 3 players Montrea
 
 | Pair | 3 players, tuned → rebalanced | 4 players, tuned → rebalanced |
 |---|---|---|
-| Boston–Portland ME | 45.0% → **41.0%** ±4.3 | 33.8% → **29.7%** ±3.2 |
-| Norfolk–Raleigh | 32.7% → 33.6% ±4.2 | 25.5% → 24.5% ±2.9 |
-| Montreal–Quebec City | 24.3% → 32.2% ±4.2 | 22.1% → 23.3% ±3.0 |
-| Charleston–Savannah | 23.8% → 30.1% ±3.9 | 17.6% → 23.0% ±3.0 |
-| New York–Philadelphia | 40.9% → 29.8% ±4.0 | 26.1% → 24.5% ±3.0 |
-| Best minus worst | 21 → 11 points | 16 → 7 points |
+| Boston–Portland ME | 45.1% → **40.8%** ±4.3 | 33.8% → **29.4%** ±3.1 |
+| Norfolk–Raleigh | 32.7% → 33.6% ±4.2 | 25.4% → 25.1% ±2.9 |
+| Montreal–Quebec City | 24.5% → 32.4% ±4.2 | 22.2% → 23.0% ±2.9 |
+| Charleston–Savannah | 23.6% → 29.8% ±4.0 | 17.3% → 23.3% ±3.1 |
+| New York–Philadelphia | 40.7% → 30.1% ±4.1 | 26.4% → 24.1% ±3.0 |
+| Best minus worst | 22 → 11 points | 16 → 6 points |
 
-Every pair but Boston–Portland ME is now within noise of fair at 3 and 4 players. Boston–Portland ME is still ahead by about 8 points at 3 players and 5 at 4; it has no bonus to remove, so a smaller starting cash for it is the remaining lever. At 3 players the first seat won 29.1% ±2.9, just short of fair; the earlier 3-player runs showed no turn-order effect, so watch it rather than act on it.
+Every pair but Boston–Portland ME is now within noise of fair at 3 and 4 players. Boston–Portland ME is still ahead by about 8 points at 3 players and 4 at 4; it has no bonus to remove, so a smaller starting cash for it is the remaining lever. At 3 players the first seat won 29.1% ±2.9, just short of fair on win rate though not on margin; the earlier 3-player runs showed no turn-order effect, so watch it rather than act on it.
 
 ### Without the breadth and depth bonuses
 
-The same games, replayed with each seat's breadth and depth bonuses recorded, then rescored without them (ties tie-broken by fulfillment ties, as before). The bots still played for those bonuses, so this is who would have won these games, not how play would change. The replay reproduced all but 11, 19 and 23 of the 960 games at 3, 4 and 5 players.
+The same games, with each seat's breadth and depth bonuses recorded, rescored without them (ties tie-broken by fulfillment ties, as before). The bots still played for those bonuses, so this is who would have won these games, not how play would change. (The first version of this replayed the tuned games and reproduced all but 11, 19 and 23 of the 960 at 3, 4 and 5 players: the contract id bug in [BOT_AGENT_GUIDE.md](BOT_AGENT_GUIDE.md), Replay. The tuned runs were rerun with it fixed, and this table is from those same games.)
 
 Breadth and depth are a big part of every score, 16–19 ties a seat against about 52 in all, and removing them changes the winner in 12% of games at 3 players, 13% at 4 and 19% at 5. But every pair earns about the same from them, so win rates by pair barely move:
 
 | Pair | 3 players | 4 players | 5 players |
 |---|---|---|---|
-| Boston–Portland ME | 44.8% → 44.6% | 33.8% → 33.1% | 21.8% → 21.6% |
-| New York–Philadelphia | 40.9% → 42.5% | 26.4% → 25.4% | 21.8% → 22.9% |
-| Norfolk–Raleigh | 32.7% → 32.1% | 24.7% → 27.1% | 19.2% → 19.4% |
-| Montreal–Quebec City | 24.1% → 25.4% | 22.1% → 22.1% | 17.1% → 18.3% |
-| Charleston–Savannah | 24.1% → **22.0%** | 18.1% → 17.4% | 20.2% → **17.9%** |
+| Boston–Portland ME | 45.1% → 44.8% | 33.8% → 33.1% | 22.3% → 21.7% |
+| New York–Philadelphia | 40.7% → 42.5% | 26.4% → 25.3% | 21.6% → 22.6% |
+| Norfolk–Raleigh | 32.7% → 32.1% | 25.4% → **27.8%** | 19.6% → 19.9% |
+| Montreal–Quebec City | 24.5% → 25.8% | 22.2% → 22.1% | 17.2% → 18.8% |
+| Charleston–Savannah | 23.6% → **21.4%** | 17.3% → 16.8% | 19.3% → **17.1%** |
 
-Changes are paired (same games), ±1.6–2.6 points at 95%. Only Charleston–Savannah's drop at 3 and 5 players (about 2 points) and Norfolk–Raleigh's rise at 4 (2.4) clear that. So the bonuses aren't what makes the pairs unequal, and removing them would leave the starting cash bonuses' tuning about where it is, with a little less for Charleston–Savannah.
+Changes are paired (same games), ±1.6–2.6 points at 95%. Only Charleston–Savannah's drop at 3 and 5 players (2.2 points each) and Norfolk–Raleigh's rise at 4 (2.4) clear that; Montreal–Quebec City's rise at 5 (1.6 ±1.6) is at the edge. So the bonuses aren't what makes the pairs unequal, and removing them would leave the starting cash bonuses' tuning about where it is, with a little less for Charleston–Savannah.
 
 ## Why the existing tournament can't answer it
 

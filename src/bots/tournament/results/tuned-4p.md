@@ -10,30 +10,30 @@ Pairs are assigned, not chosen. Every set of pairs is played in every turn order
 
 | Pair | Seats | Win rate | Margin | Ties | Fulfillment ties | Ties per round | Round to 20 | Starting contract ties | Market deliveries | Routes | Reads |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Montreal–Quebec City | 768 | 22.1% ±3.0 | +0.2 ±0.7 | 54.0 | 33.6 | 1.22 | 20.2 | 1.60 | 7.2 | 27.4 |  |
-| Boston–Portland ME | 768 | 33.8% ±3.4 | +2.4 ±0.7 | 56.1 | 35.0 | 1.28 | 19.7 | 1.14 | 7.3 | 27.4 | favored |
-| New York–Philadelphia | 768 | 26.1% ±3.0 | +0.8 ±0.7 | 54.7 | 34.3 | 1.26 | 19.7 | 1.51 | 6.9 | 27.4 | leans ahead |
-| Norfolk–Raleigh | 768 | 25.5% ±3.1 | -0.5 ±0.8 | 53.2 | 33.6 | 1.23 | 19.6 | 1.35 | 6.8 | 26.4 |  |
-| Charleston–Savannah | 768 | 17.6% ±2.7 | -2.8 ±0.7 | 51.0 | 31.9 | 1.16 | 20.5 | 1.23 | 6.5 | 25.8 | handicapped |
+| Montreal–Quebec City | 768 | 22.2% ±3.0 | +0.2 ±0.7 | 54.3 | 33.8 | 1.23 | 20.2 | 1.60 | 7.2 | 27.5 |  |
+| Boston–Portland ME | 768 | 33.8% ±3.4 | +2.3 ±0.7 | 56.2 | 35.0 | 1.28 | 19.7 | 1.14 | 7.3 | 27.4 | favored |
+| New York–Philadelphia | 768 | 26.4% ±3.1 | +0.8 ±0.7 | 54.7 | 34.3 | 1.26 | 19.7 | 1.51 | 6.9 | 27.4 | leans ahead |
+| Norfolk–Raleigh | 768 | 25.4% ±3.0 | -0.2 ±0.8 | 53.7 | 33.9 | 1.24 | 19.6 | 1.35 | 6.9 | 26.6 |  |
+| Charleston–Savannah | 768 | 17.3% ±2.7 | -3.1 ±0.7 | 50.9 | 31.8 | 1.16 | 20.5 | 1.23 | 6.5 | 25.8 | handicapped |
 
 ## By turn position
 
 | Turn position | Seats | Win rate | Margin | Ties | Fulfillment ties | Ties per round | Round to 20 | Starting contract ties | Market deliveries | Routes | Reads |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 960 | 26.6% ±2.7 | -0.1 ±0.7 | 53.7 | 33.6 | 1.23 | 19.9 | 1.38 | 6.9 | 26.8 |  |
-| 2 | 960 | 23.3% ±2.7 | -0.4 ±0.7 | 53.4 | 33.4 | 1.22 | 20.0 | 1.33 | 6.9 | 26.9 |  |
-| 3 | 960 | 24.6% ±2.7 | +0.1 ±0.7 | 53.9 | 33.8 | 1.23 | 19.9 | 1.40 | 7.0 | 26.7 |  |
-| 4 | 960 | 25.5% ±2.8 | +0.5 ±0.6 | 54.3 | 33.9 | 1.24 | 19.9 | 1.35 | 7.0 | 27.0 |  |
+| 1 | 960 | 26.6% ±2.7 | -0.1 ±0.7 | 53.9 | 33.7 | 1.23 | 19.9 | 1.38 | 6.9 | 26.9 |  |
+| 2 | 960 | 23.2% ±2.7 | -0.4 ±0.7 | 53.6 | 33.5 | 1.23 | 20.1 | 1.33 | 6.9 | 27.0 |  |
+| 3 | 960 | 25.0% ±2.7 | +0.2 ±0.7 | 54.1 | 33.9 | 1.24 | 19.9 | 1.40 | 7.0 | 26.8 |  |
+| 4 | 960 | 25.3% ±2.8 | +0.3 ±0.6 | 54.3 | 33.9 | 1.24 | 19.9 | 1.35 | 7.0 | 27.0 |  |
 
 ## Win rate by pair and turn position
 
 | Pair | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
-| Montreal–Quebec City | 20.3% (192) | 18.8% (192) | 24.2% (192) | 25.0% (192) |
+| Montreal–Quebec City | 20.8% (192) | 18.8% (192) | 24.7% (192) | 24.5% (192) |
 | Boston–Portland ME | 37.0% (192) | 34.4% (192) | 31.3% (192) | 32.6% (192) |
-| New York–Philadelphia | 27.1% (192) | 24.0% (192) | 26.6% (192) | 26.8% (192) |
-| Norfolk–Raleigh | 28.6% (192) | 24.2% (192) | 23.4% (192) | 25.5% (192) |
-| Charleston–Savannah | 19.8% (192) | 15.1% (192) | 17.7% (192) | 17.7% (192) |
+| New York–Philadelphia | 27.1% (192) | 24.0% (192) | 27.1% (192) | 27.3% (192) |
+| Norfolk–Raleigh | 28.1% (192) | 24.2% (192) | 23.7% (192) | 25.5% (192) |
+| Charleston–Savannah | 19.8% (192) | 14.6% (192) | 18.2% (192) | 16.4% (192) |
 
 ## Head to head
 
@@ -41,8 +41,8 @@ In games where both pairs played: how often the row pair finished with more ties
 
 | Pair | Montreal–Quebec City | Boston–Portland ME | New York–Philadelphia | Norfolk–Raleigh | Charleston–Savannah |
 |---|---|---|---|---|---|
-| Montreal–Quebec City |  | 42.1% (576) | 48.5% (576) | 50.4% (576) | 55.2% (576) |
-| Boston–Portland ME | 57.9% (576) |  | 53.5% (576) | 56.0% (576) | 61.9% (576) |
-| New York–Philadelphia | 51.5% (576) | 46.5% (576) |  | 51.0% (576) | 61.5% (576) |
-| Norfolk–Raleigh | 49.6% (576) | 44.0% (576) | 49.0% (576) |  | 56.8% (576) |
-| Charleston–Savannah | 44.8% (576) | 38.1% (576) | 38.5% (576) | 43.2% (576) |  |
+| Montreal–Quebec City |  | 42.4% (576) | 48.4% (576) | 49.9% (576) | 55.6% (576) |
+| Boston–Portland ME | 57.6% (576) |  | 53.1% (576) | 55.8% (576) | 62.6% (576) |
+| New York–Philadelphia | 51.6% (576) | 46.9% (576) |  | 50.8% (576) | 61.6% (576) |
+| Norfolk–Raleigh | 50.1% (576) | 44.2% (576) | 49.2% (576) |  | 57.4% (576) |
+| Charleston–Savannah | 44.4% (576) | 37.4% (576) | 38.4% (576) | 42.6% (576) |  |
