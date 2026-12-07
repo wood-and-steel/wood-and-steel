@@ -158,11 +158,11 @@ Randomness (contract generation, market expiration, railroad growth) lives in th
 
 During play the app shows each player's ties from fulfilled contracts (`contractTies`). At the end of a round in which a player reached `GAME_END_TIES`, the game moves to `game-end` and every device opens the final scores (`EndOfGameSheet.tsx`), from `finalScore()` and `rankFinalScores()` in `src/rules/finalScore.ts`:
 
-- Contracts, acquired independent railroads, breadth, depth, Monopoly (the Commodities Exchange commodity, trusted like the purchase), Regional Office and Challenger are scored.
+- Contracts, acquired independent railroads, Monopoly (the Commodities Exchange commodity, trusted like the purchase), Regional Office and Challenger are scored.
 - The West Coast bonus goes only to the first player to build to a West Coast city, which needs the players' networks, so the app asks: before the final scores, `WestCoastSheet.tsx` asks who reached it first (a button per player, or Nobody). Any player may answer, for everyone, with the `setWestCoastFirst` move (the only move in `game-end`); it's stored in `G.westCoastFirst` and can be changed from the final scores.
 - Tiebreakers aren't applied (the first one, most routes, needs the network). Equal totals share a rank, and the sheet says to break the tie at the table.
 
-The bots compute their own estimate in `src/bots/engine/scoring.ts`, using the formulas in `rulesData.ts` (`breadthBonus`, `depthBonus`, `MONOPOLY_TIES`, …). It doesn't score the West Coast bonus.
+The bots compute their own estimate in `src/bots/engine/scoring.ts`, using the formulas in `rulesData.ts` (`MONOPOLY_TIES`, `REGIONAL_OFFICE_END_TIES`, …). It doesn't score the West Coast bonus.
 
 ---
 

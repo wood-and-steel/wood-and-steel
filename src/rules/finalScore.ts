@@ -13,8 +13,6 @@ import {
   MONOPOLY_TIES,
   REGIONAL_OFFICE_END_TIES,
   WEST_COAST_END_TIES,
-  breadthBonus,
-  depthBonus,
 } from './rulesData';
 
 type ScoredPlayer = Pick<
@@ -25,8 +23,6 @@ type ScoredPlayer = Pick<
 export type FinalScoreLineKey =
   | 'contracts'
   | 'acquisitions'
-  | 'breadth'
-  | 'depth'
   | 'monopoly'
   | 'regionalOffice'
   | 'challenger'
@@ -35,7 +31,7 @@ export type FinalScoreLineKey =
 export interface FinalScoreLine {
   key: FinalScoreLineKey;
   label: string;
-  /** What earned it, e.g. "14 deliveries" or "Coal, delivered 4 times". */
+  /** What earned it, e.g. "14 deliveries" or "Coal, 6 cities". */
   detail: string;
   ties: number;
 }
@@ -62,11 +58,6 @@ export function finalScore(
   westCoastFirst?: string | null
 ): FinalScore {
   const delivered = contracts.filter((c) => c.playerID === playerID && c.fulfilled);
-  const counts = new Map<string, number>();
-  for (const c of delivered) counts.set(c.commodity, (counts.get(c.commodity) ?? 0) + 1);
-  // The most-delivered commodity; on a tie, the one delivered first.
-  let most: [string, number] | null = null;
-  for (const entry of counts) if (!most || entry[1] > most[1]) most = entry;
 
   const lines: FinalScoreLine[] = [
     {
@@ -85,20 +76,6 @@ export function finalScore(
     detail: plural(player.railroadsAcquired, 'railroad', 'railroads'),
     ties: player.railroadsAcquired * ACQUISITION_TIES,
   });
-  bonus({
-    key: 'breadth',
-    label: 'Breadth',
-    detail: plural(counts.size, 'commodity', 'different commodities'),
-    ties: breadthBonus(counts.size),
-  });
-  if (most) {
-    bonus({
-      key: 'depth',
-      label: 'Depth',
-      detail: `${formatCommodity(most[0])}, delivered ${plural(most[1], 'time', 'times')}`,
-      ties: depthBonus(most[1]),
-    });
-  }
   const monopoly = player.upgrades.includes('commodities-exchange') ? player.exchangeCommodity : null;
   if (monopoly) {
     const suppliers = commodities.get(monopoly)?.cities.length ?? 0;

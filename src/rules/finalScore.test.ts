@@ -19,7 +19,7 @@ const delivered = (commodity: string, destinationKey: string, playerID = '0'): C
 });
 
 describe('finalScore', () => {
-  test('scores contracts, acquisitions, breadth and depth from deliveries', () => {
+  test('scores contracts and acquisitions, with no bonus for breadth or depth of deliveries', () => {
     const contracts = [
       delivered('coal', 'Boston'),
       delivered('coal', 'Chicago'),
@@ -33,10 +33,8 @@ describe('finalScore', () => {
     expect(score.lines).toEqual([
       { key: 'contracts', label: 'Contracts fulfilled', detail: '4 deliveries', ties: contractTies },
       { key: 'acquisitions', label: 'Railroads acquired', detail: '2 railroads', ties: 2 },
-      { key: 'breadth', label: 'Breadth', detail: '2 different commodities', ties: 2 },
-      { key: 'depth', label: 'Depth', detail: 'Coal, delivered 3 times', ties: 4 },
     ]);
-    expect(score.total).toBe(contractTies + 2 + 2 + 4);
+    expect(score.total).toBe(contractTies + 2);
   });
 
   test('adds Monopoly, Regional Office and Challenger only when earned', () => {

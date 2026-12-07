@@ -119,7 +119,7 @@ interface BotRecord {
   debt: number;
   centralDebtServicePaid: boolean;  // one-time Central-region service
   westernDeliveryMade: boolean;     // ongoing service from then on
-  deliveries: Record<string /* commodity */, number>;   // breadth and depth bonuses
+  deliveries: Record<string /* commodity */, number>;   // deliveries per commodity
   exchangeCommodity: string | null; // Commodities Exchange choice (the board records bought or not, not which)
   plan: BotPlan | null;         // current multi-turn intent, kept between turns for stickiness
   turnInProgress: { turn: number; steps: string[] } | null;  // for resume after reload
@@ -145,7 +145,7 @@ The engine builds a `BotWorld` from `G`/`ctx`, the board state, and the bot's re
 - **Finances:** contract payout (`moneyValue`), Upgraded Stations +$3,000, the Mountain and Challenger 1⅓× bonus, debt service by region history, borrowing in $5,000 steps, and repaying $5,000 or $10,000 down to a $15,000 floor.
 - **Engine placement:** a newly bought engine that isn't a trade-in goes in any city on the bot's network, chosen by its plan (usually the next pickup city). A replacement takes the old engine's city, as the rules say.
 - **Movement:** engine distance (`engineDistance`, including the Service Yard bonus), pickup en route, a delivery ending movement unless the bot has a Timetable, Roundhouse transfers, and Railyard supply within two segments.
-- **Scoring:** fulfillment ties (`railroadTieValue`), commodity breadth and depth bonuses, monopoly ties, Regional Office end-of-game ties, and the Challenger's 2 ties. The app doesn't track the bonuses yet, so the engine scores them itself from the rules.
+- **Scoring:** fulfillment ties (`railroadTieValue`), acquired railroads, monopoly ties, Regional Office end-of-game ties, and the Challenger's 2 ties. (The breadth and depth bonuses were removed from the rules on 2026-12-07.)
 - **Availability rules:** market contracts need a Mogul or better; Service Yard needs a Consolidation owned by any player; one Hub per city; Regional Office eligibility; at most two engines; per-turn action limits (one or two actions, each kind once a turn, Run Trains included, so each engine runs at most once).
 - **Legal actions and application:** `listActions(world)` and `applyAction(world, action)` work on a copy, so the policy can try sequences. Each action also yields its **effects**: app moves, board ops, bot-record changes, and narration lines.
 

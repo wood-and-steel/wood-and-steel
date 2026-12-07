@@ -547,8 +547,6 @@ Then every player adds these end-of-game bonuses to the Railroad Ties they earne
 
 | Bonus | Railroad Ties |
 |---|---|
-| **Breadth:** each different Commodity you've delivered | 1 each for the first 8; 2 each for the next 4; 3 each after 12 |
-| **Depth:** your most-delivered Commodity | 1 + the number of times you delivered it |
 | **[Independent Railroads](#acquire-an-independent-railroad)** you acquired | 1 each |
 | **Monopoly** ([Commodities Exchange](#commodities-exchange)) | 2, 3 or 4 |
 | **[Regional Office](#regional-office)** | 2 |
@@ -567,11 +565,9 @@ tie, the player with the most upgrades wins. If they are still tied, they share 
 > |---|---|
 > | Contracts fulfilled (18 deliveries) | 40 |
 > | 2 Independent Railroads acquired | 2 |
-> | Breadth: 10 different Commodities (8 × 1, then 2 × 2) | 12 |
-> | Depth: Coal, delivered 4 times (1 + 4) | 5 |
 > | Monopoly in Coal (6 cities) | 4 |
 > | Regional Office | 2 |
-> | **Total** | **65** |
+> | **Total** | **48** |
 
 > 📲 When the round ends, the app asks who reached the West Coast first. Any player answers for everyone. Then it shows the winner and the final scores, highest first, with each player's bonuses. Break any tie for first at the table. **Game ended** in the top bar reopens the final scores, where **Change** corrects the West Coast answer.
 
