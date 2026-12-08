@@ -14,6 +14,11 @@
   background-color: var(--color-bg-light);
 }
 
+/* Every button on the screen is one height, matching the name field and the bot dropdown */
+.waitingScreen .button {
+  height: var(--waiting-control-height);
+}
+
 /* On phones the page's own padding is the margin; the content adds none at the sides */
 .waitingScreen__content {
   width: 100%;
@@ -107,9 +112,19 @@
   color: var(--color-text);
 }
 
+/* The name field with Save and Cancel beside it */
+.waitingScreen__nameRow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
 .waitingScreen__nameInput {
-  width: 100%;
-  padding: var(--spacing-sm);
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  height: var(--waiting-control-height);
+  padding: 0 var(--spacing-sm);
   font-size: var(--font-size-body);
   border: var(--border-width-md) solid var(--color-border);
   border-radius: var(--radius-sm);
@@ -128,21 +143,21 @@
 }
 
 .waitingScreen__savingIndicator {
+  display: block;
+  margin-top: var(--spacing-xs);
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }
 
-/* Save and Cancel under the name: the name changes only when Save is pressed */
+/* Save and Cancel beside the name: the name changes only when Save is pressed */
 .waitingScreen__nameActions {
   display: flex;
-  align-items: center;
+  flex: none;
   gap: var(--spacing-sm);
-  margin-top: var(--spacing-sm);
 }
 
 .waitingScreen__nameActions .button {
-  height: var(--button-height-full);
-  min-width: 5.5rem;
+  min-width: 3.5rem;
 }
 
 .waitingScreen__saveButton:not(:disabled) {
@@ -262,7 +277,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-xs);
-  height: var(--button-height-turn);
 }
 
 .waitingScreen__shuffleIcon {
@@ -361,7 +375,7 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-sm);
-  padding: var(--spacing-sm) var(--spacing-md);
+  padding: var(--spacing-xs) var(--spacing-md);
   background-color: var(--color-bg-primary);
   border-bottom: var(--border-width-md) solid var(--color-border-subtle);
 }
@@ -513,10 +527,6 @@
 
   .waitingScreen__nameSection {
     padding: var(--spacing-lg);
-  }
-
-  .waitingScreen__playerItem {
-    padding: var(--spacing-md) var(--spacing-lg);
   }
 
   .waitingScreen__actions {

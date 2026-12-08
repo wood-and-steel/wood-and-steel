@@ -63,6 +63,8 @@
   --button-height-full: 2.5rem;
   /* The Home toolbar's Undo, Actions and End Turn: a little taller than other buttons, for thumbs */
   --button-height-turn: 2rem;
+  /* The waiting screen's buttons, name field and bot strategy dropdown all share one height */
+  --waiting-control-height: 2rem;
   /* Avatars are fixed-size rounded tiles, border included */
   --avatar-size: 1.725rem; /* height */
   --avatar-width: 2.5rem;

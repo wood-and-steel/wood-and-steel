@@ -587,41 +587,43 @@ export function WaitingForPlayersScreen({
               <label className="waitingScreen__nameLabel" htmlFor="playerName">
                 Your name
               </label>
-              <input
-                id="playerName"
-                type="text"
-                className="waitingScreen__nameInput"
-                value={draftName}
-                onChange={(e) => {
-                  setDraftName(e.target.value);
-                  setNameStatus("");
-                }}
-                onKeyDown={handleNameKeyDown}
-                placeholder="Enter your name"
-                maxLength={20}
-                disabled={isSavingName}
-              />
-              <div className="waitingScreen__nameActions">
-                <button
-                  type="button"
-                  className="button waitingScreen__saveButton"
-                  onClick={handleNameSave}
-                  disabled={nameUnchanged || isSavingName}
-                >
-                  {isSavingName ? "Saving..." : "Save"}
-                </button>
-                <button
-                  type="button"
-                  className="button"
-                  onClick={handleNameCancel}
-                  disabled={draftName === savedName || isSavingName}
-                >
-                  Cancel
-                </button>
-                <span className="waitingScreen__savingIndicator" role="status">
-                  {nameStatus}
-                </span>
+              <div className="waitingScreen__nameRow">
+                <input
+                  id="playerName"
+                  type="text"
+                  className="waitingScreen__nameInput"
+                  value={draftName}
+                  onChange={(e) => {
+                    setDraftName(e.target.value);
+                    setNameStatus("");
+                  }}
+                  onKeyDown={handleNameKeyDown}
+                  placeholder="Enter your name"
+                  maxLength={20}
+                  disabled={isSavingName}
+                />
+                <div className="waitingScreen__nameActions">
+                  <button
+                    type="button"
+                    className="button waitingScreen__saveButton"
+                    onClick={handleNameSave}
+                    disabled={nameUnchanged || isSavingName}
+                  >
+                    {isSavingName ? "Saving..." : "Save"}
+                  </button>
+                  <button
+                    type="button"
+                    className="button"
+                    onClick={handleNameCancel}
+                    disabled={draftName === savedName || isSavingName}
+                  >
+                    Cancel
+                  </button>
+                </div>
               </div>
+              <span className="waitingScreen__savingIndicator" role="status">
+                {nameStatus}
+              </span>
             </div>
 
             <fieldset className="waitingScreen__colorSection">

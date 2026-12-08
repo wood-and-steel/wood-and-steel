@@ -56,7 +56,9 @@
 .botSeats__select {
   flex: 1;
   min-width: 0;
-  padding: var(--spacing-xs) var(--spacing-sm);
+  box-sizing: border-box;
+  height: var(--waiting-control-height);
+  padding: 0 var(--spacing-sm);
   font: inherit;
   border: var(--border-width-md) solid var(--color-border);
   border-radius: var(--radius-sm);
