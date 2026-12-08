@@ -79,7 +79,7 @@ export const STARTING_CASH = 10000;
  */
 export const STARTING_CASH_BONUSES: Readonly<Record<string, Readonly<Partial<Record<number, number>>>>> = {
   'Montreal|Quebec City': { 3: 4000, 4: 4000, 5: 4000 },
-  'Boston|Portland ME': { 3: -3000, 4: -2000 },
+  'Boston|Portland ME': { 3: -3000, 4: -3000 },
   'New York|Philadelphia': { 4: 3000, 5: 4000 },
   'Norfolk|Raleigh': { 5: 3000 },
   'Charleston|Savannah': { 3: 5000, 4: 4000, 5: 3000 },

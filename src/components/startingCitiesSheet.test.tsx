@@ -20,7 +20,7 @@ describe('StartingCitiesSheet', () => {
     setUp(4);
     expect(screen.getByRole('button', { name: 'New York & Philadelphia With a $3K starting cash bonus' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Montreal & Quebec City With a $4K starting cash bonus' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Boston & Portland ME With a $2K starting cash penalty' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Boston & Portland ME With a $3K starting cash penalty' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Charleston & Savannah With a $4K starting cash bonus' })).toBeInTheDocument();
   });
 
