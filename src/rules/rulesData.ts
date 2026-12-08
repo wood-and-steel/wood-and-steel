@@ -73,18 +73,19 @@ export const CHALLENGER_END_TIES = 2;
 export const STARTING_CASH = 10000;
 
 /**
- * Extra starting cash for choosing some starting city pairs, by number of players. A pair or
- * player count not listed here has no bonus. Keys are the pair's cities joined by "|", in the
+ * Extra starting cash for choosing some starting city pairs, by number of players; a negative
+ * amount is a penalty, taken from starting cash. A pair or player count not listed here has none. Keys are the pair's cities joined by "|", in the
  * order of `STARTING_CITY_PAIRS` (`src/data/startingRoutes.ts`).
  */
 export const STARTING_CASH_BONUSES: Readonly<Record<string, Readonly<Partial<Record<number, number>>>>> = {
   'Montreal|Quebec City': { 3: 4000, 4: 4000, 5: 4000 },
+  'Boston|Portland ME': { 3: -3000, 4: -2000 },
   'New York|Philadelphia': { 4: 3000, 5: 4000 },
   'Norfolk|Raleigh': { 5: 3000 },
   'Charleston|Savannah': { 3: 5000, 4: 4000, 5: 3000 },
 };
 
-/** The starting cash bonus for choosing this starting pair in a game of `numPlayers`; 0 for none. */
+/** The starting cash bonus (negative: penalty) for choosing this starting pair in a game of `numPlayers`; 0 for none. */
 export function startingCashBonus(pair: readonly [string, string], numPlayers: number): number {
   return STARTING_CASH_BONUSES[`${pair[0]}|${pair[1]}`]?.[numPlayers] ?? 0;
 }

@@ -376,7 +376,8 @@ function checkAndApply(world: BotWorld, action: Action): ApplyResult {
     next.bot.cash += bonus;
     move({ name: 'generateStartingContract', args: [[pair[0], pair[1]], world.playerID] });
     narrate(
-      `chose starting cities ${pair[0]} & ${pair[1]}` + (bonus > 0 ? ` with a ${money(bonus)} starting cash bonus` : '')
+      `chose starting cities ${pair[0]} & ${pair[1]}` +
+        (bonus > 0 ? ` with a ${money(bonus)} starting cash bonus` : bonus < 0 ? ` with a ${money(-bonus)} starting cash penalty` : '')
     );
     // The move ends the turn itself.
     next.turnState = emptyTurnState();

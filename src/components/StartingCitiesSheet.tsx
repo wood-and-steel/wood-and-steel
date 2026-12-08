@@ -43,6 +43,8 @@ export function StartingCitiesSheet({ G, ctx, playerID, onSelect }: StartingCiti
                 <span className="sheet__label">Taken by {owner[1].name.trim() || "another player"}</span>
               ) : bonus > 0 ? (
                 <span className="sheet__label">With a {formatMoney(bonus)} starting cash bonus</span>
+              ) : bonus < 0 ? (
+                <span className="sheet__label">With a {formatMoney(-bonus)} starting cash penalty</span>
               ) : null}
             </ListRow>
           );
