@@ -208,37 +208,6 @@ export function isDeviceInGame(metadata: Record<string, unknown> | null | undefi
   return !!deviceId && !!seats && Object.prototype.hasOwnProperty.call(seats, deviceId);
 }
 
-export async function switchToGame(
-  code: string
-): Promise<boolean> {
-  const operation = 'switchToGame';
-
-  if (!isValidGameCode(code)) {
-    console.error(`[${operation}] Invalid game code format:`, code);
-    return false;
-  }
-
-  const normalizedCode = normalizeGameCode(code);
-
-  try {
-    const adapter = getAdapter();
-    const exists = await adapter.gameExists(normalizedCode);
-    if (!exists) {
-      console.warn(`[${operation}] Game not found:`, normalizedCode);
-      return false;
-    }
-
-    setCurrentGameCode(normalizedCode);
-    return true;
-  } catch (e) {
-    rethrowIfCloudUnavailable(e);
-    const err = e as Error;
-    console.error(`[${operation}] Unexpected error switching to game "${normalizedCode}":`, err.message);
-    console.error(`[${operation}] Error details:`, e);
-    return false;
-  }
-}
-
 export async function deleteGame(
   code: string
 ): Promise<boolean> {
@@ -259,11 +228,6 @@ export async function deleteGame(
     console.error(`[${operation}] Error details:`, e);
     return false;
   }
-}
-
-export async function listGameCodes(): Promise<string[]> {
-  const games = await listGames();
-  return games.map((game) => game.code).sort();
 }
 
 export async function gameExists(code: string): Promise<boolean> {

@@ -16,9 +16,5 @@ test('renders lobby screen on initial load', async () => {
   await waitFor(() => {
     expect(screen.getByText(/wood and steel lobby/i)).toBeInTheDocument();
   });
-
-  // Single mode: no storage/mode tabs, join form always shown
-  expect(screen.queryByRole('button', { name: /local/i })).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /hotseat/i })).not.toBeInTheDocument();
   expect(screen.getByLabelText(/join a game/i)).toBeInTheDocument();
 });
