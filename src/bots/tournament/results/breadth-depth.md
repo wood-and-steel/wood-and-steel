@@ -9,7 +9,7 @@ Each game's winner is found twice: with final ties as scored, and with each seat
 - **Breadth and depth are a third of every score** (16–18 ties of 51–56), and winners earn a little more of them (about 21). Taking them out changes the winner in 11–15% of games.
 - **The ranking of strategies doesn't change.** Builder stays far ahead (46%, 40% and 42% at 3, 4 and 5 players without them) and Speculator last. Builder earns the most breadth and depth, but it wins on contracts.
 - **Changes beyond noise:** at 3 players, Regionalist gains 4.6 points and Merchant loses 3.4. At 5 players Merchant loses 2.2 (just at the edge). Merchant leans on breadth and depth more than the others; Regionalist less.
-- **Starting pairs barely move.** Charleston–Savannah loses 3.0 points at 3 players; Boston–Portland ME loses 2.1 at 4 players and New York–Philadelphia gains 2.0 at 5 (both just at the edge); the rest are within noise. This matches the fixed-pair experiment ([STARTING_PAIRS_EXPERIMENT.md](../../../../docs/STARTING_PAIRS_EXPERIMENT.md), Without the breadth and depth bonuses).
+- **Starting pairs barely move.** Charleston–Savannah loses 3.0 points at 3 players; Boston–Portland ME loses 2.1 at 4 players and New York–Philadelphia gains 2.0 at 5 (both just at the edge); the rest are within noise. This matches the fixed-pair experiment ([STARTING_PAIRS_EXPERIMENT.md](../../../../docs/STARTING_PAIRS_EXPERIMENT.md), Open items).
 - Here bots choose their starting cities at random and strategies are mixed, so pair win rates also carry each seat's strategy luck; the fixed-pair experiment is the cleaner test of the pairs.
 
 
