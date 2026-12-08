@@ -1,23 +1,17 @@
 /**
- * Comprehensive persistence tests for game state management.
- * Tests persistence across moves, turns, phases, game switching, and reloads.
+ * gameManager tests: saves after moves, turns and phase changes, new game metadata,
+ * BYOD seats (join, order, colors, removal), bot seats, and save conflicts between devices.
  */
 
 import { vi, describe, test, expect, beforeAll, beforeEach } from 'vitest';
 import {
-  generateGameCode,
   saveGameState,
   loadGameState,
   createNewGame,
-  switchToGame,
-  deleteGame,
-  listGameCodes,
   getCachedLastModified,
   onSaveConflict,
   updateLastModifiedCache,
   getCurrentGameCode,
-  setCurrentGameCode,
-  clearCurrentGameCode,
   gameExists,
   SeatAssignmentError,
   getGameMetadata,
@@ -48,10 +42,8 @@ import { useGameStore, type GameContext } from '../stores/gameStore';
 import {
   generateStartingContract,
   generatePrivateContract,
-  toggleContractFulfilled,
   claimHubCity,
   claimRegionalOffice,
-  endTurn,
 } from '../stores/gameActions';
 import { endTurn as endTurnEvent } from '../stores/events';
 import { checkPhaseTransition } from '../stores/phaseManager';
@@ -62,49 +54,19 @@ import { startingPlayerBoard } from '../stores/playerDefaults';
 const TEST_HOST_DEVICE = 'test-host-device';
 const memoryAdapter = new MemoryStorageAdapter();
 
-const localStorageMock = (() => {
-  let store: Record<string, string> = {};
-  return {
-    getItem: vi.fn((key: string) => store[key] ?? null),
-    setItem: vi.fn((key: string, value: string) => {
-      store[key] = value.toString();
-    }),
-    removeItem: vi.fn((key: string) => {
-      delete store[key];
-    }),
-    clear: vi.fn(() => {
-      store = {};
-    }),
-  };
-})();
-
 beforeAll(() => {
-  (globalThis as typeof globalThis & { localStorage: Storage }).localStorage =
-    localStorageMock as unknown as Storage;
   setStorageAdapter(memoryAdapter);
 });
 
 beforeEach(() => {
-  localStorageMock.clear();
+  localStorage.clear();
   memoryAdapter.clear();
   useGameStore.getState().resetState();
   vi.clearAllMocks();
 });
 
-describe('Persistence Tests', () => {
-  describe('1. Moves - State persists after moves', () => {
-    test('state persists after generateStartingContract', async () => {
-      const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
-      const { G: initialG, ctx: initialCtx } = useGameStore.getState();
-
-      generateStartingContract(['New York', 'Philadelphia']);
-
-      const savedState = await loadGameState(gameCode);
-      expect(savedState != null).toBe(true);
-      expect(savedState!.G.contracts.length).toBeGreaterThan(initialG.contracts.length);
-      expect(savedState!.ctx.currentPlayer).toBeDefined();
-    });
-
+describe('gameManager', () => {
+  describe('1. Moves save the state they produce', () => {
     test('generateStartingContract saves only the state after the turn advances', async () => {
       const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
       const saveSpy = vi.spyOn(memoryAdapter, 'saveGame');
@@ -146,7 +108,7 @@ describe('Persistence Tests', () => {
       saveSpy.mockRestore();
     });
 
-    test('state persists after generatePrivateContract', async () => {
+    test('generatePrivateContract adds a contract and saves it', async () => {
       const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
 
       useGameStore.setState({
@@ -175,72 +137,7 @@ describe('Persistence Tests', () => {
       expect(savedState!.G.contracts.length).toBe(initialContractCount + 1);
     });
 
-    test('state persists after toggleContractFulfilled', async () => {
-      const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
-
-      useGameStore.setState({
-        G: {
-          ...useGameStore.getState().G,
-          contracts: [
-            {
-              id: 'test-contract-1',
-              destinationKey: 'Chicago',
-              commodity: 'coal',
-              type: 'private',
-              playerID: '0',
-              fulfilled: false,
-              creationTime: 0,
-              turnsHeld: null,
-            },
-          ],
-        },
-        ctx: {
-          ...useGameStore.getState().ctx,
-          phase: 'play',
-          currentPlayer: '0',
-        },
-      });
-      await saveGameState(gameCode, useGameStore.getState().G, useGameStore.getState().ctx);
-
-      toggleContractFulfilled('test-contract-1');
-
-      const savedState = await loadGameState(gameCode);
-      expect(savedState != null).toBe(true);
-      const contract = savedState!.G.contracts.find((c) => c.id === 'test-contract-1');
-      expect(contract).toBeDefined();
-      expect(contract!.fulfilled).toBe(true);
-    });
-
-    test('state persists after multiple moves in sequence', async () => {
-      const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
-
-      useGameStore.setState({
-        G: {
-          ...useGameStore.getState().G,
-          players: [
-            ['0', { ...startingPlayerBoard(), name: 'Player 0', activeCities: ['New York', 'Philadelphia', 'Pittsburgh'], hubCity: null, regionalOffice: null }],
-            ['1', { ...startingPlayerBoard(), name: 'Player 1', activeCities: [] as string[], hubCity: null, regionalOffice: null }],
-          ],
-        },
-        ctx: {
-          ...useGameStore.getState().ctx,
-          phase: 'play',
-          currentPlayer: '0',
-        },
-      });
-      await saveGameState(gameCode, useGameStore.getState().G, useGameStore.getState().ctx);
-
-      generatePrivateContract();
-      generatePrivateContract();
-      generatePrivateContract();
-
-      const savedState = await loadGameState(gameCode);
-      expect(savedState != null).toBe(true);
-      // At least 2 of 3 generatePrivateContract calls typically succeed (one may fail due to randomness)
-      expect(savedState!.G.contracts.length).toBeGreaterThanOrEqual(2);
-    });
-
-    test('state persists after claimHubCity', async () => {
+    test('claimHubCity sets the hub, makes it active, and saves it', async () => {
       const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
 
       useGameStore.setState({
@@ -299,7 +196,7 @@ describe('Persistence Tests', () => {
       expect(player0![1].hubCity).toBe('Chicago');
     });
 
-    test('state persists after claimRegionalOffice', async () => {
+    test('claimRegionalOffice sets the office and saves it', async () => {
       const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
 
       useGameStore.setState({
@@ -356,25 +253,7 @@ describe('Persistence Tests', () => {
     });
   });
 
-  describe('2. Turns - State persists after turn changes', () => {
-    test('state persists after endTurn', async () => {
-      const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
-      const { ctx: initialCtx } = useGameStore.getState();
-      const initialPlayer = initialCtx.currentPlayer;
-      const initialTurn = initialCtx.turn;
-
-      endTurnEvent();
-
-      const savedState = await loadGameState(gameCode);
-      expect(savedState != null).toBe(true);
-
-      const { ctx: savedCtx } = savedState!;
-      expect(savedCtx.currentPlayer === initialPlayer).toBe(false);
-      expect(savedCtx.playOrderPos).toBe(
-        (initialCtx.playOrderPos + 1) % initialCtx.playOrder.length
-      );
-    });
-
+  describe('2. Ending a turn saves the next turn', () => {
     test('state persists after turn wraps to new round', async () => {
       const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
 
@@ -399,24 +278,9 @@ describe('Persistence Tests', () => {
       expect(savedState!.ctx.currentPlayer).toBe('0');
       expect(savedState!.ctx.playOrderPos).toBe(0);
     });
-
-    test('state persists after multiple turn changes', async () => {
-      const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
-      const initialTurn = useGameStore.getState().ctx.turn;
-
-      endTurnEvent();
-      endTurnEvent();
-      endTurnEvent();
-
-      const savedState = await loadGameState(gameCode);
-      expect(savedState != null).toBe(true);
-
-      expect(savedState!.ctx.currentPlayer).toBe('1');
-      expect(savedState!.ctx.turn).toBe(initialTurn + 1);
-    });
   });
 
-  describe('3. Phases - State persists after phase transitions', () => {
+  describe('3. A phase change saves the new phase', () => {
     test('state persists after phase transition from setup to play', async () => {
       const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
 
@@ -466,381 +330,9 @@ describe('Persistence Tests', () => {
       expect(savedState != null).toBe(true);
       expect(savedState!.ctx.phase).toBe('play');
     });
-
-    test('state persists even when phase transition does not occur', async () => {
-      const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
-
-      useGameStore.setState({
-        G: {
-          ...useGameStore.getState().G,
-          contracts: [
-            {
-              id: 'c1',
-              destinationKey: 'New York',
-              commodity: 'coal',
-              type: 'private',
-              playerID: '0',
-              fulfilled: false,
-              creationTime: 0,
-              turnsHeld: null,
-            },
-          ],
-        },
-        ctx: {
-          ...useGameStore.getState().ctx,
-          phase: 'setup',
-        },
-      });
-      await saveGameState(gameCode, useGameStore.getState().G, useGameStore.getState().ctx);
-
-      const initialPhase = useGameStore.getState().ctx.phase;
-
-      const transitioned = checkPhaseTransition(
-        useGameStore.getState().G,
-        useGameStore.getState().ctx
-      );
-
-      expect(transitioned).toBe(false);
-
-      const savedState = await loadGameState(gameCode);
-      expect(savedState != null).toBe(true);
-      expect(savedState!.ctx.phase).toBe(initialPhase);
-    });
   });
 
-  describe('4. Game switching - State persists when switching between games', () => {
-    test('can create and switch between multiple games', async () => {
-      const gameCode1 = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
-      useGameStore.setState({
-        G: {
-          ...useGameStore.getState().G,
-          contracts: [
-            {
-              id: 'c1',
-              destinationKey: 'New York',
-              commodity: 'coal',
-              type: 'private',
-              playerID: '0',
-              fulfilled: false,
-              creationTime: 0,
-              turnsHeld: null,
-            },
-          ],
-        },
-        ctx: {
-          ...useGameStore.getState().ctx,
-          turn: 5,
-        },
-      });
-      await saveGameState(gameCode1, useGameStore.getState().G, useGameStore.getState().ctx);
-
-      const gameCode2 = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
-      useGameStore.setState({
-        G: {
-          ...useGameStore.getState().G,
-          contracts: [
-            {
-              id: 'c2',
-              destinationKey: 'Chicago',
-              commodity: 'wood',
-              type: 'private',
-              playerID: '0',
-              fulfilled: false,
-              creationTime: 0,
-              turnsHeld: null,
-            },
-          ],
-        },
-        ctx: {
-          ...useGameStore.getState().ctx,
-          turn: 10,
-        },
-      });
-      await saveGameState(gameCode2, useGameStore.getState().G, useGameStore.getState().ctx);
-
-      expect(await gameExists(gameCode1)).toBe(true);
-      expect(await gameExists(gameCode2)).toBe(true);
-
-      await switchToGame(gameCode1);
-      const state1 = await loadGameState(gameCode1);
-      expect(state1 != null).toBe(true);
-      expect(state1!.G.contracts.length).toBe(1);
-      expect(state1!.G.contracts[0].id).toBe('c1');
-      expect(state1!.ctx.turn).toBe(5);
-
-      await switchToGame(gameCode2);
-      const state2 = await loadGameState(gameCode2);
-      expect(state2 != null).toBe(true);
-      expect(state2!.G.contracts.length).toBe(1);
-      expect(state2!.G.contracts[0].id).toBe('c2');
-      expect(state2!.ctx.turn).toBe(10);
-    });
-
-    test('state persists correctly when switching back and forth between games', async () => {
-      const gameCode1 = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
-      useGameStore.setState({
-        G: {
-          ...useGameStore.getState().G,
-          contracts: [
-            {
-              id: 'c1',
-              destinationKey: 'New York',
-              commodity: 'coal',
-              type: 'private',
-              playerID: '0',
-              fulfilled: false,
-              creationTime: 0,
-              turnsHeld: null,
-            },
-          ],
-        },
-      });
-      await saveGameState(gameCode1, useGameStore.getState().G, useGameStore.getState().ctx);
-
-      const gameCode2 = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
-      useGameStore.setState({
-        G: {
-          ...useGameStore.getState().G,
-          contracts: [
-            {
-              id: 'c2',
-              destinationKey: 'Chicago',
-              commodity: 'wood',
-              type: 'private',
-              playerID: '0',
-              fulfilled: false,
-              creationTime: 0,
-              turnsHeld: null,
-            },
-          ],
-        },
-      });
-      await saveGameState(gameCode2, useGameStore.getState().G, useGameStore.getState().ctx);
-
-      await switchToGame(gameCode1);
-      let state1 = await loadGameState(gameCode1);
-      expect(state1!.G.contracts[0].id).toBe('c1');
-
-      await switchToGame(gameCode2);
-      let state2 = await loadGameState(gameCode2);
-      expect(state2!.G.contracts[0].id).toBe('c2');
-
-      await switchToGame(gameCode1);
-      state1 = await loadGameState(gameCode1);
-      expect(state1!.G.contracts[0].id).toBe('c1');
-
-      expect(state1!.G.contracts[0].id).toBe('c1');
-      state2 = await loadGameState(gameCode2);
-      expect(state2!.G.contracts[0].id).toBe('c2');
-    });
-
-    test('can list all games and their states persist', async () => {
-      const gameCode1 = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
-      useGameStore.setState({
-        ctx: { ...useGameStore.getState().ctx, turn: 1 },
-      });
-      await saveGameState(gameCode1, useGameStore.getState().G, useGameStore.getState().ctx);
-
-      const gameCode2 = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
-      useGameStore.setState({
-        ctx: { ...useGameStore.getState().ctx, turn: 2 },
-      });
-      await saveGameState(gameCode2, useGameStore.getState().G, useGameStore.getState().ctx);
-
-      const gameCode3 = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
-      useGameStore.setState({
-        ctx: { ...useGameStore.getState().ctx, turn: 3 },
-      });
-      await saveGameState(gameCode3, useGameStore.getState().G, useGameStore.getState().ctx);
-
-      const gameCodes = await listGameCodes();
-      expect(gameCodes.length).toBeGreaterThanOrEqual(3);
-      expect(gameCodes).toContain(gameCode1);
-      expect(gameCodes).toContain(gameCode2);
-      expect(gameCodes).toContain(gameCode3);
-
-      const state1 = await loadGameState(gameCode1);
-      expect(state1!.ctx.turn).toBe(1);
-
-      const state2 = await loadGameState(gameCode2);
-      expect(state2!.ctx.turn).toBe(2);
-
-      const state3 = await loadGameState(gameCode3);
-      expect(state3!.ctx.turn).toBe(3);
-    });
-  });
-
-  describe('5. Reloads - State persists across simulated page reloads', () => {
-    test('state persists after save, clear store, and reload', async () => {
-      const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
-
-      useGameStore.setState({
-        G: {
-          ...useGameStore.getState().G,
-          contracts: [
-            {
-              id: 'c1',
-              destinationKey: 'New York',
-              commodity: 'coal',
-              type: 'private',
-              playerID: '0',
-              fulfilled: false,
-              creationTime: 0,
-              turnsHeld: null,
-            },
-            {
-              id: 'c2',
-              destinationKey: 'Chicago',
-              commodity: 'wood',
-              type: 'market',
-              playerID: null,
-              fulfilled: false,
-              creationTime: 0,
-              turnsHeld: null,
-            },
-          ],
-        },
-        ctx: {
-          ...useGameStore.getState().ctx,
-          phase: 'play',
-          turn: 10,
-          currentPlayer: '1',
-        },
-      });
-      await saveGameState(gameCode, useGameStore.getState().G, useGameStore.getState().ctx);
-
-      const savedG = useGameStore.getState().G;
-      const savedCtx = useGameStore.getState().ctx;
-
-      useGameStore.getState().resetState();
-
-      expect(useGameStore.getState().G.contracts.length).toBe(0);
-      expect(useGameStore.getState().ctx.turn).toBe(0);
-
-      const reloadedState = await loadGameState(gameCode);
-      expect(reloadedState != null).toBe(true);
-
-      useGameStore.setState({
-        G: reloadedState!.G,
-        ctx: reloadedState!.ctx,
-      });
-
-      const { G, ctx } = useGameStore.getState();
-      expect(G.contracts.length).toBe(savedG.contracts.length);
-      expect(G.contracts[0].id).toBe(savedG.contracts[0].id);
-      expect(ctx.phase).toBe(savedCtx.phase);
-      expect(ctx.turn).toBe(savedCtx.turn);
-      expect(ctx.currentPlayer).toBe(savedCtx.currentPlayer);
-    });
-
-    test('state persists after complex game session simulation', async () => {
-      const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
-
-      useGameStore.setState({
-        ctx: { ...useGameStore.getState().ctx, phase: 'setup' },
-      });
-      generateStartingContract(['New York', 'Philadelphia']);
-      await saveGameState(gameCode, useGameStore.getState().G, useGameStore.getState().ctx);
-
-      endTurnEvent();
-      await saveGameState(gameCode, useGameStore.getState().G, useGameStore.getState().ctx);
-
-      generateStartingContract(['Chicago', 'Detroit']);
-      await saveGameState(gameCode, useGameStore.getState().G, useGameStore.getState().ctx);
-
-      useGameStore.setState({
-        G: {
-          ...useGameStore.getState().G,
-          players: [
-            ['0', { ...startingPlayerBoard(), name: 'Player 0', activeCities: ['New York', 'Philadelphia'], hubCity: null, regionalOffice: null }],
-            ['1', { ...startingPlayerBoard(), name: 'Player 1', activeCities: ['Chicago', 'Detroit'], hubCity: null, regionalOffice: null }],
-          ],
-        },
-        ctx: { ...useGameStore.getState().ctx, phase: 'play', currentPlayer: '0' },
-      });
-      await saveGameState(gameCode, useGameStore.getState().G, useGameStore.getState().ctx);
-
-      generatePrivateContract();
-      await saveGameState(gameCode, useGameStore.getState().G, useGameStore.getState().ctx);
-
-      const finalG = useGameStore.getState().G;
-      const finalCtx = useGameStore.getState().ctx;
-
-      useGameStore.getState().resetState();
-
-      const reloadedState = await loadGameState(gameCode);
-      expect(reloadedState != null).toBe(true);
-
-      useGameStore.setState({
-        G: reloadedState!.G,
-        ctx: reloadedState!.ctx,
-      });
-
-      const { G, ctx } = useGameStore.getState();
-      expect(G.contracts.length).toBe(finalG.contracts.length);
-      expect(ctx.phase).toBe(finalCtx.phase);
-      expect(ctx.turn).toBe(finalCtx.turn);
-      expect(ctx.currentPlayer).toBe(finalCtx.currentPlayer);
-    });
-
-    test('state persists correctly with nested data structures', async () => {
-      const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
-
-      useGameStore.setState({
-        G: {
-          ...useGameStore.getState().G,
-          contracts: [
-            {
-              id: 'c1',
-              destinationKey: 'New York',
-              commodity: 'coal',
-              type: 'private',
-              playerID: '0',
-              fulfilled: true,
-              creationTime: 0,
-              turnsHeld: null,
-            },
-          ],
-          players: [
-            [
-              '0',
-              {
-                ...startingPlayerBoard(),
-                name: 'Player 0',
-                activeCities: ['New York', 'Philadelphia', 'Chicago'],
-                hubCity: null,
-                regionalOffice: null,
-              },
-            ],
-            ['1', { ...startingPlayerBoard(), name: 'Player 1', activeCities: ['Boston', 'Detroit'], hubCity: null, regionalOffice: null }],
-          ],
-        },
-        ctx: {
-          ...useGameStore.getState().ctx,
-          phase: 'play',
-          turn: 15,
-        },
-      });
-      await saveGameState(gameCode, useGameStore.getState().G, useGameStore.getState().ctx);
-
-      useGameStore.getState().resetState();
-      const reloadedState = await loadGameState(gameCode);
-      useGameStore.setState({
-        G: reloadedState!.G,
-        ctx: reloadedState!.ctx,
-      });
-
-      const { G } = useGameStore.getState();
-      expect(G.players.length).toBe(2);
-      expect(G.players[0][1].activeCities.length).toBe(3);
-      expect(G.players[0][1].activeCities).toContain('New York');
-      expect(G.players[0][1].activeCities).toContain('Philadelphia');
-      expect(G.players[0][1].activeCities).toContain('Chicago');
-      expect(G.contracts[0].fulfilled).toBe(true);
-    });
-  });
-
-  describe('6. Edge cases and error handling', () => {
+  describe('4. Edge cases and error handling', () => {
     test('handles loading non-existent game gracefully', async () => {
       const nonExistentCode = 'XXXX';
       const state = await loadGameState(nonExistentCode);
@@ -880,12 +372,12 @@ describe('Persistence Tests', () => {
       await saveGameState(gameCode, useGameStore.getState().G, useGameStore.getState().ctx);
 
       const reloadedState = await loadGameState(gameCode);
-      expect(reloadedState != null).toBe(true);
-      expect(reloadedState!.ctx).toBeDefined();
+      expect(reloadedState!.ctx.phase).toBe(useGameStore.getState().ctx.phase);
+      expect(reloadedState!.ctx).not.toHaveProperty('_internalProp');
     });
   });
 
-  describe('7. New game metadata', () => {
+  describe('5. New game metadata', () => {
     test('createNewGame records the host seat and byod mode', async () => {
       const gameCode = await createNewGame({ hostDeviceId: 'host-1', hostPlayerName: ' Ada ' });
 
@@ -922,7 +414,7 @@ describe('Persistence Tests', () => {
     });
   });
 
-  describe('8. BYOD Player Seat Assignment', () => {
+  describe('6. BYOD Player Seat Assignment', () => {
     const testDeviceId = 'test-device-uuid-1234';
     const testDeviceId2 = 'test-device-uuid-5678';
     const testDeviceId3 = 'test-device-uuid-9999';

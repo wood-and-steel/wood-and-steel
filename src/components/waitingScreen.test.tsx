@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import React from 'react';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { WaitingForPlayersScreen } from './WaitingForPlayersScreen';
 import { StorageProvider } from '../providers/StorageProvider';
@@ -55,6 +55,10 @@ beforeEach(async () => {
   await updatePlayerName(code, 'ana', 'Ana');
   await assignPlayerSeat(code, 'ben');
   await updatePlayerName(code, 'ben', 'Ben');
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe('Your name', () => {
@@ -213,7 +217,32 @@ test('Start Game waits for a pending reorder', async () => {
   });
   const start = await screen.findByRole('button', { name: 'Start Game' });
   await waitFor(() => expect(start).toBeEnabled());
+
+  // Hold the reorder's write until the test lets it go
+  let releaseWrite!: () => void;
+  const writeHeld = new Promise<void>((resolve) => {
+    releaseWrite = resolve;
+  });
+  const write = adapter.updateGameMetadata.bind(adapter);
+  const update = vi.spyOn(adapter, 'updateGameMetadata').mockImplementation(async (...args) => {
+    await writeHeld;
+    return write(...args);
+  });
+
+  // An unmocked shuffle can deal the same order (1 in 24 with four seats), and that writes nothing.
+  // Fisher-Yates with every pick 0: [Hana, Ana, Ben, Cleo] -> [Ana, Ben, Cleo, Hana]
+  const random = vi.spyOn(Math, 'random').mockReturnValue(0);
   fireEvent.click(screen.getByRole('button', { name: 'Shuffle' }));
+  random.mockRestore();
   expect(start).toBeDisabled();
+
+  await waitFor(() => expect(update).toHaveBeenCalled());
+  expect(start).toBeDisabled();
+  expect(orderedSeatKeys(await metadata())).toEqual([HOST, 'ana', 'ben', 'cleo']);
+
+  await act(async () => {
+    releaseWrite();
+  });
+  await waitFor(async () => expect(orderedSeatKeys(await metadata())).toEqual(['ana', 'ben', 'cleo', HOST]));
   await waitFor(() => expect(start).toBeEnabled());
 });
