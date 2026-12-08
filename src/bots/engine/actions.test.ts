@@ -43,9 +43,9 @@ describe('turn order and phase', () => {
   test('setup: a pair with a starting cash penalty takes it from the bot’s cash', () => {
     const world = makeWorld({ phase: 'setup', players: { '0': { activeCities: [] }, '1': { activeCities: [] }, '2': { activeCities: [] } } });
     const { effects, world: next } = apply(world, { type: 'chooseStartingCities', pair: ['Boston', 'Portland ME'] });
-    expect(lines(effects)).toEqual(['Chose starting cities Boston & Portland ME with a $3,000 starting cash penalty']);
-    expect(next.bot.cash).toBe(7000);
-    expect(next.players.find(([id]) => id === '0')![1].cash).toBe(7000);
+    expect(lines(effects)).toEqual(['Chose starting cities Boston & Portland ME with a $5,000 starting cash penalty']);
+    expect(next.bot.cash).toBe(5000);
+    expect(next.players.find(([id]) => id === '0')![1].cash).toBe(5000);
   });
 
   test('the starting engine is placed first, on a network city', () => {
