@@ -18,7 +18,7 @@ describe('startingCashBonus', () => {
       [0, 0, 0, 0], // Boston – Portland ME
       [0, 0, 3000, 4000], // New York – Philadelphia
       [0, 0, 0, 3000], // Norfolk – Raleigh
-      [0, 5000, 4000, 2000], // Charleston – Savannah
+      [0, 5000, 4000, 3000], // Charleston – Savannah
     ]);
   });
 

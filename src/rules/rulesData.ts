@@ -81,7 +81,7 @@ export const STARTING_CASH_BONUSES: Readonly<Record<string, Readonly<Partial<Rec
   'Montreal|Quebec City': { 3: 4000, 4: 4000, 5: 4000 },
   'New York|Philadelphia': { 4: 3000, 5: 4000 },
   'Norfolk|Raleigh': { 5: 3000 },
-  'Charleston|Savannah': { 3: 5000, 4: 4000, 5: 2000 },
+  'Charleston|Savannah': { 3: 5000, 4: 4000, 5: 3000 },
 };
 
 /** The starting cash bonus for choosing this starting pair in a game of `numPlayers`; 0 for none. */
