@@ -142,7 +142,11 @@ export function WaitingForPlayersScreen({
   const [metadata, setMetadata] = React.useState<Partial<GameMetadata> | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
   const [isStarting, setIsStarting] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
+  /** Why the latest load failed; the next successful load clears it. */
+  const [loadError, setLoadError] = React.useState<string | null>(null);
+  /** Why the latest action failed; stays until the next action, so polling doesn't hide it. */
+  const [actionError, setActionError] = React.useState<string | null>(null);
+  const error = actionError ?? loadError;
   const [notice, setNotice] = React.useState<string | null>(null);
 
   const [draftName, setDraftName] = React.useState("");
@@ -155,6 +159,8 @@ export function WaitingForPlayersScreen({
   /** The order being written, shown until the write lands so a poll doesn't show the old one. */
   const [pendingOrder, setPendingOrder] = React.useState<string[] | null>(null);
   const orderWriteRef = React.useRef(0);
+  /** Order writes run one at a time, in order, so an older one can't land after a newer one. */
+  const orderQueueRef = React.useRef<Promise<void>>(Promise.resolve());
   const [drag, setDrag] = React.useState<{ key: string; to: number } | null>(null);
   const listRef = React.useRef<HTMLOListElement>(null);
   const [menuFor, setMenuFor] = React.useState<string | null>(null);
@@ -176,7 +182,7 @@ export function WaitingForPlayersScreen({
     try {
       const latest = (await storage.getMetadata(gameCode)) as Partial<GameMetadata> | null;
       if (!latest) {
-        setError("Failed to load game data");
+        setLoadError("Failed to load game data");
         return;
       }
       setMetadata(latest);
@@ -184,8 +190,10 @@ export function WaitingForPlayersScreen({
       const seat = latest.playerSeats?.[deviceId] ?? null;
       if (seat) {
         hadSeatRef.current = true;
-      } else if (hadSeatRef.current) {
+      } else if (hadSeatRef.current || isFirstRefresh.current) {
+        // Removed by the host, now or before this device (re)loaded the screen
         hadSeatRef.current = false;
+        isFirstRefresh.current = false;
         onRemoved?.();
         return;
       }
@@ -200,10 +208,10 @@ export function WaitingForPlayersScreen({
         isFirstRefresh.current = false;
       }
 
-      setError(null);
+      setLoadError(null);
     } catch (e) {
       console.error("[WaitingForPlayersScreen] Error loading data:", e);
-      setError("Failed to load game data");
+      setLoadError("Failed to load game data");
     } finally {
       setIsLoading(false);
     }
@@ -261,11 +269,12 @@ export function WaitingForPlayersScreen({
 
     setIsSavingName(true);
     setNameStatus("");
+    setActionError(null);
     try {
       const result = await storage.updateMyPlayerName(gameCode, trimmedDraft);
       if (!result.success) {
         console.error("[WaitingForPlayersScreen] Failed to save name:", result.error);
-        setError("Failed to save name");
+        setActionError("Failed to save name");
       } else {
         if (typeof localStorage !== "undefined") {
           localStorage.setItem(BYOD_PLAYER_NAME_KEY, trimmedDraft);
@@ -276,7 +285,7 @@ export function WaitingForPlayersScreen({
       }
     } catch (e) {
       console.error("[WaitingForPlayersScreen] Error saving name:", e);
-      setError("Failed to save name");
+      setActionError("Failed to save name");
     } finally {
       setIsSavingName(false);
     }
@@ -303,11 +312,12 @@ export function WaitingForPlayersScreen({
 
     setIsChoosingColor(true);
     setColorStatus("");
+    setActionError(null);
     try {
       const result = await storage.chooseMyColor(gameCode, color);
       if (!result.success) {
         console.error("[WaitingForPlayersScreen] Failed to choose color:", result.error);
-        setError("Failed to change color");
+        setActionError("Failed to change color");
       } else if (result.displaced) {
         const other = seatName(result.displaced.seatKey, playerSeats[result.displaced.seatKey]);
         const theirs = playerColorName(result.displaced.color);
@@ -320,7 +330,7 @@ export function WaitingForPlayersScreen({
       await refreshData();
     } catch (e) {
       console.error("[WaitingForPlayersScreen] Error choosing color:", e);
-      setError("Failed to change color");
+      setActionError("Failed to change color");
     } finally {
       setIsChoosingColor(false);
     }
@@ -330,23 +340,28 @@ export function WaitingForPlayersScreen({
   const baseOrder: string[] = pendingOrder ?? seatKeys;
   const shownOrder: string[] = drag ? moveKey(baseOrder, drag.key, drag.to) : baseOrder;
 
-  const commitOrder = async (order: string[]) => {
-    if (sameOrder(order, baseOrder)) return;
+  const commitOrder = (order: string[]) => {
+    if (isStarting || sameOrder(order, baseOrder)) return;
     const write = ++orderWriteRef.current;
     setPendingOrder(order);
-    try {
-      const result = await storage.setSeatOrder(gameCode, order);
-      if (!result.success) {
-        console.error("[WaitingForPlayersScreen] Failed to reorder players:", result.error);
-        setError("Failed to reorder players");
+    setActionError(null);
+    orderQueueRef.current = orderQueueRef.current.then(async () => {
+      try {
+        const result = await storage.setSeatOrder(gameCode, order);
+        if (!result.success) {
+          console.error("[WaitingForPlayersScreen] Failed to reorder players:", result.error);
+          setActionError("Failed to reorder players");
+        }
+      } catch (e) {
+        console.error("[WaitingForPlayersScreen] Error reordering players:", e);
+        setActionError("Failed to reorder players");
       }
-      await refreshData();
-    } catch (e) {
-      console.error("[WaitingForPlayersScreen] Error reordering players:", e);
-      setError("Failed to reorder players");
-    } finally {
-      if (orderWriteRef.current === write) setPendingOrder(null);
-    }
+      // Only the last queued write refreshes and shows the stored order
+      if (orderWriteRef.current === write) {
+        await refreshData();
+        if (orderWriteRef.current === write) setPendingOrder(null);
+      }
+    });
   };
 
   const handleShuffle = () => {
@@ -355,7 +370,7 @@ export function WaitingForPlayersScreen({
   };
 
   const handleGripPointerDown = (e: React.PointerEvent<HTMLSpanElement>, key: string) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || isStarting) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture?.(e.pointerId);
     setMenuFor(null);
@@ -406,31 +421,34 @@ export function WaitingForPlayersScreen({
     const key = menuFor;
     const name = seatName(key, playerSeats[key]);
     setMenuFor(null);
+    setActionError(null);
     try {
       const result = await storage.removePlayerSeat(gameCode, key);
       if (!result.success) {
         console.error("[WaitingForPlayersScreen] Failed to remove player:", result.error);
-        setError(`Failed to remove ${name}`);
+        setActionError(`Failed to remove ${name}`);
       } else {
         setNotice(`${name} was removed. Their seat is open again.`);
       }
       await refreshData();
     } catch (e) {
       console.error("[WaitingForPlayersScreen] Error removing player:", e);
-      setError(`Failed to remove ${name}`);
+      setActionError(`Failed to remove ${name}`);
     }
   };
 
   const handleStartGame = async () => {
-    if (!isHost || !allPlayersJoined) return;
+    if (!isHost || !allPlayersJoined || pendingOrder) return;
 
     setIsStarting(true);
+    setMenuFor(null);
+    setActionError(null);
     try {
       const result = await storage.startBYODGame(gameCode);
 
       if (!result.success) {
         console.error("[WaitingForPlayersScreen] Failed to start game:", result.error);
-        setError(`Failed to start game: ${result.error}`);
+        setActionError(`Failed to start game: ${result.error}`);
         setIsStarting(false);
         return;
       }
@@ -440,7 +458,7 @@ export function WaitingForPlayersScreen({
       }
     } catch (e) {
       console.error("[WaitingForPlayersScreen] Error starting game:", e);
-      setError("Failed to start game");
+      setActionError("Failed to start game");
       setIsStarting(false);
     }
   };
@@ -540,7 +558,7 @@ export function WaitingForPlayersScreen({
                   type="button"
                   className="button"
                   onClick={handleNameCancel}
-                  disabled={nameUnchanged || isSavingName}
+                  disabled={draftName === savedName || isSavingName}
                 >
                   Cancel
                 </button>
@@ -585,7 +603,7 @@ export function WaitingForPlayersScreen({
                 type="button"
                 className="button waitingScreen__shuffleButton"
                 onClick={handleShuffle}
-                disabled={joinedCount < 2}
+                disabled={joinedCount < 2 || isStarting}
               >
                 <svg className="waitingScreen__shuffleIcon" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
@@ -646,6 +664,7 @@ export function WaitingForPlayersScreen({
                       aria-label={`Options for ${name}`}
                       aria-haspopup="menu"
                       aria-expanded={menuFor === seatKey}
+                      disabled={isStarting}
                       onClick={(e) => toggleMenu(e, seatKey)}
                     >
                       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -709,7 +728,7 @@ export function WaitingForPlayersScreen({
               <button
                 className="button waitingScreen__startButton"
                 onClick={handleStartGame}
-                disabled={!allPlayersJoined || isStarting}
+                disabled={!allPlayersJoined || isStarting || pendingOrder != null}
               >
                 {isStarting ? "Starting..." : "Start Game"}
               </button>

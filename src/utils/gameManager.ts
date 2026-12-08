@@ -184,9 +184,20 @@ function addSeatPatch(current: GameMetadata, seatKey: string, seat: PlayerSeat):
   };
 }
 
-/** The patch that removes a seat. */
+/**
+ * Every seat with its resolved color written in. A seat without a stored color (games from before
+ * colors) gets one from its place in the order, so write it before the order changes.
+ */
+function seatsWithColors(current: GameMetadata): Record<string, PlayerSeat> {
+  const colors = seatColors(current);
+  const seats: Record<string, PlayerSeat> = {};
+  for (const [key, seat] of Object.entries(current.playerSeats ?? {})) seats[key] = { ...seat, color: colors[key] };
+  return seats;
+}
+
+/** The patch that removes a seat. The others keep their colors. */
 function removeSeatPatch(current: GameMetadata, seatKey: string): Record<string, unknown> {
-  const remaining = { ...(current.playerSeats ?? {}) };
+  const remaining = seatsWithColors(current);
   delete remaining[seatKey];
   return { playerSeats: remaining, seatOrder: orderedSeatKeys(current).filter((key) => key !== seatKey) };
 }
@@ -1148,7 +1159,7 @@ export async function setSeatOrder(
           return { result: { success: false, error: SeatAssignmentError.GAME_STARTED } };
         }
         const seatOrder = orderedSeatKeys({ playerSeats, seatOrder: [...order, ...orderedSeatKeys(current)] });
-        return { result: { success: true }, patch: { seatOrder } };
+        return { result: { success: true }, patch: { seatOrder, playerSeats: seatsWithColors(current) } };
       },
       SEAT_UPDATE_OUTCOMES
     );
@@ -1193,8 +1204,7 @@ export async function chooseSeatColor(
         const myOldColor = colors[deviceId];
         if (myOldColor === color) return { result: { success: true } };
 
-        const updated: Record<string, PlayerSeat> = {};
-        for (const [key, seat] of Object.entries(playerSeats)) updated[key] = { ...seat, color: colors[key] };
+        const updated = seatsWithColors(current);
         updated[deviceId].color = color;
 
         let displaced: ChooseColorResult['displaced'];

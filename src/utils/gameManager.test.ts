@@ -1644,6 +1644,18 @@ describe('11. Seat order and colors (waiting screen)', () => {
     expect(orderedSeatKeys(await metadata())).toEqual(['ben', 'ana', TEST_HOST_DEVICE]);
   });
 
+  test('reordering and removing keep the colors of seats from before colors were stored', async () => {
+    const m = await metadata();
+    const seats = Object.fromEntries(
+      Object.entries(m.playerSeats!).map(([key, seat]) => [key, { joinedAt: seat.joinedAt, playerName: seat.playerName }])
+    );
+    await updateGameMetadata(gameCode, { playerSeats: seats, seatOrder: [TEST_HOST_DEVICE, 'ana', 'ben'] });
+    await setSeatOrder(gameCode, TEST_HOST_DEVICE, ['ben', 'ana', TEST_HOST_DEVICE]);
+    expect(seatColors(await metadata())).toEqual({ [TEST_HOST_DEVICE]: GOLD, ana: RED, ben: BLUE });
+    await removePlayerSeat(gameCode, TEST_HOST_DEVICE, 'ben');
+    expect(seatColors(await metadata())).toEqual({ [TEST_HOST_DEVICE]: GOLD, ana: RED });
+  });
+
   test('only the host can set the order', async () => {
     expect(await setSeatOrder(gameCode, 'ana', ['ana'])).toEqual({ success: false, error: SeatAssignmentError.NOT_HOST });
   });

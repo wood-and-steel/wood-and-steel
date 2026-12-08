@@ -314,12 +314,21 @@ const AppContent = (): React.ReactElement => {
         if (newPlayerID) {
           setMyPlayerID(newPlayerID);
           console.info('[App] PlayerID updated after phase transition:', newPlayerID);
+        } else if (!(await storage.getMySeat(currentGameCode))) {
+          // No seat at all (the host removed this device before starting): it will never get a
+          // playerID, so go back to the lobby with the code ready to join another game.
+          storage.clearCurrentGameCode();
+          setSelectedGame(null);
+          setLobbyMode(true);
+          setCurrentGameCodeState(null);
+          setJoinFormPrefill(currentGameCode, NOT_PLAYING_MESSAGE);
+          console.info('[App] Device has no seat in the started game, returning to lobby:', currentGameCode);
         }
       }
     };
 
     updatePlayerID();
-  }, [currentGameCode, currentPhase, myPlayerID, storage]);
+  }, [currentGameCode, currentPhase, myPlayerID, storage, setSelectedGame, setLobbyMode, setJoinFormPrefill]);
 
   // Handler to enter a game
   const handleEnterGame = React.useCallback(

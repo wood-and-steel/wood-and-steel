@@ -82,6 +82,15 @@ describe('Your name', () => {
     expect(screen.getByText('Saved')).toBeInTheDocument();
   });
 
+  test('Cancel restores a cleared name', async () => {
+    await renderScreen('ana');
+    const input = screen.getByLabelText('Your name');
+    fireEvent.change(input, { target: { value: '   ' } });
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(input).toHaveValue('Ana');
+  });
+
   test('Enter saves and Escape cancels', async () => {
     await renderScreen('ana');
     const input = screen.getByLabelText('Your name');
@@ -176,4 +185,35 @@ test('a removed player is sent back to the lobby', async () => {
   await renderScreen('ben', { onRemoved });
   await removePlayerSeat(code, HOST, 'ben');
   await waitFor(() => expect(onRemoved).toHaveBeenCalledTimes(1), { timeout: 3000 });
+});
+
+test('a device with no seat when the screen loads is sent back to the lobby', async () => {
+  const onRemoved = vi.fn();
+  await removePlayerSeat(code, HOST, 'ben');
+  localStorage.setItem('device_id', 'ben');
+  await act(async () => {
+    render(
+      <StorageProvider>
+        <WaitingForPlayersScreen gameCode={code} numPlayers={4} onRemoved={onRemoved} />
+      </StorageProvider>
+    );
+  });
+  await waitFor(() => expect(onRemoved).toHaveBeenCalledTimes(1));
+});
+
+test('Start Game waits for a pending reorder', async () => {
+  await assignPlayerSeat(code, 'cleo');
+  localStorage.setItem('device_id', HOST);
+  await act(async () => {
+    render(
+      <StorageProvider>
+        <WaitingForPlayersScreen gameCode={code} numPlayers={4} />
+      </StorageProvider>
+    );
+  });
+  const start = await screen.findByRole('button', { name: 'Start Game' });
+  await waitFor(() => expect(start).toBeEnabled());
+  fireEvent.click(screen.getByRole('button', { name: 'Shuffle' }));
+  expect(start).toBeDisabled();
+  await waitFor(() => expect(start).toBeEnabled());
 });
