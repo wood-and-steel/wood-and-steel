@@ -7,6 +7,15 @@ export const PLAYER_AVATAR_COLORS = [
   '#8F0AB0', // purple
 ] as const;
 
+/** The player colors' names, in PLAYER_AVATAR_COLORS order. */
+export const PLAYER_COLOR_NAMES = ['Gold', 'Red', 'Blue', 'Green', 'Purple'] as const;
+
+/** A player color's name ("Blue"), or the color itself for one outside the palette. */
+export function playerColorName(color: string): string {
+  const i = (PLAYER_AVATAR_COLORS as readonly string[]).indexOf(color);
+  return i >= 0 ? PLAYER_COLOR_NAMES[i] : color;
+}
+
 /**
  * Physical tokens come in a light and a dark version of each player color (engines use both).
  * Dark is the player color itself; these are the light ones, in PLAYER_AVATAR_COLORS order.

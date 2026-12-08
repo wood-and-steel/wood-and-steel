@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { StorageProvider } from '../../providers/StorageProvider';
 import { useGameStore } from '../../stores/gameStore';
-import { addBotSeat, assignPlayerSeat, assignRandomPlayerIDs, createNewGame } from '../../utils/gameManager';
+import { addBotSeat, assignPlayerSeat, assignPlayerIDs, createNewGame } from '../../utils/gameManager';
 import { setStorageAdapter } from '../../utils/storage';
 import { MemoryStorageAdapter } from '../../utils/storage/memoryStorageAdapter.testHelper';
 import { setBotStatesAdapter } from '../state/botStatesAdapter';
@@ -54,7 +54,7 @@ describe('BotRunner: bot state setup', () => {
   test('host creates bot_states once the game has started', async () => {
     await addBotSeat(code, HOST, { name: 'Avery', strategy: 'builder' });
     await addBotSeat(code, HOST, { name: 'Sage', strategy: 'merchant' });
-    const { assignments } = await assignRandomPlayerIDs(code, HOST);
+    const { assignments } = await assignPlayerIDs(code, HOST);
     // A human's turn, so the runner only sets up state here.
     setPhase('setup', assignments![HOST]);
 
@@ -78,7 +78,7 @@ describe('BotRunner: bot state setup', () => {
   test('does nothing on a non-host device', async () => {
     await addBotSeat(code, HOST, { name: 'Avery', strategy: 'builder' });
     await assignPlayerSeat(code, 'guest-device');
-    await assignRandomPlayerIDs(code, HOST);
+    await assignPlayerIDs(code, HOST);
     setPhase('setup');
     await renderRunner('guest-device');
     await settle();
@@ -88,7 +88,7 @@ describe('BotRunner: bot state setup', () => {
   test('does nothing in a game without bots', async () => {
     await assignPlayerSeat(code, 'guest-1');
     await assignPlayerSeat(code, 'guest-2');
-    await assignRandomPlayerIDs(code, HOST);
+    await assignPlayerIDs(code, HOST);
     setPhase('setup');
     await renderRunner();
     await settle();

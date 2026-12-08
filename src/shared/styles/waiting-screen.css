@@ -88,6 +88,9 @@
 
 /* Name Input Section */
 .waitingScreen__nameSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
   margin-bottom: var(--spacing-lg);
   padding: var(--spacing-md);
   background-color: var(--color-bg-primary);
@@ -98,8 +101,9 @@
 .waitingScreen__nameLabel {
   display: block;
   margin-bottom: var(--spacing-xs);
+  padding: 0;
   font-size: var(--font-size-sm);
-  font-weight: 500;
+  font-weight: 700;
   color: var(--color-text);
 }
 
@@ -124,10 +128,112 @@
 }
 
 .waitingScreen__savingIndicator {
-  display: inline-block;
-  margin-top: var(--spacing-xs);
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);
+}
+
+/* Save and Cancel under the name: the name changes only when Save is pressed */
+.waitingScreen__nameActions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-sm);
+}
+
+.waitingScreen__nameActions .button {
+  height: var(--button-height-full);
+  min-width: 5.5rem;
+}
+
+.waitingScreen__saveButton:not(:disabled) {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-bg-primary);
+  font-weight: 700;
+}
+
+.waitingScreen__saveButton:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--color-primary) 85%, var(--color-bg-primary));
+}
+
+/* Color picker: one swatch per player color. A taken swatch shows its owner's initials. */
+.waitingScreen__colorSection {
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+.waitingScreen__swatches {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--spacing-sm);
+}
+
+.waitingScreen__swatchCell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+/* --swatch-color and --swatch-text are set from a ref in ColorSwatch */
+.waitingScreen__swatch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-md);
+  background-color: var(--swatch-color);
+  color: var(--swatch-text);
+  font-family: var(--font-body);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.waitingScreen__swatch--taken {
+  opacity: 0.75;
+}
+
+.waitingScreen__swatch--mine {
+  box-shadow: 0 0 0 0.1875rem var(--color-bg-primary), 0 0 0 0.3125rem var(--color-text);
+}
+
+.waitingScreen__swatch:disabled {
+  cursor: wait;
+}
+
+.waitingScreen__swatch:focus-visible {
+  outline: var(--border-width-lg) solid var(--color-highlight);
+  outline-offset: 0.375rem;
+}
+
+.waitingScreen__swatchCheck {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.waitingScreen__swatchCaption {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-subtle);
+}
+
+.waitingScreen__colorStatus {
+  min-height: 1.25rem;
+  margin: var(--spacing-sm) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-subtle);
 }
 
 /* Players Section */
@@ -138,6 +244,108 @@
 .waitingScreen__playersTitle {
   margin: 0 0 var(--spacing-sm) 0;
   color: var(--color-text);
+}
+
+.waitingScreen__playersHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-sm);
+}
+
+.waitingScreen__playersHeader .waitingScreen__playersTitle {
+  margin: 0;
+}
+
+.waitingScreen__shuffleButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  height: var(--button-height-turn);
+}
+
+.waitingScreen__shuffleIcon {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.waitingScreen__playersHint {
+  margin: 0 0 var(--spacing-sm);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* The host drags a player by this grip only, so the page still scrolls under a finger */
+.waitingScreen__grip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.75rem;
+  height: 2.75rem;
+  margin-left: calc(-1 * var(--spacing-sm));
+  cursor: grab;
+  touch-action: none;
+  fill: var(--color-border);
+}
+
+.waitingScreen__grip svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.waitingScreen__playerItem--dragging {
+  opacity: 0.5;
+}
+
+.waitingScreen__playerItem--dragging .waitingScreen__grip {
+  cursor: grabbing;
+}
+
+.waitingScreen__playerPosition {
+  flex: none;
+  width: 1.125rem;
+  text-align: right;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.waitingScreen__menuButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-right: calc(-1 * var(--spacing-sm));
+  border-radius: var(--radius-sm);
+  color: var(--color-text-subtle);
+  fill: currentColor;
+}
+
+.waitingScreen__menuButton svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.waitingScreen__menuButton:hover {
+  background-color: var(--color-bg-hover);
+}
+
+.waitingScreen__removeItem:not(:disabled) {
+  color: var(--color-danger);
+}
+
+.waitingScreen__notice {
+  margin: var(--spacing-sm) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-subtle);
 }
 
 .waitingScreen__playersList {

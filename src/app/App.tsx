@@ -27,6 +27,7 @@ import { getPlayerAvatarColorForIndex } from '../utils/playerAvatar';
 import { newPlayerProps } from '../stores/playerDefaults';
 
 const NOT_PLAYING_MESSAGE = 'This device is not playing this game.';
+const REMOVED_FROM_GAME_MESSAGE = 'The host removed you from this game. You can join again with the code.';
 const UNSUPPORTED_GAME_MESSAGE = 'This game was created by an older version and can no longer be opened.';
 
 const DevSimulatorPage = __INCLUDE_SIM__
@@ -437,7 +438,7 @@ const AppContent = (): React.ReactElement => {
   );
 
   // Handler for starting a BYOD game (host clicks "Start Game").
-  // This is called after assignRandomPlayerIDs() has been called by the WaitingForPlayersScreen.
+  // This is called after assignPlayerIDs() has been called by the WaitingForPlayersScreen.
   const handleStartBYODGame = React.useCallback(
     async (assignments: Record<string, string>): Promise<void> => {
       if (!currentGameCode) {
@@ -457,7 +458,7 @@ const AppContent = (): React.ReactElement => {
           const metadata = await storage.getMetadata(currentGameCode);
           const playerSeats = (metadata?.playerSeats ?? {}) as Record<
             string,
-            { playerName?: string }
+            { playerName?: string; color?: string }
           >;
 
           // Create players array indexed by playerID
@@ -469,7 +470,7 @@ const AppContent = (): React.ReactElement => {
             const seat = deviceId ? playerSeats[deviceId] : null;
             const playerName = seat?.playerName ?? `Player ${i}`;
 
-            return [playerID, newPlayerProps(playerName, getPlayerAvatarColorForIndex(i))];
+            return [playerID, newPlayerProps(playerName, seat?.color ?? getPlayerAvatarColorForIndex(i))];
           });
 
           console.info('[App] Initialized players for BYOD game:', players);
@@ -571,6 +572,13 @@ const AppContent = (): React.ReactElement => {
     console.info('[App] Returned to lobby from waiting screen');
   }, [storage, setSelectedGame, setLobbyMode]);
 
+  // The host removed this device's seat: back to the lobby, with the code ready to join again.
+  const handleRemovedFromGame = React.useCallback(() => {
+    const code = currentGameCode;
+    handleReturnToLobby();
+    if (code) setJoinFormPrefill(code, REMOVED_FROM_GAME_MESSAGE);
+  }, [currentGameCode, handleReturnToLobby, setJoinFormPrefill]);
+
   // Pass game management functions to components
   const gameManager: AppGameManager = {
     currentGameCode,
@@ -631,6 +639,7 @@ const AppContent = (): React.ReactElement => {
         onStartGame={handleStartBYODGame}
         onCancel={handleCancelBYODGame}
         onReturnToLobby={handleReturnToLobby}
+        onRemoved={handleRemovedFromGame}
         botSeatControls={BotSeatControls}
       />
     );
