@@ -169,6 +169,8 @@ export function WaitingForPlayersScreen({
   const isFirstRefresh = React.useRef(true);
   const hadSeatRef = React.useRef(false);
   const appliedSavedNameRef = React.useRef(false);
+  /** Each load's number; a load that answers after a newer one started is dropped. */
+  const refreshSeqRef = React.useRef(0);
 
   const playerSeats = (metadata?.playerSeats ?? {}) as Record<string, PlayerSeatDisplay>;
   const mySeat = playerSeats[deviceId] ?? null;
@@ -179,8 +181,10 @@ export function WaitingForPlayersScreen({
   const refreshData = React.useCallback(async () => {
     if (!gameCode) return;
 
+    const seq = ++refreshSeqRef.current;
     try {
       const latest = (await storage.getMetadata(gameCode)) as Partial<GameMetadata> | null;
+      if (seq !== refreshSeqRef.current) return;
       if (!latest) {
         setLoadError("Failed to load game data");
         return;
@@ -211,7 +215,7 @@ export function WaitingForPlayersScreen({
       setLoadError(null);
     } catch (e) {
       console.error("[WaitingForPlayersScreen] Error loading data:", e);
-      setLoadError("Failed to load game data");
+      if (seq === refreshSeqRef.current) setLoadError("Failed to load game data");
     } finally {
       setIsLoading(false);
     }
@@ -438,7 +442,7 @@ export function WaitingForPlayersScreen({
   };
 
   const handleStartGame = async () => {
-    if (!isHost || !allPlayersJoined || pendingOrder) return;
+    if (!isHost || !allPlayersJoined || pendingOrder || isSavingName || isChoosingColor) return;
 
     setIsStarting(true);
     setMenuFor(null);
@@ -728,7 +732,9 @@ export function WaitingForPlayersScreen({
               <button
                 className="button waitingScreen__startButton"
                 onClick={handleStartGame}
-                disabled={!allPlayersJoined || isStarting || pendingOrder != null}
+                disabled={
+                  !allPlayersJoined || isStarting || pendingOrder != null || isSavingName || isChoosingColor
+                }
               >
                 {isStarting ? "Starting..." : "Start Game"}
               </button>

@@ -20,6 +20,7 @@ import {
   getCachedLastModified,
   onSaveConflict,
   isSupportedGameMetadata,
+  isDeviceInGame,
 } from '../utils/gameManager';
 import { checkPhaseTransition } from '../stores/phaseManager';
 import { initializeIndependentRailroads } from '../independentRailroads';
@@ -314,9 +315,13 @@ const AppContent = (): React.ReactElement => {
         if (newPlayerID) {
           setMyPlayerID(newPlayerID);
           console.info('[App] PlayerID updated after phase transition:', newPlayerID);
-        } else if (!(await storage.getMySeat(currentGameCode))) {
-          // No seat at all (the host removed this device before starting): it will never get a
-          // playerID, so go back to the lobby with the code ready to join another game.
+          return;
+        }
+        // No seat at all (the host removed this device before starting): it will never get a
+        // playerID, so go back to the lobby. Only on a metadata read that worked: a failed read
+        // (null) proves nothing.
+        const metadata = await storage.getMetadata(currentGameCode);
+        if (metadata && !isDeviceInGame(metadata, storage.getDeviceId())) {
           storage.clearCurrentGameCode();
           setSelectedGame(null);
           setLobbyMode(true);
