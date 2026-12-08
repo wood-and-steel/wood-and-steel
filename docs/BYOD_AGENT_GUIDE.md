@@ -24,7 +24,9 @@ These invariants must hold. Code and tests must respect them.
 | **Host creates game** | Host (first player) creates the game; `hostDeviceId` is stored in metadata. Host automatically joins as first seat. |
 | **Waiting phase** | BYOD games start in `waiting_for_players` phase. Host sees game code; others join via code. |
 | **Seat assignment** | Seats are assigned by device ID. First-come-first-served until game starts. |
-| **Player IDs at start** | `playerID` per seat is assigned only when host calls `assignRandomPlayerIDs` after all players have joined. |
+| **Seat order is play order** | Seats are ordered by `metadata.seatOrder` (`orderedSeatKeys`); the host can drag, move, shuffle or remove seats while waiting. Nothing is randomized at start. |
+| **Player IDs at start** | `playerID` per seat is assigned only when host calls `assignPlayerIDs` after all players have joined: the first seat is `'0'`, and so on. |
+| **Seat colors** | Each seat has a player color (`PLAYER_AVATAR_COLORS`). A seat joins in the first free color; a player who takes a taken color moves its owner to the first free color, or swaps when none is free. |
 | **Single board per device** | Each device renders only its own player's board. |
 | **Device not playing** | If device is not in a BYOD game's `playerSeats` (e.g., refreshed mid-game), return to lobby with join form prefill. |
 
@@ -34,9 +36,9 @@ These invariants must hold. Code and tests must respect them.
 
 | Path | Role |
 |------|------|
-| `src/utils/gameManager.js` | `createNewGame`, `assignPlayerSeat`, `updatePlayerName`, `assignRandomPlayerIDs`, `getDevicePlayerID`, `getDeviceSeat`, `getPlayerSeats`, `isHost`, `allPlayersJoined`, `getNumPlayersJoined`, `SeatAssignmentError`; playtest bot seats: `addBotSeat`, `removeBotSeat`, `isBotSeat`, `botSeatName`, `BOT_SEAT_PREFIX` |
+| `src/utils/gameManager.js` | `createNewGame`, `assignPlayerSeat`, `updatePlayerName`, `chooseSeatColor`, `setSeatOrder`, `removePlayerSeat`, `orderedSeatKeys`, `seatColors`, `assignPlayerIDs`, `getDevicePlayerID`, `getDeviceSeat`, `getPlayerSeats`, `isHost`, `allPlayersJoined`, `getNumPlayersJoined`, `SeatAssignmentError`; playtest bot seats: `addBotSeat`, `removeBotSeat`, `isBotSeat`, `botSeatName`, `BOT_SEAT_PREFIX` |
 | `src/providers/StorageProvider.js` | `joinGame`, `updateMyPlayerName`, `getMyPlayerID`, `getPlayerSeatsForGame`, `getMySeat`, `amIHost`, `startBYODGame`, `getDeviceId` |
-| `src/components/WaitingForPlayersScreen.js` | BYOD waiting phase UI: game code, player list, name input, Start Game (host), Cancel |
+| `src/components/WaitingForPlayersScreen.tsx` | BYOD waiting phase UI: game code, name (Save/Cancel), color picker, players in seat order; host: drag grip, row menu (Move up/down, Remove), Shuffle, Start Game, Cancel |
 | `src/components/LobbyScreen.tsx` | Join form (always shown); row click on a `waiting_for_players` game triggers join first |
 | `src/stores/lobbyStore.js` | `joinFormPrefill` and `setJoinFormPrefill` used for device-not-playing return flow |
 | `src/app/App.tsx` | Render logic; unsupported-game and device-not-playing checks; `WaitingForPlayersScreen` when phase is `waiting_for_players` |
@@ -80,7 +82,9 @@ Returns: `{ success: boolean, error?: string, seat?: { joinedAt, playerName } }`
 - `GAME_FULL` — All seats filled
 - `GAME_STARTED` — Past `waiting_for_players`, playerIDs already assigned
 - `UPDATE_FAILED` — Metadata update failed or unexpected storage error
-- `NOT_JOINED` / `NOT_HOST` — Used by related BYOD operations (`updatePlayerName`, `assignRandomPlayerIDs`)
+- `NOT_JOINED` / `NOT_HOST` — Used by related BYOD operations (`updatePlayerName`, `assignPlayerIDs`, `chooseSeatColor`, `setSeatOrder`, `removePlayerSeat`)
+- `NOT_ALLOWED` — `removePlayerSeat` on the host's own seat
+- `INVALID_COLOR` — `chooseSeatColor` with a color outside `PLAYER_AVATAR_COLORS`
 
 **Reconnection behavior:**
 - If the device already has a seat, `assignPlayerSeat` returns `{ success: true, seat }` (does not return `ALREADY_JOINED`).
@@ -90,7 +94,12 @@ Returns: `{ success: boolean, error?: string, seat?: { joinedAt, playerName } }`
 - `isHost(code, deviceId)` → boolean
 - `getNumPlayersJoined(code)` → `{ joined, total }` or null
 - `allPlayersJoined(code)` → boolean
-- `assignRandomPlayerIDs(code, deviceId)` → `{ success, error?, assignments? }` — host only; assigns playerIDs to all joined devices
+- `assignPlayerIDs(code, deviceId)` → `{ success, error?, assignments? }` — host only; assigns playerIDs in seat order and writes each seat's color
+- `setSeatOrder(code, hostDeviceId, order)` → `{ success, error? }` — host only, waiting only; seats `order` leaves out keep their place after it
+- `removePlayerSeat(code, hostDeviceId, seatKey)` → `{ success, error? }` — host only, waiting only; any seat but the host's. The player can join again with the code.
+- `chooseSeatColor(code, deviceId, color)` → `{ success, error?, displaced? }` — waiting only; `displaced` names the seat that had the color, its new color, and whether it was a swap
+- `orderedSeatKeys(metadata)` → seat keys in seat order (`seatOrder`, then seats it leaves out by `joinedAt`)
+- `seatColors(metadata)` → `{ [seatKey]: color }`; seats from before colors (or sharing one) get the first free color
 - `getDevicePlayerID(code, deviceId)` → `'0' | '1' | ... | null`
 - `getDeviceSeat(code, deviceId)` → `{ joinedAt, playerName, playerID? } | null`
 - `getPlayerSeats(code)` → `{ [deviceId]: seat } | null`
@@ -98,7 +107,7 @@ Returns: `{ success: boolean, error?: string, seat?: { joinedAt, playerName } }`
 
 ### Bot seats (playtest only)
 
-The host can fill open seats with bots before starting ([BOT_PLAN.md](BOT_PLAN.md)). A bot seat is a normal `playerSeats` entry keyed `bot:<uuid>` with `playerName: 'Name 🤖'` and a `bot: { name, strategy }` field. Seat counting, `allPlayersJoined`, and `assignRandomPlayerIDs` treat it like any seat, and the start-game flow copies its name into `G.players`.
+The host can fill open seats with bots before starting ([BOT_PLAN.md](BOT_PLAN.md)). A bot seat is a normal `playerSeats` entry keyed `bot:<uuid>` with `playerName: 'Name 🤖'` and a `bot: { name, strategy }` field. Seat counting, `allPlayersJoined`, and `assignPlayerIDs` treat it like any seat, and the start-game flow copies its name into `G.players`.
 
 - `addBotSeat(code, hostDeviceId, { name, strategy })` → `{ success, error?, seat?, seatKey? }`: host only, waiting phase only, needs an open seat. Errors: `NOT_HOST`, `GAME_STARTED`, `GAME_FULL`, `INVALID_BOT`, `GAME_NOT_FOUND`, `WRONG_GAME_MODE`, `UPDATE_FAILED`.
 - `removeBotSeat(code, hostDeviceId, seatKey)` → `{ success, error? }`: host only, waiting phase only, bot seats only (`NOT_A_BOT` for a human seat, `NOT_JOINED` for a missing one).
@@ -122,7 +131,8 @@ else { /* show result.error */ }
 - `getMySeat(gameCode)` — This device's seat
 - `amIHost(gameCode)` — boolean
 - `getDeviceId()` — UUID from localStorage or generated
-- `startBYODGame(gameCode)` — Calls `assignRandomPlayerIDs` only; phase transition is handled in `App.js` by setting `G.byodGameStarted` and running `checkPhaseTransition`
+- `removePlayerSeat(gameCode, seatKey)`, `setSeatOrder(gameCode, order)`, `chooseMyColor(gameCode, color)` — wrap the gameManager calls with this device's ID
+- `startBYODGame(gameCode)` — Calls `assignPlayerIDs` only; phase transition is handled in `App.js` by setting `G.byodGameStarted` and running `checkPhaseTransition`
 - `getMetadata(gameCode)` — Game metadata (used by App to reject unsupported games)
 
 ### 4. Metadata Structure (BYOD)
@@ -132,18 +142,20 @@ else { /* show result.error */ }
   lastModified?: string,      // Older games only (device clock); no longer written. The row's last_modified is the state's version.
   gameMode: 'byod',
   hostDeviceId: string,       // Device ID of creator
+  seatOrder?: string[],        // Seat keys in seat (= play) order; read through orderedSeatKeys()
   playerSeats: {
     [deviceId: string]: {
       joinedAt: string,       // ISO 8601
       playerName: string | null,
       playerID?: string       // Assigned when host starts game
+      color?: string          // One of PLAYER_AVATAR_COLORS; read through seatColors()
       bot?: { name, strategy } // Bot seats only (playtest); keyed `bot:<uuid>`, not a device ID
     }
   }
 }
 ```
 
-Seat changes (`assignPlayerSeat`, `updatePlayerName`, `addBotSeat`, `removeBotSeat`, `assignRandomPlayerIDs`) decide their change from the metadata as it is when written: `updateGameMetadata` takes an updater, writes only if the metadata hasn't changed since it read it, and re-runs the updater otherwise. So two devices joining at once both get seats, and checks like "is there a free seat?" see the latest seats. Put any new seat check inside the updater, not before it.
+Seat changes (`assignPlayerSeat`, `updatePlayerName`, `chooseSeatColor`, `setSeatOrder`, `removePlayerSeat`, `addBotSeat`, `removeBotSeat`, `assignPlayerIDs`) decide their change from the metadata as it is when written: `updateGameMetadata` takes an updater, writes only if the metadata hasn't changed since it read it, and re-runs the updater otherwise. So two devices joining at once both get seats, and checks like "is there a free seat?" see the latest seats. Put any new seat check inside the updater, not before it.
 
 ### 5. WaitingForPlayersScreen
 
@@ -153,12 +165,14 @@ Seat changes (`assignPlayerSeat`, `updatePlayerName`, `addBotSeat`, `removeBotSe
 - `onStartGame` — Host clicks Start; calls `storage.startBYODGame(gameCode)`
 - `onCancel` — Cancel/delete game
 - `onReturnToLobby` — Navigate back to lobby
+- `onRemoved` — The host removed this device's seat; App returns to the lobby with the code prefilled to join again
 
 **Behavior:**
-- Polls `getPlayerSeatsForGame`, `amIHost`, `getMySeat` (e.g. every 2s)
+- Polls `getMetadata` (every 2s) and shows seats with `orderedSeatKeys` and `seatColors`
 - Host: Start Game disabled until `allPlayersJoined`
 - Host Cancel: deletes game; host returns to lobby immediately. Other clients detect missing game/state through refresh/subscription paths and then return to lobby flow.
-- Players: set name via `updateMyPlayerName`, see others as "Open seat" or name
+- Everyone (host too): name changes only with Save or Enter (Cancel or Escape restores it); choose a color with `chooseMyColor`
+- Host: reorder by dragging a row's grip (pointer events, so touch works; the rest of the row scrolls), the row menu (Move up, Move down, Remove), or Shuffle; writes go through `setSeatOrder` / `removePlayerSeat`
 
 ### 6. App.tsx Rendering
 
@@ -237,7 +251,7 @@ await updateGameMetadata(gameCode, {
 - [ ] `updatePlayerName` — success, NOT_JOINED, GAME_NOT_FOUND
 - [ ] `isHost` — true for host, false for others
 - [ ] `getNumPlayersJoined`, `allPlayersJoined`
-- [ ] `assignRandomPlayerIDs` — success, NOT_HOST, GAME_STARTED (already assigned), INVALID_CODE, GAME_NOT_FOUND, WRONG_GAME_MODE, GAME_FULL (not all joined), UPDATE_FAILED
+- [ ] `assignPlayerIDs` — success (in seat order), NOT_HOST, GAME_STARTED (already assigned), INVALID_CODE, GAME_NOT_FOUND, WRONG_GAME_MODE, GAME_FULL (not all joined), UPDATE_FAILED
 - [ ] `getDevicePlayerID`, `getDeviceSeat`, `getPlayerSeats`
 
 **WaitingForPlayersScreen unit:**
@@ -255,7 +269,7 @@ await updateGameMetadata(gameCode, {
 - Game full: `assignPlayerSeat` returns GAME_FULL
 - Game started: `assignPlayerSeat` returns GAME_STARTED
 - Reconnection: same device joins again → success with existing seat
-- Non-host calls `assignRandomPlayerIDs` → NOT_HOST
+- Non-host calls `assignPlayerIDs` → NOT_HOST
 - Invalid code/device ID handling for BYOD operations
 
 ---

@@ -61,7 +61,8 @@ describe('BotSeatControls on the waiting screen', () => {
     expect(bot.playerName).toMatch(/^.+ 🤖$/);
     await waitFor(() => expect(within(bots).getByText(bot!.playerName)).toBeInTheDocument());
     // The players list shows the bot like any other player
-    expect(screen.getAllByText(bot!.playerName)).toHaveLength(2);
+    const players = screen.getByRole('list', { name: /^Players/ });
+    expect(within(players).getByText(bot!.playerName)).toBeInTheDocument();
   });
 
   test('host picks a strategy, which shows next to the bot', async () => {

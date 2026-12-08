@@ -41,7 +41,7 @@ Spend that cash along with money you borrow to build new tracks, buy faster engi
 ### Shared
 
 Component | Used for |
-|---|---|
+| --- | --- |
 | Map board | Cities, Segments, Commodities, Regions |
 | Black marker | Drawing the Independent Railroads' Segments |
 | West coast token | 3 Railroad Tie end-of-game bonus for first person to reach a west coast city |
@@ -51,7 +51,7 @@ Component | Used for |
 ### For each player
 
 | Component | Used for |
-|---|---|
+| --- | --- |
 | 2 engine tokens, one light and one dark | Where your Engines are |
 | Marker in your color | Drawing your track |
 | 2 discs: Hub, Railyard | Marking those Upgrades on their cities on the map |
@@ -62,7 +62,7 @@ The map board tracks where things are. The app tracks what you own.
 
 On the map board, you will draw tracks, move your Engines, and place city-specific Upgrades—the Hub and the Railyard. You will also mark the Independent Railroads on the map as the app manages their growth.
 
-In addition to the components in the box, each player needs a phone, tablet, or laptop to run the Wood and Steel player app at https://woodandsteel.pettiross.com.
+In addition to the components in the box, each player needs a phone, tablet, or laptop to run the Wood and Steel player app at <https://woodandsteel.pettiross.com>.
 
 > 📲 This icon appears next to explanations how to use the app.
 
@@ -83,12 +83,12 @@ Each round, the app will inform you how Independent Railroads grow and which con
 ## Setup
 
 1. Put the map board in the middle of the table. Set the West Coast token nearby.
-2. One player, the host, opens the app at [woodandsteel.pettiross.com](https://woodandsteel.pettiross.com/), chooses the number of players, and shares the 5-letter game code or QR code so other players can join the game. When all other players have joined and typed in a name, the host starts the game.
-3. The app randomly assigns the player order and color. This order stays the same all game, so this is a good time to change seats if you'd like.
+2. One player, the host, opens the app at [woodandsteel.pettiross.com](https://woodandsteel.pettiross.com/), chooses the number of players, and shares the 5-letter game code or QR code so other players can join the game.
+3. When all other players have joined and chosen names and colors, the host starts the game.
 4. Each player takes the 2 engine tokens, marker pen, and 2 upgrade discs of their color. Then, each player is prompted to choose one of the Starting Segments. Some come with a starting cash bonus, depending on the number of players; the app adds it to your Cash when you choose.
 
    | Starting Segment | 2 players | 3 players | 4 players | 5 players |
-   |---|---|---|---|---|
+   | --- | --- | --- | --- | --- |
    | Montreal – Quebec City | — | $4,000 | $4,000 | $4,000 |
    | Boston – Portland ME | — | — | — | — |
    | New York – Philadelphia | — | — | $3,000 | $4,000 |
@@ -187,7 +187,7 @@ When the last player in order ends their turn, the round ends.
 ### Actions
 
 | Action | Cost | In short |
-|---|---|---|
+| --- | --- | --- |
 | [Run Trains](#run-trains) | — | Move one or both Engines; pick up and deliver |
 | [Build Track](#build-track) | Printed price per Segment, more for parallel tracks | Draw up to 2 new Segments |
 | [Buy an Engine](#buy-an-engine) | $5,000 – $30,000 | Get a faster Engine |
@@ -221,7 +221,7 @@ Free Actions don't count toward your two Actions. You may take them any time dur
 
 - Like every Action, Run Trains can be taken only once per turn, so each Engine runs at most once per turn. To run both Engines, run them both in the same Action.
 - An Engine may stop short of its Range.
-- Engines move only along Segments in your Network. 
+- Engines move only along Segments in your Network.
 - Any number of Engines may be in a city.
 - As an Engine moves, it may pick up and deliver: see [Free Actions](#free-actions) and [Fulfilling a Contract](#fulfilling-a-contract).
 
@@ -264,7 +264,7 @@ When an Engine carrying a Commodity is in the destination city of one of your Co
 Debt Service is $1,000 for every $5,000 of Debt you have. Whether it's due on a delivery depends on where you've delivered so far:
 
 | Where you have delivered | Debt Service due on this delivery |
-|---|---|
+| --- | --- |
 | Only the Eastern Region (Northeast and Southeast) so far | None |
 | Your first delivery to a Central Region | Once, on that delivery |
 | Your first delivery to a Western Region, and every delivery after it, anywhere | Every time |
@@ -293,7 +293,7 @@ Debt Service is $1,000 for every $5,000 of Debt you have. Whether it's due on a 
 - With the [Hub](#hub) Upgrade, Segments near your Hub city cost $1,000 less.
 
 | You pay | Nobody on the Segment yet | Parallel |
-|---|---|---|
+| --- | --- | --- |
 | Segment ($2,000 – $6,000 printed) | Printed price | Printed price + $1,000 |
 | Mountain Segment ($4,000 – $12,000 printed) | Printed price | Printed price + $2,000 |
 | Near your Hub city | $1,000 less | $1,000 less |
@@ -323,7 +323,7 @@ If you are the first player to build track to one of the west coast cities—Van
 - When you trade in an Engine, you get its trade-in value (half its price, rounded down to the nearest $1,000) discounted from the new one. The token stays where it is, with its Cargo; only the engine type changes.
 
 | Level | Engine | Range | Price | Trade-in Value | Notes |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | 0 | 2-4-0 John Bull | 1 | (start) | $0 | Your next Engine replaces it |
 | 1 | 4-4-0 American | 2 | $5,000 | $2,000 | |
 | 2 | 2-6-0 Mogul | 3 | $7,000 | $3,000 | You may claim Market Contracts |
@@ -355,7 +355,7 @@ If you are the first player to build track to one of the west coast cities—Van
 
 ![Fig. 11 — Orange acquires a two-Segment railroad at Duluth](illustrations/fig-11-acquire.svg)
 
-> **EXAMPLE.** Orange's track reaches Duluth. The *Lake Superior & Northern* owns Duluth – Thunder Bay and Thunder Bay – Winnipeg. Orange pays 2 × $3,000 = **$6,000** and will gain 1 Railroad Tie at the end of the game. If any player had already delivered to the West, it would cost 2 × $4,000 = **$8,000**.
+> **EXAMPLE.** Orange's track reaches Duluth. The *Lake Superior & Northern* owns Duluth – Thunder Bay and Thunder Bay – Winnipeg. Orange pays 2 × $3,000 = **$6,000**and will gain 1 Railroad Tie at the end of the game. If any player had already delivered to the West, it would cost 2 × $4,000 = **$8,000**.
 
 > 📲 **Actions → Acquire a railroad** lists every Independent Railroad with its Segments and the price.
 
@@ -421,7 +421,7 @@ If you are the first player to build track to one of the west coast cities—Van
 Each Upgrade is bought with the [Buy an Upgrade](#buy-an-upgrade) Action and lasts the rest of the game.
 
 | Upgrade | Price | Condition | Marker on the map |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | [Service Yard](#service-yard) | $10,000 | Any player owns a 2-8-0 Consolidation or better | — |
 | [Upgraded Stations](#upgraded-stations) | $10,000 | — | — |
 | [Roundhouse](#roundhouse) | $10,000 | — | — |
@@ -517,7 +517,7 @@ The Commodities Exchange gives you a Monopoly in one Commodity.
 You may buy it for a Commodity once your Network reaches every city that supplies it, and only if no one else has a Monopoly in it. Only Commodities supplied by 4, 5 or 6 cities can be monopolized:
 
 | Cities supplying it | Commodities | Railroad Ties at game end |
-|---|---|---|
+| --- | --- | --- |
 | 4 | Cattle, Copper, Iron ore, Lead, Textiles | 2 |
 | 5 | Grain, Imports | 3 |
 | 6 | Coal, Machinery, Wood | 4 |
@@ -546,7 +546,7 @@ The game ends when a player has 40 or more Railroad Ties from fulfilled Contract
 Then every player adds these end-of-game bonuses to the Railroad Ties they earned during play:
 
 | Bonus | Railroad Ties |
-|---|---|
+| --- | --- |
 | **[Independent Railroads](#acquire-an-independent-railroad)** you acquired | 1 each |
 | **Monopoly** ([Commodities Exchange](#commodities-exchange)) | 2, 3 or 4 |
 | **[Regional Office](#regional-office)** | 2 |
@@ -562,7 +562,7 @@ tie, the player with the most upgrades wins. If they are still tied, they share 
 > **EXAMPLE.** The game ends. Red has:
 >
 > | | Railroad Ties |
-> |---|---|
+> | --- | --- |
 > | Contracts fulfilled (18 deliveries) | 40 |
 > | 2 Independent Railroads acquired | 2 |
 > | Monopoly in Coal (6 cities) | 4 |
@@ -600,7 +600,7 @@ These are planned but not in the playtest yet. Don't play them unless the design
 ## Glossary
 
 | Term | Meaning | See |
-|---|---|---|
+| --- | --- | --- |
 | **Action** | One of the 8 things you do on your turn; you take up to 2. | [Your Turn](#your-turn) |
 | **Cargo** | The Commodity an Engine is carrying (at most 1). | [Core Concepts](#commodities-and-cargo) |
 | **Cash** | Money you have. Never below $0. | [Money](#money) |

@@ -27,7 +27,7 @@ import {
   isHost,
   getNumPlayersJoined,
   allPlayersJoined,
-  assignRandomPlayerIDs,
+  assignPlayerIDs,
   getDevicePlayerID,
   getDeviceSeat,
   getPlayerSeats,
@@ -35,7 +35,14 @@ import {
   removeBotSeat,
   isBotSeat,
   BOT_SEAT_PREFIX,
+  orderedSeatKeys,
+  seatColors,
+  setSeatOrder,
+  removePlayerSeat,
+  chooseSeatColor,
+  getListedPlayerNames,
 } from './gameManager';
+import { PLAYER_AVATAR_COLORS } from './playerAvatar';
 import type { GameMetadata } from './gameManager';
 import { useGameStore, type GameContext } from '../stores/gameStore';
 import {
@@ -1190,7 +1197,7 @@ describe('Persistence Tests', () => {
       });
     });
 
-    describe('assignRandomPlayerIDs', () => {
+    describe('assignPlayerIDs', () => {
       let gameCode: string;
 
       beforeEach(async () => {
@@ -1217,8 +1224,8 @@ describe('Persistence Tests', () => {
         });
       });
 
-      test('assigns random playerIDs to all joined players', async () => {
-        const result = await assignRandomPlayerIDs(gameCode, testDeviceId);
+      test('assigns playerIDs to all joined players', async () => {
+        const result = await assignPlayerIDs(gameCode, testDeviceId);
 
         expect(result.success).toBe(true);
         expect(result.assignments).toBeDefined();
@@ -1238,7 +1245,7 @@ describe('Persistence Tests', () => {
       });
 
       test('returns error if caller is not host', async () => {
-        const result = await assignRandomPlayerIDs(gameCode, testDeviceId2);
+        const result = await assignPlayerIDs(gameCode, testDeviceId2);
 
         expect(result.success).toBe(false);
         expect(result.error).toBe(SeatAssignmentError.NOT_HOST);
@@ -1250,15 +1257,15 @@ describe('Persistence Tests', () => {
         delete metadata.playerSeats[testDeviceId3];
         await updateGameMetadata(gameCode, { playerSeats: metadata.playerSeats });
 
-        const result = await assignRandomPlayerIDs(gameCode, testDeviceId);
+        const result = await assignPlayerIDs(gameCode, testDeviceId);
 
         expect(result.success).toBe(false);
       });
 
       test('returns error if playerIDs already assigned', async () => {
-        await assignRandomPlayerIDs(gameCode, testDeviceId);
+        await assignPlayerIDs(gameCode, testDeviceId);
 
-        const result = await assignRandomPlayerIDs(gameCode, testDeviceId);
+        const result = await assignPlayerIDs(gameCode, testDeviceId);
 
         expect(result.success).toBe(false);
         expect(result.error).toBe(SeatAssignmentError.GAME_STARTED);
@@ -1412,7 +1419,7 @@ describe('9. Bot seats (playtest)', () => {
     expect(await allPlayersJoined(gameCode)).toBe(true);
     expect((await assignPlayerSeat(gameCode, 'late-device')).error).toBe(SeatAssignmentError.GAME_FULL);
 
-    const started = await assignRandomPlayerIDs(gameCode, TEST_HOST_DEVICE);
+    const started = await assignPlayerIDs(gameCode, TEST_HOST_DEVICE);
     expect(started.success).toBe(true);
     expect(Object.keys(started.assignments!)).toHaveLength(3);
     expect(new Set(Object.values(started.assignments!))).toEqual(new Set(['0', '1', '2']));
@@ -1450,7 +1457,7 @@ describe('9. Bot seats (playtest)', () => {
   test('bots cannot be added or removed after the game starts', async () => {
     const added = await addBotSeat(gameCode, TEST_HOST_DEVICE, { name: 'Avery', strategy: 'builder' });
     await assignPlayerSeat(gameCode, guestDevice);
-    await assignRandomPlayerIDs(gameCode, TEST_HOST_DEVICE);
+    await assignPlayerIDs(gameCode, TEST_HOST_DEVICE);
 
     expect((await removeBotSeat(gameCode, TEST_HOST_DEVICE, added.seatKey!)).error).toBe(
       SeatAssignmentError.GAME_STARTED
@@ -1583,5 +1590,129 @@ describe('10. Saves and metadata changes from several devices', () => {
     expect(createSpy.mock.calls[1][0]).toBe(gameCode);
     expect(getCurrentGameCode()).toBe(gameCode);
     createSpy.mockRestore();
+  });
+});
+
+describe('11. Seat order and colors (waiting screen)', () => {
+  const [GOLD, RED, BLUE, GREEN, PURPLE] = PLAYER_AVATAR_COLORS;
+  let gameCode: string;
+
+  async function metadata(): Promise<GameMetadata> {
+    return (await getGameMetadata(gameCode)) as unknown as GameMetadata;
+  }
+
+  beforeEach(async () => {
+    gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE, numPlayers: 4 });
+    await assignPlayerSeat(gameCode, 'ana');
+    await assignPlayerSeat(gameCode, 'ben');
+  });
+
+  test('seats join at the end of the order, each in the first free color', async () => {
+    const m = await metadata();
+    expect(orderedSeatKeys(m)).toEqual([TEST_HOST_DEVICE, 'ana', 'ben']);
+    expect(seatColors(m)).toEqual({ [TEST_HOST_DEVICE]: GOLD, ana: RED, ben: BLUE });
+  });
+
+  test('seats from before seat order and colors keep join order and get free colors', () => {
+    const old = {
+      playerSeats: {
+        b: { joinedAt: '2026-01-02T00:00:00Z', playerName: 'B' },
+        a: { joinedAt: '2026-01-01T00:00:00Z', playerName: 'A', color: BLUE },
+        c: { joinedAt: '2026-01-03T00:00:00Z', playerName: 'C', color: BLUE },
+      },
+    };
+    expect(orderedSeatKeys(old)).toEqual(['a', 'b', 'c']);
+    expect(seatColors(old)).toEqual({ a: BLUE, b: GOLD, c: RED });
+  });
+
+  test('the host sets the seat order, and the lobby lists names in it', async () => {
+    expect(await setSeatOrder(gameCode, TEST_HOST_DEVICE, ['ben', TEST_HOST_DEVICE, 'ana'])).toEqual({ success: true });
+    const m = await metadata();
+    expect(orderedSeatKeys(m)).toEqual(['ben', TEST_HOST_DEVICE, 'ana']);
+    await updatePlayerName(gameCode, 'ben', 'Ben');
+    await updatePlayerName(gameCode, 'ana', 'Ana');
+    await updatePlayerName(gameCode, TEST_HOST_DEVICE, 'Hana');
+    expect(getListedPlayerNames({ playerNames: [], metadata: (await metadata()) as unknown as Record<string, unknown> })).toEqual([
+      'Ben',
+      'Hana',
+      'Ana',
+    ]);
+  });
+
+  test('a stale order keeps seats it leaves out and drops seats that are gone', async () => {
+    await setSeatOrder(gameCode, TEST_HOST_DEVICE, ['ben', 'gone', 'ana']);
+    expect(orderedSeatKeys(await metadata())).toEqual(['ben', 'ana', TEST_HOST_DEVICE]);
+  });
+
+  test('reordering and removing keep the colors of seats from before colors were stored', async () => {
+    const m = await metadata();
+    const seats = Object.fromEntries(
+      Object.entries(m.playerSeats!).map(([key, seat]) => [key, { joinedAt: seat.joinedAt, playerName: seat.playerName }])
+    );
+    await updateGameMetadata(gameCode, { playerSeats: seats, seatOrder: [TEST_HOST_DEVICE, 'ana', 'ben'] });
+    await setSeatOrder(gameCode, TEST_HOST_DEVICE, ['ben', 'ana', TEST_HOST_DEVICE]);
+    expect(seatColors(await metadata())).toEqual({ [TEST_HOST_DEVICE]: GOLD, ana: RED, ben: BLUE });
+    await removePlayerSeat(gameCode, TEST_HOST_DEVICE, 'ben');
+    expect(seatColors(await metadata())).toEqual({ [TEST_HOST_DEVICE]: GOLD, ana: RED });
+  });
+
+  test('only the host can set the order', async () => {
+    expect(await setSeatOrder(gameCode, 'ana', ['ana'])).toEqual({ success: false, error: SeatAssignmentError.NOT_HOST });
+  });
+
+  test('the game starts in seat order with each seat\'s color', async () => {
+    await assignPlayerSeat(gameCode, 'cleo');
+    await setSeatOrder(gameCode, TEST_HOST_DEVICE, ['cleo', 'ben', TEST_HOST_DEVICE, 'ana']);
+    const started = await assignPlayerIDs(gameCode, TEST_HOST_DEVICE);
+    expect(started.assignments).toEqual({ cleo: '0', ben: '1', [TEST_HOST_DEVICE]: '2', ana: '3' });
+    const seats = (await metadata()).playerSeats!;
+    expect(seats.cleo).toMatchObject({ playerID: '0', color: GREEN });
+    expect(seats.ben).toMatchObject({ playerID: '1', color: BLUE });
+  });
+
+  test('the host removes a player, who can join again at the end', async () => {
+    expect(await removePlayerSeat(gameCode, TEST_HOST_DEVICE, 'ana')).toEqual({ success: true });
+    expect(orderedSeatKeys(await metadata())).toEqual([TEST_HOST_DEVICE, 'ben']);
+    expect((await assignPlayerSeat(gameCode, 'ana')).success).toBe(true);
+    expect(orderedSeatKeys(await metadata())).toEqual([TEST_HOST_DEVICE, 'ben', 'ana']);
+  });
+
+  test('the host cannot remove their own seat, and others cannot remove seats', async () => {
+    expect((await removePlayerSeat(gameCode, TEST_HOST_DEVICE, TEST_HOST_DEVICE)).error).toBe(SeatAssignmentError.NOT_ALLOWED);
+    expect((await removePlayerSeat(gameCode, 'ana', 'ben')).error).toBe(SeatAssignmentError.NOT_HOST);
+  });
+
+  test('no seat changes once the game has started', async () => {
+    await assignPlayerSeat(gameCode, 'cleo');
+    await assignPlayerIDs(gameCode, TEST_HOST_DEVICE);
+    expect((await setSeatOrder(gameCode, TEST_HOST_DEVICE, ['ana'])).error).toBe(SeatAssignmentError.GAME_STARTED);
+    expect((await removePlayerSeat(gameCode, TEST_HOST_DEVICE, 'ana')).error).toBe(SeatAssignmentError.GAME_STARTED);
+    expect((await chooseSeatColor(gameCode, 'ana', PURPLE)).error).toBe(SeatAssignmentError.GAME_STARTED);
+  });
+
+  test('choosing a free color takes it', async () => {
+    expect(await chooseSeatColor(gameCode, 'ana', PURPLE)).toEqual({ success: true });
+    expect(seatColors(await metadata()).ana).toBe(PURPLE);
+  });
+
+  test('choosing a taken color moves its owner to the first free color', async () => {
+    const result = await chooseSeatColor(gameCode, 'ben', GOLD);
+    expect(result).toEqual({ success: true, displaced: { seatKey: TEST_HOST_DEVICE, color: GREEN, swapped: false } });
+    expect(seatColors(await metadata())).toEqual({ [TEST_HOST_DEVICE]: GREEN, ana: RED, ben: GOLD });
+  });
+
+  test('with no free color, choosing a taken color swaps', async () => {
+    // Five colors, so fill a five-seat table
+    gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE, numPlayers: 5 });
+    for (const device of ['ana', 'ben', 'cleo', 'dev']) await assignPlayerSeat(gameCode, device);
+
+    const result = await chooseSeatColor(gameCode, 'dev', RED);
+    expect(result).toEqual({ success: true, displaced: { seatKey: 'ana', color: PURPLE, swapped: true } });
+    expect(seatColors(await metadata())).toMatchObject({ ana: PURPLE, dev: RED });
+  });
+
+  test('rejects a color outside the palette, or a device without a seat', async () => {
+    expect((await chooseSeatColor(gameCode, 'ana', '#123456')).error).toBe(SeatAssignmentError.INVALID_COLOR);
+    expect((await chooseSeatColor(gameCode, 'nobody', PURPLE)).error).toBe(SeatAssignmentError.NOT_JOINED);
   });
 });

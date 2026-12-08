@@ -9,7 +9,7 @@ import { CloudUnavailableError } from './storage/cloudErrors';
 import type { StorageAdapter, GameListItem } from './storage/storageAdapter';
 import { serializeState } from './stateSerialization';
 import type { SerializedState } from './stateSerialization';
-import { shuffleArray } from './random';
+import { PLAYER_AVATAR_COLORS } from './playerAvatar';
 import type { GameState, GameContext } from '../stores/gameStore';
 
 /** localStorage key for this device's current game code. */
@@ -25,12 +25,19 @@ export interface GameMetadata {
   gameMode: string;
   hostDeviceId?: string;
   playerSeats?: Record<string, PlayerSeat>;
+  /**
+   * Seat keys in the order the host set, which becomes the play order when the game starts.
+   * Seats it leaves out (games from before it existed) follow in join order; see orderedSeatKeys.
+   */
+  seatOrder?: string[];
 }
 
 export interface PlayerSeat {
   joinedAt: string;
   playerName: string;
   playerID?: string;
+  /** The seat's player color, one of PLAYER_AVATAR_COLORS. Missing on seats from before colors were chosen; see seatColors. */
+  color?: string;
   /** Present only on bot seats (playtest-only, docs/BOT_PLAN.md). Bot seats are keyed by BOT_SEAT_PREFIX, not a device ID. */
   bot?: BotSeatInfo;
 }
@@ -51,7 +58,15 @@ export interface SeatAssignmentResult {
   seat?: PlayerSeat;
 }
 
-/** Result of assignRandomPlayerIDs. */
+/** Result of chooseSeatColor: who had the color, and what they have now. */
+export interface ChooseColorResult {
+  success: boolean;
+  error?: string;
+  /** The seat that had the color, if any, and the color it has now: a free one, or the chooser's old one (a swap). */
+  displaced?: { seatKey: string; color: string; swapped: boolean };
+}
+
+/** Result of assignPlayerIDs. */
 export interface AssignPlayerIDsResult {
   success: boolean;
   error?: string;
@@ -100,17 +115,91 @@ export function isSupportedGameMetadata(metadata: Record<string, unknown> | null
 
 /**
  * The names a game list shows for a game: the players in the game state, or, before the game
- * starts (when the state has none yet), the joined seats in join order.
+ * starts (when the state has none yet), the joined seats in seat order.
  */
 export function getListedPlayerNames(game: Pick<GameListItem, 'playerNames' | 'metadata'>): string[] {
   const names = game.playerNames.filter(Boolean);
   if (names.length > 0) return names;
-  const seats = Object.values((game.metadata as Partial<GameMetadata>).playerSeats ?? {});
-  return seats
-    .slice()
-    .sort((a, b) => a.joinedAt.localeCompare(b.joinedAt))
-    .map((seat) => seat.playerName)
+  const metadata = game.metadata as Partial<GameMetadata>;
+  const seats = metadata.playerSeats ?? {};
+  return orderedSeatKeys(metadata)
+    .map((key) => seats[key].playerName)
     .filter(Boolean);
+}
+
+type SeatMetadata = Partial<Pick<GameMetadata, 'playerSeats' | 'seatOrder'>> | null | undefined;
+
+/**
+ * Seat keys in seat order, which is the play order once the game starts: `seatOrder` first,
+ * then any seat it leaves out, in join order. (`playerSeats` is a JSON object, whose key order
+ * the database doesn't keep.)
+ */
+export function orderedSeatKeys(metadata: SeatMetadata): string[] {
+  const seats = metadata?.playerSeats ?? {};
+  const has = (key: string) => Object.prototype.hasOwnProperty.call(seats, key);
+  const listed = (metadata?.seatOrder ?? []).filter((key, i, all) => has(key) && all.indexOf(key) === i);
+  const rest = Object.keys(seats)
+    .filter((key) => !listed.includes(key))
+    .sort((a, b) => (seats[a].joinedAt ?? '').localeCompare(seats[b].joinedAt ?? ''));
+  return [...listed, ...rest];
+}
+
+function firstFreeColor(used: Set<string>): string {
+  return PLAYER_AVATAR_COLORS.find((c) => !used.has(c)) ?? PLAYER_AVATAR_COLORS[PLAYER_AVATAR_COLORS.length - 1];
+}
+
+/**
+ * Each seat's color, by seat key: its own, or, for a seat without one (or that shares one with a
+ * seat before it), the first color no other seat has.
+ */
+export function seatColors(metadata: SeatMetadata): Record<string, string> {
+  const seats = metadata?.playerSeats ?? {};
+  const keys = orderedSeatKeys(metadata);
+  const colors: Record<string, string> = {};
+  const used = new Set<string>();
+  for (const key of keys) {
+    const color = seats[key].color;
+    if (color && !used.has(color)) {
+      colors[key] = color;
+      used.add(color);
+    }
+  }
+  for (const key of keys) {
+    if (colors[key]) continue;
+    colors[key] = firstFreeColor(used);
+    used.add(colors[key]);
+  }
+  return colors;
+}
+
+/** The patch that seats `seat` at the end of the table, in the first free color. */
+function addSeatPatch(current: GameMetadata, seatKey: string, seat: PlayerSeat): { seat: PlayerSeat; patch: Record<string, unknown> } {
+  const seated: PlayerSeat = { ...seat, color: firstFreeColor(new Set(Object.values(seatColors(current)))) };
+  return {
+    seat: seated,
+    patch: {
+      playerSeats: { ...(current.playerSeats ?? {}), [seatKey]: seated },
+      seatOrder: [...orderedSeatKeys(current), seatKey],
+    },
+  };
+}
+
+/**
+ * Every seat with its resolved color written in. A seat without a stored color (games from before
+ * colors) gets one from its place in the order, so write it before the order changes.
+ */
+function seatsWithColors(current: GameMetadata): Record<string, PlayerSeat> {
+  const colors = seatColors(current);
+  const seats: Record<string, PlayerSeat> = {};
+  for (const [key, seat] of Object.entries(current.playerSeats ?? {})) seats[key] = { ...seat, color: colors[key] };
+  return seats;
+}
+
+/** The patch that removes a seat. The others keep their colors. */
+function removeSeatPatch(current: GameMetadata, seatKey: string): Record<string, unknown> {
+  const remaining = seatsWithColors(current);
+  delete remaining[seatKey];
+  return { playerSeats: remaining, seatOrder: orderedSeatKeys(current).filter((key) => key !== seatKey) };
 }
 
 /** Whether this device (browser) holds a seat in the game. */
@@ -259,8 +348,10 @@ export async function createNewGame(options: CreateNewGameOptions): Promise<stri
         [hostDeviceId]: {
           joinedAt: new Date().toISOString(),
           playerName: initialHostName,
+          color: PLAYER_AVATAR_COLORS[0],
         },
       },
+      seatOrder: [hostDeviceId],
     };
 
     const initialState: SerializedState = {
@@ -567,6 +658,8 @@ export const SeatAssignmentError = {
   NOT_JOINED: 'NOT_JOINED',
   NOT_HOST: 'NOT_HOST',
   NOT_A_BOT: 'NOT_A_BOT',
+  NOT_ALLOWED: 'NOT_ALLOWED',
+  INVALID_COLOR: 'INVALID_COLOR',
   INVALID_BOT: 'INVALID_BOT',
   UPDATE_FAILED: 'UPDATE_FAILED',
 } as const;
@@ -740,14 +833,11 @@ export async function assignPlayerSeat(
           return { result: { success: false, error: SeatAssignmentError.GAME_FULL } };
         }
 
-        const seat: PlayerSeat = {
+        const { seat, patch } = addSeatPatch(current, deviceId, {
           joinedAt: new Date().toISOString(),
           playerName: numPlayers === 2 ? 'Guest' : `Guest ${currentJoined}`,
-        };
-        return {
-          result: { success: true, seat },
-          patch: { playerSeats: { ...playerSeats, [deviceId]: seat } },
-        };
+        });
+        return { result: { success: true, seat }, patch };
       },
       SEAT_UPDATE_OUTCOMES
     );
@@ -844,7 +934,7 @@ function newBotSeatKey(): string {
   return `${BOT_SEAT_PREFIX}${id}`;
 }
 
-/** Shared host-and-waiting checks for bot seat changes. Returns the metadata and numPlayers, or an error. */
+/** Shared host-and-waiting checks for the host's seat changes (bots, seat order, removing players). Returns the metadata and numPlayers, or an error. */
 async function loadForBotSeatChange(
   normalizedCode: string,
   hostDeviceId: string
@@ -920,10 +1010,8 @@ export async function addBotSeat(
         if (Object.keys(playerSeats).length >= numPlayers) {
           return { result: { success: false, error: SeatAssignmentError.GAME_FULL } };
         }
-        return {
-          result: { success: true, seat, seatKey },
-          patch: { playerSeats: { ...playerSeats, [seatKey]: seat } },
-        };
+        const added = addSeatPatch(current, seatKey, seat);
+        return { result: { success: true, seat: added.seat, seatKey }, patch: added.patch };
       },
       SEAT_UPDATE_OUTCOMES
     );
@@ -971,9 +1059,7 @@ export async function removeBotSeat(
         if (!seat) return { result: { success: false, error: SeatAssignmentError.NOT_JOINED } };
         if (!isBotSeat(seat)) return { result: { success: false, error: SeatAssignmentError.NOT_A_BOT } };
 
-        const remaining = { ...playerSeats };
-        delete remaining[seatKey];
-        return { result: { success: true }, patch: { playerSeats: remaining } };
+        return { result: { success: true }, patch: removeSeatPatch(current, seatKey) };
       },
       SEAT_UPDATE_OUTCOMES
     );
@@ -985,6 +1071,164 @@ export async function removeBotSeat(
   } catch (e) {
     const err = e as Error;
     console.error(`[${operation}] Unexpected error removing bot:`, err.message);
+    return { success: false, error: SeatAssignmentError.UPDATE_FAILED };
+  }
+}
+
+/**
+ * Host only, before the game starts: remove a player's or a bot's seat. The host's own seat
+ * can't be removed. A removed player can join again with the game code, into an open seat.
+ */
+export async function removePlayerSeat(
+  code: string,
+  hostDeviceId: string,
+  seatKey: string
+): Promise<{ success: boolean; error?: string }> {
+  const operation = 'removePlayerSeat';
+
+  if (!isValidGameCode(code) || !hostDeviceId || !seatKey) {
+    return { success: false, error: SeatAssignmentError.INVALID_CODE };
+  }
+  if (seatKey === hostDeviceId) {
+    return { success: false, error: SeatAssignmentError.NOT_ALLOWED };
+  }
+
+  const normalizedCode = normalizeGameCode(code);
+
+  try {
+    const loaded = await loadForBotSeatChange(normalizedCode, hostDeviceId);
+    if (!loaded.ok) {
+      console.error(`[${operation}] Cannot remove seat from game "${normalizedCode}": ${loaded.error}`);
+      return { success: false, error: loaded.error };
+    }
+
+    const result = await updateMetadataWith<{ success: boolean; error?: string }>(
+      normalizedCode,
+      (current) => {
+        const playerSeats = current.playerSeats ?? {};
+        if (hasGameStarted(playerSeats)) {
+          return { result: { success: false, error: SeatAssignmentError.GAME_STARTED } };
+        }
+        if (!playerSeats[seatKey]) return { result: { success: false, error: SeatAssignmentError.NOT_JOINED } };
+        return { result: { success: true }, patch: removeSeatPatch(current, seatKey) };
+      },
+      SEAT_UPDATE_OUTCOMES
+    );
+
+    if (result.success) {
+      console.info(`[${operation}] Removed seat ${seatKey} from game "${normalizedCode}"`);
+    }
+    return result;
+  } catch (e) {
+    const err = e as Error;
+    console.error(`[${operation}] Unexpected error removing seat:`, err.message);
+    return { success: false, error: SeatAssignmentError.UPDATE_FAILED };
+  }
+}
+
+/**
+ * Host only, before the game starts: set the seat order, which becomes the play order. Seats
+ * `order` leaves out (someone joined meanwhile) keep their place after it; keys of seats that
+ * are gone are dropped.
+ */
+export async function setSeatOrder(
+  code: string,
+  hostDeviceId: string,
+  order: string[]
+): Promise<{ success: boolean; error?: string }> {
+  const operation = 'setSeatOrder';
+
+  if (!isValidGameCode(code) || !hostDeviceId || !Array.isArray(order)) {
+    return { success: false, error: SeatAssignmentError.INVALID_CODE };
+  }
+
+  const normalizedCode = normalizeGameCode(code);
+
+  try {
+    const loaded = await loadForBotSeatChange(normalizedCode, hostDeviceId);
+    if (!loaded.ok) {
+      console.error(`[${operation}] Cannot reorder seats in game "${normalizedCode}": ${loaded.error}`);
+      return { success: false, error: loaded.error };
+    }
+
+    return await updateMetadataWith<{ success: boolean; error?: string }>(
+      normalizedCode,
+      (current) => {
+        const playerSeats = current.playerSeats ?? {};
+        if (hasGameStarted(playerSeats)) {
+          return { result: { success: false, error: SeatAssignmentError.GAME_STARTED } };
+        }
+        const seatOrder = orderedSeatKeys({ playerSeats, seatOrder: [...order, ...orderedSeatKeys(current)] });
+        return { result: { success: true }, patch: { seatOrder, playerSeats: seatsWithColors(current) } };
+      },
+      SEAT_UPDATE_OUTCOMES
+    );
+  } catch (e) {
+    const err = e as Error;
+    console.error(`[${operation}] Unexpected error reordering seats:`, err.message);
+    return { success: false, error: SeatAssignmentError.UPDATE_FAILED };
+  }
+}
+
+/**
+ * Before the game starts: this device's seat takes `color`. If another seat has it, that seat
+ * moves to the first color no one has; if every color is taken, the two seats swap.
+ */
+export async function chooseSeatColor(
+  code: string,
+  deviceId: string,
+  color: string
+): Promise<ChooseColorResult> {
+  const operation = 'chooseSeatColor';
+
+  if (!isValidGameCode(code) || !deviceId) {
+    return { success: false, error: SeatAssignmentError.INVALID_CODE };
+  }
+  if (!(PLAYER_AVATAR_COLORS as readonly string[]).includes(color)) {
+    return { success: false, error: SeatAssignmentError.INVALID_COLOR };
+  }
+
+  const normalizedCode = normalizeGameCode(code);
+
+  try {
+    const result = await updateMetadataWith<ChooseColorResult>(
+      normalizedCode,
+      (current) => {
+        const playerSeats = current.playerSeats ?? {};
+        if (!playerSeats[deviceId]) return { result: { success: false, error: SeatAssignmentError.NOT_JOINED } };
+        if (hasGameStarted(playerSeats)) {
+          return { result: { success: false, error: SeatAssignmentError.GAME_STARTED } };
+        }
+
+        const colors = seatColors(current);
+        const myOldColor = colors[deviceId];
+        if (myOldColor === color) return { result: { success: true } };
+
+        const updated = seatsWithColors(current);
+        updated[deviceId].color = color;
+
+        let displaced: ChooseColorResult['displaced'];
+        const ownerKey = Object.keys(colors).find((key) => key !== deviceId && colors[key] === color);
+        if (ownerKey) {
+          const used = new Set(Object.values(colors));
+          const free = PLAYER_AVATAR_COLORS.find((c) => !used.has(c));
+          const newColor = free ?? myOldColor;
+          updated[ownerKey].color = newColor;
+          displaced = { seatKey: ownerKey, color: newColor, swapped: !free };
+        }
+
+        return { result: { success: true, displaced }, patch: { playerSeats: updated } };
+      },
+      SEAT_UPDATE_OUTCOMES
+    );
+
+    if (result.success) {
+      console.info(`[${operation}] Device ${deviceId} chose ${color} in game "${normalizedCode}"`, result.displaced ?? '');
+    }
+    return result;
+  } catch (e) {
+    const err = e as Error;
+    console.error(`[${operation}] Unexpected error choosing color:`, err.message);
     return { success: false, error: SeatAssignmentError.UPDATE_FAILED };
   }
 }
@@ -1064,12 +1308,15 @@ export async function allPlayersJoined(
   return counts.joined >= counts.total;
 }
 
-/** Call when transitioning from waiting_for_players to setup. Shuffles playerIDs and assigns to joined devices (host only). */
-export async function assignRandomPlayerIDs(
+/**
+ * Call when transitioning from waiting_for_players to setup (host only). Gives each seat its
+ * playerID in seat order (the first seat is player '0') and writes each seat's color.
+ */
+export async function assignPlayerIDs(
   code: string,
   deviceId: string
 ): Promise<AssignPlayerIDsResult> {
-  const operation = 'assignRandomPlayerIDs';
+  const operation = 'assignPlayerIDs';
 
   if (!isValidGameCode(code)) {
     return { success: false, error: SeatAssignmentError.INVALID_CODE };
@@ -1129,29 +1376,27 @@ export async function assignRandomPlayerIDs(
           return { result: { success: false, error: SeatAssignmentError.GAME_STARTED } };
         }
 
-        // Shuffle playerIDs then assign to devices in existing join order
-        const playerIDs = Array.from({ length: numPlayers }, (_, i) => String(i));
-        shuffleArray(playerIDs);
-
+        const seatOrder = orderedSeatKeys(current);
+        const colors = seatColors(current);
         const updatedPlayerSeats: Record<string, PlayerSeat> = {};
         const assignments: Record<string, string> = {};
 
-        deviceIds.forEach((did, index) => {
-          const playerID = playerIDs[index];
-          updatedPlayerSeats[did] = {
-            ...playerSeats[did],
-            playerID,
-          };
-          assignments[did] = playerID;
+        seatOrder.forEach((key, index) => {
+          const playerID = String(index);
+          updatedPlayerSeats[key] = { ...playerSeats[key], playerID, color: colors[key] };
+          assignments[key] = playerID;
         });
 
-        return { result: { success: true, assignments }, patch: { playerSeats: updatedPlayerSeats } };
+        return {
+          result: { success: true, assignments },
+          patch: { playerSeats: updatedPlayerSeats, seatOrder },
+        };
       },
       SEAT_UPDATE_OUTCOMES
     );
 
     if (result.success) {
-      console.info(`[${operation}] Assigned random playerIDs for game "${normalizedCode}":`, result.assignments);
+      console.info(`[${operation}] Assigned playerIDs in seat order for game "${normalizedCode}":`, result.assignments);
     }
     return result;
   } catch (e) {

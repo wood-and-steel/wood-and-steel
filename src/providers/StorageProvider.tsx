@@ -16,16 +16,19 @@ import {
   getPlayerSeats as getPlayerSeatsFromManager,
   assignPlayerSeat as assignPlayerSeatInManager,
   updatePlayerName as updatePlayerNameInManager,
-  assignRandomPlayerIDs as assignRandomPlayerIDsInManager,
+  assignPlayerIDs as assignPlayerIDsInManager,
   isHost as isHostInManager,
   getNumPlayersJoined as getNumPlayersJoinedFromManager,
   allPlayersJoined as allPlayersJoinedFromManager,
   getGameMetadata as getGameMetadataFromManager,
   addBotSeat as addBotSeatInManager,
   removeBotSeat as removeBotSeatInManager,
+  removePlayerSeat as removePlayerSeatInManager,
+  setSeatOrder as setSeatOrderInManager,
+  chooseSeatColor as chooseSeatColorInManager,
   SeatAssignmentError,
 } from '../utils/gameManager';
-import type { BotSeatInfo } from '../utils/gameManager';
+import type { BotSeatInfo, ChooseColorResult } from '../utils/gameManager';
 
 export interface StorageContextValue {
   getStorageAdapter: () => StorageAdapter;
@@ -57,6 +60,12 @@ export interface StorageContextValue {
   ) => Promise<{ success: boolean; error?: string; seatKey?: string }>;
   /** Host only, waiting phase: remove a bot seat. */
   removeBotSeat: (gameCode: string, seatKey: string) => Promise<{ success: boolean; error?: string }>;
+  /** Host only, waiting phase: remove any seat but the host's. The player can join again. */
+  removePlayerSeat: (gameCode: string, seatKey: string) => Promise<{ success: boolean; error?: string }>;
+  /** Host only, waiting phase: set the seat order, which becomes the play order. */
+  setSeatOrder: (gameCode: string, order: string[]) => Promise<{ success: boolean; error?: string }>;
+  /** Waiting phase: take a player color for this device's seat. */
+  chooseMyColor: (gameCode: string, color: string) => Promise<ChooseColorResult>;
   SeatAssignmentError: typeof SeatAssignmentError;
 }
 
@@ -135,7 +144,7 @@ export function StorageProvider({ children }: { children: ReactNode }): JSX.Elem
   );
 
   const startBYODGame = useCallback<(gameCode: string) => Promise<{ success: boolean; error?: string; assignments?: Record<string, string> }>>(
-    async (gameCode: string) => assignRandomPlayerIDsInManager(gameCode, getDeviceId()),
+    async (gameCode: string) => assignPlayerIDsInManager(gameCode, getDeviceId()),
     []
   );
 
@@ -151,6 +160,21 @@ export function StorageProvider({ children }: { children: ReactNode }): JSX.Elem
 
   const removeBotSeat = useCallback<StorageContextValue['removeBotSeat']>(
     async (gameCode: string, seatKey: string) => removeBotSeatInManager(gameCode, getDeviceId(), seatKey),
+    []
+  );
+
+  const removePlayerSeat = useCallback<StorageContextValue['removePlayerSeat']>(
+    async (gameCode: string, seatKey: string) => removePlayerSeatInManager(gameCode, getDeviceId(), seatKey),
+    []
+  );
+
+  const setSeatOrder = useCallback<StorageContextValue['setSeatOrder']>(
+    async (gameCode: string, order: string[]) => setSeatOrderInManager(gameCode, getDeviceId(), order),
+    []
+  );
+
+  const chooseMyColor = useCallback<StorageContextValue['chooseMyColor']>(
+    async (gameCode: string, color: string) => chooseSeatColorInManager(gameCode, getDeviceId(), color),
     []
   );
 
@@ -173,6 +197,9 @@ export function StorageProvider({ children }: { children: ReactNode }): JSX.Elem
       getMetadata,
       addBotSeat,
       removeBotSeat,
+      removePlayerSeat,
+      setSeatOrder,
+      chooseMyColor,
       SeatAssignmentError,
     }),
     [
@@ -188,6 +215,9 @@ export function StorageProvider({ children }: { children: ReactNode }): JSX.Elem
       getMetadata,
       addBotSeat,
       removeBotSeat,
+      removePlayerSeat,
+      setSeatOrder,
+      chooseMyColor,
     ]
   );
 

@@ -83,7 +83,7 @@ interface PlayerSeat {
 }
 ```
 
-`allPlayersJoined`, `getNumPlayersJoined`, and `assignRandomPlayerIDs` already count every seat, so bots fill seats and get shuffled play-order IDs with no changes. `handleStartBYODGame` already copies `seat.playerName` into `G.players`, which is how "Avery 🤖" shows everywhere in the app with **no UI changes during play**.
+`allPlayersJoined`, `getNumPlayersJoined`, and `assignPlayerIDs` already count every seat, so bots fill seats and get play-order IDs (in the host's seat order) with no changes. `handleStartBYODGame` already copies `seat.playerName` into `G.players`, which is how "Avery 🤖" shows everywhere in the app with **no UI changes during play**.
 
 **`gameManager.ts` additions** (the only place seats live, per `AGENTS.md`):
 
@@ -299,7 +299,7 @@ The runner appends each line to the turn's `BotTurnLog` as the action completes,
 
 | File | Covers |
 |---|---|
-| `src/utils/gameManager.test.ts` | Add and remove bot seats: host only, before start only, full game, remove a human refused; bots counted by `allPlayersJoined` and `assignRandomPlayerIDs` |
+| `src/utils/gameManager.test.ts` | Add and remove bot seats: host only, before start only, full game, remove a human refused; bots counted by `allPlayersJoined` and `assignPlayerIDs` |
 | `src/bots/host/BotSeatControls.test.tsx` | Random default; random avoids repeated strategies and names; disabled when full |
 | `src/bots/state/botStates.test.ts` | Normalization, version refusal, conditional saves and conflicts, row creation |
 | `src/bots/engine/*.test.ts` | Track costs (mountainous, parallel, Hub discount), debt service by region, engine purchase limits and trade-ins, indie pricing before and after a Western delivery, Timetable and Roundhouse movement, bonuses, legal actions, go first lock |
