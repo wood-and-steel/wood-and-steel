@@ -125,9 +125,11 @@ describe('starting pairs experiment', () => {
 
   test('a finished game plays out the round in which a seat reached 40 ties, and no more', async () => {
     const { useGameStore } = await import('../../stores/gameStore');
-    // Seed 1: the second seat in the final round's turn order reaches 40, so the third
-    // still has that round's turn to play (stopping at once would skip it).
-    const game = await playGame({ strategies: ['builder', 'builder', 'builder'], seed: 1, maxRounds: 80 });
+    // Seed 6: the first seat in the final round's turn order reaches 40, so the other two
+    // still have that round's turns to play (stopping at once would skip them). Bots choose
+    // their pairs at random, so a change to the starting cash bonuses can change who gets there
+    // first: if the precondition below fails, pick a seed where it holds again.
+    const game = await playGame({ strategies: ['builder', 'builder', 'builder'], seed: 6, maxRounds: 80 });
     const { ctx } = useGameStore.getState();
     expect(game.finished).toBe(true);
     const firstTo40 = game.seats.filter((s) => s.roundTo40 === game.rounds).map((s) => ctx.playOrder.indexOf(s.playerID));

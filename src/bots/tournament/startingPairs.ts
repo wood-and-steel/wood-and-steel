@@ -234,9 +234,12 @@ export function pairReport(games: GameResult[], o: PairReportOptions): string {
   const lines = [
     `# Starting pairs: ${o.players} players, all ${o.strategy}${bonus.length ? ', with a starting cash bonus' : ''}`,
     '',
-    `Starting cash bonuses in the game's rules at ${o.players} players: ${
-      STARTING_CITY_PAIRS.filter((pair) => startingCashBonus(pair, o.players) > 0)
-        .map((pair) => `${pairName(pair)} +$${startingCashBonus(pair, o.players).toLocaleString('en-US')}`)
+    `Starting cash bonuses and penalties in the game's rules at ${o.players} players: ${
+      STARTING_CITY_PAIRS.filter((pair) => startingCashBonus(pair, o.players) !== 0)
+        .map((pair) => {
+          const amount = startingCashBonus(pair, o.players);
+          return `${pairName(pair)} ${amount > 0 ? '+' : '−'}$${Math.abs(amount).toLocaleString('en-US')}`;
+        })
         .join(', ') || 'none'
     }.`,
     '',

@@ -15,10 +15,10 @@ describe('startingCashBonus', () => {
     const table = STARTING_CITY_PAIRS.map((pair) => [2, 3, 4, 5].map((n) => startingCashBonus(pair, n)));
     expect(table).toEqual([
       [0, 4000, 4000, 4000], // Montreal – Quebec City
-      [0, 0, 0, 0], // Boston – Portland ME
+      [0, -5000, -3000, 0], // Boston – Portland ME
       [0, 0, 3000, 4000], // New York – Philadelphia
       [0, 0, 0, 3000], // Norfolk – Raleigh
-      [0, 5000, 4000, 2000], // Charleston – Savannah
+      [0, 5000, 4000, 3000], // Charleston – Savannah
     ]);
   });
 
@@ -49,7 +49,12 @@ describe('generateStartingContract', () => {
   });
 
   test('a pair without a bonus leaves cash alone', () => {
-    generateStartingContract(['Boston', 'Portland ME'], '0');
+    generateStartingContract(['Norfolk', 'Raleigh'], '0');
     expect(cashOf('0')).toBe(STARTING_CASH);
+  });
+
+  test('a pair with a penalty takes it from the chooser’s cash', () => {
+    generateStartingContract(['Boston', 'Portland ME'], '0');
+    expect(cashOf('0')).toBe(STARTING_CASH - 3000);
   });
 });
