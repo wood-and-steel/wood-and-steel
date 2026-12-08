@@ -1,6 +1,6 @@
 # Starting pairs: 5 players, all builder
 
-Starting cash bonuses in the game's rules at 5 players: Montreal–Quebec City +$4,000, New York–Philadelphia +$4,000, Norfolk–Raleigh +$3,000, Charleston–Savannah +$3,000.
+Starting cash bonuses and penalties in the game's rules at 5 players: Montreal–Quebec City +$4,000, New York–Philadelphia +$4,000, Norfolk–Raleigh +$3,000, Charleston–Savannah +$3,000.
 
 960 games: 1 sets of pairs × 5 turn orders (rotations) × 192 seeds (base seed 3), round limit 80, 6 market contracts at the start. 960 reached 40 ties from contracts, in 27.0 rounds on average. A fair win rate is 20.0%.
 
