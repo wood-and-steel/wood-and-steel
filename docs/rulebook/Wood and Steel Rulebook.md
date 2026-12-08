@@ -84,7 +84,7 @@ Each round, the app will inform you how Independent Railroads grow and which con
 
 1. Put the map board in the middle of the table. Set the West Coast token nearby.
 2. One player, the host, opens the app at [woodandsteel.pettiross.com](https://woodandsteel.pettiross.com/), chooses the number of players, and shares the 5-letter game code or QR code so other players can join the game. When all other players have joined and typed in a name, the host starts the game.
-3. The app randomly assigns the player order and color. This order stays the same all game, so this is a good time to change seats if you'd like.
+3. The app randomly assigns the player order and color.
 4. Each player takes the 2 engine tokens, marker pen, and 2 upgrade discs of their color. Then, each player is prompted to choose one of the Starting Segments. Some come with a starting cash bonus, depending on the number of players; the app adds it to your Cash when you choose.
 
    | Starting Segment | 2 players | 3 players | 4 players | 5 players |
