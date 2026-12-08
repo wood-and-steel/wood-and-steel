@@ -12,6 +12,16 @@ import { shuffleArray } from "../utils/random";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { PopupMenu, PopupMenuItem, PopupMenuSeparator } from "./PopupMenu";
 
+/** Shuffle's effect: the list fades out, then the rows fade back in top to bottom. */
+const SHUFFLE_FADE_MS = 200;
+const SHUFFLE_ROW_STAGGER_MS = 100;
+
+type ShuffleFx = { phase: "out" | "in"; heldOrder: string[] };
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+}
+
 const BYOD_PLAYER_NAME_KEY = "byod_player_name";
 
 function isDefaultSeatName(name: string | null | undefined): boolean {
@@ -163,6 +173,12 @@ export function WaitingForPlayersScreen({
   const orderQueueRef = React.useRef<Promise<void>>(Promise.resolve());
   const [drag, setDrag] = React.useState<{ key: string; to: number } | null>(null);
   const listRef = React.useRef<HTMLOListElement>(null);
+  /**
+   * Shuffle's fade, for show only (Start Game waits on pendingOrder, not on this). While the list
+   * fades out it keeps showing the order from before the shuffle; the rows fade in with the new one.
+   */
+  const [shuffleFx, setShuffleFx] = React.useState<ShuffleFx | null>(null);
+  const shuffleTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const [menuFor, setMenuFor] = React.useState<string | null>(null);
   const menuAnchorRef = React.useRef<HTMLButtonElement | null>(null);
 
@@ -368,9 +384,45 @@ export function WaitingForPlayersScreen({
     });
   };
 
+  const playShuffleFx = () => {
+    if (prefersReducedMotion()) return;
+    // A shuffle mid-fade-out keeps fading out; one mid-fade-in starts over from the list as shown
+    if (shuffleFx?.phase === "out") return;
+    if (shuffleTimerRef.current) clearTimeout(shuffleTimerRef.current);
+    setShuffleFx({ phase: "out", heldOrder: shownOrder });
+    const rowCount = Math.max(numPlayers, seatKeys.length);
+    shuffleTimerRef.current = setTimeout(() => {
+      setShuffleFx((fx: ShuffleFx | null) => fx && { ...fx, phase: "in" });
+      shuffleTimerRef.current = setTimeout(() => {
+        shuffleTimerRef.current = null;
+        setShuffleFx(null);
+      }, SHUFFLE_FADE_MS + SHUFFLE_ROW_STAGGER_MS * (rowCount - 1));
+    }, SHUFFLE_FADE_MS);
+  };
+
+  React.useEffect(
+    () => () => {
+      if (shuffleTimerRef.current) clearTimeout(shuffleTimerRef.current);
+    },
+    []
+  );
+
+  React.useEffect(() => {
+    listRef.current?.style.setProperty("--shuffle-fade", `${SHUFFLE_FADE_MS}ms`);
+    listRef.current?.style.setProperty("--shuffle-stagger", `${SHUFFLE_ROW_STAGGER_MS}ms`);
+  }, []);
+
   const handleShuffle = () => {
     setNotice(null);
+    playShuffleFx();
     commitOrder(shuffleArray(baseOrder.slice()) as string[]);
+  };
+
+  const listedOrder: string[] = shuffleFx?.phase === "out" ? shuffleFx.heldOrder : shownOrder;
+
+  /** Sets a row's place in the list, which staggers Shuffle's fade-in. */
+  const rowIndexRef = (index: number) => (el: HTMLLIElement | null) => {
+    el?.style.setProperty("--row-index", String(index));
   };
 
   const handleGripPointerDown = (e: React.PointerEvent<HTMLSpanElement>, key: string) => {
@@ -621,8 +673,14 @@ export function WaitingForPlayersScreen({
               Top to bottom is the play order. Drag or use the menus to reorder them.
             </p>
           )}
-          <ol className="waitingScreen__playersList" ref={listRef} aria-labelledby="waitingScreenPlayersTitle">
-            {shownOrder.map((seatKey, index) => {
+          <ol
+            className={`waitingScreen__playersList${
+              shuffleFx ? ` waitingScreen__playersList--shuffle${shuffleFx.phase === "out" ? "Out" : "In"}` : ""
+            }`}
+            ref={listRef}
+            aria-labelledby="waitingScreenPlayersTitle"
+          >
+            {listedOrder.map((seatKey, index) => {
               const seat = playerSeats[seatKey];
               if (!seat) return null;
               const isMe = seatKey === deviceId;
@@ -631,6 +689,7 @@ export function WaitingForPlayersScreen({
               return (
                 <li
                   key={seatKey}
+                  ref={rowIndexRef(index)}
                   data-seat-key={seatKey}
                   className={`waitingScreen__playerItem${isMe ? " waitingScreen__playerItem--me" : ""}${
                     drag?.key === seatKey ? " waitingScreen__playerItem--dragging" : ""
@@ -684,6 +743,7 @@ export function WaitingForPlayersScreen({
             {Array.from({ length: openSeats }, (_, i) => (
               <li
                 key={`open-${i}`}
+                ref={rowIndexRef(joinedCount + i)}
                 className="waitingScreen__playerItem waitingScreen__playerItem--open"
               >
                 {isHost && <span className="waitingScreen__grip" aria-hidden="true" />}

@@ -182,6 +182,34 @@ describe('Seat order (host)', () => {
     // Fisher-Yates with every pick 0: [Hana, Ana, Ben] -> [Ana, Ben, Hana]
     await waitFor(async () => expect(orderedSeatKeys(await metadata())).toEqual(['ana', 'ben', HOST]));
   });
+
+  test('Shuffle fades the list out and the rows back in, even when it deals the same order', async () => {
+    await renderScreen(HOST);
+    const list = screen.getByRole('list', { name: /^Players/ });
+    vi.useFakeTimers();
+    try {
+      // Fisher-Yates with every pick 0.999 leaves [Hana, Ana, Ben] as it is
+      vi.spyOn(Math, 'random').mockReturnValue(0.999);
+      fireEvent.click(screen.getByRole('button', { name: 'Shuffle' }));
+      expect(list).toHaveClass('waitingScreen__playersList--shuffleOut');
+      expect(playerRows()).toEqual(['Hana (You)', 'Ana', 'Ben', 'Open seat']);
+
+      act(() => vi.advanceTimersByTime(200));
+      expect(list).not.toHaveClass('waitingScreen__playersList--shuffleOut');
+      expect(list).toHaveClass('waitingScreen__playersList--shuffleIn');
+      const rows = within(list).getAllByRole('listitem');
+      expect(rows.map((row) => row.style.getPropertyValue('--row-index'))).toEqual(['0', '1', '2', '3']);
+
+      // Four rows: fade-ins start at 0, 100, 200 and 300 ms and last 200 ms
+      act(() => vi.advanceTimersByTime(499));
+      expect(list).toHaveClass('waitingScreen__playersList--shuffleIn');
+      act(() => vi.advanceTimersByTime(1));
+      expect(list.className).toBe('waitingScreen__playersList');
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(orderedSeatKeys(await metadata())).toEqual([HOST, 'ana', 'ben']);
+  });
 });
 
 test('a removed player is sent back to the lobby', async () => {
