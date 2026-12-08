@@ -370,6 +370,34 @@
   border-bottom: none;
 }
 
+/* Shuffle: the list fades out, then the rows fade in top to bottom, each starting
+   --shuffle-stagger after the one above. The component sets the durations and each row's --row-index. */
+.waitingScreen__playersList--shuffleOut {
+  animation: waitingScreenFadeOut var(--shuffle-fade, 200ms) ease-out forwards;
+}
+
+.waitingScreen__playersList--shuffleIn .waitingScreen__playerItem {
+  animation: waitingScreenFadeIn var(--shuffle-fade, 200ms) ease-in both;
+  animation-delay: calc(var(--row-index, 0) * var(--shuffle-stagger, 100ms));
+}
+
+@keyframes waitingScreenFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes waitingScreenFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waitingScreen__playersList--shuffleOut,
+  .waitingScreen__playersList--shuffleIn .waitingScreen__playerItem {
+    animation: none;
+  }
+}
+
 .waitingScreen__playerItem--me {
   background-color: var(--color-bg-active);
 }
