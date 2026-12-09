@@ -47,7 +47,7 @@ import {
   TURN_ACTION_MARK,
   upgradeLabel,
 } from './narration';
-import { MARKET_CONTRACT_MIN_ENGINE, UPGRADE_PRICES, startingCashBonus, type UpgradeKey } from './rulesData';
+import { MARKET_CONTRACT_MIN_ENGINE, UPGRADE_PRICES, startingCash, type UpgradeKey } from './rulesData';
 import {
   actionsLeft,
   cargo,
@@ -368,17 +368,14 @@ function checkAndApply(world: BotWorld, action: Action): ApplyResult {
     if ((playerProps(world)?.activeCities.length ?? 0) > 0) return fail('starting cities already chosen');
     const pair = availableStartingPairs(world).find(([a, b]) => a === action.pair[0] && b === action.pair[1]);
     if (!pair) return fail('that starting pair is taken');
-    const bonus = startingCashBonus(pair, world.players.length);
+    const cash = startingCash(pair, world.players.length);
     setPlayer(next, (p) => {
       p.activeCities = [...pair];
-      p.cash += bonus;
+      p.cash = cash;
     });
-    next.bot.cash += bonus;
+    next.bot.cash = cash;
     move({ name: 'generateStartingContract', args: [[pair[0], pair[1]], world.playerID] });
-    narrate(
-      `chose starting cities ${pair[0]} & ${pair[1]}` +
-        (bonus > 0 ? ` with a ${money(bonus)} starting cash bonus` : bonus < 0 ? ` with a ${money(-bonus)} starting cash penalty` : '')
-    );
+    narrate(`chose starting cities ${pair[0]} & ${pair[1]} with ${money(cash)} starting cash`);
     // The move ends the turn itself.
     next.turnState = emptyTurnState();
     next.currentPlayer = '';

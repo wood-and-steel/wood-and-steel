@@ -127,7 +127,7 @@ describe('starting pairs experiment', () => {
     const { useGameStore } = await import('../../stores/gameStore');
     // Seed 6: the first seat in the final round's turn order reaches 40, so the other two
     // still have that round's turns to play (stopping at once would skip them). Bots choose
-    // their pairs at random, so a change to the starting cash bonuses can change who gets there
+    // their pairs at random, so a change to the starting cash can change who gets there
     // first: if the precondition below fails, pick a seed where it holds again.
     const game = await playGame({ strategies: ['builder', 'builder', 'builder'], seed: 6, maxRounds: 80 });
     const { ctx } = useGameStore.getState();

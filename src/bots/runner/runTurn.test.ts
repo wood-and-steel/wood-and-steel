@@ -63,7 +63,9 @@ describe('runBotTurn', () => {
 
     const record = botRecord(game);
     expect(record.turnInProgress).toBeNull();
-    expect(last(record.log).lines).toEqual([`Chose starting cities ${me.activeCities[0]} & ${me.activeCities[1]}`]);
+    expect(last(record.log).lines).toEqual([
+      `Chose starting cities ${me.activeCities[0]} & ${me.activeCities[1]} with $${me.cash.toLocaleString('en-US')} starting cash`,
+    ]);
   });
 
   test('setup: ends the turn if the stored game has its cities chosen but the turn unchanged', async () => {

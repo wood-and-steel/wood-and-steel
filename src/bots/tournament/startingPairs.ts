@@ -4,7 +4,7 @@
  * orders (common random numbers), with one strategy in every seat. Pairs are assigned, not chosen.
  */
 import { STARTING_CITY_PAIRS } from '../../data/startingRoutes';
-import { startingCashBonus } from '../../rules/rulesData';
+import { startingCash } from '../../rules/rulesData';
 import type { StrategyId } from '../heuristic/strategies';
 import { playGame, type GameResult, type SeatResult } from './playGame';
 
@@ -234,14 +234,9 @@ export function pairReport(games: GameResult[], o: PairReportOptions): string {
   const lines = [
     `# Starting pairs: ${o.players} players, all ${o.strategy}${bonus.length ? ', with a starting cash bonus' : ''}`,
     '',
-    `Starting cash bonuses and penalties in the game's rules at ${o.players} players: ${
-      STARTING_CITY_PAIRS.filter((pair) => startingCashBonus(pair, o.players) !== 0)
-        .map((pair) => {
-          const amount = startingCashBonus(pair, o.players);
-          return `${pairName(pair)} ${amount > 0 ? '+' : '−'}$${Math.abs(amount).toLocaleString('en-US')}`;
-        })
-        .join(', ') || 'none'
-    }.`,
+    `Starting cash in the game's rules at ${o.players} players: ${STARTING_CITY_PAIRS.map(
+      (pair) => `${pairName(pair)} $${startingCash(pair, o.players).toLocaleString('en-US')}`
+    ).join(', ')}.`,
     '',
     ...(bonus.length ? [`Experimental starting cash bonus on top of those, added when play starts: ${bonus.map(([p, v]) => `${p} +$${v.toLocaleString('en-US')}`).join(', ')}.`, ''] : []),
     `${games.length} games: ${sets} sets of pairs × ${orderCount} turn orders${o.orders === 'rotations' ? ' (rotations)' : ''} × ${o.seeds} seeds (base seed ${o.seed}), round limit ${o.maxRounds}, ${o.markets} market contracts at the start. ${finished} reached 40 ties from contracts, in ${n1(mean(games.map((g) => g.rounds)))} rounds on average. A fair win rate is ${pct(fair)}.`,

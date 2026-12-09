@@ -16,12 +16,12 @@ function setUp(numPlayers: number, { benName = 'Ben', myCities = [] as string[] 
 }
 
 describe('StartingCitiesSheet', () => {
-  test('lists every pair; bonuses and penalties for this player count get a second line', () => {
+  test('lists every pair with its starting cash for this player count', () => {
     setUp(4);
-    expect(screen.getByRole('button', { name: 'New York & Philadelphia With a $3K starting cash bonus' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Montreal & Quebec City With a $4K starting cash bonus' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Boston & Portland ME With a $3K starting cash penalty' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Charleston & Savannah With a $4K starting cash bonus' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'New York & Philadelphia $13K starting cash' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Montreal & Quebec City $14K starting cash' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Boston & Portland ME $7K starting cash' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Charleston & Savannah $14K starting cash' })).toBeInTheDocument();
   });
 
   test('a taken pair says who took it and can’t be chosen', () => {
@@ -46,7 +46,7 @@ describe('StartingCitiesSheet', () => {
   test('choosing a pair passes it on; there is no Close', () => {
     const onSelect = setUp(2);
     expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Boston & Portland ME' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Boston & Portland ME $10K starting cash' }));
     expect(onSelect).toHaveBeenCalledWith(['Boston', 'Portland ME']);
   });
 });

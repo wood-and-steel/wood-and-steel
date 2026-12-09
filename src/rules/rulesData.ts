@@ -69,25 +69,28 @@ export const CHALLENGER_END_TIES = 2;
 
 // --- Money -------------------------------------------------------------------
 
-/** Every player starts with $10,000 cash and no debt. */
+/**
+ * Starting cash for a pair or player count not in `STARTING_CASH_BY_PAIR`. Every player also holds
+ * this from joining until they choose their starting cities (the player app doesn't show it).
+ */
 export const STARTING_CASH = 10000;
 
 /**
- * Extra starting cash for choosing some starting city pairs, by number of players; a negative
- * amount is a penalty, taken from starting cash. A pair or player count not listed here has none. Keys are the pair's cities joined by "|", in the
- * order of `STARTING_CITY_PAIRS` (`src/data/startingRoutes.ts`).
+ * Starting cash for choosing some starting city pairs, by number of players; any pair or player
+ * count not listed here starts with `STARTING_CASH`. Keys are the pair's cities joined by "|", in
+ * the order of `STARTING_CITY_PAIRS` (`src/data/startingRoutes.ts`).
  */
-export const STARTING_CASH_BONUSES: Readonly<Record<string, Readonly<Partial<Record<number, number>>>>> = {
-  'Montreal|Quebec City': { 3: 4000, 4: 4000, 5: 4000 },
-  'Boston|Portland ME': { 3: -5000, 4: -3000 },
-  'New York|Philadelphia': { 4: 3000, 5: 4000 },
-  'Norfolk|Raleigh': { 5: 3000 },
-  'Charleston|Savannah': { 3: 5000, 4: 4000, 5: 3000 },
+export const STARTING_CASH_BY_PAIR: Readonly<Record<string, Readonly<Partial<Record<number, number>>>>> = {
+  'Montreal|Quebec City': { 3: 14000, 4: 14000, 5: 14000 },
+  'Boston|Portland ME': { 3: 5000, 4: 7000 },
+  'New York|Philadelphia': { 4: 13000, 5: 14000 },
+  'Norfolk|Raleigh': { 5: 13000 },
+  'Charleston|Savannah': { 3: 15000, 4: 14000, 5: 13000 },
 };
 
-/** The starting cash bonus (negative: penalty) for choosing this starting pair in a game of `numPlayers`; 0 for none. */
-export function startingCashBonus(pair: readonly [string, string], numPlayers: number): number {
-  return STARTING_CASH_BONUSES[`${pair[0]}|${pair[1]}`]?.[numPlayers] ?? 0;
+/** A player's cash once they choose this starting pair in a game of `numPlayers` (rulebook, Setup step 4). */
+export function startingCash(pair: readonly [string, string], numPlayers: number): number {
+  return STARTING_CASH_BY_PAIR[`${pair[0]}|${pair[1]}`]?.[numPlayers] ?? STARTING_CASH;
 }
 
 export const BORROW_STEP = 5000;
