@@ -90,7 +90,7 @@ Each round, the app will inform you how Independent Railroads grow and which con
    | Starting Segment | 2 players | 3 players | 4 players | 5 players |
    | --- | --- | --- | --- | --- |
    | Montreal – Quebec City | $10,000 | $14,000 | $14,000 | $14,000 |
-   | Boston – Portland ME | $10,000 | $5,000 | $7,000 | $10,000 |
+   | Boston – Portland ME | $10,000 | $5,000 | $7,000 | $8,000 |
    | New York – Philadelphia | $10,000 | $10,000 | $13,000 | $14,000 |
    | Norfolk – Raleigh | $10,000 | $10,000 | $10,000 | $13,000 |
    | Charleston – Savannah | $10,000 | $15,000 | $14,000 | $13,000 |
