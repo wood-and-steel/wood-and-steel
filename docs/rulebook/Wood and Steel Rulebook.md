@@ -91,9 +91,9 @@ Each round, the app will inform you how Independent Railroads grow and which con
    | --- | --- | --- | --- | --- |
    | Montreal – Quebec City | $10,000 | $14,000 | $14,000 | $14,000 |
    | Boston – Portland ME | $10,000 | $5,000 | $7,000 | $8,000 |
-   | New York – Philadelphia | $10,000 | $10,000 | $13,000 | $14,000 |
+   | New York – Philadelphia | $10,000 | $10,000 | $13,000 | $12,000 |
    | Norfolk – Raleigh | $10,000 | $10,000 | $10,000 | $13,000 |
-   | Charleston – Savannah | $10,000 | $15,000 | $14,000 | $13,000 |
+   | Charleston – Savannah | $10,000 | $15,000 | $14,000 | $15,000 |
 
 5. Draw your Starting Segment on the map with your marker.
 6. When everyone has chosen, the app places the Independent Railroads. draw each of their Segments on the map with the black marker.
