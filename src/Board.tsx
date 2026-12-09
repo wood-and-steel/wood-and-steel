@@ -256,7 +256,14 @@ export function WoodAndSteelState({
               onClose={roundReport.close}
             />
           )}
-          {viewPlayerId && <PlayerSheet G={G} playerID={viewPlayerId} onClose={() => setViewPlayerId(null)} />}
+          {viewPlayerId && (
+            <PlayerSheet
+              G={G}
+              playerID={viewPlayerId}
+              showMoney={currentPhase !== 'setup'}
+              onClose={() => setViewPlayerId(null)}
+            />
+          )}
           {claimContract && myProps && isMyTurn && (
             <ClaimSheet
               contract={claimContract}

@@ -245,6 +245,16 @@ describe('PlayerSheet', () => {
     expect(within(sheet).getByText('Hub · Atlanta')).toBeInTheDocument();
     expect(within(sheet).getByText('Railyard')).toBeInTheDocument();
   });
+
+  test('without money (setup), hides cash and debt', () => {
+    const G = { players: [['1', ben()]], contracts: [], independentRailroads: {} } as unknown as GameState;
+    render(<PlayerSheet G={G} playerID="1" showMoney={false} onClose={() => {}} />);
+    const standing = screen.getByRole('region', { name: 'Standing' });
+    expect(within(standing).queryByText('Cash')).toBeNull();
+    expect(within(standing).queryByText('Debt')).toBeNull();
+    expect(within(standing).queryByText('$8K')).toBeNull();
+    expect(within(standing).getByText('Ties')).toBeInTheDocument();
+  });
 });
 
 describe('PlayerToolbar', () => {
