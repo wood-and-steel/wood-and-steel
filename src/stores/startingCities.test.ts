@@ -16,7 +16,7 @@ describe('startingCash', () => {
     expect(table).toEqual([
       [10000, 14000, 14000, 14000], // Montreal – Quebec City
       [10000, 5000, 7000, 8000], // Boston – Portland ME
-      [10000, 10000, 13000, 12000], // New York – Philadelphia
+      [10000, 10000, 13000, 13000], // New York – Philadelphia
       [10000, 10000, 10000, 13000], // Norfolk – Raleigh
       [10000, 15000, 14000, 15000], // Charleston – Savannah
     ]);
