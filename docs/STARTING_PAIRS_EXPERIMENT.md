@@ -1,18 +1,18 @@
 # Starting pairs experiment
 
-**Question:** with equal players, does the Starting Segment a player takes change their chance of winning? The experiment measures that with bots, and is the check for any change to the starting pairs, their starting cash bonuses and penalties, or starting contracts.
+**Question:** with equal players, does the Starting Segment a player takes change their chance of winning? The experiment measures that with bots, and is the check for any change to the starting pairs, their starting cash, or starting contracts.
 
 ## Where things stand
 
-The game has five starting pairs (Philadelphia–Washington was removed in December 2026) and starting cash bonuses and penalties by player count (`STARTING_CASH_BONUSES` in `src/rules/rulesData.ts`, the rulebook's Setup table; a negative amount is a penalty taken from starting cash):
+The game has five starting pairs (Philadelphia–Washington was removed in December 2026) and starting cash by pair and player count (`STARTING_CASH_BY_PAIR` in `src/rules/rulesData.ts`, the rulebook's Setup table; a pair or player count not listed there starts with $10,000):
 
 | Starting Segment | 3 players | 4 players | 5 players |
 |---|---|---|---|
-| Montreal – Quebec City | $4,000 | $4,000 | $4,000 |
-| Boston – Portland ME | −$5,000 | −$3,000 | — |
-| New York – Philadelphia | — | $3,000 | $4,000 |
-| Norfolk – Raleigh | — | — | $3,000 |
-| Charleston – Savannah | $5,000 | $4,000 | $3,000 |
+| Montreal – Quebec City | $14,000 | $14,000 | $14,000 |
+| Boston – Portland ME | $5,000 | $7,000 | $10,000 |
+| New York – Philadelphia | $10,000 | $13,000 | $14,000 |
+| Norfolk – Raleigh | $10,000 | $10,000 | $13,000 |
+| Charleston – Savannah | $15,000 | $14,000 | $13,000 |
 
 Latest win rates with these amounts, no breadth and depth bonuses. All Builder, assigned pairs, 960 games per run, ±95% clustered by seed. Fair is 33.3%, 25% and 20%. 3 players has two runs on different seeds (reports `current-3p.md` on seed 3, `seed11-3p.md` on seed 11); 4 and 5 players one each (`current-4p.md`, `current-5p.md`, seed 3).
 
@@ -54,7 +54,7 @@ Turn position shows nothing consistent at any player count (the first seat's 29.
 npm run bots:tournament -- --experiment starting-pairs --players 3 --strategy builder --seeds 16 --seed 3 --name current-3p
 ```
 
-The setup used for the latest runs, at about 960 games each: 3 players with all turn orders and `--seeds 16`; 4 and 5 players with `--orders rotations` and `--seeds 48` and `--seeds 192`. A 960-game run takes about 25 minutes on one process at 3 players and an hour at 5. Split it with `--shard k/n` (one process each) and then `--merge n`; the merge uses the options the shards ran with. `--bonus 5000 --bonus-cities Montreal,Charleston` adds an experimental bonus on top of the game's. The report (`src/bots/tournament/results/<name>.md`) lists the game's bonuses and penalties for that player count; the CSV keeps every seat (starting pair, turn position, starting contract and the round it was delivered, and more).
+The setup used for the latest runs, at about 960 games each: 3 players with all turn orders and `--seeds 16`; 4 and 5 players with `--orders rotations` and `--seeds 48` and `--seeds 192`. A 960-game run takes about 25 minutes on one process at 3 players and an hour at 5. Split it with `--shard k/n` (one process each) and then `--merge n`; the merge uses the options the shards ran with. `--bonus 5000 --bonus-cities Montreal,Charleston` adds an experimental bonus on top of the game's. The report (`src/bots/tournament/results/<name>.md`) lists the game's starting cash by pair for that player count (reports from before 2026-12-09 list bonuses and penalties against $10,000 instead); the CSV keeps every seat (starting pair, turn position, starting contract and the round it was delivered, and more).
 
 **Design.**
 
@@ -81,8 +81,8 @@ In `src/bots/tournament/results/`. Each run used the code of its time.
 
 | Reports | What |
 |---|---|
-| `current-3p`, `current-4p`, `current-5p` | Current bonuses and penalties, no breadth and depth |
-| `seed11-3p` | Current bonuses and penalties at 3 players on seed 11, the second seed for `current-3p` |
+| `current-3p`, `current-4p`, `current-5p` | Current starting cash, no breadth and depth |
+| `seed11-3p` | Current starting cash at 3 players on seed 11, the second seed for `current-3p` |
 | `rebalanced-3p`, `rebalanced-4p` | Current bonuses at 3 and 4 players without Boston–Portland ME's penalty, with breadth and depth |
 | `tuned-3p`, `tuned-4p`, `tuned-5p` | Older bonuses, with breadth and depth; `tuned-5p` matches the current 5-player amounts except Charleston–Savannah at $2,000 |
 | `five-pairs-*` | Five pairs, no bonuses, and an experimental $5,000 for Montreal–Quebec City and Charleston–Savannah |

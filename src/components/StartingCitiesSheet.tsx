@@ -1,7 +1,7 @@
 import React from "react";
 import type { GameContext, GameState } from "../stores/gameStore";
 import { STARTING_CITY_PAIRS } from "../data/startingRoutes";
-import { startingCashBonus } from "../rules/rulesData";
+import { startingCash } from "../rules/rulesData";
 import { formatMoney } from "../utils/money";
 import { ListRow, Sheet } from "./Sheet";
 
@@ -14,12 +14,11 @@ export interface StartingCitiesSheetProps {
 
 /**
  * Setup: the player picks one of the starting city pairs. Pairs another player took stay listed
- * but can't be chosen; pairs with a starting cash bonus at this player count say so. It has no
+ * but can't be chosen; the others show their starting cash at this player count. It has no
  * Close: only a choice closes it, and the move ends the turn.
  *
  * An older save can hold this player's cities with the turn not yet passed. Then only their own
- * pair can be chosen, and choosing it just passes the turn (the move adds no second contract or
- * bonus).
+ * pair can be chosen, and choosing it just passes the turn (the move adds no second contract).
  */
 export function StartingCitiesSheet({ G, ctx, playerID, onSelect }: StartingCitiesSheetProps): React.ReactElement {
   const mine = G.players.find(([id]) => id === playerID)?.[1].activeCities ?? [];
@@ -34,18 +33,15 @@ export function StartingCitiesSheet({ G, ctx, playerID, onSelect }: StartingCiti
           const owner = ownerOf(pair);
           const isMine = owner?.[0] === playerID;
           const selectable = isMine || (!owner && mine.length === 0);
-          const bonus = startingCashBonus(pair, ctx.numPlayers);
-          return (
+                    return (
             <ListRow key={pair.join("|")} title={pair.join(" & ")} onSelect={selectable ? () => onSelect(pair) : undefined}>
               {isMine ? (
                 <span className="sheet__label">Your starting cities</span>
               ) : owner ? (
                 <span className="sheet__label">Taken by {owner[1].name.trim() || "another player"}</span>
-              ) : bonus > 0 ? (
-                <span className="sheet__label">With a {formatMoney(bonus)} starting cash bonus</span>
-              ) : bonus < 0 ? (
-                <span className="sheet__label">With a {formatMoney(-bonus)} starting cash penalty</span>
-              ) : null}
+              ) : (
+                <span className="sheet__label">{formatMoney(startingCash(pair, ctx.numPlayers))} starting cash</span>
+              )}
             </ListRow>
           );
         })}

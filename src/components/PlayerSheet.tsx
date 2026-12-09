@@ -12,6 +12,8 @@ import { Sheet } from "./Sheet";
 export interface PlayerSheetProps {
   G: GameState;
   playerID: string;
+  /** Cash and debt show from round 1; in setup everyone still holds the $10,000 placeholder. */
+  showMoney?: boolean;
   onClose: () => void;
 }
 
@@ -21,7 +23,7 @@ export interface PlayerSheetProps {
  * advanced), then their engines and any cargo they recorded, their contracts (private and
  * claimed market, valued for them) and their upgrades.
  */
-export function PlayerSheet({ G, playerID, onClose }: PlayerSheetProps): React.ReactElement | null {
+export function PlayerSheet({ G, playerID, showMoney = true, onClose }: PlayerSheetProps): React.ReactElement | null {
   const serviceLabelId = React.useId();
   const props = G.players.find(([id]) => id === playerID)?.[1];
   if (!props) return null;
@@ -30,8 +32,12 @@ export function PlayerSheet({ G, playerID, onClose }: PlayerSheetProps): React.R
   const upgrades = upgradeLabels(props);
   const stats: { label: string; value: React.ReactNode; className?: string }[] = [
     { label: "Ties", value: contractTies(G.contracts, playerID) },
-    { label: "Cash", value: formatMoney(props.cash) },
-    { label: "Debt", value: formatMoney(props.debt), className: props.debt > 0 ? "playerSheet__value--debt" : undefined },
+    ...(showMoney
+      ? [
+          { label: "Cash", value: formatMoney(props.cash) },
+          { label: "Debt", value: formatMoney(props.debt), className: props.debt > 0 ? "playerSheet__value--debt" : undefined },
+        ]
+      : []),
     { label: "Delivered", value: deliveries },
   ];
   const service = [

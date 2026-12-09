@@ -28,22 +28,22 @@ describe('turn order and phase', () => {
     expect(pairs).toEqual(['Montreal/Quebec City', 'Boston/Portland ME', 'Norfolk/Raleigh', 'Charleston/Savannah']);
     const { effects } = apply(world, { type: 'chooseStartingCities', pair: ['Boston', 'Portland ME'] });
     expect(moves(effects)).toEqual([{ name: 'generateStartingContract', args: [['Boston', 'Portland ME'], '0'] }]);
-    expect(lines(effects)).toEqual(['Chose starting cities Boston & Portland ME']);
+    expect(lines(effects)).toEqual(['Chose starting cities Boston & Portland ME with $10,000 starting cash']);
     expect(applyAction(world, { type: 'chooseStartingCities', pair: ['New York', 'Philadelphia'] }).ok).toBe(false);
   });
 
-  test('setup: a pair with a starting cash bonus adds it to the bot’s cash', () => {
+  test('setup: the pair sets the bot’s starting cash', () => {
     const world = makeWorld({ phase: 'setup', players: { '0': { activeCities: [] }, '1': { activeCities: [] }, '2': { activeCities: [] } } });
     const { effects, world: next } = apply(world, { type: 'chooseStartingCities', pair: ['Charleston', 'Savannah'] });
-    expect(lines(effects)).toEqual(['Chose starting cities Charleston & Savannah with a $5,000 starting cash bonus']);
+    expect(lines(effects)).toEqual(['Chose starting cities Charleston & Savannah with $15,000 starting cash']);
     expect(next.bot.cash).toBe(15000);
     expect(next.players.find(([id]) => id === '0')![1].cash).toBe(15000);
   });
 
-  test('setup: a pair with a starting cash penalty takes it from the bot’s cash', () => {
+  test('setup: a pair can start the bot below $10,000', () => {
     const world = makeWorld({ phase: 'setup', players: { '0': { activeCities: [] }, '1': { activeCities: [] }, '2': { activeCities: [] } } });
     const { effects, world: next } = apply(world, { type: 'chooseStartingCities', pair: ['Boston', 'Portland ME'] });
-    expect(lines(effects)).toEqual(['Chose starting cities Boston & Portland ME with a $5,000 starting cash penalty']);
+    expect(lines(effects)).toEqual(['Chose starting cities Boston & Portland ME with $5,000 starting cash']);
     expect(next.bot.cash).toBe(5000);
     expect(next.players.find(([id]) => id === '0')![1].cash).toBe(5000);
   });
