@@ -426,6 +426,7 @@
 }
 
 /* Action Buttons */
+/* Start Game and Cancel Game */
 .waitingScreen__actions {
   display: flex;
   flex-direction: row;

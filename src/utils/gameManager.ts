@@ -653,6 +653,16 @@ export async function getGameMetadata(
   }
 }
 
+/**
+ * The game's metadata, or null when storage answered and has no such game (it was deleted, e.g.
+ * the host cancelled it). Unlike getGameMetadata, throws on any failed read, so a failure isn't
+ * taken for a deleted game.
+ */
+export async function findGameMetadata(code: string): Promise<Record<string, unknown> | null> {
+  if (!isValidGameCode(code)) return null;
+  return await getAdapter().findGameMetadata(normalizeGameCode(code));
+}
+
 export async function updateGameMetadata(
   code: string,
   metadata: Record<string, unknown>

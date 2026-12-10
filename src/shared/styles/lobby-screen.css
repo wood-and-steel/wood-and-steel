@@ -48,6 +48,17 @@
   }
 }
 
+/* A plain message, not an error: e.g. "The host cancelled the game." Outlined, so the join card stays the one filled card */
+.lobbyScreen__notice {
+  margin: 0 0 var(--spacing-md);
+  padding: var(--spacing-sm) var(--spacing-md);
+  font-size: var(--font-size-body);
+  color: var(--color-text-subtle);
+  text-align: center;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+}
+
 /* Join Game: the screen's one filled card, like the waiting screen's game code */
 .lobbyScreen__joinGame {
   margin-bottom: var(--spacing-lg);
