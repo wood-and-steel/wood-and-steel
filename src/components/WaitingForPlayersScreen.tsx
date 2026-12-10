@@ -820,7 +820,7 @@ export function WaitingForPlayersScreen({
             </>
           ) : (
             <button className="button" onClick={handleReturnToLobby}>
-              Return to Lobby
+              Leave Game
             </button>
           )}
         </div>
