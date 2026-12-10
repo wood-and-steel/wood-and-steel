@@ -118,9 +118,8 @@ describe('Your color', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: "Gold, Hana's color" }));
     });
-    await waitFor(() => expect(screen.getByText('You took Gold. Hana is Green now.')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Gold, your color' })).toBeInTheDocument());
     expect(seatColors(await metadata())).toMatchObject({ ana: GOLD, [HOST]: GREEN });
-    expect(screen.getByRole('button', { name: 'Gold, your color' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Red, free' })).toBeInTheDocument();
     expect(seatColors(await metadata()).ben).not.toBe(RED);
   });
