@@ -529,11 +529,20 @@ export function WaitingForPlayersScreen({
     onReturnToLobby?.();
   };
 
-  const handleCopyCode = async () => {
+  /** The game's join link: what the QR code encodes and what Share sends. */
+  const joinUrl = typeof window !== "undefined" ? `${window.location.origin}/g/${gameCode}` : "";
+
+  /** Opens the device's share sheet; where there is none (most desktop browsers), copies the link. */
+  const handleShare = async () => {
     try {
-      await navigator.clipboard.writeText(gameCode);
+      if (typeof navigator.share === "function") {
+        await navigator.share({ title: "Wood and Steel", url: joinUrl });
+      } else {
+        await navigator.clipboard.writeText(joinUrl);
+      }
     } catch (e) {
-      console.error("[WaitingForPlayersScreen] Failed to copy code:", e);
+      if (e instanceof DOMException && e.name === "AbortError") return; // the player closed the sheet
+      console.error("[WaitingForPlayersScreen] Failed to share link:", e);
     }
   };
 
@@ -560,7 +569,7 @@ export function WaitingForPlayersScreen({
           {typeof window !== "undefined" && (
             <div className="waitingScreen__qrWrapper">
               <QRCodeSVG
-                value={`${window.location.origin}/g/${gameCode}`}
+                value={joinUrl}
                 size={160}
                 level="M"
               />
@@ -570,11 +579,15 @@ export function WaitingForPlayersScreen({
           <div className="waitingScreen__codeDisplay">
             <span className="waitingScreen__code">{gameCode}</span>
             <button
-              className="button waitingScreen__copyButton"
-              onClick={handleCopyCode}
-              title="Copy to clipboard"
+              type="button"
+              className="button waitingScreen__shareButton"
+              onClick={handleShare}
+              title="Share the join link"
             >
-              Copy
+              <svg className="waitingScreen__shareIcon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 15V3M8 7l4-4 4 4M8 10H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-2" />
+              </svg>
+              Share
             </button>
           </div>
         </div>
