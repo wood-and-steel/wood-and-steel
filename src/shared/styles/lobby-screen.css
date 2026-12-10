@@ -150,21 +150,14 @@
   font-size: var(--font-size-sm);
 }
 
-.lobbyScreen__actions {
-  margin-top: var(--spacing-md);
-  display: flex;
-  justify-content: center;
-  gap: var(--spacing-xs);
-}
-
+/* Under the join card, above the games */
 .lobbyScreen__newGame {
   display: flex;
   align-items: center;
   gap: var(--spacing-sm);
-  margin: var(--spacing-sm) 0;
+  margin: 0 0 var(--spacing-lg);
   flex-wrap: wrap;
   justify-content: center;
-  font-size: var(--font-size-sm);
 }
 
 /* Game list: rows split by faint rules, like the waiting screen's players. Bold code, player
@@ -321,15 +314,8 @@
     margin-bottom: var(--spacing-lg);
   }
 
-  .lobbyScreen__actions {
-    margin-top: var(--spacing-lg);
-    gap: var(--spacing-sm);
-  }
-
   .lobbyScreen__newGame {
     gap: var(--spacing-md);
-    margin: var(--spacing-md);
-    font-size: var(--font-size-body);
   }
 }
 
