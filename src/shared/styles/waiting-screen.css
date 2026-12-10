@@ -53,12 +53,6 @@
   height: auto;
 }
 
-.waitingScreen__codeLabel {
-  margin: 0 0 var(--spacing-sm) 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-}
-
 .waitingScreen__codeDisplay {
   display: flex;
   align-items: center;
@@ -79,8 +73,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-xs);
-  font-size: var(--font-size-xs);
-  padding: var(--spacing-xs) var(--spacing-sm);
 }
 
 /* Error Display */

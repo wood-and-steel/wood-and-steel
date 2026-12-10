@@ -575,7 +575,6 @@ export function WaitingForPlayersScreen({
               />
             </div>
           )}
-          <p className="waitingScreen__codeLabel">Share this code with other players:</p>
           <div className="waitingScreen__codeDisplay">
             <span className="waitingScreen__code">{gameCode}</span>
             <button
