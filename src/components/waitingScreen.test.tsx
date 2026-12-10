@@ -7,6 +7,7 @@ import { StorageProvider } from '../providers/StorageProvider';
 import {
   assignPlayerSeat,
   createNewGame,
+  deleteGame,
   getGameMetadata,
   orderedSeatKeys,
   removePlayerSeat,
@@ -27,7 +28,10 @@ async function metadata(): Promise<GameMetadata> {
   return (await getGameMetadata(code)) as unknown as GameMetadata;
 }
 
-async function renderScreen(deviceId: string, props: { onRemoved?: () => void } = {}) {
+async function renderScreen(
+  deviceId: string,
+  props: { onRemoved?: () => void; onGameCancelled?: () => void } = {}
+) {
   localStorage.setItem('device_id', deviceId);
   await act(async () => {
     render(
@@ -216,6 +220,30 @@ test('a removed player is sent back to the lobby', async () => {
   await renderScreen('ben', { onRemoved });
   await removePlayerSeat(code, HOST, 'ben');
   await waitFor(() => expect(onRemoved).toHaveBeenCalledTimes(1), { timeout: 3000 });
+});
+
+test('when the host cancels the game, the other players are sent back to the lobby', async () => {
+  const onGameCancelled = vi.fn();
+  await renderScreen('ben', { onGameCancelled });
+  await deleteGame(code);
+  await waitFor(() => expect(onGameCancelled).toHaveBeenCalledTimes(1), { timeout: 3000 });
+  expect(screen.queryByText('Failed to load game data')).toBeNull();
+});
+
+test('the host is not told their own cancelled game was cancelled', async () => {
+  const onGameCancelled = vi.fn();
+  await renderScreen(HOST, { onGameCancelled });
+  await deleteGame(code);
+  await new Promise((resolve) => setTimeout(resolve, 2500));
+  expect(onGameCancelled).not.toHaveBeenCalled();
+});
+
+test('a failed load is an error, not a cancelled game', async () => {
+  const onGameCancelled = vi.fn();
+  await renderScreen('ben', { onGameCancelled });
+  vi.spyOn(adapter, 'findGameMetadata').mockRejectedValue(new Error('statement timeout'));
+  await screen.findByText('Failed to load game data', undefined, { timeout: 3000 });
+  expect(onGameCancelled).not.toHaveBeenCalled();
 });
 
 test('a device with no seat when the screen loads is sent back to the lobby', async () => {

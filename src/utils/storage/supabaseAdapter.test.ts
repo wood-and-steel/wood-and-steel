@@ -178,6 +178,30 @@ describe('deleteGame', () => {
   });
 });
 
+describe('findGameMetadata', () => {
+  test('returns the metadata, or null only when Supabase answered with no game', async () => {
+    const { adapter } = makeAdapter([{ data: { metadata: { hostDeviceId: 'h' } } }, { data: null }]);
+    await expect(adapter.findGameMetadata('ABCDE')).resolves.toEqual({ hostDeviceId: 'h' });
+    await expect(adapter.findGameMetadata('ABCDE')).resolves.toBeNull();
+  });
+
+  test('throws on an error response, where getGameMetadata returns null', async () => {
+    const timeout = { error: { message: 'canceling statement due to statement timeout', code: '57014' } };
+    const { adapter } = makeAdapter([timeout, timeout]);
+    await expect(adapter.findGameMetadata('ABCDE')).rejects.toThrow('statement timeout');
+    await expect(adapter.getGameMetadata('ABCDE')).resolves.toBeNull();
+  });
+
+  test('throws when the read is rejected', async () => {
+    const rejected = (): never => {
+      throw new Error('boom');
+    };
+    const { adapter } = makeAdapter([rejected, fetchFailed]);
+    await expect(adapter.findGameMetadata('ABCDE')).rejects.toThrow('boom');
+    await expect(adapter.findGameMetadata('ABCDE')).rejects.toBeInstanceOf(CloudUnavailableError);
+  });
+});
+
 describe('unreachable cloud', () => {
   test('loadGame, getGameMetadata and saveGame throw CloudUnavailableError instead of reporting not found', async () => {
     const { adapter } = makeAdapter([fetchFailed, fetchFailed, fetchFailed]);

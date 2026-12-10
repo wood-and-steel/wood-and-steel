@@ -591,48 +591,59 @@ export class SupabaseAdapter extends StorageAdapter {
     console.info('[SupabaseAdapter] Cleaned up all subscriptions');
   }
 
-  /** Game metadata only (no full state load). */
+  /**
+   * Game metadata only (no full state load), or null when there is no such game, or the read
+   * failed. Throws CloudUnavailableError when Supabase can't be reached.
+   */
   async getGameMetadata(code: string): Promise<Record<string, unknown> | null> {
-    const operation = 'getGameMetadata';
-
-    if (!this._isValidCode(code)) {
-      console.error(`[SupabaseAdapter.${operation}] Invalid game code format:`, code);
+    try {
+      return await this.findGameMetadata(code);
+    } catch (e) {
+      throwIfUnreachable(e);
+      console.error(
+        `[SupabaseAdapter.getGameMetadata] Error getting metadata for game "${code}":`,
+        (e as Error).message
+      );
       return null;
+    }
+  }
+
+  /**
+   * Game metadata only, or null only when Supabase answered and has no such game. Throws on any
+   * failed read (CloudUnavailableError when Supabase can't be reached), so a failure isn't taken
+   * for a deleted game.
+   */
+  async findGameMetadata(code: string): Promise<Record<string, unknown> | null> {
+    if (!this._isValidCode(code)) {
+      throw new Error(`Invalid game code format: ${code}`);
     }
 
     const normalizedCode = this._normalizeCode(code);
 
+    let response;
     try {
-      const { data, error } = await this.supabase
+      response = await this.supabase
         .from('games')
         .select('metadata')
         .eq('code', normalizedCode)
         .maybeSingle();
-
-      if (error) {
-        throwIfUnreachable(error);
-        console.error(
-          `[SupabaseAdapter.${operation}] Error getting metadata for game "${normalizedCode}":`,
-          error.message
-        );
-        return null;
-      }
-
-      if (!data) {
-        console.info(`[SupabaseAdapter.${operation}] No game found with code:`, normalizedCode);
-        return null;
-      }
-
-      return ((data as GamesRow).metadata ?? {}) as Record<string, unknown>;
     } catch (e) {
       throwIfUnreachable(e);
-      const err = e as Error;
-      console.error(
-        `[SupabaseAdapter.${operation}] Unexpected error getting metadata for game "${normalizedCode}":`,
-        err.message
-      );
+      throw e;
+    }
+    const { data, error } = response;
+
+    if (error) {
+      throwIfUnreachable(error);
+      throw new Error(`Failed to read metadata for game "${normalizedCode}": ${error.message}`);
+    }
+
+    if (!data) {
+      console.info('[SupabaseAdapter.findGameMetadata] No game found with code:', normalizedCode);
       return null;
     }
+
+    return ((data as GamesRow).metadata ?? {}) as Record<string, unknown>;
   }
 
   /**

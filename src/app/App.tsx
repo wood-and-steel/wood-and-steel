@@ -29,6 +29,7 @@ import { newPlayerProps } from '../stores/playerDefaults';
 
 const NOT_PLAYING_MESSAGE = 'This device is not playing this game.';
 const REMOVED_FROM_GAME_MESSAGE = 'The host removed you from this game. You can join again with the code.';
+const GAME_CANCELLED_MESSAGE = 'The host cancelled the game.';
 const UNSUPPORTED_GAME_MESSAGE = 'This game was created by an older version and can no longer be opened.';
 
 const DevSimulatorPage = __INCLUDE_SIM__
@@ -81,7 +82,7 @@ const GAME_CODE_PATH_REGEX = /^\/g\/([^/]+)$/;
 const INVALID_CODE_MESSAGE = 'Invalid game code format. Please check and try again.';
 
 const AppContent = (): React.ReactElement => {
-  const { isLobbyMode, setLobbyMode, setSelectedGame, setJoinFormPrefill } = useLobbyStore();
+  const { isLobbyMode, setLobbyMode, setSelectedGame, setJoinFormPrefill, setLobbyNotice } = useLobbyStore();
   const storage = useStorage();
   const location = useLocation();
   const [currentGameCode, setCurrentGameCodeState] = React.useState<string | null>(null);
@@ -593,6 +594,12 @@ const AppContent = (): React.ReactElement => {
     if (code) setJoinFormPrefill(code, REMOVED_FROM_GAME_MESSAGE);
   }, [currentGameCode, handleReturnToLobby, setJoinFormPrefill]);
 
+  // The host cancelled (deleted) the game: back to the lobby, which says so.
+  const handleGameCancelled = React.useCallback(() => {
+    handleReturnToLobby();
+    setLobbyNotice(GAME_CANCELLED_MESSAGE);
+  }, [handleReturnToLobby, setLobbyNotice]);
+
   // Pass game management functions to components
   const gameManager: AppGameManager = {
     currentGameCode,
@@ -654,6 +661,7 @@ const AppContent = (): React.ReactElement => {
         onCancel={handleCancelBYODGame}
         onReturnToLobby={handleReturnToLobby}
         onRemoved={handleRemovedFromGame}
+        onGameCancelled={handleGameCancelled}
         botSeatControls={BotSeatControls}
       />
     );

@@ -21,6 +21,7 @@ import {
   getNumPlayersJoined as getNumPlayersJoinedFromManager,
   allPlayersJoined as allPlayersJoinedFromManager,
   getGameMetadata as getGameMetadataFromManager,
+  findGameMetadata as findGameMetadataInManager,
   addBotSeat as addBotSeatInManager,
   removeBotSeat as removeBotSeatInManager,
   removePlayerSeat as removePlayerSeatInManager,
@@ -53,6 +54,8 @@ export interface StorageContextValue {
     assignments?: Record<string, string>;
   }>;
   getMetadata: (gameCode: string) => Promise<Record<string, unknown> | null>;
+  /** Metadata, or null only when the game is gone (deleted); throws when storage can't be reached. */
+  findMetadata: (gameCode: string) => Promise<Record<string, unknown> | null>;
   /** Host only, waiting phase: seat a bot (playtest-only, docs/BOT_PLAN.md). */
   addBotSeat: (
     gameCode: string,
@@ -153,6 +156,11 @@ export function StorageProvider({ children }: { children: ReactNode }): JSX.Elem
     []
   );
 
+  const findMetadata = useCallback<(gameCode: string) => Promise<Record<string, unknown> | null>>(
+    async (gameCode: string) => findGameMetadataInManager(gameCode),
+    []
+  );
+
   const addBotSeat = useCallback<StorageContextValue['addBotSeat']>(
     async (gameCode: string, bot: BotSeatInfo) => addBotSeatInManager(gameCode, getDeviceId(), bot),
     []
@@ -195,6 +203,7 @@ export function StorageProvider({ children }: { children: ReactNode }): JSX.Elem
       areAllPlayersJoined,
       startBYODGame,
       getMetadata,
+      findMetadata,
       addBotSeat,
       removeBotSeat,
       removePlayerSeat,
@@ -213,6 +222,7 @@ export function StorageProvider({ children }: { children: ReactNode }): JSX.Elem
       areAllPlayersJoined,
       startBYODGame,
       getMetadata,
+      findMetadata,
       addBotSeat,
       removeBotSeat,
       removePlayerSeat,

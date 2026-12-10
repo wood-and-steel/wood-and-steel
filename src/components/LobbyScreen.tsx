@@ -53,7 +53,7 @@ export function LobbyScreen({
   const [isLoading, setIsLoading] = React.useState(true);
   const [showLoadingIndicator, setShowLoadingIndicator] = React.useState(false);
   const [cloudError, setCloudError] = React.useState<"unavailable" | "generic" | null>(null);
-  const { selectedGameCode, joinFormPrefill, clearJoinFormPrefill, setJoinFormPrefill } =
+  const { selectedGameCode, joinFormPrefill, clearJoinFormPrefill, setJoinFormPrefill, lobbyNotice, setLobbyNotice } =
     useLobbyStore();
   const storage = useStorage();
   const deviceId = storage.getDeviceId();
@@ -106,6 +106,15 @@ export function LobbyScreen({
       doJoinGame(code);
     }
   }, [joinFormPrefill, clearJoinFormPrefill, setJoinFormPrefill, doJoinGame]);
+
+  // The notice moves from the store into this screen, so it shows until this device leaves the
+  // lobby. Not cleared in an unmount cleanup: StrictMode runs that cleanup on mount in development.
+  const [notice, setNotice] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (!lobbyNotice) return;
+    setNotice(lobbyNotice);
+    setLobbyNotice(null);
+  }, [lobbyNotice, setLobbyNotice]);
 
   const [joinGameCode, setJoinGameCode] = React.useState("");
   const [joinError, setJoinError] = React.useState("");
@@ -262,6 +271,12 @@ export function LobbyScreen({
             </span>
           )}
         </h1>
+
+        {notice && (
+          <p className="lobbyScreen__notice" role="status">
+            {notice}
+          </p>
+        )}
 
         {cloudError && (
           <div className="lobbyScreen__cloudError" role="alert">
