@@ -88,12 +88,7 @@ function StartingRailroad({ name, G }: { name: string; G: GameState }): React.Re
 
   return (
     <div className="sheet__box roundReport__railroad">
-      <div className="sheet__row">
-        <strong>{name}</strong>
-        <span className="sheet__label">
-          {`${keys.length} ${keys.length === 1 ? "route" : "routes"} · ${formatMoney(independentRailroadPrice(G, name))}`}
-        </span>
-      </div>
+      <strong>{name}</strong>
       {maps.map((map, i) => (
         <MiniMapView key={i} map={map} label={label} />
       ))}

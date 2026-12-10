@@ -131,6 +131,8 @@ describe('RoundReportSheet', () => {
     expect(
       screen.getByRole('img', { name: 'Erie Railroad: starting routes Cleveland – Pittsburgh, Cleveland – Detroit' })
     ).toBeInTheDocument();
+    // No route count or price in a starting railroad's header.
+    expect(screen.queryByText(/routes? · \$/)).not.toBeInTheDocument();
     expect(screen.getByText('Going first')).toBeInTheDocument();
     expect(screen.getByText('Ada')).toBeInTheDocument();
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
