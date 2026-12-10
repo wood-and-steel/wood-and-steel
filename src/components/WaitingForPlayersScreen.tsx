@@ -164,7 +164,6 @@ export function WaitingForPlayersScreen({
   const [nameStatus, setNameStatus] = React.useState("");
 
   const [isChoosingColor, setIsChoosingColor] = React.useState(false);
-  const [colorStatus, setColorStatus] = React.useState("");
 
   /** The order being written, shown until the write lands so a poll doesn't show the old one. */
   const [pendingOrder, setPendingOrder] = React.useState<string[] | null>(null);
@@ -331,21 +330,12 @@ export function WaitingForPlayersScreen({
     if (!gameCode || !mySeat || isChoosingColor || colors[deviceId] === color) return;
 
     setIsChoosingColor(true);
-    setColorStatus("");
     setActionError(null);
     try {
       const result = await storage.chooseMyColor(gameCode, color);
       if (!result.success) {
         console.error("[WaitingForPlayersScreen] Failed to choose color:", result.error);
         setActionError("Failed to change color");
-      } else if (result.displaced) {
-        const other = seatName(result.displaced.seatKey, playerSeats[result.displaced.seatKey]);
-        const theirs = playerColorName(result.displaced.color);
-        setColorStatus(
-          result.displaced.swapped
-            ? `You swapped colors with ${other}. They are ${theirs} now.`
-            : `You took ${playerColorName(color)}. ${other} is ${theirs} now.`
-        );
       }
       await refreshData();
     } catch (e) {
@@ -656,9 +646,6 @@ export function WaitingForPlayersScreen({
                   );
                 })}
               </div>
-              <p className="waitingScreen__colorStatus" role="status">
-                {colorStatus}
-              </p>
             </fieldset>
           </div>
         )}
