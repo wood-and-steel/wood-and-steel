@@ -112,6 +112,15 @@ describe('end-of-round hook', () => {
     expect(G.roundReport).toEqual({ round: 0, routesAdded: {}, marketExpired: [], marketAdded: [], marketLastRound: [] });
   });
 
+  test('counts a game saved without a round as round 0, so setup ends with the start-of-game report', () => {
+    const G = game();
+    const c = ctx({});
+    delete (c as Partial<GameContext>).round;
+    executeTurnOnEnd('play', G, c);
+    expect(c.round).toBe(1);
+    expect(G.roundReport?.round).toBe(0);
+  });
+
   test('replaces the report at each round end, and leaves it alone mid-round', () => {
     const G = game();
     executeTurnOnEnd('play', G, ctx({ round: 0 }));
