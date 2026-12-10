@@ -1,4 +1,5 @@
 /// <reference types="@testing-library/jest-dom" />
+import React from 'react';
 import { describe, test, expect, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -84,17 +85,28 @@ describe('LobbyScreen game list', () => {
 });
 
 describe('LobbyScreen notice', () => {
-  test('shows the notice as a status, not an error, and clears it on leaving the lobby', async () => {
+  test('shows the notice as a status, not an error, until leaving the lobby', async () => {
     useLobbyStore.getState().setLobbyNotice('The host cancelled the game.');
+    // StrictMode, as in index.tsx: in development it runs each effect, its cleanup, then the effect again
     const { unmount } = render(
+      <React.StrictMode>
+        <MemoryRouter>
+          <LobbyScreen gameManager={{ onListGames: async () => [], onDeleteGame: async () => true }} />
+        </MemoryRouter>
+      </React.StrictMode>
+    );
+    expect(await screen.findByRole('status')).toHaveTextContent('The host cancelled the game.');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(useLobbyStore.getState().lobbyNotice).toBeNull();
+    unmount();
+
+    render(
       <MemoryRouter>
         <LobbyScreen gameManager={{ onListGames: async () => [], onDeleteGame: async () => true }} />
       </MemoryRouter>
     );
-    expect(await screen.findByRole('status')).toHaveTextContent('The host cancelled the game.');
-    expect(screen.queryByRole('alert')).toBeNull();
-    unmount();
-    expect(useLobbyStore.getState().lobbyNotice).toBeNull();
+    await screen.findByText('No games found.');
+    expect(screen.queryByRole('status')).toBeNull();
   });
 });
 

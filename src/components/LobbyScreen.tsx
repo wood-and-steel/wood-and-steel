@@ -107,8 +107,14 @@ export function LobbyScreen({
     }
   }, [joinFormPrefill, clearJoinFormPrefill, setJoinFormPrefill, doJoinGame]);
 
-  // The notice shows until this device leaves the lobby.
-  React.useEffect(() => () => setLobbyNotice(null), [setLobbyNotice]);
+  // The notice moves from the store into this screen, so it shows until this device leaves the
+  // lobby. Not cleared in an unmount cleanup: StrictMode runs that cleanup on mount in development.
+  const [notice, setNotice] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (!lobbyNotice) return;
+    setNotice(lobbyNotice);
+    setLobbyNotice(null);
+  }, [lobbyNotice, setLobbyNotice]);
 
   const [joinGameCode, setJoinGameCode] = React.useState("");
   const [joinError, setJoinError] = React.useState("");
@@ -266,9 +272,9 @@ export function LobbyScreen({
           )}
         </h1>
 
-        {lobbyNotice && (
+        {notice && (
           <p className="lobbyScreen__notice" role="status">
-            {lobbyNotice}
+            {notice}
           </p>
         )}
 
