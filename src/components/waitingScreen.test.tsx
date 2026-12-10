@@ -168,7 +168,7 @@ describe('Seat order (host)', () => {
       fireEvent.click(screen.getByRole('menuitem', { name: 'Remove from game' }));
     });
     await waitFor(async () => expect(orderedSeatKeys(await metadata())).toEqual([HOST, 'ana']));
-    expect(screen.getByText('Ben was removed. Their seat is open again.')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Options for Ben' })).toBeNull());
   });
 
   test('Shuffle writes a new order of the same seats', async () => {

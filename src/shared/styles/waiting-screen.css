@@ -281,12 +281,6 @@
   stroke-linejoin: round;
 }
 
-.waitingScreen__playersHint {
-  margin: 0 0 var(--spacing-sm);
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-}
-
 /* The host drags a player by this grip only, so the page still scrolls under a finger */
 .waitingScreen__grip {
   display: inline-flex;
@@ -346,12 +340,6 @@
 
 .waitingScreen__removeItem:not(:disabled) {
   color: var(--color-danger);
-}
-
-.waitingScreen__notice {
-  margin: var(--spacing-sm) 0 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-subtle);
 }
 
 /* Borderless rows split by faint rules, like Home's contract rows */
@@ -438,18 +426,7 @@
 }
 
 /* Action Buttons */
-/* Start Game and Cancel Game, under the line that says who the game is waiting for */
-.waitingScreen__statusMessage {
-  margin-bottom: var(--spacing-sm);
-  text-align: center;
-}
-
-.waitingScreen__statusMessage p {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-subtle);
-}
-
+/* Start Game and Cancel Game */
 .waitingScreen__actions {
   display: flex;
   flex-direction: row;

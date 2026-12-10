@@ -157,7 +157,6 @@ export function WaitingForPlayersScreen({
   /** Why the latest action failed; stays until the next action, so polling doesn't hide it. */
   const [actionError, setActionError] = React.useState<string | null>(null);
   const error = actionError ?? loadError;
-  const [notice, setNotice] = React.useState<string | null>(null);
 
   const [draftName, setDraftName] = React.useState("");
   const [isSavingName, setIsSavingName] = React.useState(false);
@@ -403,7 +402,6 @@ export function WaitingForPlayersScreen({
   }, []);
 
   const handleShuffle = () => {
-    setNotice(null);
     playShuffleFx();
     commitOrder(shuffleArray(baseOrder.slice()) as string[]);
   };
@@ -473,8 +471,6 @@ export function WaitingForPlayersScreen({
       if (!result.success) {
         console.error("[WaitingForPlayersScreen] Failed to remove player:", result.error);
         setActionError(`Failed to remove ${name}`);
-      } else {
-        setNotice(`${name} was removed. Their seat is open again.`);
       }
       await refreshData();
     } catch (e) {
@@ -669,11 +665,6 @@ export function WaitingForPlayersScreen({
               </button>
             )}
           </div>
-          {isHost && (
-            <p className="waitingScreen__playersHint">
-              Top to bottom is the play order. Drag or use the menus to reorder them.
-            </p>
-          )}
           <ol
             className={`waitingScreen__playersList${
               shuffleFx ? ` waitingScreen__playersList--shuffle${shuffleFx.phase === "out" ? "Out" : "In"}` : ""
@@ -755,11 +746,6 @@ export function WaitingForPlayersScreen({
               </li>
             ))}
           </ol>
-          {notice && (
-            <p className="waitingScreen__notice" role="status">
-              {notice}
-            </p>
-          )}
         </div>
 
         <PopupMenu
@@ -787,17 +773,6 @@ export function WaitingForPlayersScreen({
           </PopupMenuItem>
         </PopupMenu>
 
-        <div className="waitingScreen__statusMessage">
-          {!allPlayersJoined ? (
-            <p>
-              Waiting for {openSeats} more player{openSeats > 1 ? "s" : ""} to join...
-            </p>
-          ) : isHost ? (
-            <p>All players have joined! Click "Start Game" to begin.</p>
-          ) : (
-            <p>All players have joined! Waiting for host to start the game...</p>
-          )}
-        </div>
         <div className="waitingScreen__actions">
           {isHost ? (
             <>
