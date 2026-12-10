@@ -325,6 +325,22 @@ export function LobbyScreen({
           )}
         </div>
 
+        <div className="lobbyScreen__newGame">
+          <span>Start a new game:</span>
+          {[2, 3, 4, 5].map((num) => (
+            <button
+              key={num}
+              type="button"
+              onClick={() => handleNewGame(num)}
+              className="button"
+              disabled={!!cloudError}
+            >
+              {num}
+            </button>
+          ))}
+          <span>players</span>
+        </div>
+
         {isLoading ? (
           <div className="lobbyScreen__emptyState">
             <p>Loading games...</p>
@@ -336,15 +352,6 @@ export function LobbyScreen({
         ) : filteredGames.length === 0 ? (
           <div className="lobbyScreen__emptyState">
             <p>No games found.</p>
-            <div className="lobbyScreen__newGame">
-              <label>Start a new game:</label>
-              {[2, 3, 4, 5].map((num) => (
-                <button key={num} onClick={() => handleNewGame(num)} className="button">
-                  {num}
-                </button>
-              ))}
-              <label>players</label>
-            </div>
           </div>
         ) : (
           <>
@@ -390,17 +397,6 @@ export function LobbyScreen({
                 })}
               </tbody>
             </table>
-            <div className="lobbyScreen__actions">
-              <div className="lobbyScreen__newGame">
-                <label>Start a new game:</label>
-                {[2, 3, 4, 5].map((num) => (
-                  <button key={num} onClick={() => handleNewGame(num)} className="button">
-                    {num}
-                  </button>
-                ))}
-                <label>players</label>
-              </div>
-            </div>
           </>
         )}
       </div>
