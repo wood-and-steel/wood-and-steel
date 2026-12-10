@@ -137,6 +137,7 @@ export class MemoryStorageAdapter extends StorageAdapter {
           code,
           phase: (ctx.phase as string) || 'unknown',
           turn: (ctx.turn as number) ?? 0,
+          round: ctx.round as number | undefined,
           numPlayers: (ctx.numPlayers as number) ?? 0,
           lastModified,
           playerNames: [],

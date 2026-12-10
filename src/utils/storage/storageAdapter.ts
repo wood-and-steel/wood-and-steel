@@ -19,6 +19,8 @@ export interface GameListItem {
   code: string;
   phase: string;
   turn: number;
+  /** ctx.round: the round in play (see displayRound); missing before the game has one. */
+  round?: number;
   numPlayers: number;
   lastModified: string;
   playerNames: string[];

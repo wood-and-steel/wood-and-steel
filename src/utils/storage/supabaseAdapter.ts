@@ -449,7 +449,7 @@ export class SupabaseAdapter extends StorageAdapter {
           const metadata = row.metadata ?? {};
 
           if (state && isValidSerializedState(state)) {
-            const stateObj = state as { G?: { players?: [string, { name?: string }][] }; ctx?: { phase?: string; turn?: number; numPlayers?: number } };
+            const stateObj = state as { G?: { players?: [string, { name?: string }][] }; ctx?: { phase?: string; turn?: number; round?: number; numPlayers?: number } };
             // Extract player names from game state for list item
             const playerNames =
               stateObj.G?.players?.map(([, player]) => player?.name ?? '') ?? [];
@@ -458,6 +458,7 @@ export class SupabaseAdapter extends StorageAdapter {
               code: row.code,
               phase: stateObj.ctx?.phase ?? 'unknown',
               turn: stateObj.ctx?.turn ?? 0,
+              round: stateObj.ctx?.round,
               numPlayers: stateObj.ctx?.numPlayers ?? 0,
               // Server time. Rows from older app versions may also carry a client-clock
               // metadata.lastModified, which is ignored.

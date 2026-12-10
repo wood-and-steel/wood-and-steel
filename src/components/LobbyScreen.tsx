@@ -10,7 +10,7 @@ import {
   isDeviceInGame,
   isSupportedGameMetadata,
 } from "../utils/gameManager";
-import { formatPhase } from "../utils/formatPhase";
+import { formatGameStatus } from "../utils/formatPhase";
 
 const NOT_PLAYING_MESSAGE = "This device is not playing this game.";
 
@@ -255,7 +255,7 @@ export function LobbyScreen({
     <div className="lobbyScreen">
       <div className="lobbyScreen__content">
         <h1 className="lobbyScreen__title">
-          Wood and Steel Lobby
+          Wood and Steel
           {showLoadingIndicator && (
             <span className="lobbyScreen__loadingIndicator" aria-label="Loading">
               <span className="lobbyScreen__spinner" />
@@ -365,7 +365,7 @@ export function LobbyScreen({
                     <tr key={game.code} className={rowClass} onClick={() => handleRowClick(game)}>
                       <td className="lobbyGames__cell lobbyGames__code">{game.code}</td>
                       <td className="lobbyGames__cell lobbyGames__phase">
-                        {formatPhase(game.phase)}
+                        {formatGameStatus(game.phase, game.round)}
                       </td>
                       <td className="lobbyGames__cell lobbyGames__players" title={playerNames}>
                         {playerNames}
@@ -375,11 +375,14 @@ export function LobbyScreen({
                       </td>
                       <td className="lobbyGames__cell lobbyGames__delete">
                         <button
-                          className="button button--icon button--danger"
+                          type="button"
+                          className="plainButton lobbyGames__deleteButton"
                           onClick={(e) => handleDeleteGame(game.code, e)}
                           aria-label={`Delete game ${game.code}`}
                         >
-                          ✕
+                          <svg className="lobbyGames__deleteIcon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6" />
+                          </svg>
                         </button>
                       </td>
                     </tr>

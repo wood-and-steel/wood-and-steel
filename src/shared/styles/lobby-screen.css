@@ -11,7 +11,7 @@
   justify-content: flex-start;
   padding: var(--spacing-md);
   padding-bottom: calc(var(--spacing-md) + var(--safe-area-inset-bottom));
-  background-color: var(--color-bg-light);
+  background-color: var(--color-bg-primary);
 }
 
 /* On phones the page's own padding is the margin; the content adds none at the sides */
@@ -48,12 +48,11 @@
   }
 }
 
-/* Join Game Section */
+/* Join Game: the screen's one filled card, like the waiting screen's game code */
 .lobbyScreen__joinGame {
-  margin-bottom: var(--spacing-md);
-  padding: var(--spacing-sm);
+  margin-bottom: var(--spacing-lg);
+  padding: var(--spacing-md);
   background-color: var(--color-bg-light);
-  border: var(--border-width-md) solid var(--color-border);
   border-radius: var(--radius-md);
 }
 
@@ -78,6 +77,8 @@
   font-size: var(--font-size-sm);
   border: var(--border-width-md) solid var(--color-border);
   border-radius: var(--radius-sm);
+  background-color: var(--color-bg-primary);
+  color: var(--color-text);
   width: 7rem;
   text-transform: uppercase;
   text-align: center;
@@ -116,7 +117,6 @@
   color: var(--color-danger);
   text-align: center;
   background-color: var(--color-danger-bg);
-  border: var(--border-width-md) solid var(--color-danger);
   border-radius: var(--radius-md);
 }
 
@@ -167,8 +167,9 @@
   font-size: var(--font-size-sm);
 }
 
-/* Game list, styled like the board app's game picker (.boardPicker): borderless rows,
-   bold code, player names on one line, elided. Games this browser plays in are highlighted. */
+/* Game list: rows split by faint rules, like the waiting screen's players. Bold code, player
+   names on one line, elided; the names take whatever width the other columns leave. Games this
+   browser plays in are highlighted. */
 .lobbyGames {
   width: 100%;
   table-layout: fixed;
@@ -181,9 +182,15 @@
 }
 
 .lobbyGames__cell {
-  padding: var(--spacing-xs) var(--spacing-sm);
+  height: 2.75rem;
+  padding: 0 var(--spacing-sm);
   vertical-align: middle;
   text-align: left;
+  border-bottom: var(--border-width-md) solid var(--color-border-subtle);
+}
+
+.lobbyGames__game:last-child .lobbyGames__cell {
+  border-bottom: none;
 }
 
 .lobbyGames__cell:first-child {
@@ -200,7 +207,7 @@
 
 .lobbyGames__game--mine .lobbyGames__cell,
 .lobbyGames__game--mine:hover .lobbyGames__cell {
-  background: var(--color-accent);
+  background: var(--color-bg-active);
 }
 
 .lobbyGames__game--current .lobbyGames__cell {
@@ -213,9 +220,10 @@
   letter-spacing: 0.05em;
 }
 
-/* Narrower on phones, where "Waiting for players" wraps */
+/* Wide enough for "Setting up" on one line */
 .lobbyGames__phase {
-  width: 4rem;
+  width: 6.25rem;
+  white-space: nowrap;
 }
 
 .lobbyGames__players {
@@ -233,8 +241,34 @@
 }
 
 .lobbyGames__delete {
-  width: calc(var(--button-height) + 2 * var(--spacing-sm));
-  text-align: right;
+  width: 2.75rem;
+  padding: 0;
+  text-align: center;
+}
+
+/* A borderless trash can, red only on hover */
+.lobbyGames__deleteButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+}
+
+.lobbyGames__deleteButton:hover {
+  color: var(--color-danger);
+}
+
+.lobbyGames__deleteIcon {
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* Tablet Layout (768px - 1023px) */
@@ -253,22 +287,8 @@
     margin-bottom: var(--spacing-lg);
   }
 
-  .lobbyGames__phase {
-    width: 5.5rem;
-  }
-
-  /* Fixed width here; on phones the names take what the other columns leave */
-  .lobbyGames__players {
-    width: 16rem;
-  }
-
   .lobbyGames__lastTurn {
     display: table-cell;
-  }
-
-  /* Takes the table's leftover width, so the fixed columns keep theirs */
-  .lobbyGames__delete {
-    width: auto;
   }
 
   .lobbyScreen__joinGame {

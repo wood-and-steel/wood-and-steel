@@ -4,6 +4,7 @@ import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { LobbyScreen } from './LobbyScreen';
 import { getListedPlayerNames, isDeviceInGame } from '../utils/gameManager';
+import { formatGameStatus } from '../utils/formatPhase';
 import type { GameListItem } from '../utils/storage/storageAdapter';
 
 const MY_DEVICE = 'device-mine';
@@ -56,6 +57,7 @@ describe('LobbyScreen game list', () => {
     const games = [
       game({
         code: 'MINE',
+        round: 4,
         playerNames: ['Ada', 'Bo', 'Cy'],
         metadata: { gameMode: 'byod', playerSeats: { [MY_DEVICE]: { joinedAt: '', playerName: 'Ada' } } },
       }),
@@ -73,8 +75,18 @@ describe('LobbyScreen game list', () => {
     const theirRow = screen.getByText('THEM').closest('tr')!;
     expect(within(mineRow).getByText('Ada, Bo, Cy')).toBeInTheDocument();
     expect(within(theirRow).getByText('Dee')).toBeInTheDocument();
-    expect(within(theirRow).getByText('Waiting for players')).toBeInTheDocument();
+    expect(within(mineRow).getByText('Round 4')).toBeInTheDocument();
+    expect(within(theirRow).getByText('Setting up')).toBeInTheDocument();
     expect(mineRow).toHaveClass('lobbyGames__game--mine');
     expect(theirRow).not.toHaveClass('lobbyGames__game--mine');
+  });
+});
+
+describe('formatGameStatus', () => {
+  test('reads Setting up, then the round, then Ended', () => {
+    expect(formatGameStatus('waiting_for_players', undefined)).toBe('Setting up');
+    expect(formatGameStatus('setup', 0)).toBe('Setting up');
+    expect(formatGameStatus('play', 4)).toBe('Round 4');
+    expect(formatGameStatus('game-end', 12)).toBe('Ended');
   });
 });

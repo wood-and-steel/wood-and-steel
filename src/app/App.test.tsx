@@ -14,7 +14,7 @@ test('renders lobby screen on initial load', async () => {
   });
 
   await waitFor(() => {
-    expect(screen.getByText(/wood and steel lobby/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^wood and steel$/i })).toBeInTheDocument();
   });
   expect(screen.getByLabelText(/join a game/i)).toBeInTheDocument();
 });
