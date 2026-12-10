@@ -59,7 +59,7 @@ function RailroadGrowth({ name, added, G }: { name: string; added: string[]; G: 
   const routeCount = railroad?.routes.length ?? 0;
 
   return (
-    <div className="sheet__box roundReport__railroad">
+    <div className="roundReport__railroad">
       <div className="sheet__row">
         <strong>{name}</strong>
         <span className="sheet__label">
@@ -87,7 +87,7 @@ function StartingRailroad({ name, G }: { name: string; G: GameState }): React.Re
   const label = `${name}: starting ${keys.length === 1 ? "route" : "routes"} ${names}`;
 
   return (
-    <div className="sheet__box roundReport__railroad">
+    <div className="roundReport__railroad">
       <strong>{name}</strong>
       {maps.map((map, i) => (
         <MiniMapView key={i} map={map} label={label} />
@@ -136,16 +136,22 @@ export function RoundReportSheet({
               ? "The independent railroads and their starting routes. Draw them on the map."
               : "No independent railroads are left."}
           </p>
-          {startingRailroads.map((name) => (
-            <StartingRailroad key={name} name={name} G={G} />
-          ))}
+          {startingRailroads.length > 0 && (
+            <div className="roundReport__railroads">
+              {startingRailroads.map((name) => (
+                <StartingRailroad key={name} name={name} G={G} />
+              ))}
+            </div>
+          )}
         </>
       ) : grew.length > 0 ? (
         <>
           <p className="sheet__note">Independent railroads grew. Draw the new routes on the map.</p>
-          {grew.map(([name, added]) => (
-            <RailroadGrowth key={name} name={name} added={added} G={G} />
-          ))}
+          <div className="roundReport__railroads">
+            {grew.map(([name, added]) => (
+              <RailroadGrowth key={name} name={name} added={added} G={G} />
+            ))}
+          </div>
         </>
       ) : (
         <p className="sheet__note">No independent railroads grew.</p>

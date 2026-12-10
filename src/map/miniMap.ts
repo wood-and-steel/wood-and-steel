@@ -21,7 +21,7 @@ export interface MiniMapCity {
 
 export interface MiniMap {
   viewBox: string;
-  /** The railroad's routes (`indie`, or `new` if added this round) and others' in the crop (`faint`). */
+  /** The railroad's routes (`existing`, or `new` if added this round) and others' in the crop (`faint`). */
   routes: MapRoute[];
   /** The railroad's cities, to label. The art draws the circles. */
   cities: MiniMapCity[];
@@ -222,7 +222,7 @@ function buildMap(keys: string[], newKeys: ReadonlySet<string>, otherKeys: strin
 
   const own = new Set(keys);
   const routes: MapRoute[] = [
-    ...keys.map((key): MapRoute => ({ key, kind: newKeys.has(key) ? 'new' : 'indie' })),
+    ...keys.map((key): MapRoute => ({ key, kind: newKeys.has(key) ? 'new' : 'existing' })),
     ...otherKeys.filter((key) => !own.has(key) && crosses(key, crop)).map((key): MapRoute => ({ key, kind: 'faint' })),
   ];
 

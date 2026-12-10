@@ -13,7 +13,7 @@ describe('miniMapsFor', () => {
     const [map] = miniMapsFor(['Cleveland-Pittsburgh', 'Cleveland-Detroit'], new Set(['Cleveland-Detroit']));
     expect(map.cities.map((c) => c.name)).toEqual(['Cleveland', 'Detroit', 'Pittsburgh']);
     expect(map.routes).toEqual([
-      { key: 'Cleveland-Pittsburgh', kind: 'indie' },
+      { key: 'Cleveland-Pittsburgh', kind: 'existing' },
       { key: 'Cleveland-Detroit', kind: 'new' },
     ]);
     const { x, y, w, h } = box(map.viewBox);

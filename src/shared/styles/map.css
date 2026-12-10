@@ -21,6 +21,10 @@
   opacity: 0.4;
 }
 
+.mapRoute--existing {
+  stroke: var(--map-route-existing);
+}
+
 .mapRoute--casing {
   stroke: var(--map-route-casing);
 }
