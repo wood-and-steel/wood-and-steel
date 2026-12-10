@@ -65,7 +65,7 @@
 }
 
 .lobbyScreen__joinLabel {
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-body);
   color: var(--color-text);
   font-weight: 500;
 }
@@ -294,10 +294,6 @@
   .lobbyScreen__joinGame {
     margin-bottom: var(--spacing-lg);
     padding: var(--spacing-md);
-  }
-
-  .lobbyScreen__joinLabel {
-    font-size: var(--font-size-body);
   }
 
   .lobbyScreen__joinInput {
