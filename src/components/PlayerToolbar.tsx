@@ -114,7 +114,7 @@ export function PlayerToolbar({
             disabled={!onOpenRoundReport}
             onClick={() => onOpenRoundReport?.()}
             aria-label={`Round ${displayRound(ctx.round)}${roundReportUnseen ? ", new round report" : ""}`}
-            title={onOpenRoundReport ? "Show last round's report" : undefined}
+            title={onOpenRoundReport ? (ctx.round <= 1 ? "Show the start of game report" : "Show last round's report") : undefined}
           >
             Round {displayRound(ctx.round)}
             {roundReportUnseen && <span className="playerToolbar__roundDot" aria-hidden="true" />}

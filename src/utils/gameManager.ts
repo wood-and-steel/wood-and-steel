@@ -327,6 +327,7 @@ export async function createNewGame(options: CreateNewGameOptions): Promise<stri
         playOrder: Array.from({ length: numPlayers }, (_, i) => String(i)),
         playOrderPos: 0,
         turn: 0,
+        round: 0,
       },
     };
 

@@ -12,13 +12,12 @@
   pointer-events: none;
 }
 
-.mapRoute--indie,
-.mapRoute--faint {
+.mapRoute--indie {
   stroke: var(--map-route-indie);
 }
 
-.mapRoute--faint {
-  opacity: 0.4;
+.mapRoute--existing {
+  stroke: var(--map-route-existing);
 }
 
 .mapRoute--casing {

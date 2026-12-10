@@ -59,10 +59,10 @@ function RailroadGrowth({ name, added, G }: { name: string; added: string[]; G: 
   const routeCount = railroad?.routes.length ?? 0;
 
   return (
-    <div className="sheet__box roundReport__railroad">
+    <div className="roundReport__railroad">
       <div className="sheet__row">
         <strong>{name}</strong>
-        <span className="sheet__label">
+        <span className="sheet__label roundReport__railroadSummary">
           {railroad
             ? `${routeCount} ${routeCount === 1 ? "route" : "routes"} · ${formatMoney(independentRailroadPrice(G, name))}`
             : "Acquired since"}
@@ -76,10 +76,34 @@ function RailroadGrowth({ name, added, G }: { name: string; added: string[]; G: 
   );
 }
 
+/** A railroad at the start of the game, its starting routes highlighted on a mini map. */
+function StartingRailroad({ name, G }: { name: string; G: GameState }): React.ReactElement {
+  const keys = G.independentRailroads[name]?.routes.map((r) => r.key) ?? [];
+  const otherKeys = Object.values(G.independentRailroads)
+    .filter((other) => other.name !== name)
+    .flatMap((other) => other.routes.map((r) => r.key));
+  const maps = miniMapsFor(keys, new Set(keys), otherKeys);
+  const names = keys.map(routeName).join(", ");
+  const label = `${name}: starting ${keys.length === 1 ? "route" : "routes"} ${names}`;
+
+  return (
+    <div className="roundReport__railroad">
+      <strong>{name}</strong>
+      {maps.map((map, i) => (
+        <MiniMapView key={i} map={map} label={label} />
+      ))}
+      <span className="sheet__label">{names}</span>
+    </div>
+  );
+}
+
 /**
- * What changed at the end of a round: the independent railroads that grew, each on a mini
- * map of the board art cropped to it (new routes highlighted, its other routes as on the
- * board, other railroads' faint), the market contracts that expired and replaced them, and who
+ * The report of round 0 (the setup round) is the start-of-game report: every independent
+ * railroad with its starting routes, and who goes first. It has no switch: it always opens.
+ *
+ * Any other report is what changed at the end of a round: the independent railroads that grew, each on a mini
+ * map of the board art cropped to it (new routes in black, every other
+ * route, this railroad's or another's, thin and grey), the market contracts that expired and replaced them, and who
  * starts the next round. A switch at the foot turns off opening it after every round, on this
  * device.
  */
@@ -97,38 +121,40 @@ export function RoundReportSheet({
   const firstID = ctx.playOrder[0];
   const firstName = G.players.find(([id]) => id === firstID)?.[1].name ?? `Player ${firstID}`;
   const switchId = React.useId();
+  const isStart = report.round === 0;
+  // Railroads acquired during round 1 are gone from G, so the report lists only those still there.
+  const startingRailroads = Object.keys(G.independentRailroads);
   // A new contract's face value, which depends only on its commodity and destination.
   const value = (c: ReportedContract) => formatMoney(moneyValue(c));
 
   return (
-    <Sheet title={`End of round ${displayRound(report.round)}`} onClose={onClose}>
-      {grew.length > 0 ? (
+    <Sheet title={isStart ? "Start of game" : `End of round ${displayRound(report.round)}`} onClose={onClose}>
+      {isStart ? (
+        <>
+          <p className="sheet__note">
+            {startingRailroads.length > 0
+              ? "The independent railroads and their starting routes. Draw them on the map."
+              : "No independent railroads are left."}
+          </p>
+          {startingRailroads.length > 0 && (
+            <div className="roundReport__railroads">
+              {startingRailroads.map((name) => (
+                <StartingRailroad key={name} name={name} G={G} />
+              ))}
+            </div>
+          )}
+        </>
+      ) : grew.length > 0 ? (
         <>
           <p className="sheet__note">Independent railroads grew. Draw the new routes on the map.</p>
-          {grew.map(([name, added]) => (
-            <RailroadGrowth key={name} name={name} added={added} G={G} />
-          ))}
-          <div className="roundReport__legend" aria-hidden="true">
-            <span>
-              <i className="roundReport__swatch roundReport__swatch--new" />
-              New
-            </span>
-            <span>
-              <i className="roundReport__swatch" />
-              Existing
-            </span>
-            <span>
-              <i className="roundReport__swatch roundReport__swatch--faint" />
-              Other railroads
-            </span>
+          <div className="roundReport__railroads">
+            {grew.map(([name, added]) => (
+              <RailroadGrowth key={name} name={name} added={added} G={G} />
+            ))}
           </div>
         </>
       ) : (
-        <p className="sheet__note">
-          {report.round === 0
-            ? `Independent railroads start growing at the end of round ${displayRound(1)}.`
-            : "No independent railroads grew."}
-        </p>
+        <p className="sheet__note">No independent railroads grew.</p>
       )}
 
       {hasMarketNews && (
@@ -159,7 +185,9 @@ export function RoundReportSheet({
 
       <div className="sheet__box">
         <div className="sheet__row">
-          <span className="sheet__label">Round {displayRound(report.round + 1)} starts with</span>
+          <span className="sheet__label">
+            {isStart ? "Going first" : `Round ${displayRound(report.round + 1)} starts with`}
+          </span>
           <strong>{firstName}</strong>
         </div>
         {report.goFirst !== undefined && report.goFirst === firstID && (
@@ -167,17 +195,19 @@ export function RoundReportSheet({
         )}
       </div>
 
-      <label className="roundReport__switch" htmlFor={switchId}>
-        <span>Open this after every round</span>
-        <input
-          id={switchId}
-          type="checkbox"
-          role="switch"
-          className="roundReport__switchInput"
-          checked={autoOpen}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => onAutoOpenChange(e.target.checked)}
-        />
-      </label>
+      {!isStart && (
+        <label className="roundReport__switch" htmlFor={switchId}>
+          <span>Open this after every round</span>
+          <input
+            id={switchId}
+            type="checkbox"
+            role="switch"
+            className="roundReport__switchInput"
+            checked={autoOpen}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => onAutoOpenChange(e.target.checked)}
+          />
+        </label>
+      )}
 
       <button type="button" className="button sheet__primary" onClick={onClose}>
         Done

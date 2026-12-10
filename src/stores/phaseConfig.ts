@@ -84,9 +84,10 @@ export const phaseConfig: Record<PhaseName, PhaseConfigEntry> = {
         // End-of-round actions when last player's turn ends
         if (ctx.playOrderPos === ctx.playOrder.length - 1) {
           const before = snapshotForReport(G);
-          const endedRound = ctx.round;
+          // Games created before ctx.round was set at creation have none until setup ends.
+          const endedRound = ctx.round ?? 0;
           advanceMarketExpirations(G);
-          if (ctx.round >= 1) {
+          if (endedRound >= 1) {
             growIndependentRailroads(G, ctx);
             ctx.round++;
           } else {
