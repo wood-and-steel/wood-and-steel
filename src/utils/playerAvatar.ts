@@ -1,9 +1,9 @@
 /** Player colors by seat: gold, red, blue, green, purple. */
 export const PLAYER_AVATAR_COLORS = [
-  '#856C04', // gold
+  '#af8e0a', // gold
   '#C43232', // red
-  '#21487B', // blue
-  '#13A063', // green
+  '#1c19c4', // blue
+  '#039e5b', // green
   '#8F0AB0', // purple
 ] as const;
 
