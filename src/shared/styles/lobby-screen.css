@@ -17,7 +17,7 @@
 /* On phones the page's own padding is the margin; the content adds none at the sides */
 .lobbyScreen__content {
   width: 100%;
-  padding: var(--spacing-md) 0;
+  padding: var(--spacing-xs) 0;
 }
 
 .lobbyScreen__title {
