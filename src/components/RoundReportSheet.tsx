@@ -139,18 +139,6 @@ export function RoundReportSheet({
           {startingRailroads.map((name) => (
             <StartingRailroad key={name} name={name} G={G} />
           ))}
-          {startingRailroads.length > 0 && (
-            <div className="roundReport__legend" aria-hidden="true">
-              <span>
-                <i className="roundReport__swatch roundReport__swatch--new" />
-                This railroad
-              </span>
-              <span>
-                <i className="roundReport__swatch roundReport__swatch--faint" />
-                Other railroads
-              </span>
-            </div>
-          )}
         </>
       ) : grew.length > 0 ? (
         <>
@@ -158,20 +146,6 @@ export function RoundReportSheet({
           {grew.map(([name, added]) => (
             <RailroadGrowth key={name} name={name} added={added} G={G} />
           ))}
-          <div className="roundReport__legend" aria-hidden="true">
-            <span>
-              <i className="roundReport__swatch roundReport__swatch--new" />
-              New
-            </span>
-            <span>
-              <i className="roundReport__swatch" />
-              Existing
-            </span>
-            <span>
-              <i className="roundReport__swatch roundReport__swatch--faint" />
-              Other railroads
-            </span>
-          </div>
         </>
       ) : (
         <p className="sheet__note">No independent railroads grew.</p>

@@ -422,40 +422,6 @@
   gap: var(--spacing-sm);
 }
 
-.roundReport__legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-xs) var(--spacing-md);
-  font-size: var(--font-size-body);
-  color: var(--color-text-subtle);
-}
-
-.roundReport__legend > span {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-xs);
-}
-
-.roundReport__swatch {
-  display: inline-block;
-  width: 1.5rem;
-  height: 0.75rem;
-  border-radius: var(--radius-xs);
-  background: linear-gradient(var(--map-route-indie), var(--map-route-indie)) center / 100% 0.125rem no-repeat,
-    var(--map-paper);
-}
-
-.roundReport__swatch--new {
-  background: linear-gradient(var(--map-route-new), var(--map-route-new)) center / 100% 0.25rem no-repeat,
-    var(--map-paper);
-}
-
-.roundReport__swatch--faint {
-  background: linear-gradient(var(--map-route-indie), var(--map-route-indie)) center / 100% 0.125rem no-repeat,
-    var(--map-paper);
-  opacity: 0.6;
-}
-
 .roundReport__switch {
   display: flex;
   justify-content: space-between;
