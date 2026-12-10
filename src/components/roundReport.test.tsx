@@ -114,6 +114,27 @@ describe('RoundReportSheet', () => {
     fireEvent.click(toggle);
     expect(onAutoOpenChange).toHaveBeenCalledWith(false);
   });
+
+  test('round 0 is the start-of-game report: every railroad with its starting routes, who goes first, no switch', () => {
+    render(
+      <RoundReportSheet
+        report={report({ round: 0, routesAdded: {}, marketExpired: [], marketAdded: [] })}
+        G={{ ...G, contracts: [] }}
+        ctx={{ ...ctx, round: 1 }}
+        autoOpen
+        onAutoOpenChange={() => {}}
+        onClose={() => {}}
+      />
+    );
+    expect(screen.getByRole('heading', { name: 'Start of game' })).toBeInTheDocument();
+    expect(screen.getByText('Erie Railroad')).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: 'Erie Railroad: starting routes Cleveland – Pittsburgh, Cleveland – Detroit' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('Going first')).toBeInTheDocument();
+    expect(screen.getByText('Ada')).toBeInTheDocument();
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+  });
 });
 
 describe('useRoundReport', () => {
@@ -167,6 +188,15 @@ describe('useRoundReport', () => {
       useRoundReport(report({ routesAdded: {}, marketExpired: [], marketAdded: [] }), 'ABCDE')
     );
     expect(result.current.isOpen).toBe(false);
+    expect(result.current.unseen).toBe(false);
+  });
+
+  test('opens the start-of-game report even with the switch off', () => {
+    window.localStorage.setItem('woodAndSteel.roundReport.autoOpen', 'false');
+    const { result } = renderHook(() =>
+      useRoundReport(report({ round: 0, routesAdded: {}, marketExpired: [], marketAdded: [] }), 'ABCDE')
+    );
+    expect(result.current.isOpen).toBe(true);
     expect(result.current.unseen).toBe(false);
   });
 

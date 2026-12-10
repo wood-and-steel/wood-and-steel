@@ -45,7 +45,7 @@ export interface RoundReportState {
 
 /**
  * Opens the latest round report when a new one arrives (if it has news and the player hasn't
- * switched that off), marks it seen when opened, and otherwise leaves it unseen for the round
+ * switched that off; the start-of-game report, round 0's, always opens), marks it seen when opened, and otherwise leaves it unseen for the round
  * label's dot. A report with no news is marked seen without opening.
  */
 export function useRoundReport(report: RoundReport | undefined, gameCode: string): RoundReportState {
@@ -68,11 +68,11 @@ export function useRoundReport(report: RoundReport | undefined, gameCode: string
 
   React.useEffect(() => {
     if (!unseen || !report) return;
-    if (!reportHasNews(report)) markSeen(report.round);
-    else if (autoOpen) {
+    // Round 0's report is the start-of-game report, which always opens; the switch is for round ends.
+    if (report.round === 0 || (autoOpen && reportHasNews(report))) {
       setIsOpen(true);
       markSeen(report.round);
-    }
+    } else if (!reportHasNews(report)) markSeen(report.round);
     // Only a new report should open the sheet, not a change to the setting.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [latest, unseen]);
