@@ -576,6 +576,7 @@ export function WaitingForPlayersScreen({
             </div>
           )}
           <div className="waitingScreen__codeDisplay">
+            <span className="waitingScreen__codeLabel">Game code</span>
             <span className="waitingScreen__code">{gameCode}</span>
             <button
               type="button"
@@ -596,7 +597,7 @@ export function WaitingForPlayersScreen({
         {mySeat && (
           <div className="waitingScreen__nameSection">
             <div>
-              <label className="waitingScreen__nameLabel" htmlFor="playerName">
+              <label className="waitingScreen__sectionLabel" htmlFor="playerName">
                 Your name
               </label>
               <div className="waitingScreen__nameRow">
@@ -639,7 +640,7 @@ export function WaitingForPlayersScreen({
             </div>
 
             <fieldset className="waitingScreen__colorSection">
-              <legend className="waitingScreen__nameLabel">Your color</legend>
+              <legend className="waitingScreen__sectionLabel">Your color</legend>
               <div className="waitingScreen__swatches">
                 {PLAYER_AVATAR_COLORS.map((color) => {
                   const ownerKey = seatKeys.find((key) => key !== deviceId && colors[key] === color);
@@ -665,7 +666,7 @@ export function WaitingForPlayersScreen({
 
         <div className="waitingScreen__playersSection">
           <div className="waitingScreen__playersHeader">
-            <h2 id="waitingScreenPlayersTitle" className="waitingScreen__playersTitle">
+            <h2 id="waitingScreenPlayersTitle" className="waitingScreen__sectionLabel">
               Players ({joinedCount}/{numPlayers})
             </h2>
             {isHost && (
@@ -800,6 +801,17 @@ export function WaitingForPlayersScreen({
           </PopupMenuItem>
         </PopupMenu>
 
+        <div className="waitingScreen__statusMessage">
+          {!allPlayersJoined ? (
+            <p>
+              Waiting for {openSeats} more player{openSeats > 1 ? "s" : ""} to join...
+            </p>
+          ) : isHost ? (
+            <p>All players have joined! Click "Start Game" to begin.</p>
+          ) : (
+            <p>All players have joined! Waiting for host to start the game...</p>
+          )}
+        </div>
         <div className="waitingScreen__actions">
           {isHost ? (
             <>
@@ -838,17 +850,6 @@ export function WaitingForPlayersScreen({
           </React.Suspense>
         )}
 
-        <div className="waitingScreen__statusMessage">
-          {!allPlayersJoined ? (
-            <p>
-              Waiting for {openSeats} more player{openSeats > 1 ? "s" : ""} to join...
-            </p>
-          ) : isHost ? (
-            <p>All players have joined! Click "Start Game" to begin.</p>
-          ) : (
-            <p>All players have joined! Waiting for host to start the game...</p>
-          )}
-        </div>
       </div>
     </div>
   );

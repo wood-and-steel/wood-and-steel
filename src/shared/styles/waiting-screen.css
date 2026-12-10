@@ -11,7 +11,7 @@
   justify-content: flex-start;
   padding: var(--spacing-md);
   padding-bottom: calc(var(--spacing-md) + var(--safe-area-inset-bottom));
-  background-color: var(--color-bg-light);
+  background-color: var(--color-bg-primary);
 }
 
 /* Every button on the screen is one height, matching the name field and the bot dropdown */
@@ -34,28 +34,46 @@
   color: var(--color-text);
 }
 
-/* Game Code Section: the QR code on the left; the code above Share on the right */
+/* Sections follow Home's info sections: a small uppercase label over a rule, then the content.
+   The screen's one filled card is the game code, like Home's card sets its first group apart. */
+.waitingScreen__sectionLabel {
+  display: block;
+  width: 100%;
+  margin: 0 0 var(--spacing-sm);
+  padding: 0 0 var(--spacing-xs);
+  border-bottom: var(--border-width-md) solid var(--color-border-light);
+  font-family: var(--font-body);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: var(--letter-spacing-caps);
+  text-transform: uppercase;
+  color: var(--color-text-subtle);
+}
+
+/* Game code card: the QR code on the left; the code above Share on the right */
 .waitingScreen__codeSection {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--spacing-lg);
   text-align: center;
-  margin-bottom: var(--spacing-lg);
+  margin-bottom: var(--spacing-xl);
   padding: var(--spacing-md);
-  background-color: var(--color-bg-primary);
+  background-color: var(--color-bg-light);
   border-radius: var(--radius-md);
-  border: var(--border-width-md) solid var(--color-border-light);
 }
 
+/* Always dark on white, as scanners expect, in the dark theme too */
 .waitingScreen__qrWrapper {
   display: flex;
   flex-shrink: 0;
+  padding: var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  background-color: #ffffff;
 }
 
 .waitingScreen__qrWrapper svg {
-  max-width: 100%;
-  height: auto;
+  display: block;
 }
 
 .waitingScreen__codeDisplay {
@@ -66,13 +84,22 @@
   gap: var(--spacing-sm);
 }
 
+.waitingScreen__codeLabel {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: var(--letter-spacing-caps);
+  text-transform: uppercase;
+  color: var(--color-text-subtle);
+}
+
 .waitingScreen__code {
+  font-family: var(--font-heading);
   font-size: 2rem;
   font-weight: 700;
-  font-family: monospace;
-  letter-spacing: 0.25rem;
+  line-height: 1.1;
+  letter-spacing: 0.15em;
   /* Cancels the spacing after the last letter, so the code centers over Share */
-  margin-right: -0.25rem;
+  margin-right: -0.15em;
   color: var(--color-text);
   user-select: all;
 }
@@ -94,25 +121,12 @@
   font-size: var(--font-size-sm);
 }
 
-/* Name Input Section */
+/* Your name and Your color */
 .waitingScreen__nameSection {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-lg);
-  margin-bottom: var(--spacing-lg);
-  padding: var(--spacing-md);
-  background-color: var(--color-bg-primary);
-  border-radius: var(--radius-md);
-  border: var(--border-width-md) solid var(--color-border-light);
-}
-
-.waitingScreen__nameLabel {
-  display: block;
-  margin-bottom: var(--spacing-xs);
-  padding: 0;
-  font-size: var(--font-size-sm);
-  font-weight: 700;
-  color: var(--color-text);
+  margin-bottom: var(--spacing-xl);
 }
 
 /* The name field with Save and Cancel beside it */
@@ -145,7 +159,7 @@
   cursor: not-allowed;
 }
 
-.waitingScreen__savingIndicator {
+.waitingScreen__savingIndicator:not(:empty) {
   display: block;
   margin-top: var(--spacing-xs);
   font-size: var(--font-size-xs);
@@ -247,33 +261,36 @@
   color: var(--color-text-subtle);
 }
 
+.waitingScreen__colorStatus:empty {
+  display: none;
+}
+
 .waitingScreen__colorStatus {
-  min-height: 1.25rem;
   margin: var(--spacing-sm) 0 0;
   font-size: var(--font-size-sm);
   color: var(--color-text-subtle);
 }
 
-/* Players Section */
+/* Players: the label's row holds Shuffle, so the row carries the rule */
 .waitingScreen__playersSection {
   margin-bottom: var(--spacing-lg);
 }
 
-.waitingScreen__playersTitle {
-  margin: 0 0 var(--spacing-sm) 0;
-  color: var(--color-text);
-}
-
 .waitingScreen__playersHeader {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: var(--spacing-sm);
   margin-bottom: var(--spacing-sm);
+  padding-bottom: var(--spacing-xs);
+  border-bottom: var(--border-width-md) solid var(--color-border-light);
 }
 
-.waitingScreen__playersHeader .waitingScreen__playersTitle {
+.waitingScreen__playersHeader .waitingScreen__sectionLabel {
+  width: auto;
   margin: 0;
+  padding: 0;
+  border-bottom: none;
 }
 
 .waitingScreen__shuffleButton {
@@ -366,21 +383,19 @@
   color: var(--color-text-subtle);
 }
 
+/* Borderless rows split by faint rules, like Home's contract rows */
 .waitingScreen__playersList {
   list-style: none;
   margin: 0;
   padding: 0;
-  border: var(--border-width-md) solid var(--color-border-light);
-  border-radius: var(--radius-md);
-  overflow: hidden;
 }
 
 .waitingScreen__playerItem {
   display: flex;
   align-items: center;
   gap: var(--spacing-sm);
-  padding: var(--spacing-xs) var(--spacing-md);
-  background-color: var(--color-bg-primary);
+  min-height: 2.75rem;
+  padding: 0 var(--spacing-sm);
   border-bottom: var(--border-width-md) solid var(--color-border-subtle);
 }
 
@@ -417,11 +432,8 @@
 }
 
 .waitingScreen__playerItem--me {
+  border-radius: var(--radius-sm);
   background-color: var(--color-bg-active);
-}
-
-.waitingScreen__playerItem--open {
-  background-color: var(--color-bg-light);
 }
 
 .waitingScreen__playerStatus {
@@ -440,7 +452,6 @@
 
 .waitingScreen__playerName {
   flex: 1;
-  font-size: 0.9375rem;
   color: var(--color-text);
 }
 
@@ -450,60 +461,51 @@
 }
 
 .waitingScreen__playerTag {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--color-text-muted);
   font-weight: normal;
 }
 
 /* Action Buttons */
-.waitingScreen__actions {
-  display: flex;
-  flex-direction: row;
-  justify-content: center;
-  gap: var(--spacing-sm);
-  margin-bottom: var(--spacing-md);
-}
-
-.waitingScreen__startButton {
-  background-color: var(--color-success);
-  color: var(--color-text-on-fill);
-  border-color: var(--color-success);
-  font-weight: 600;
-}
-
-.waitingScreen__startButton:hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--color-success) 90%, black);
-  border-color: color-mix(in srgb, var(--color-success) 90%, black);
-}
-
-.waitingScreen__startButton:disabled {
-  background-color: color-mix(in srgb, var(--color-success) 50%, white);
-  border-color: color-mix(in srgb, var(--color-success) 50%, white);
-  color: var(--color-text-on-fill);
-  cursor: not-allowed;
-}
-
-.waitingScreen__cancelButton {
-  background-color: transparent;
-  color: var(--color-danger);
-  border-color: var(--color-danger);
-}
-
-.waitingScreen__cancelButton:hover:not(:disabled) {
-  background-color: var(--color-danger);
-  color: var(--color-text-on-fill);
-}
-
-/* Status Message */
+/* Start Game and Cancel Game, under the line that says who the game is waiting for */
 .waitingScreen__statusMessage {
+  margin-bottom: var(--spacing-sm);
   text-align: center;
-  padding: var(--spacing-md);
 }
 
 .waitingScreen__statusMessage p {
   margin: 0;
   font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
+  color: var(--color-text-subtle);
+}
+
+.waitingScreen__actions {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-xl);
+}
+
+/* Filled with the theme's ink, like End Turn: the screen's one main action */
+.waitingScreen__startButton:not(:disabled) {
+  background-color: var(--color-turn-commit-bg);
+  border-color: var(--color-turn-commit-bg);
+  color: var(--color-turn-commit-fg);
+  font-weight: 700;
+}
+
+.waitingScreen__startButton:hover:not(:disabled) {
+  background-color: var(--color-turn-commit-hover);
+  border-color: var(--color-turn-commit-hover);
+}
+
+.waitingScreen__startButton:disabled {
+  cursor: not-allowed;
+}
+
+.waitingScreen__cancelButton:not(:disabled) {
+  color: var(--color-danger);
 }
 
 /* Tablet Layout (768px - 1023px) */
@@ -522,14 +524,10 @@
   }
 
   .waitingScreen__code {
-    font-size: 2.5rem;
+    font-size: 2.25rem;
   }
 
   .waitingScreen__codeSection {
-    padding: var(--spacing-lg);
-  }
-
-  .waitingScreen__nameSection {
     padding: var(--spacing-lg);
   }
 
@@ -556,6 +554,6 @@
   }
 
   .waitingScreen__code {
-    font-size: 3rem;
+    font-size: 2.5rem;
   }
 }

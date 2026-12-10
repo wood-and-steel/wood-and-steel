@@ -67,7 +67,7 @@ export function BotSeatControls({
 
   return (
     <section className="botSeats" aria-label="Bots">
-      <h2 className="waitingScreen__playersTitle">Bots</h2>
+      <h2 className="waitingScreen__sectionLabel">Bots</h2>
 
       <div className="botSeats__add">
         <label className="botSeats__label" htmlFor="botStrategy">
