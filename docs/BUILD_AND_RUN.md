@@ -58,6 +58,24 @@ Serves the contents of `dist/` so you can smoke-test before deploying.
 
 The site is hosted on DreamHost at https://woodandsteel.pettiross.com. Deploying needs SSH key access to `pettiross@iad1-shared-e1-16.dreamhost.com`.
 
+### Automatic deploys
+
+Every update to `main` deploys the playtest build (`npm run deploy -- --board`) through GitHub Actions: [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml). The workflow runs the tests first and doesn't deploy if any fail. Deploys queue one after another, and a running deploy is never stopped partway. To deploy main again without pushing, start the workflow by hand from the repository's Actions tab, or run `gh workflow run deploy.yml`.
+
+The workflow uses the `production` environment's secrets:
+
+| Secret | What it holds |
+| --- | --- |
+| `DEPLOY_SSH_KEY` | Private half of an SSH key used only for deploys, with no passphrase. Its public half is in `~/.ssh/authorized_keys` on the DreamHost account. |
+| `DEPLOY_KNOWN_HOSTS` | The DreamHost server's `known_hosts` lines, from `ssh-keygen -F iad1-shared-e1-16.dreamhost.com` on a computer that already trusts it (leave out the `#` comment lines). |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | The same values as in your local `.env.local` or `.env`. Vite builds them into the site. |
+
+To stop automatic deploys from that key, delete its line from `authorized_keys` on the server.
+
+### Manual deploys
+
+Run these from a computer that has an SSH key for the host:
+
 ```bash
 npm run deploy               # production build (no board, no bots), then upload
 npm run deploy -- --board    # playtest build (board at /board and bots), then upload
@@ -66,7 +84,7 @@ npm run deploy -- --no-build # upload the current dist/ without rebuilding
 
 [`scripts/deploy.mjs`](../scripts/deploy.mjs) streams `dist/` over ssh into a staging folder on the server, then uses the server's rsync to sync it into `/home/pettiross/woodandsteel.pettiross.com`. The live site keeps serving the old files until the upload is complete. New files are switched in together at the end, and files the new build no longer has (such as old hashed bundles) are then deleted. If the build fails or the upload is incomplete, the site is left unchanged. Set `DEPLOY_HOST` or `DEPLOY_DIR` to deploy somewhere else.
 
-Both kinds of build deploy to the same folder, so whichever ran last is what the site serves. With `--board`, anyone who visits can open `/board` and the bot seat controls.
+Automatic and manual deploys, of either kind of build, all go to the same folder, so whichever ran last is what the site serves. With `--board`, anyone who visits can open `/board` and the bot seat controls.
 
 ## Development
 

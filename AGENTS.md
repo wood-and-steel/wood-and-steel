@@ -54,8 +54,9 @@ This file is the entrypoint for AI agents to find project conventions and avoid 
 
 ## Deploying
 
-- When the user asks for a deploy, run the playtest build: `npm run deploy -- --board`. Use the production build (`npm run deploy`) or `--no-build` only when the user asks for it. See [docs/BUILD_AND_RUN.md](docs/BUILD_AND_RUN.md).
-- Deploys run on the user's computer **Pumpkin-Pie**, which has the SSH key for the host; a cloud container does not. From a cloud session, connect to Pumpkin-Pie's `wood-and-steel` folder through Remote Control and run the deploy there.
+- Every update to `main` deploys the playtest build automatically through GitHub Actions (`.github/workflows/deploy.yml`). Merging to main is the deploy; don't run another one by hand afterwards. See [docs/BUILD_AND_RUN.md](docs/BUILD_AND_RUN.md).
+- When the user asks for a manual deploy (for example of a branch that isn't on main), run the playtest build: `npm run deploy -- --board`. Use the production build (`npm run deploy`) or `--no-build` only when the user asks for it. A manual deploy replaces what the last automatic one put on the site, until main is next updated.
+- Manual deploys run on the user's computer **Pumpkin-Pie**, which has the SSH key for the host; a cloud container does not. From a cloud session, connect to Pumpkin-Pie's `wood-and-steel` folder through Remote Control and run the deploy there.
 
 ## File naming / stack
 
