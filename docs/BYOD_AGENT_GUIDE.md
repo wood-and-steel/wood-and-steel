@@ -166,7 +166,7 @@ Seat changes (`assignPlayerSeat`, `updatePlayerName`, `chooseSeatColor`, `setSea
 - `onCancel` — Cancel/delete game
 - `onReturnToLobby` — Navigate back to lobby
 - `onRemoved` — The host removed this device's seat; App returns to the lobby with the code prefilled to join again
-- `onGameCancelled` — The game is gone (the host cancelled it); App returns to the lobby, which shows "The host cancelled the game." as a plain notice (`lobbyStore.lobbyNotice`), not an error. The screen reads metadata with `findMetadata`, which returns null only when storage answered with no game and throws when it can't be reached, so a failed read still shows "Failed to load game data"
+- `onGameCancelled` — The game is gone (the host cancelled it); App returns to the lobby, which shows "The host cancelled the game." as a plain notice (`lobbyStore.lobbyNotice`), not an error. The screen reads metadata with `findMetadata`, which returns null only when storage answered with no game and throws on any failed read (a timeout, an error response, no connection), so a failed read still shows "Failed to load game data"
 
 **Behavior:**
 - Polls `getMetadata` (every 2s) and shows seats with `orderedSeatKeys` and `seatColors`

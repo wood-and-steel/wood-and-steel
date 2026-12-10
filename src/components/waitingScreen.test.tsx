@@ -241,7 +241,7 @@ test('the host is not told their own cancelled game was cancelled', async () => 
 test('a failed load is an error, not a cancelled game', async () => {
   const onGameCancelled = vi.fn();
   await renderScreen('ben', { onGameCancelled });
-  vi.spyOn(adapter, 'getGameMetadata').mockRejectedValue(new Error('unreachable'));
+  vi.spyOn(adapter, 'findGameMetadata').mockRejectedValue(new Error('statement timeout'));
   await screen.findByText('Failed to load game data', undefined, { timeout: 3000 });
   expect(onGameCancelled).not.toHaveBeenCalled();
 });

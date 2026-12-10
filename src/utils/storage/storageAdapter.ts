@@ -136,6 +136,14 @@ export class StorageAdapter {
   }
 
   /**
+   * Like getGameMetadata, but null only when storage answered and has no such game: any failed
+   * read throws. Default: getGameMetadata, for adapters whose reads can't fail.
+   */
+  async findGameMetadata(code: string): Promise<Record<string, unknown> | null> {
+    return this.getGameMetadata(code);
+  }
+
+  /**
    * Change a game's metadata: `update` is either the keys to set or a MetadataUpdater.
    * The keys are merged into the top level of the metadata the update was decided from,
    * and the write lands only if nobody changed the metadata in between (otherwise it retries).
