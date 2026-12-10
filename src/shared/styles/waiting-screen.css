@@ -458,6 +458,10 @@
   margin-bottom: var(--spacing-xl);
 }
 
+.waitingScreen__actions .button {
+  min-width: 7rem;
+}
+
 /* Filled with the theme's ink, like End Turn: the screen's one main action */
 .waitingScreen__startButton:not(:disabled) {
   background-color: var(--color-turn-commit-bg);
