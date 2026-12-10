@@ -28,12 +28,6 @@
   padding: var(--spacing-md) 0;
 }
 
-.waitingScreen__title {
-  margin: 0 0 var(--spacing-lg) 0;
-  text-align: center;
-  color: var(--color-text);
-}
-
 /* Sections follow Home's info sections: a small uppercase label over a rule, then the content.
    The screen's one filled card is the game code, like Home's card sets its first group apart. */
 .waitingScreen__sectionLabel {
@@ -173,10 +167,6 @@
   gap: var(--spacing-sm);
 }
 
-.waitingScreen__nameActions .button {
-  min-width: 3.5rem;
-}
-
 .waitingScreen__saveButton:not(:disabled) {
   background-color: var(--color-primary);
   border-color: var(--color-primary);
@@ -215,9 +205,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 3rem;
-  height: 3rem;
-  border-radius: var(--radius-md);
+  /* The size of the player avatars on the main screen's toolbar */
+  box-sizing: border-box;
+  width: var(--avatar-width);
+  height: var(--avatar-size);
+  border-radius: var(--avatar-radius);
   background-color: var(--swatch-color);
   color: var(--swatch-text);
   font-family: var(--font-body);
@@ -229,22 +221,13 @@
   opacity: 0.75;
 }
 
-.waitingScreen__swatch--mine {
-  box-shadow: 0 0 0 0.1875rem var(--color-bg-primary), 0 0 0 0.3125rem var(--color-text);
-}
-
 .waitingScreen__swatch:disabled {
   cursor: wait;
 }
 
-.waitingScreen__swatch:focus-visible {
-  outline: var(--border-width-lg) solid var(--color-highlight);
-  outline-offset: 0.375rem;
-}
-
 .waitingScreen__swatchCheck {
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.125rem;
+  height: 1.125rem;
   fill: none;
   stroke: currentColor;
   stroke-width: 3;
@@ -517,10 +500,6 @@
   .waitingScreen__content {
     max-width: calc(32rem + 2 * var(--spacing-lg));
     padding: var(--spacing-lg);
-  }
-
-  .waitingScreen__title {
-    margin-bottom: var(--spacing-xl);
   }
 
   .waitingScreen__code {

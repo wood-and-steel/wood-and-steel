@@ -563,7 +563,6 @@ export function WaitingForPlayersScreen({
   return (
     <div className="waitingScreen">
       <div className="waitingScreen__content">
-        <h1 className="waitingScreen__title">Waiting for Players</h1>
 
         <div className="waitingScreen__codeSection">
           {typeof window !== "undefined" && (
