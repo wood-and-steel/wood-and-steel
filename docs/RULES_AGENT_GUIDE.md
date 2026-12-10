@@ -14,7 +14,7 @@ Read the rulebook first. This guide doesn't restate rules; it says where they li
 | What are the rules? | [rulebook/Wood and Steel Rulebook.md](rulebook/Wood%20and%20Steel%20Rulebook.md). The [Quick reference](rulebook/Quick%20reference.md) repeats its numbers. |
 | What's still undecided? | The ⚑Q questions in [rulebook/EDITOR_NOTES.md](rulebook/EDITOR_NOTES.md). Don't pick an answer in code without asking Jeff; if code must choose, mark it `DEFAULT` (see [BOT_AGENT_GUIDE.md](BOT_AGENT_GUIDE.md), Rules defaults). |
 | What are the numbers? | `src/rules/rulesData.ts` (prices, limits, debt service, bonuses) and `src/rules/playerBoard.ts` (engine and upgrade reference data). Never hard-code a rules number anywhere else. |
-| How are contracts valued and generated? | [Contract generation.md](Contract%20generation.md) and `src/Contract.ts`. |
+| How are contracts valued and generated? | [CONTRACT_AGENT_GUIDE.md](CONTRACT_AGENT_GUIDE.md) and `src/Contract.ts`. |
 | What does game state look like? | [GAME_DATA_SCHEMA.md](GAME_DATA_SCHEMA.md) and `src/stores/gameStore.ts`. |
 | Why is the player app shaped this way? | [PLAYER_APP_REDESIGN_PLAN.md](PLAYER_APP_REDESIGN_PLAN.md), Decisions. |
 
