@@ -3,6 +3,7 @@ import { describe, test, expect, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { LobbyScreen } from './LobbyScreen';
+import { useLobbyStore } from '../stores/lobbyStore';
 import { getListedPlayerNames, isDeviceInGame } from '../utils/gameManager';
 import { formatGameStatus } from '../utils/formatPhase';
 import type { GameListItem } from '../utils/storage/storageAdapter';
@@ -79,6 +80,21 @@ describe('LobbyScreen game list', () => {
     expect(within(theirRow).getByText('Setting up')).toBeInTheDocument();
     expect(mineRow).toHaveClass('lobbyGames__game--mine');
     expect(theirRow).not.toHaveClass('lobbyGames__game--mine');
+  });
+});
+
+describe('LobbyScreen notice', () => {
+  test('shows the notice as a status, not an error, and clears it on leaving the lobby', async () => {
+    useLobbyStore.getState().setLobbyNotice('The host cancelled the game.');
+    const { unmount } = render(
+      <MemoryRouter>
+        <LobbyScreen gameManager={{ onListGames: async () => [], onDeleteGame: async () => true }} />
+      </MemoryRouter>
+    );
+    expect(await screen.findByRole('status')).toHaveTextContent('The host cancelled the game.');
+    expect(screen.queryByRole('alert')).toBeNull();
+    unmount();
+    expect(useLobbyStore.getState().lobbyNotice).toBeNull();
   });
 });
 

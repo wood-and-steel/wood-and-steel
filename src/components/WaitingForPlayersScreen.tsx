@@ -54,6 +54,8 @@ export interface WaitingForPlayersScreenProps {
   onReturnToLobby?: () => void;
   /** Called when the host removes this device's seat. */
   onRemoved?: () => void;
+  /** Called when the game is gone because the host cancelled it (not called on the host). */
+  onGameCancelled?: () => void;
   /** Shown to the host only; omitted in production builds. */
   botSeatControls?: React.ComponentType<BotSeatControlsProps> | null;
 }
@@ -145,6 +147,7 @@ export function WaitingForPlayersScreen({
   onCancel,
   onReturnToLobby,
   onRemoved,
+  onGameCancelled,
   botSeatControls: BotSeatControls,
 }: WaitingForPlayersScreenProps): React.ReactElement {
   const storage = useStorage();
@@ -182,6 +185,8 @@ export function WaitingForPlayersScreen({
 
   const isFirstRefresh = React.useRef(true);
   const hadSeatRef = React.useRef(false);
+  /** Whether this device hosts the game, as of the last load; the host's own Cancel deletes it. */
+  const isHostRef = React.useRef(false);
   const appliedSavedNameRef = React.useRef(false);
   /** Each load's number; a load that answers after a newer one started is dropped. */
   const refreshSeqRef = React.useRef(0);
@@ -197,13 +202,15 @@ export function WaitingForPlayersScreen({
 
     const seq = ++refreshSeqRef.current;
     try {
-      const latest = (await storage.getMetadata(gameCode)) as Partial<GameMetadata> | null;
+      const latest = (await storage.findMetadata(gameCode)) as Partial<GameMetadata> | null;
       if (seq !== refreshSeqRef.current) return;
       if (!latest) {
-        setLoadError("Failed to load game data");
+        // The game is gone: the host cancelled it. The host's own Cancel takes it to the lobby.
+        if (!isHostRef.current) onGameCancelled?.();
         return;
       }
       setMetadata(latest);
+      isHostRef.current = latest.hostDeviceId === deviceId;
 
       const seat = latest.playerSeats?.[deviceId] ?? null;
       if (seat) {
@@ -233,7 +240,7 @@ export function WaitingForPlayersScreen({
     } finally {
       setIsLoading(false);
     }
-  }, [gameCode, storage, deviceId, onRemoved]);
+  }, [gameCode, storage, deviceId, onRemoved, onGameCancelled]);
 
   React.useEffect(() => {
     refreshData();

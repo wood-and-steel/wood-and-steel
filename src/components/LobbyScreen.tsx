@@ -53,7 +53,7 @@ export function LobbyScreen({
   const [isLoading, setIsLoading] = React.useState(true);
   const [showLoadingIndicator, setShowLoadingIndicator] = React.useState(false);
   const [cloudError, setCloudError] = React.useState<"unavailable" | "generic" | null>(null);
-  const { selectedGameCode, joinFormPrefill, clearJoinFormPrefill, setJoinFormPrefill } =
+  const { selectedGameCode, joinFormPrefill, clearJoinFormPrefill, setJoinFormPrefill, lobbyNotice, setLobbyNotice } =
     useLobbyStore();
   const storage = useStorage();
   const deviceId = storage.getDeviceId();
@@ -106,6 +106,9 @@ export function LobbyScreen({
       doJoinGame(code);
     }
   }, [joinFormPrefill, clearJoinFormPrefill, setJoinFormPrefill, doJoinGame]);
+
+  // The notice shows until this device leaves the lobby.
+  React.useEffect(() => () => setLobbyNotice(null), [setLobbyNotice]);
 
   const [joinGameCode, setJoinGameCode] = React.useState("");
   const [joinError, setJoinError] = React.useState("");
@@ -262,6 +265,12 @@ export function LobbyScreen({
             </span>
           )}
         </h1>
+
+        {lobbyNotice && (
+          <p className="lobbyScreen__notice" role="status">
+            {lobbyNotice}
+          </p>
+        )}
 
         {cloudError && (
           <div className="lobbyScreen__cloudError" role="alert">

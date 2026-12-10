@@ -14,11 +14,14 @@ export interface LobbyStoreState {
   selectedGameCode: string | null;
   lobbyState: Record<string, unknown>;
   joinFormPrefill: JoinFormPrefill;
+  /** A plain (not error) message for the lobby to show, e.g. that the host cancelled the game. */
+  lobbyNotice: string | null;
   setLobbyMode: (isLobby: boolean) => void;
   setSelectedGame: (code: string | null) => void;
   clearSelection: () => void;
   setJoinFormPrefill: (code: string | null, error: string | null, autoJoin?: boolean) => void;
   clearJoinFormPrefill: () => void;
+  setLobbyNotice: (notice: string | null) => void;
 }
 
 /**
@@ -30,6 +33,7 @@ export const useLobbyStore = create<LobbyStoreState>((set) => ({
   selectedGameCode: null,
   lobbyState: {},
   joinFormPrefill: { code: null, error: null, autoJoin: false },
+  lobbyNotice: null,
 
   setLobbyMode: (isLobby) => {
     set({ isLobbyMode: isLobby });
@@ -61,6 +65,10 @@ export const useLobbyStore = create<LobbyStoreState>((set) => ({
 
   clearJoinFormPrefill: () => {
     set({ joinFormPrefill: { code: null, error: null, autoJoin: false } });
+  },
+
+  setLobbyNotice: (notice) => {
+    set({ lobbyNotice: notice || null });
   },
 }));
 
