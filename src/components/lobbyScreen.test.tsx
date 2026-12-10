@@ -83,10 +83,10 @@ describe('LobbyScreen game list', () => {
 });
 
 describe('formatGameStatus', () => {
-  test('reads Setting up, then the round, then Ended', () => {
+  test('reads Setting up, then the round, then Game over', () => {
     expect(formatGameStatus('waiting_for_players', undefined)).toBe('Setting up');
     expect(formatGameStatus('setup', 0)).toBe('Setting up');
     expect(formatGameStatus('play', 4)).toBe('Round 4');
-    expect(formatGameStatus('game-end', 12)).toBe('Ended');
+    expect(formatGameStatus('game-end', 12)).toBe('Game over');
   });
 });

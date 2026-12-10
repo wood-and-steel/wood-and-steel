@@ -7,7 +7,7 @@ export function formatPhase(phase: string | undefined): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** The lobby's status for a game: "Setting up" until play starts, then "Round 4", then "Ended". */
+/** The lobby's status for a game: "Setting up" until play starts, then "Round 4", then "Game over". */
 export function formatGameStatus(phase: string | undefined, round: number | undefined): string {
   switch (phase) {
     case 'waiting_for_players':
@@ -16,7 +16,7 @@ export function formatGameStatus(phase: string | undefined, round: number | unde
     case 'play':
       return round !== undefined ? `Round ${displayRound(round)}` : 'Playing';
     case 'game-end':
-      return 'Ended';
+      return 'Game over';
     default:
       return formatPhase(phase);
   }
