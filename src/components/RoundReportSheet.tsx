@@ -102,8 +102,8 @@ function StartingRailroad({ name, G }: { name: string; G: GameState }): React.Re
  * railroad with its starting routes, and who goes first. It has no switch: it always opens.
  *
  * Any other report is what changed at the end of a round: the independent railroads that grew, each on a mini
- * map of the board art cropped to it (new routes highlighted, its other routes as on the
- * board, other railroads' faint), the market contracts that expired and replaced them, and who
+ * map of the board art cropped to it (new routes in black, every other
+ * route, this railroad's or another's, thin and grey), the market contracts that expired and replaced them, and who
  * starts the next round. A switch at the foot turns off opening it after every round, on this
  * device.
  */

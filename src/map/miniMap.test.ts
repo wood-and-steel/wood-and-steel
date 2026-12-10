@@ -79,7 +79,7 @@ describe('miniMapsFor', () => {
     expect(y + h).toBeLessThanOrEqual(BOARD_HEIGHT);
   });
 
-  test("draws other railroads' routes faintly where they cross the crop, and not far-off ones", () => {
+  test("draws other railroads' routes like existing ones where they cross the crop, and not far-off ones", () => {
     const [map] = miniMapsFor(['Cleveland-Detroit'], new Set(['Cleveland-Detroit']), [
       'Cleveland-Pittsburgh',
       'Cleveland-Detroit',
@@ -87,7 +87,7 @@ describe('miniMapsFor', () => {
     ]);
     expect(map.routes).toEqual([
       { key: 'Cleveland-Detroit', kind: 'new' },
-      { key: 'Cleveland-Pittsburgh', kind: 'faint' },
+      { key: 'Cleveland-Pittsburgh', kind: 'existing' },
     ]);
   });
 

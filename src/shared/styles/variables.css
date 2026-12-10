@@ -126,7 +126,7 @@
   /* Map art (src/map/) is always light, so the dark theme leaves these alone */
   --map-paper: #efe9da;
   --map-route-indie: #222222;
-  --map-route-existing: #606060;
+  --map-route-existing: #808080;
   --map-route-new: #000000;
   --map-route-casing: rgba(255, 255, 255, 0.9);
   --map-label: #2d3436;

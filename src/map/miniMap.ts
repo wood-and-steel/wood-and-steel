@@ -21,7 +21,7 @@ export interface MiniMapCity {
 
 export interface MiniMap {
   viewBox: string;
-  /** The railroad's routes (`existing`, or `new` if added this round) and others' in the crop (`faint`). */
+  /** The railroad's routes (`existing`, or `new` if added this round) and others' in the crop (also `existing`). */
   routes: MapRoute[];
   /** The railroad's cities, to label. The art draws the circles. */
   cities: MiniMapCity[];
@@ -223,7 +223,7 @@ function buildMap(keys: string[], newKeys: ReadonlySet<string>, otherKeys: strin
   const own = new Set(keys);
   const routes: MapRoute[] = [
     ...keys.map((key): MapRoute => ({ key, kind: newKeys.has(key) ? 'new' : 'existing' })),
-    ...otherKeys.filter((key) => !own.has(key) && crosses(key, crop)).map((key): MapRoute => ({ key, kind: 'faint' })),
+    ...otherKeys.filter((key) => !own.has(key) && crosses(key, crop)).map((key): MapRoute => ({ key, kind: 'existing' })),
   ];
 
   const round = (n: number) => Math.round(n);
@@ -239,7 +239,7 @@ function buildMap(keys: string[], newKeys: ReadonlySet<string>, otherKeys: strin
 /**
  * Mini maps for a railroad with routes `routeKeys`, of which `newKeys` were added this round:
  * one map, or one per separate piece when the whole railroad would be too wide to read.
- * `otherKeys` are other railroads' routes, drawn faintly where they cross a map.
+ * `otherKeys` are other railroads' routes, drawn like existing routes where they cross a map.
  */
 export function miniMapsFor(routeKeys: string[], newKeys: ReadonlySet<string>, otherKeys: Iterable<string> = []): MiniMap[] {
   const keys = [...new Set(routeKeys)].filter((k) => citiesOf(k) !== null && routePolyline(k) !== null);
