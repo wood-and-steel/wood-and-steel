@@ -425,6 +425,12 @@
   gap: var(--spacing-sm);
 }
 
+/* Route count and price: one line, level with the foot of a railroad name that wraps */
+.roundReport__railroadSummary {
+  align-self: flex-end;
+  white-space: nowrap;
+}
+
 .roundReport__railroad + .roundReport__railroad {
   padding-top: var(--spacing-md);
   margin-top: var(--spacing-md);

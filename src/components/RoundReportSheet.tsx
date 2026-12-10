@@ -62,7 +62,7 @@ function RailroadGrowth({ name, added, G }: { name: string; added: string[]; G: 
     <div className="roundReport__railroad">
       <div className="sheet__row">
         <strong>{name}</strong>
-        <span className="sheet__label">
+        <span className="sheet__label roundReport__railroadSummary">
           {railroad
             ? `${routeCount} ${routeCount === 1 ? "route" : "routes"} · ${formatMoney(independentRailroadPrice(G, name))}`
             : "Acquired since"}
