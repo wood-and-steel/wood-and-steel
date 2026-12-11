@@ -41,20 +41,20 @@ Spend that cash along with money you borrow to build new tracks, buy faster engi
 ### Shared
 
 Component | Used for |
-| --- | --- |
-| Map board | Cities, Segments, Commodities, Regions |
-| Black marker | Drawing the Independent Railroads' Segments |
-| West coast token | 3 Railroad Tie end-of-game bonus for first person to reach a west coast city |
+--- | --- |
+Map board | Cities, Segments, Commodities, Regions |
+Black marker | Drawing the Independent Railroads' Segments |
+West coast token | 3 Railroad Tie end-of-game bonus for first person to reach a west coast city |
 
 ![Fig. XX — Map board](illustrations/fig-xx-map-board.webp)
 
 ### For each player
 
-| Component | Used for |
-| --- | --- |
-| 2 engine tokens, one light and one dark | Where your Engines are |
-| Marker in your color | Drawing your track |
-| 2 discs: Hub, Railyard | Marking those Upgrades on their cities on the map |
+Component | Used for |
+--- | --- |
+2 engine tokens, one light and one dark | Where your Engines are |
+Marker in your color | Drawing your track |
+2 discs: Hub, Railyard | Marking those Upgrades on their cities on the map |
 
 ## The Map Board and the App
 
@@ -64,7 +64,7 @@ On the map board, you will draw tracks, move your Engines, and place city-specif
 
 In addition to the components in the box, each player needs a phone, tablet, or laptop to run the Wood and Steel player app at <https://woodandsteel.pettiross.com>.
 
-> 📲 This icon appears next to explanations how to use the app.
+> 📲 This emoji appears next to explanations how to use the app.
 
 For each player, the app tracks:
 
@@ -87,13 +87,13 @@ Each round, the app will inform you how Independent Railroads grow and which con
 3. When all other players have joined and chosen names and colors, the host starts the game.
 4. Each player takes the 2 engine tokens, marker pen, and 2 upgrade discs of their color. Then, each player is prompted to choose one of the Starting Segments. Each comes with starting Cash, which depends on the number of players; the app gives it to you when you choose.
 
-   | Starting Segment | 2 players | 3 players | 4 players | 5 players |
-   | --- | --- | --- | --- | --- |
-   | Montreal – Quebec City | $10,000 | $14,000 | $14,000 | $14,000 |
-   | Boston – Portland ME | $10,000 | $5,000 | $7,000 | $8,000 |
-   | New York – Philadelphia | $10,000 | $10,000 | $13,000 | $13,000 |
-   | Norfolk – Raleigh | $10,000 | $10,000 | $10,000 | $13,000 |
-   | Charleston – Savannah | $10,000 | $15,000 | $14,000 | $15,000 |
+> Starting Segment | 2 players | 3 players | 4 players | 5 players |
+> --- | --- | --- | --- | --- |
+> Montreal – Quebec City | $10,000 | $14,000 | $14,000 | $14,000 |
+> Boston – Portland ME | $10,000 | $5,000 | $7,000 | $8,000 |
+> New York – Philadelphia | $10,000 | $10,000 | $13,000 | $13,000 |
+> Norfolk – Raleigh | $10,000 | $10,000 | $10,000 | $13,000 |
+> Charleston – Savannah | $10,000 | $15,000 | $14,000 | $15,000 |
 
 5. Draw your Starting Segment on the map with your marker.
 6. When everyone has chosen, the app places the Independent Railroads. draw each of their Segments on the map with the black marker.
@@ -186,17 +186,17 @@ When the last player in order ends their turn, the round ends.
 
 ### Actions
 
-| Action | Cost | In short |
-| --- | --- | --- |
-| [Run Trains](#run-trains) | — | Move one or both Engines; pick up and deliver |
-| [Build Track](#build-track) | Printed price per Segment, more for parallel tracks | Draw up to 2 new Segments |
-| [Buy an Engine](#buy-an-engine) | $5,000 – $30,000 | Get a faster Engine |
-| [Acquire an Independent Railroad](#acquire-an-independent-railroad) | $3,000 or $4,000 per Segment | Add its Segments to your Network; +1 Railroad Tie at game end |
-| [Borrow Money](#borrow-money) | — | Take $5,000 or more as Cash and Debt |
-| [Repay Debt](#repay-debt) | $5,000 or $10,000 | Pay down Debt |
-| [Discard and Draw a New Contract](#discard-and-draw-a-new-contract) | — | Swap your Private Contract for one of new offers |
-| [Go First Next Round](#go-first-next-round) | — | Rotate player order so you are first to go |
-| [Buy an Upgrade](#buy-an-upgrade) | $10,000 – $20,000 | Get a permanent advantage |
+Action | Cost | In short |
+--- | --- | --- |
+[Run Trains](#run-trains) | — | Move one or both Engines; pick up and deliver |
+[Build Track](#build-track) | Printed price per Segment, more for parallel tracks | Draw up to 2 new Segments |
+[Buy an Engine](#buy-an-engine) | $5,000 – $30,000 | Get a faster Engine |
+[Acquire an Independent Railroad](#acquire-an-independent-railroad) | $3,000 or $4,000 per Segment | Add its Segments to your Network; +1 Railroad Tie at game end |
+[Borrow Money](#borrow-money) | — | Take $5,000 or more as Cash and Debt |
+[Repay Debt](#repay-debt) | $5,000 or $10,000 | Pay down Debt |
+[Discard and Draw a New Contract](#discard-and-draw-a-new-contract) | — | Swap your Private Contract for one of new offers |
+[Go First Next Round](#go-first-next-round) | — | Rotate player order so you are first to go |
+[Buy an Upgrade](#buy-an-upgrade) | $10,000 – $20,000 | Get a permanent advantage |
 
 ### Free Actions
 
@@ -256,18 +256,18 @@ When an Engine carrying a Commodity is in the destination city of one of your Co
 - Claiming a Market Contract prevents it from expiring.
 
 > **EXAMPLE.** Red owns a 2-6-0 Mogul in New York. The Market shows *Imports to Chicago: $6,000, 2 Railroad Ties*. New York supplies imports, so Red's Mogul picks some up and Red claims the Contract. A new Contract fills the Market and Red can't claim another until this one is fulfilled.
-
+ 
 > 📲 Press the Market Contract, then **Claim**. The app offers to record the Cargo on one of your Engines.
 
 #### Debt Service
 
 Debt Service is $1,000 for every $5,000 of Debt you have. Whether it's due on a delivery depends on where you've delivered so far:
 
-| Where you have delivered | Debt Service due on this delivery |
-| --- | --- |
-| Only the Eastern Region (Northeast and Southeast) so far | None |
-| Your first delivery to a Central Region | Once, on that delivery |
-| Your first delivery to a Western Region, and every delivery after it, anywhere | Every time |
+Where you have delivered | Debt Service due on this delivery |
+--- | --- |
+Only the Eastern Region (Northeast and Southeast) so far | None |
+Your first delivery to a Central Region | Once, on that delivery |
+Your first delivery to a Western Region, and every delivery after it, anywhere | Every time |
 
 ![Fig. 8 — Debt Service as your railroad heads west](illustrations/fig-08-debt-service.svg)
 
@@ -292,11 +292,11 @@ Debt Service is $1,000 for every $5,000 of Debt you have. Whether it's due on a 
 - With an [Employment Office](#employment-office), you may build 3 Segments instead of 2.
 - With the [Hub](#hub) Upgrade, Segments near your Hub city cost $1,000 less.
 
-| You pay | Nobody on the Segment yet | Parallel |
-| --- | --- | --- |
-| Segment ($2,000 – $6,000 printed) | Printed price | Printed price + $1,000 |
-| Mountain Segment ($4,000 – $12,000 printed) | Printed price | Printed price + $2,000 |
-| Near your Hub city | $1,000 less | $1,000 less |
+You pay | Nobody on the Segment yet | Parallel |
+--- | --- | --- |
+Segment ($2,000 – $6,000 printed) | Printed price | Printed price + $1,000 |
+Mountain Segment ($4,000 – $12,000 printed) | Printed price | Printed price + $2,000 |
+Near your Hub city | $1,000 less | $1,000 less |
 
 If you are the first player to build track to one of the west coast cities—Vancouver, Seattle, Portland, San Francisco, Los Angeles, or San Diego—take the West Coast Token.
 
@@ -322,17 +322,17 @@ If you are the first player to build track to one of the west coast cities—Van
 - When you buy a second Engine, assign it to your darker-colored Engine token and place it in any city in your Network. It may immediately pick up a Commodity there.
 - When you trade in an Engine, you get its trade-in value (half its price, rounded down to the nearest $1,000) discounted from the new one. The token stays where it is, with its Cargo; only the engine type changes.
 
-| Level | Engine | Range | Price | Trade-in Value | Notes |
-| --- | --- | --- | --- | --- | --- |
-| 0 | 2-4-0 John Bull | 1 | (start) | $0 | Your next Engine replaces it |
-| 1 | 4-4-0 American | 2 | $5,000 | $2,000 | |
-| 2 | 2-6-0 Mogul | 3 | $7,000 | $3,000 | You may claim Market Contracts |
-| 3 | 2-8-0 Consolidation | 4 | $10,000 | $5,000 | Opens the [Service Yard](#service-yard) for everyone |
-| 4 | 2-6-2 Prairie | 5 | $14,000 | $7,000 | |
-| 5 | 4-6-2 Pacific | 7 | $18,000 | $9,000 | |
-| 6 | 2-8-2 Mikado | 8 | $22,000 | $11,000 | |
-| 7 | 4-8-2 Mountain | 9 | $26,000 | $13,000 | Contracts it fulfills pay 1⅓× |
-| 8 | 4-6-6-4 Challenger | 11 | $30,000 | $15,000 | Contracts it fulfills pay 1⅓×; +2 Railroad Ties at game end |
+Level | Engine | Range | Price | Trade-in Value | Notes |
+--- | --- | --- | --- | --- | --- |
+0 | 2-4-0 John Bull | 1 | (start) | $0 | Your next Engine replaces it |
+1 | 4-4-0 American | 2 | $5,000 | $2,000 | |
+2 | 2-6-0 Mogul | 3 | $7,000 | $3,000 | You may claim Market Contracts |
+3 | 2-8-0 Consolidation | 4 | $10,000 | $5,000 | Opens the [Service Yard](#service-yard) for everyone |
+4 | 2-6-2 Prairie | 5 | $14,000 | $7,000 | |
+5 | 4-6-2 Pacific | 7 | $18,000 | $9,000 | |
+6 | 2-8-2 Mikado | 8 | $22,000 | $11,000 | |
+7 | 4-8-2 Mountain | 9 | $26,000 | $13,000 | Contracts it fulfills pay 1⅓× |
+8 | 4-6-6-4 Challenger | 11 | $30,000 | $15,000 | Contracts it fulfills pay 1⅓×; +2 Railroad Ties at game end |
 
 > **EXAMPLE.** Red traded in the John Bull for an American, so Red's next Engine must be a Mogul ($7,000). Red has two choices:
 >
@@ -420,17 +420,17 @@ If you are the first player to build track to one of the west coast cities—Van
 
 Each Upgrade is bought with the [Buy an Upgrade](#buy-an-upgrade) Action and lasts the rest of the game.
 
-| Upgrade | Price | Condition | Marker on the map |
-| --- | --- | --- | --- |
-| [Service Yard](#service-yard) | $10,000 | Any player owns a 2-8-0 Consolidation or better | — |
-| [Upgraded Stations](#upgraded-stations) | $10,000 | — | — |
-| [Roundhouse](#roundhouse) | $10,000 | — | — |
-| [Employment Office](#employment-office) | $10,000 | — | — |
-| [Railyard](#railyard) | $10,000 | A city in your Network with no Railyard | Railyard disc |
-| [Hub](#hub) | $15,000 | A city in your Network that isn't another player's Hub | Hub disc |
-| [Timetable](#timetable) | $15,000 | — | — |
-| [Regional Office](#regional-office) | $20,000 | 5 cities of a Region in your Network, and no other player has that Region's office | — |
-| [Commodities Exchange](#commodities-exchange) | $20,000 | Network reaches all cities supplying an eligible commodity | — |
+Upgrade | Price | Condition | Marker on the map |
+--- | --- | --- | --- |
+[Service Yard](#service-yard) | $10,000 | Any player owns a 2-8-0 Consolidation or better | — |
+[Upgraded Stations](#upgraded-stations) | $10,000 | — | — |
+[Roundhouse](#roundhouse) | $10,000 | — | — |
+[Employment Office](#employment-office) | $10,000 | — | — |
+[Railyard](#railyard) | $10,000 | A city in your Network with no Railyard | Railyard disc |
+[Hub](#hub) | $15,000 | A city in your Network that isn't another player's Hub | Hub disc |
+[Timetable](#timetable) | $15,000 | — | — |
+[Regional Office](#regional-office) | $20,000 | 5 cities of a Region in your Network, and no other player has that Region's office | — |
+[Commodities Exchange](#commodities-exchange) | $20,000 | Network reaches all cities supplying an eligible commodity | — |
 
 ### Service Yard
 
@@ -516,11 +516,11 @@ The Commodities Exchange gives you a Monopoly in one Commodity.
 
 You may buy it for a Commodity once your Network reaches every city that supplies it, and only if no one else has a Monopoly in it. Only Commodities supplied by 4, 5 or 6 cities can be monopolized:
 
-| Cities supplying it | Commodities | Railroad Ties at game end |
-| --- | --- | --- |
-| 4 | Cattle, Copper, Iron ore, Lead, Textiles | 2 |
-| 5 | Grain, Imports | 3 |
-| 6 | Coal, Machinery, Wood | 4 |
+Cities supplying it | Commodities | Railroad Ties at game end |
+--- | --- | --- |
+4 | Cattle, Copper, Iron ore, Lead, Textiles | 2 |
+5 | Grain, Imports | 3 |
+6 | Coal, Machinery, Wood | 4 |
 
 Once you have a monopoly on a commodity, you are more likely to be offered Private Contracts that require it.
 
@@ -545,13 +545,13 @@ The game ends when a player has 40 or more Railroad Ties from fulfilled Contract
 
 Then every player adds these end-of-game bonuses to the Railroad Ties they earned during play:
 
-| Bonus | Railroad Ties |
-| --- | --- |
-| **[Independent Railroads](#acquire-an-independent-railroad)** you acquired | 1 each |
-| **Monopoly** ([Commodities Exchange](#commodities-exchange)) | 2, 3 or 4 |
-| **[Regional Office](#regional-office)** | 2 |
-| **West Coast** | 3 for the first player to build a segment to a west coast city (see below) |
-| **4-6-6-4 Challenger** | 2 |
+Bonus | Railroad Ties |
+--- | --- |
+**[Independent Railroads](#acquire-an-independent-railroad)** you acquired | 1 each |
+**Monopoly** ([Commodities Exchange](#commodities-exchange)) | 2, 3 or 4 |
+**[Regional Office](#regional-office)** | 2 |
+**West Coast** | 3 for the first player to build a segment to a west coast city (see below) |
+**4-6-6-4 Challenger** | 2 |
 
 The West Coast bonus is awarded only to the first player to build a segment to Vancouver, Seattle, Portland OR, San Francisco,
 Los Angeles, or San Diego. The bonus is not multiplied for connecting to more than one of those cities; it is always just 3 points.
@@ -561,21 +561,19 @@ tie, the player with the most upgrades wins. If they are still tied, they share 
 
 > **EXAMPLE.** The game ends. Red has:
 >
-> | | Railroad Ties |
-> | --- | --- |
-> | Contracts fulfilled (18 deliveries) | 40 |
-> | 2 Independent Railroads acquired | 2 |
-> | Monopoly in Coal (6 cities) | 4 |
-> | Regional Office | 2 |
-> | **Total** | **48** |
+> Scoring actions | Railroad Ties |
+> --- | --- |
+> Contracts fulfilled (18 deliveries) | 40 |
+> 2 Independent Railroads acquired | 2 |
+> Monopoly in Coal (6 cities) | 4 |
+> Regional Office | 2 |
+> **Total** | **48** |
 
 > 📲 When the round ends, the app asks who reached the West Coast first. Any player answers for everyone. Then it shows the winner and the final scores, highest first, with each player's bonuses. Break any tie for first at the table. **Game ended** in the top bar reopens the final scores, where **Change** corrects the West Coast answer.
 
 ---
 
 ## Fine Print
-
-**The app and this book.** While the game is in playtest, if the app and this book disagree, play what the app allows and tell the designers.
 
 **Public and secret.** Everything is public except the Private Contract offers you do not take.
 
@@ -599,33 +597,33 @@ These are planned but not in the playtest yet. Don't play them unless the design
 
 ## Glossary
 
-| Term | Meaning | See |
-| --- | --- | --- |
-| **Action** | One of the 8 things you do on your turn; you take up to 2. | [Your Turn](#your-turn) |
-| **Cargo** | The Commodity an Engine is carrying (at most 1). | [Core Concepts](#commodities-and-cargo) |
-| **Cash** | Money you have. Never below $0. | [Money](#money) |
-| **Central Regions** | North Central and South Central. | [Regions](#regions) |
-| **Claim** | Reserve a Market Contract for yourself. | [Claiming a Market Contract](#claiming-a-market-contract) |
-| **Commodity** | A good a city supplies. | [Commodities and Cargo](#commodities-and-cargo) |
-| **Contract** | A Commodity and a destination city; pays Cash and Railroad Ties when fulfilled. | [Contracts](#contracts) |
-| **Debt** | Money you've borrowed. A multiple of $5,000. | [Borrow Money](#borrow-money) |
-| **Debt Service** | $1,000 per $5,000 of Debt, due on some deliveries. | [Debt Service](#debt-service) |
-| **Engine** | A token plus its engine type in the app. | [Buy an Engine](#buy-an-engine) |
-| **Free Action** | Something you may do on your turn without using an Action. | [Free Actions](#free-actions) |
-| **Fulfill** | Deliver a Contract's Commodity to its destination. | [Fulfilling a Contract](#fulfilling-a-contract) |
-| **Independent Railroad** | A network of Segments run by the app, drawn in black. | [Acquire an Independent Railroad](#acquire-an-independent-railroad) |
-| **Market** | The open Market Contracts, one more than the number of players. | [Contracts](#contracts) |
-| **Market Contract** | A Contract any player may claim. | [Contracts](#contracts) |
-| **Monopoly** | Exclusive ownership of a Commodity, from the Commodities Exchange. | [Commodities Exchange](#commodities-exchange) |
-| **Mountain Segment** | A Segment with a mountain symbol; its price is doubled. | [Cities and Segments](#cities-and-segments) |
-| **Network** | Your track plus your acquired Independent Railroads. | [Your Network](#your-network) |
-| **Parallel track** | A Segment you build that another player has already built. | [Build Track](#build-track) |
-| **Private Contract** | A Contract only you may fulfill. Everyone can see it. You always have one. | [Contracts](#contracts) |
-| **Railroad Ties** | Victory points. | [Railroad Ties](#railroad-ties) |
-| **Range** | How many Segments an Engine moves when it runs. | [Engines](#engines) |
-| **Region** | One of six areas of the map. | [Regions](#regions) |
-| **Segment** | The line between two neighboring cities. | [Cities and Segments](#cities-and-segments) |
-| **Starting Segment** | Your first Segment, chosen in setup. | [Setup](#setup) |
-| **Trade-in Value** | Half an Engine's price, rounded down to $1,000. | [Buy an Engine](#buy-an-engine) |
-| **Upgrade** | A permanent advantage you buy. | [Upgrades](#upgrades) |
-| **Western Regions** | Northwest and Southwest. | [Regions](#regions) |
+Term | Meaning | See |
+--- | --- | --- |
+**Action** | One of the 8 things you do on your turn; you take up to 2. | [Your Turn](#your-turn) |
+**Cargo** | The Commodity an Engine is carrying (at most 1). | [Core Concepts](#commodities-and-cargo) |
+**Cash** | Money you have. Never below $0. | [Money](#money) |
+**Central Regions** | North Central and South Central. | [Regions](#regions) |
+**Claim** | Reserve a Market Contract for yourself. | [Claiming a Market Contract](#claiming-a-market-contract) |
+**Commodity** | A good a city supplies. | [Commodities and Cargo](#commodities-and-cargo) |
+**Contract** | A Commodity and a destination city; pays Cash and Railroad Ties when fulfilled. | [Contracts](#contracts) |
+**Debt** | Money you've borrowed. A multiple of $5,000. | [Borrow Money](#borrow-money) |
+**Debt Service** | $1,000 per $5,000 of Debt, due on some deliveries. | [Debt Service](#debt-service) |
+**Engine** | A token plus its engine type in the app. | [Buy an Engine](#buy-an-engine) |
+**Free Action** | Something you may do on your turn without using an Action. | [Free Actions](#free-actions) |
+**Fulfill** | Deliver a Contract's Commodity to its destination. | [Fulfilling a Contract](#fulfilling-a-contract) |
+**Independent Railroad** | A network of Segments run by the app, drawn in black. | [Acquire an Independent Railroad](#acquire-an-independent-railroad) |
+**Market** | The open Market Contracts, one more than the number of players. | [Contracts](#contracts) |
+**Market Contract** | A Contract any player may claim. | [Contracts](#contracts) |
+**Monopoly** | Exclusive ownership of a Commodity, from the Commodities Exchange. | [Commodities Exchange](#commodities-exchange) |
+**Mountain Segment** | A Segment with a mountain symbol; its price is doubled. | [Cities and Segments](#cities-and-segments) |
+**Network** | Your track plus your acquired Independent Railroads. | [Your Network](#your-network) |
+**Parallel track** | A Segment you build that another player has already built. | [Build Track](#build-track) |
+**Private Contract** | A Contract only you may fulfill. Everyone can see it. You always have one. | [Contracts](#contracts) |
+**Railroad Ties** | Victory points. | [Railroad Ties](#railroad-ties) |
+**Range** | How many Segments an Engine moves when it runs. | [Engines](#engines) |
+**Region** | One of six areas of the map. | [Regions](#regions) |
+**Segment** | The line between two neighboring cities. | [Cities and Segments](#cities-and-segments) |
+**Starting Segment** | Your first Segment, chosen in setup. | [Setup](#setup) |
+**Trade-in Value** | Half an Engine's price, rounded down to $1,000. | [Buy an Engine](#buy-an-engine) |
+**Upgrade** | A permanent advantage you buy. | [Upgrades](#upgrades) |
+**Western Regions** | Northwest and Southwest. | [Regions](#regions) |
