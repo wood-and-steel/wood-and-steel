@@ -42,9 +42,9 @@ Spend that cash along with money you borrow to build new tracks, buy faster engi
 
 Component | Used for |
 --- | --- |
-Map board | Cities, Segments, Commodities, Regions |
-Black marker | Drawing the Independent Railroads' Segments |
-West coast token | 3 Railroad Tie end-of-game bonus for first person to reach a west coast city |
+Map board | Cities, rail segments, commodities, trains, and more |
+Black marker | Drawing the Independent Railroads' rail networks |
+West Coast card | Taken by the first person to reach a west coast city, worth 3 Railroad Ties at the end of the game |
 
 ![Fig. XX — Map board](illustrations/fig-xx-map-board.webp)
 
@@ -52,9 +52,8 @@ West coast token | 3 Railroad Tie end-of-game bonus for first person to reach a 
 
 Component | Used for |
 --- | --- |
-2 engine tokens, one light and one dark | Where your Engines are |
-Marker in your color | Drawing your track |
-2 discs: Hub, Railyard | Marking those Upgrades on their cities on the map |
+2 d12 dice in your color | Tracking where your Engines are |
+Marker in your color | Drawing your track on the map board |
 
 ## The Map Board and the App
 
