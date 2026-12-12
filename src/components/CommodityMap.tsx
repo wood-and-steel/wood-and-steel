@@ -8,10 +8,12 @@ import { CommodityIcon } from "./CommodityIcon";
 import { Sheet } from "./Sheet";
 
 /** City labels in board pixels: about 12px on a phone, 18px on the widest sheet. */
-const LABEL_SIZE = 240;
+export const LABEL_SIZE = 240;
 /** The dot on a supplying city, covering its printed circle, and the dot's white halo, in board pixels. */
 const MARKER_GROWTH = 45;
 const MARKER_HALO = 24;
+/** How far past its printed circle a supplying city's dot reaches, halo included: labels keep clear of it. */
+export const MARKER_CLEARANCE = MARKER_GROWTH + MARKER_HALO / 2;
 
 /** Line art of the continental US: its outline, simplified. Decorative. */
 export function MapIcon(): React.ReactElement {
@@ -37,7 +39,7 @@ export interface CommodityMapSheetProps {
  */
 export function CommodityMapSheet({ commodity, onBack, onClose }: CommodityMapSheetProps): React.ReactElement {
   const cities: string[] = React.useMemo(() => (commodities.get(commodity)?.cities ?? ([] as string[])).filter((c: string) => CITY_POINTS[c]), [commodity]);
-  const labels: MiniMapCity[] = React.useMemo(() => boardLabels(cities, LABEL_SIZE), [cities]);
+  const labels: MiniMapCity[] = React.useMemo(() => boardLabels(cities, LABEL_SIZE, MARKER_CLEARANCE), [cities]);
   const name = formatCommodity(commodity);
 
   return (

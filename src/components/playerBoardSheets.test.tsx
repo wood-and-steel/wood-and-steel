@@ -479,6 +479,27 @@ describe('Sheet', () => {
     expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'Dark engine' }));
   });
 
+  test('Tab and Shift+Tab skip controls hidden with visibility: hidden, which cannot take focus', () => {
+    render(
+      <Sheet title="Exchange" onClose={() => {}}>
+        <button type="button">Coal</button>
+        <button type="button" data-testid="hidden-map">
+          Coal map
+        </button>
+        <button type="button">Wood</button>
+      </Sheet>
+    );
+    // As the Exchange picker hides a map icon until its commodity is selected, hovered or focused.
+    screen.getByTestId('hidden-map').style.visibility = 'hidden';
+    const coal = screen.getByRole('button', { name: 'Coal' });
+    const wood = screen.getByRole('button', { name: 'Wood' });
+    wood.focus();
+    fireEvent.keyDown(wood, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(coal);
+    fireEvent.keyDown(coal, { key: 'Tab' });
+    expect(document.activeElement).toBe(wood);
+  });
+
   function StackHarness() {
     const [actions, setActions] = React.useState(false);
     const [loans, setLoans] = React.useState(false);

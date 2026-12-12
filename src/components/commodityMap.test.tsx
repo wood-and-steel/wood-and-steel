@@ -10,7 +10,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { Contract } from '../Contract';
 import { commodities } from '../data';
-import { BOARD_HEIGHT, BOARD_WIDTH } from '../data/cityPoints';
+import { BOARD_HEIGHT, BOARD_WIDTH, CITY_POINTS } from '../data/cityPoints';
 import { boardLabels } from '../map/miniMap';
 import { monopolizableCommodities } from '../rules/engines';
 import { formatCommodity } from '../rules/playerBoard';
@@ -18,6 +18,7 @@ import { UPGRADE_NAMES } from '../rules/rulesData';
 import { newPlayerProps } from '../stores/playerDefaults';
 import type { Moves } from '../stores/moves';
 import { ActionsSheet } from './ActionsSheet';
+import { LABEL_SIZE, MARKER_CLEARANCE } from './CommodityMap';
 import { DeliveryReceipt } from './DeliveryReceipt';
 import { PrivateContractOfferSheet } from './PrivateContractOfferSheet';
 
@@ -97,22 +98,30 @@ describe('commodity map', () => {
     expect(within(picker).getByRole('button', { name: second })).toHaveAttribute('aria-pressed', 'false');
   });
 
-  test('labels on the whole board stay on it and clear of each other', () => {
-    const fontSize = 240;
-    const labels = boardLabels(['Boston', 'New York', 'Syracuse', 'Montreal', 'Seattle', 'Tampa'], fontSize);
-    expect(labels).toHaveLength(6);
-    const boxes = labels.map((l) => {
-      const width = l.name.length * 0.56 * fontSize;
-      const minX = l.anchor === 'middle' ? l.labelX - width / 2 : l.anchor === 'start' ? l.labelX : l.labelX - width;
-      return { minX, maxX: minX + width, minY: l.labelY - 0.72 * fontSize, maxY: l.labelY + 0.1 * fontSize };
-    });
-    for (const [i, a] of boxes.entries()) {
-      expect(a.minX).toBeGreaterThanOrEqual(0);
-      expect(a.maxX).toBeLessThanOrEqual(BOARD_WIDTH);
-      expect(a.minY).toBeGreaterThanOrEqual(0);
-      expect(a.maxY).toBeLessThanOrEqual(BOARD_HEIGHT);
-      for (const b of boxes.slice(i + 1)) {
-        expect(a.minX < b.maxX && b.minX < a.maxX && a.minY < b.maxY && b.minY < a.maxY).toBe(false);
+  test("every commodity's labels stay on the board, clear of each other and of the other cities' dots", () => {
+    const fontSize = LABEL_SIZE;
+    for (const [commodity, { cities }] of commodities) {
+      const labels = boardLabels(cities, fontSize, MARKER_CLEARANCE);
+      expect(labels.map((l) => l.name)).toEqual(cities.filter((c: string) => CITY_POINTS[c]));
+      const boxes = labels.map((l) => {
+        const width = l.name.length * 0.56 * fontSize;
+        const minX = l.anchor === 'middle' ? l.labelX - width / 2 : l.anchor === 'start' ? l.labelX : l.labelX - width;
+        return { name: l.name, minX, maxX: minX + width, minY: l.labelY - 0.72 * fontSize, maxY: l.labelY + 0.1 * fontSize };
+      });
+      for (const [i, a] of boxes.entries()) {
+        expect(a.minX).toBeGreaterThanOrEqual(0);
+        expect(a.maxX).toBeLessThanOrEqual(BOARD_WIDTH);
+        expect(a.minY).toBeGreaterThanOrEqual(0);
+        expect(a.maxY).toBeLessThanOrEqual(BOARD_HEIGHT);
+        for (const b of boxes.slice(i + 1)) {
+          expect(a.minX < b.maxX && b.minX < a.maxX && a.minY < b.maxY && b.minY < a.maxY, `${commodity}: ${a.name} and ${b.name}`).toBe(false);
+        }
+        for (const other of cities.filter((c: string) => c !== a.name && CITY_POINTS[c])) {
+          const { x, y, r } = CITY_POINTS[other];
+          const dx = Math.max(a.minX - x, 0, x - a.maxX);
+          const dy = Math.max(a.minY - y, 0, y - a.maxY);
+          expect(Math.hypot(dx, dy), `${commodity}: ${a.name}'s label on ${other}'s dot`).toBeGreaterThanOrEqual(r + MARKER_CLEARANCE);
+        }
       }
     }
   });
