@@ -244,7 +244,7 @@ function BuyUpgradeView({
       >
         {key !== "commodities-exchange" && <p className="sheet__note">{UPGRADE_EFFECTS[key]}.</p>}
         {key === "commodities-exchange" && (
-          <ExchangeCommodityPicker G={G} playerID={playerID} value={choice} onChange={setChoice} onClose={onClose} />
+          <ExchangeCommodityPicker G={G} playerID={playerID} value={choice} onChange={setChoice} />
         )}
         {options && (
           <label className="sheet__field">
@@ -382,13 +382,11 @@ function ExchangeCommodityPicker({
   playerID,
   value,
   onChange,
-  onClose,
 }: {
   G: GameState;
   playerID: string;
   value: string;
   onChange: (commodity: string) => void;
-  onClose: () => void;
 }): React.ReactElement {
   const taken = new Set(G.players.filter(([id]) => id !== playerID).map(([, p]) => p.exchangeCommodity));
   const free = monopolizableCommodities().filter((c) => !taken.has(c));
@@ -422,7 +420,7 @@ function ExchangeCommodityPicker({
                   <CommodityIcon commodity={c} />
                   <span>{formatCommodity(c)}</span>
                 </button>
-                <CommodityMapButton commodity={c} onClose={onClose} className="exchangePicker__map" />
+                <CommodityMapButton commodity={c} className="exchangePicker__map" />
               </div>
             ))}
           </div>

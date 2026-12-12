@@ -17,9 +17,9 @@ export interface PlayerBoardProps {
   startingContractExists: boolean;
   currentPhase: GamePhase;
   onOpenPrivateContractModal?: () => void;
-  /** Opens the delivery receipt for one of the player's contracts, when they tap it. */
+  /** Opens the delivery receipt for one of the player's contracts, when they tap it (on their turn or not). */
   onToggleFulfilled: (contractID: string) => void;
-  /** Opens the claim sheet for an open market contract, when they tap it. */
+  /** Opens the claim sheet for an open market contract, when they tap it (on their turn or not). */
   onClaimContract?: (contractID: string) => void;
   onSetCargo?: (slot: EngineSlot, commodity: string | null) => boolean;
   /** Opens the Buy an engine sheet, when the player taps one of their engines' names. */
@@ -102,7 +102,7 @@ export function PlayerBoard({
                 <ContractRows
                   contracts={mine}
                   player={playerProps}
-                  onSelect={canAct ? (c) => onToggleFulfilled(c.id) : undefined}
+                  onSelect={(c) => onToggleFulfilled(c.id)}
                   emptyText="No contracts right now."
                 />
               </section>
@@ -112,7 +112,7 @@ export function PlayerBoard({
               <ContractRows
                 contracts={market}
                 player={playerProps}
-                onSelect={canAct && onClaimContract ? (c) => onClaimContract(c.id) : undefined}
+                onSelect={onClaimContract ? (c) => onClaimContract(c.id) : undefined}
                 emptyText={marketOpened ? "No open market contracts." : "The market opens when someone buys a Mogul."}
                 keepOrder
               />

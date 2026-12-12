@@ -38,7 +38,7 @@ const contract = (props: Partial<Contract> = {}): Contract => ({
 describe('DeliveryReceipt', () => {
   test('with no bonuses or debt service, shows the value and the total only', () => {
     const c = contract();
-    render(<DeliveryReceipt playerID="0" contract={c} player={player()} ties={3} onDeliver={() => true} onClose={() => {}} />);
+    render(<DeliveryReceipt canAct playerID="0" contract={c} player={player()} ties={3} onDeliver={() => true} onClose={() => {}} />);
     expect(screen.getByText('Contract value')).toBeInTheDocument();
     expect(screen.queryByText('Debt service')).toBeNull();
     expect(screen.queryByText('Upgraded Stations')).toBeNull();
@@ -48,11 +48,27 @@ describe('DeliveryReceipt', () => {
     expect(screen.getByRole('region', { name: 'Coal · Available in:' })).toHaveTextContent('Atlanta, Butte, Calgary');
   });
 
+  test("off the player's turn, Deliver is disabled but the map still opens; it enables when their turn comes", () => {
+    const onDeliver = vi.fn(() => true);
+    const props = { playerID: '0', contract: contract(), player: player(), ties: 3, onDeliver, onClose: () => {} };
+    const { rerender } = render(<DeliveryReceipt {...props} canAct={false} />);
+    const deliver = screen.getByRole('button', { name: 'Deliver and choose a new contract' });
+    expect(deliver).toBeDisabled();
+    fireEvent.click(deliver);
+    expect(onDeliver).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Map of where Coal is available' }));
+    expect(screen.getByRole('dialog', { name: 'Coal · Available in' })).toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Coal · Available in' })).getByRole('button', { name: 'Close' }));
+
+    rerender(<DeliveryReceipt {...props} canAct />);
+    expect(screen.getByRole('button', { name: 'Deliver and choose a new contract' })).toBeEnabled();
+  });
+
   test('asks which engine delivered only when they pay differently, and shows the bonus lines', () => {
     const onDeliver = vi.fn(() => true);
     const c = contract({ type: 'market' });
     render(
-      <DeliveryReceipt playerID="0"
+      <DeliveryReceipt canAct playerID="0"
         contract={c}
         player={player({ engines: ['prairie', 'mountain'], upgrades: ['upgraded-stations'] })}
         ties={0}
@@ -71,7 +87,7 @@ describe('DeliveryReceipt', () => {
 
   test('shows first-Central debt service, and blocks a delivery that would bankrupt the player', () => {
     const { unmount } = render(
-      <DeliveryReceipt playerID="0"
+      <DeliveryReceipt canAct playerID="0"
         contract={contract({ destinationKey: 'Chicago', commodity: 'cotton' })}
         player={player({ debt: 10000 })}
         ties={0}
@@ -84,7 +100,7 @@ describe('DeliveryReceipt', () => {
     unmount();
 
     render(
-      <DeliveryReceipt playerID="0"
+      <DeliveryReceipt canAct playerID="0"
         contract={contract()}
         player={player({ cash: 0, debt: 200000, westernDeliveryMade: true })}
         ties={0}
@@ -98,7 +114,7 @@ describe('DeliveryReceipt', () => {
 
   test('a blocked delivery has no Loans button of its own (Loans is in the money strip)', () => {
     render(
-      <DeliveryReceipt playerID="0"
+      <DeliveryReceipt canAct playerID="0"
         contract={contract()}
         player={player({ cash: 0, debt: 200000, westernDeliveryMade: true })}
         ties={0}

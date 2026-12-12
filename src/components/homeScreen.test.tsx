@@ -89,7 +89,7 @@ describe('ClaimSheet', () => {
   test('suggests an engine with no cargo recorded, and can claim without recording', () => {
     const onClaim = vi.fn(() => true);
     render(
-      <ClaimSheet playerID="0" ties={3}
+      <ClaimSheet canAct playerID="0" ties={3}
         contract={market}
         player={player({ engines: ['american', 'mogul'], cargo: ['coal', null] })}
         refusal={null}
@@ -108,13 +108,24 @@ describe('ClaimSheet', () => {
     expect(onClaim).toHaveBeenLastCalledWith(undefined);
   });
 
+  test("off the player's turn, Claim is disabled; it enables when their turn comes", () => {
+    const onClaim = vi.fn(() => true);
+    const props = { playerID: '0', ties: 3, contract: market, player: player(), refusal: null, onClaim, onClose: () => {} };
+    const { rerender } = render(<ClaimSheet {...props} canAct={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Claim contract' }));
+    expect(screen.getByRole('button', { name: 'Claim contract' })).toBeDisabled();
+    expect(onClaim).not.toHaveBeenCalled();
+    rerender(<ClaimSheet {...props} canAct />);
+    expect(screen.getByRole('button', { name: 'Claim contract' })).toBeEnabled();
+  });
+
   test('shows where the commodity is available, also when the claim is refused', () => {
     const { rerender } = render(
-      <ClaimSheet playerID="0" ties={3} contract={market} player={player()} refusal={null} onClaim={() => true} onClose={() => {}} />
+      <ClaimSheet canAct playerID="0" ties={3} contract={market} player={player()} refusal={null} onClaim={() => true} onClose={() => {}} />
     );
     expect(screen.getByRole('region', { name: 'Lead · Available in:' })).toHaveTextContent('Butte, Calgary');
     rerender(
-      <ClaimSheet playerID="0" ties={3} contract={market} player={player()} refusal="No" onClaim={() => true} onClose={() => {}} />
+      <ClaimSheet canAct playerID="0" ties={3} contract={market} player={player()} refusal="No" onClaim={() => true} onClose={() => {}} />
     );
     expect(screen.getByRole('region', { name: 'Lead · Available in:' })).toBeInTheDocument();
   });
@@ -122,7 +133,7 @@ describe('ClaimSheet', () => {
   test('suggests the engine already carrying the commodity, and says so', () => {
     const onClaim = vi.fn(() => true);
     render(
-      <ClaimSheet playerID="0" ties={3}
+      <ClaimSheet canAct playerID="0" ties={3}
         contract={market}
         player={player({ engines: ['mogul', 'american'], cargo: ['lead', null] })}
         refusal={null}
@@ -139,7 +150,7 @@ describe('ClaimSheet', () => {
 
   test('explains why it can’t be claimed instead of offering to', () => {
     render(
-      <ClaimSheet playerID="0" ties={3}
+      <ClaimSheet canAct playerID="0" ties={3}
         contract={market}
         player={player()}
         refusal="Claiming market contracts needs a Mogul or better."
@@ -154,7 +165,7 @@ describe('ClaimSheet', () => {
 
   test('counts the bonus of the engine picked for the cargo, and none without cargo', () => {
     const owner = player({ engines: ['prairie', 'mountain'], cargo: [null, null] });
-    render(<ClaimSheet playerID="0" ties={3} contract={market} player={owner} refusal={null} onClaim={() => true} onClose={() => {}} />);
+    render(<ClaimSheet canAct playerID="0" ties={3} contract={market} player={owner} refusal={null} onClaim={() => true} onClose={() => {}} />);
     const options = screen.getByRole('radiogroup', { name: 'Record cargo' });
     const shows = (engine: 'prairie' | 'mountain' | null) => {
       const net = deliveryBreakdown(owner, market, engine).net;
@@ -178,7 +189,7 @@ describe('ClaimSheet', () => {
   test('summarizes the delivery, debt service included, with cash and ties before and after', () => {
     const central = contract({ id: 'm2', type: 'market', playerID: null, commodity: 'cotton', destinationKey: 'Chicago' });
     render(
-      <ClaimSheet playerID="0" ties={3} contract={central} player={player({ debt: 10000 })} refusal={null} onClaim={() => true} onClose={() => {}} />
+      <ClaimSheet canAct playerID="0" ties={3} contract={central} player={player({ debt: 10000 })} refusal={null} onClaim={() => true} onClose={() => {}} />
     );
     const value = moneyValue(central);
     expect(screen.getByText('Contract value').nextSibling).toHaveTextContent(formatMoney(value));
@@ -191,11 +202,11 @@ describe('ClaimSheet', () => {
   test('says when an expiring contract leaves the market, also when it can’t be claimed', () => {
     const expiring = { ...market, roundsLeft: 2 };
     const { rerender } = render(
-      <ClaimSheet playerID="0" ties={3} contract={expiring} player={player()} refusal={null} onClaim={() => true} onClose={() => {}} />
+      <ClaimSheet canAct playerID="0" ties={3} contract={expiring} player={player()} refusal={null} onClaim={() => true} onClose={() => {}} />
     );
     expect(screen.getByText(/to fulfill it\. Contract will expire and be removed from the market in 2 rounds\./)).toBeInTheDocument();
     rerender(
-      <ClaimSheet playerID="0" ties={3} contract={{ ...market, roundsLeft: 1 }} player={player()} refusal="No." onClaim={() => true} onClose={() => {}} />
+      <ClaimSheet canAct playerID="0" ties={3} contract={{ ...market, roundsLeft: 1 }} player={player()} refusal="No." onClaim={() => true} onClose={() => {}} />
     );
     expect(screen.getByRole('alert')).toHaveTextContent('No. Contract will expire and be removed from the market in 1 round.');
   });
