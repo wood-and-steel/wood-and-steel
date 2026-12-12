@@ -21,15 +21,16 @@ import { ActionsSheet } from './ActionsSheet';
 import { DeliveryReceipt } from './DeliveryReceipt';
 import { PrivateContractOfferSheet } from './PrivateContractOfferSheet';
 
+const offers = vi.hoisted(() => ({
+  list: [
+    { commodity: 'coal', destinationKey: 'Boston' },
+    { commodity: 'lead', destinationKey: 'Chicago' },
+  ],
+}));
+
 vi.mock('../Contract', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../Contract')>();
-  return {
-    ...actual,
-    generatePrivateContractOffers: () => [
-      { commodity: 'coal', destinationKey: 'Boston' },
-      { commodity: 'lead', destinationKey: 'Chicago' },
-    ],
-  };
+  return { ...actual, generatePrivateContractOffers: () => offers.list };
 });
 
 const player = () => newPlayerProps('Ada');
@@ -141,5 +142,34 @@ describe('PrivateContractOfferSheet', () => {
     expect(take.parentElement).toHaveTextContent('$');
     fireEvent.click(take);
     expect(onSelect).toHaveBeenCalledWith('lead', 'Chicago');
+  });
+
+  test('cannot be cancelled: no Close, and Escape leaves it open; the map closes only itself', () => {
+    const onClose = vi.fn();
+    render(<PrivateContractOfferSheet G={G} ctx={ctx} onSelect={() => {}} onClose={onClose} />);
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Coal to Boston/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Map of where Coal is available' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('heading', { name: 'Coal · Available in' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Take Coal to Boston' })).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  test('with no offers to take, it can be closed', () => {
+    const saved = offers.list;
+    offers.list = [];
+    try {
+      const onClose = vi.fn();
+      render(<PrivateContractOfferSheet G={G} ctx={ctx} onSelect={() => {}} onClose={onClose} />);
+      expect(screen.getByText('No contracts can be offered right now.')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+      expect(onClose).toHaveBeenCalledTimes(1);
+    } finally {
+      offers.list = saved;
+    }
   });
 });

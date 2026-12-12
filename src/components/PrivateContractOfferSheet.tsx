@@ -10,6 +10,7 @@ export interface PrivateContractOfferSheetProps {
   G: GameState;
   ctx: GameContext;
   onSelect: (commodity: string, destinationKey: string) => void;
+  /** Closes the sheet when there are no offers. With offers, the player must take one: no Close. */
   onClose: () => void;
 }
 
@@ -17,8 +18,9 @@ export interface PrivateContractOfferSheetProps {
  * The private contract offers to choose from: 2, 3, or 4 (3 with a Hub, one more with a
  * Regional Office; both are bought from the Actions sheet before offers are drawn). The offers
  * are drawn once, when the sheet opens. Tapping one selects it, and shows the map icon in place
- * of its value; the Take button at the foot takes it, with its value below. Closing the sheet
- * picks none.
+ * of its value; the Take button at the foot takes it, with its value below. The player must
+ * take one: there's no Close, and neither the backdrop nor Escape closes it, unless there are
+ * no offers to take.
  */
 export function PrivateContractOfferSheet({ G, ctx, onSelect, onClose }: PrivateContractOfferSheetProps): React.ReactElement {
   const [offers] = React.useState<Contract[]>(() =>
@@ -39,14 +41,13 @@ export function PrivateContractOfferSheet({ G, ctx, onSelect, onClose }: Private
   const payout = selected ? payoutFor(selected, player) : null;
 
   return (
-    <Sheet title="Choose a new contract" onClose={onClose}>
+    <Sheet title="Choose a new contract" onClose={offers.length === 0 ? onClose : undefined}>
       <ContractRows
         contracts={offers}
         player={player}
         keepOrder
         emptyText="No contracts can be offered right now."
         selectedID={selectedID}
-        onClose={onClose}
         onSelect={(contract) => setSelectedID(contract.id)}
       />
       {offers.length > 0 && (
