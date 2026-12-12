@@ -226,6 +226,42 @@
   color: var(--color-text-subtle);
 }
 
+.contractRow--selected,
+.contractRow--selected:hover:not(:disabled) {
+  background-color: var(--color-bg-active);
+  font-weight: 600;
+}
+
+/* A row that picks one contract (the private offers), and the selected row's map button over
+   its right end, where the value was */
+.contractRow__slot {
+  position: relative;
+  border-bottom: var(--border-width-md) solid var(--color-border-subtle);
+}
+
+.contractRow__slot:last-child {
+  border-bottom: none;
+}
+
+.contractRow__slot > .contractRow {
+  border-bottom: none;
+}
+
+/* Centered on the row, its icon a quarter rem in from where the row's value ends. Within the
+   slot, so it outranks .sheet__iconButton's negative margin (sheets.css loads later). */
+.contractRow__slot > .contractRow__map {
+  position: absolute;
+  top: 50%;
+  right: var(--spacing-xs);
+  margin: 0;
+  transform: translateY(-50%);
+}
+
+.contractRow__mapSpace {
+  flex-shrink: 0;
+  width: calc(var(--map-icon-width) + 2 * var(--spacing-xs));
+}
+
 .contractRow__main {
   display: flex;
   align-items: center;

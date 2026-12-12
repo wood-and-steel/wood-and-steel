@@ -102,6 +102,12 @@ function clampToBoard(start: number, size: number, boardSize: number): number {
 }
 
 const overlaps = (a: Box, b: Box): boolean => a.minX < b.maxX && b.minX < a.maxX && a.minY < b.maxY && b.minY < a.maxY;
+/** Whether a box covers any of the circle around `p` of radius `r`. */
+const coversCircle = (box: Box, p: { x: number; y: number }, r: number): boolean => {
+  const dx = Math.max(box.minX - p.x, 0, p.x - box.maxX);
+  const dy = Math.max(box.minY - p.y, 0, p.y - box.maxY);
+  return dx * dx + dy * dy < r * r;
+};
 const contains = (box: Box, p: { x: number; y: number }, pad: number): boolean =>
   p.x >= box.minX - pad && p.x <= box.maxX + pad && p.y >= box.minY - pad && p.y <= box.maxY + pad;
 
@@ -156,8 +162,19 @@ function labelAt(name: string, spot: (typeof SPOTS)[number], fontSize: number, r
  * city circles. A label never overlaps another or leaves the board art: when every spot next to
  * its city would, it moves further out, ring by ring. The busiest cities choose first. Returned
  * in the order of `names`.
+ *
+ * `markerGrowth`, when given, is how far past its printed circle each named city is marked (the
+ * commodity map's dots): a label then never covers another named city's marker either, and may
+ * move out as far as `maxRing` rings to stay clear of them.
  */
-function placeLabels(names: string[], keys: string[], otherKeys: string[], fontSize: number): PlacedLabel[] {
+function placeLabels(
+  names: string[],
+  keys: string[],
+  otherKeys: string[],
+  fontSize: number,
+  markerGrowth?: number,
+  maxRing = MAX_RING
+): PlacedLabel[] {
   const routePoints = [...keys, ...otherKeys].flatMap((key) => routePolyline(key) ?? []);
   const routeCount = (name: string) => keys.filter((key) => citiesOf(key)?.includes(name)).length;
   const order = [...names].sort((a, b) => routeCount(b) - routeCount(a) || (a < b ? -1 : 1));
@@ -169,14 +186,16 @@ function placeLabels(names: string[], keys: string[], otherKeys: string[], fontS
       box.minY >= 0 &&
       box.maxX <= BOARD_WIDTH &&
       box.maxY <= BOARD_HEIGHT &&
-      ![...placed.values()].some((other) => overlaps(box, other.box));
+      ![...placed.values()].some((other) => overlaps(box, other.box)) &&
+      (markerGrowth === undefined ||
+        !names.some((other) => other !== name && coversCircle(box, CITY_POINTS[other], CITY_POINTS[other].r + markerGrowth)));
     const cost = ({ box }: PlacedLabel, preference: number): number => {
       const routeHits = routePoints.filter((p) => contains(box, p, pad)).length;
       const cityHits = names.filter((other) => contains(box, CITY_POINTS[other], CITY_POINTS[other].r)).length;
       return 3 * routeHits + 40 * cityHits + preference;
     };
     let best: { label: PlacedLabel; cost: number } | undefined;
-    for (let ring = 0; ring <= MAX_RING && !best; ring++) {
+    for (let ring = 0; ring <= maxRing && !best; ring++) {
       for (const [i, spot] of SPOTS.entries()) {
         const label = labelAt(name, spot, fontSize, ring);
         if (!fits(label)) continue;
@@ -184,7 +203,7 @@ function placeLabels(names: string[], keys: string[], otherKeys: string[], fontS
         if (!best || c < best.cost) best = { label, cost: c };
       }
     }
-    // Nothing fits within MAX_RING (none did in 1,000 maps from grown games): keep the preferred spot.
+    // Nothing fits within maxRing (none did in 1,000 maps from grown games, nor on any commodity's map): keep the preferred spot.
     placed.set(name, best?.label ?? labelAt(name, SPOTS[0], fontSize));
   }
   return names.map((name) => placed.get(name)!);
@@ -250,4 +269,18 @@ export function miniMapsFor(routeKeys: string[], newKeys: ReadonlySet<string>, o
   if (whole.maxX - whole.minX <= SPLIT_WIDTH || pieces.length === 1) return [buildMap(keys, newKeys, others)];
   // Only the pieces that grew are worth a map of their own.
   return pieces.filter((piece) => piece.some((k) => newKeys.has(k))).map((piece) => buildMap(piece, newKeys, others));
+}
+
+/** How far out a whole-board label may move, in font sizes, to clear the other markers. */
+const BOARD_MAX_RING = 8;
+
+/**
+ * Labels for `names` on the whole board (the commodity map), placed as on a mini map: clear of
+ * each other, the board's edge and the other named cities' markers, each `markerGrowth` past
+ * its city's printed circle. The art's routes are left out of the reckoning: at the whole
+ * board's scale, sparing a few route lines would cover a marker.
+ */
+export function boardLabels(names: string[], fontSize: number, markerGrowth: number): MiniMapCity[] {
+  const known = names.filter((name) => CITY_POINTS[name]);
+  return placeLabels(known, [], [], fontSize, markerGrowth, BOARD_MAX_RING).map((label) => label.city);
 }

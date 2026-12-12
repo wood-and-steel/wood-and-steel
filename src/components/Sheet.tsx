@@ -186,7 +186,9 @@ export function Sheet({ title, onClose, onBack, children }: SheetProps): React.R
  * Tab and Shift+Tab cycle through the sheet's own controls, then the controls in the regions
  * outside it that stay reachable (the money strip's Loans button), then back to the sheet's
  * first control. A radio group is one stop, as natively: its focused, checked or first option;
- * arrow keys move within it.
+ * arrow keys move within it. Controls hidden with `visibility: hidden` (the Exchange picker's
+ * map icons until their commodity is selected, hovered or focused) can't take focus, so they
+ * aren't stops.
  */
 function cycleFocus(event: KeyboardEvent, content: HTMLDivElement | null): void {
   if (!content) return;
@@ -194,7 +196,7 @@ function cycleFocus(event: KeyboardEvent, content: HTMLDivElement | null): void 
   const reachable = Array.from(document.querySelectorAll(SHEET_REACHABLE)).filter((el) => !el.closest(".modal"));
   const candidates = [content, ...reachable]
     .flatMap((root) => Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)))
-    .filter((el) => !el.closest("[inert]"));
+    .filter((el) => !el.closest("[inert]") && getComputedStyle(el).visibility !== "hidden");
   const stops = candidates.filter((el) => {
     if (!(el instanceof HTMLInputElement) || el.type !== "radio" || !el.name) return true;
     const group = candidates.filter(

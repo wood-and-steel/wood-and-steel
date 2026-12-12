@@ -481,19 +481,49 @@
 }
 
 /* Where a contract's commodity comes from (claim and delivery sheets) */
+/* A contract's sources: the heading and city list on the left, the map icon in the right
+   margin, centered on both */
 .commoditySources {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--spacing-sm);
 }
 
 .commoditySources__heading {
   display: flex;
   align-items: center;
   gap: var(--spacing-xs);
+  grid-column: 1;
 }
 
 .commoditySources__cities {
   margin: 0;
+  grid-column: 1;
+}
+
+/* The map icon: an outline of the continental US, wider than tall, drawn in the text color */
+.mapIcon {
+  width: var(--map-icon-width);
+  height: var(--map-icon-height);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Right of the heading and city list, its icon at the sheet's right edge */
+.commoditySources__map {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  margin: 0 calc(-1 * var(--spacing-xs)) 0 0;
+}
+
+.commodityMap__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
 }
 
 /* Cargo picker: commodities by group, two columns, icon then name */
@@ -549,6 +579,59 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 var(--spacing-md);
+}
+
+/* One commodity: the highlight holds the choice and, at its right edge, the map icon, shown on
+   the selected commodity and the one under the mouse (or keyboard focus) */
+.exchangePicker__item {
+  display: flex;
+  align-items: center;
+  margin: 0 calc(-1 * var(--spacing-xs));
+  border-radius: var(--radius-sm);
+}
+
+.exchangePicker__item:hover {
+  background-color: var(--color-bg-hover);
+}
+
+.exchangePicker__item--selected,
+.exchangePicker__item--selected:hover {
+  background-color: var(--color-bg-active);
+  font-weight: 600;
+}
+
+.exchangePicker__choose {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--spacing-xs);
+  min-width: 0;
+  padding: var(--spacing-xs);
+  text-align: left;
+}
+
+.exchangePicker__map {
+  margin: 0;
+  visibility: hidden;
+}
+
+.exchangePicker__item--selected .exchangePicker__map,
+.exchangePicker__item:focus-within .exchangePicker__map {
+  visibility: visible;
+}
+
+@media (hover: hover) {
+  .exchangePicker__item:hover .exchangePicker__map {
+    visibility: visible;
+  }
+}
+
+/* Choose a new contract: the Take button, with the selected contract's commodity icon */
+.contractOffers__takeButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-xs);
 }
 
 /* End of the game: standings, highest first, then each player's scoring */

@@ -50,7 +50,7 @@ export function DeliveryReceipt({ contract, player, playerID, ties, onDeliver, o
         </div>
       )}
       <DeliverySummary contract={contract} player={player} receipt={receipt} engine={engine} ties={ties} />
-      <CommoditySources commodity={contract.commodity} />
+      <CommoditySources commodity={contract.commodity} onClose={onClose} />
       {receipt.affordable ? (
         <button
           type="button"
