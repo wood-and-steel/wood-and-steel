@@ -481,19 +481,24 @@
 }
 
 /* Where a contract's commodity comes from (claim and delivery sheets) */
+/* A contract's sources: the heading and city list on the left, the map icon in the right
+   margin, centered on both */
 .commoditySources {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--spacing-sm);
 }
 
 .commoditySources__heading {
   display: flex;
   align-items: center;
   gap: var(--spacing-xs);
+  grid-column: 1;
 }
 
 .commoditySources__cities {
   margin: 0;
+  grid-column: 1;
 }
 
 /* The map icon: an outline of the continental US, wider than tall, drawn in the text color */
@@ -507,9 +512,12 @@
   stroke-linejoin: round;
 }
 
-/* In the right margin of the Available in heading */
+/* Right of the heading and city list, its icon at the sheet's right edge */
 .commoditySources__map {
-  margin-left: auto;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  margin: 0 calc(-1 * var(--spacing-xs)) 0 0;
 }
 
 .commodityMap__title {
