@@ -97,7 +97,7 @@ interface ContractRowProps {
 }
 
 /** A contract's railroad ties: the number, then the ties picture. */
-export function ContractTies({ contract }: { contract: Contract }): React.ReactElement {
+function ContractTies({ contract }: { contract: Contract }): React.ReactElement {
   const ties = railroadTieValue(contract);
   return (
     <span className="contractRow__ties">

@@ -618,27 +618,12 @@
   }
 }
 
-/* Choose a new contract: the Take button, and the selected contract's value under it */
-.contractOffers__take {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--spacing-xs);
-}
-
+/* Choose a new contract: the Take button, with the selected contract's commodity icon */
 .contractOffers__takeButton {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--spacing-xs);
-}
-
-.contractOffers__value {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-xs);
-  margin: 0;
-  white-space: nowrap;
 }
 
 /* End of the game: standings, highest first, then each player's scoring */

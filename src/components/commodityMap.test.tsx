@@ -148,7 +148,8 @@ describe('PrivateContractOfferSheet', () => {
 
     const take = screen.getByRole('button', { name: 'Take Lead to Chicago' });
     expect(take).toBeEnabled();
-    expect(take.parentElement).toHaveTextContent('$');
+    // The value isn't repeated under the button.
+    expect(take.parentElement!.textContent!.match(/\$/g)).toHaveLength(1);
     fireEvent.click(take);
     expect(onSelect).toHaveBeenCalledWith('lead', 'Chicago');
   });

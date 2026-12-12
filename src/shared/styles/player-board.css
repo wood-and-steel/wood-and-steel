@@ -247,7 +247,9 @@
   border-bottom: none;
 }
 
-.contractRow__map {
+/* Centered on the row, its icon a quarter rem in from where the row's value ends. Within the
+   slot, so it outranks .sheet__iconButton's negative margin (sheets.css loads later). */
+.contractRow__slot > .contractRow__map {
   position: absolute;
   top: 50%;
   right: var(--spacing-xs);
