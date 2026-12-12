@@ -131,6 +131,8 @@
   --map-route-casing: rgba(255, 255, 255, 0.9);
   --map-label: #2d3436;
   --map-label-halo: rgba(255, 255, 255, 0.85);
+  /* The commodity map's dot on each city that supplies the commodity */
+  --map-source: #c0392b;
 }
 
 /* Colors - Dark Mode: follows the system setting. Only the player app (.playerApp in App.tsx) has a

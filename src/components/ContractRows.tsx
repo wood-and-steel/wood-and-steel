@@ -4,6 +4,7 @@ import type { PlayerProps } from "../stores/gameStore";
 import { deliveryRange } from "../rules/finance";
 import { contractTieIcons } from "../shared/assets/icons";
 import { CommodityIcon } from "./CommodityIcon";
+import { CommodityMapButton } from "./CommodityMap";
 import { formatMoney } from "../utils/money";
 export interface ContractRowsProps {
   contracts: Contract[];
@@ -15,6 +16,13 @@ export interface ContractRowsProps {
   emptyText: string;
   /** Keep the given order instead of sorting oldest first (e.g. the market, soonest to expire first). */
   keepOrder?: boolean;
+  /**
+   * Rows pick one contract (the private contract offers): the selected one's id, or null for
+   * none. The selected row shows the map icon in place of its value.
+   */
+  selectedID?: string | null;
+  /** Closes the sheet the rows are in, for the map's Close button. */
+  onClose?: () => void;
 }
 
 function commodityLabel(commodity: string): string {
@@ -47,20 +55,35 @@ export function payoutFor(contract: Contract, player: PlayerProps | undefined): 
  * player, struck through to the net when debt service lowers it. Pressing a row calls
  * `onSelect` (the delivery receipt or the claim sheet).
  */
-export function ContractRows({ contracts, player, onSelect, emptyText, keepOrder }: ContractRowsProps): React.ReactElement {
+export function ContractRows({ contracts, player, onSelect, emptyText, keepOrder, selectedID, onClose }: ContractRowsProps): React.ReactElement {
   if (contracts.length === 0) return <p className="contractRows__empty">{emptyText}</p>;
+  const selectable = selectedID !== undefined;
 
   return (
     <div className="contractRows">
       {(keepOrder ? contracts : [...contracts].sort((a, b) => a.creationTime - b.creationTime))
-        .map((contract) => (
-          <ContractRow
-            key={contract.id}
-            contract={contract}
-            player={player}
-            onSelect={onSelect && !contract.fulfilled ? () => onSelect(contract) : undefined}
-          />
-        ))}
+        .map((contract) => {
+          const row = (
+            <ContractRow
+              key={contract.id}
+              contract={contract}
+              player={player}
+              selected={selectable ? contract.id === selectedID : undefined}
+              onSelect={onSelect && !contract.fulfilled ? () => onSelect(contract) : undefined}
+            />
+          );
+          // The map button can't sit inside the row's button, so a selectable row and its map share a slot.
+          return selectable ? (
+            <div key={contract.id} className="contractRow__slot">
+              {row}
+              {contract.id === selectedID && (
+                <CommodityMapButton commodity={contract.commodity} onClose={onClose} className="contractRow__map" />
+              )}
+            </div>
+          ) : (
+            row
+          );
+        })}
     </div>
   );
 }
@@ -68,11 +91,27 @@ export function ContractRows({ contracts, player, onSelect, emptyText, keepOrder
 interface ContractRowProps {
   contract: Contract;
   player?: PlayerProps;
+  /** In rows that pick one contract: whether this is the one. Undefined elsewhere. */
+  selected?: boolean;
   onSelect?: () => void;
 }
 
-function ContractRow({ contract, player, onSelect }: ContractRowProps): React.ReactElement {
+/** A contract's railroad ties: the number, then the ties picture. */
+export function ContractTies({ contract }: { contract: Contract }): React.ReactElement {
   const ties = railroadTieValue(contract);
+  return (
+    <span className="contractRow__ties">
+      {ties}
+      <img
+        className="contractRow__tieIcon"
+        src={(contractTieIcons as Record<string, string>)[String(ties)]}
+        alt={ties === 1 ? " tie" : " ties"}
+      />
+    </span>
+  );
+}
+
+function ContractRow({ contract, player, selected, onSelect }: ContractRowProps): React.ReactElement {
   const claimed = contract.type === "market" && contract.playerID !== null;
   const { net, gross, byEngine } = payoutFor(contract, contract.fulfilled ? undefined : player);
   const classes = [
@@ -80,12 +119,13 @@ function ContractRow({ contract, player, onSelect }: ContractRowProps): React.Re
     "contractRow",
     contract.type === "market" ? "contractRow--market" : "contractRow--private",
     contract.fulfilled ? "contractRow--fulfilled" : "",
+    selected ? "contractRow--selected" : "",
   ]
     .filter(Boolean)
     .join(" ");
 
   return (
-    <button type="button" className={classes} disabled={!onSelect} onClick={onSelect}>
+    <button type="button" className={classes} disabled={!onSelect} aria-pressed={selected} onClick={onSelect}>
       <span className="contractRow__main">
         <CommodityIcon commodity={contract.commodity} />
         <span className="contractRow__name">
@@ -98,25 +138,23 @@ function ContractRow({ contract, player, onSelect }: ContractRowProps): React.Re
           </span>
         )}
       </span>
-      <span className="contractRow__value">
-        {!contract.fulfilled && (
-          <>
-            {gross !== null && <s className="contractRow__gross">{gross}</s>}
-            <strong title={byEngine ? "Depends on which engine delivers" : undefined}>{net}</strong>
-            <span className="contractRow__dot" aria-hidden="true">
-              ·
-            </span>
-          </>
-        )}
-        <span className="contractRow__ties">
-          {ties}
-          <img
-            className="contractRow__tieIcon"
-            src={(contractTieIcons as Record<string, string>)[String(ties)]}
-            alt={ties === 1 ? " tie" : " ties"}
-          />
+      {selected ? (
+        // Room for the map button, which sits over the row's right end.
+        <span className="contractRow__mapSpace" aria-hidden="true" />
+      ) : (
+        <span className="contractRow__value">
+          {!contract.fulfilled && (
+            <>
+              {gross !== null && <s className="contractRow__gross">{gross}</s>}
+              <strong title={byEngine ? "Depends on which engine delivers" : undefined}>{net}</strong>
+              <span className="contractRow__dot" aria-hidden="true">
+                ·
+              </span>
+            </>
+          )}
+          <ContractTies contract={contract} />
         </span>
-      </span>
+      )}
     </button>
   );
 }

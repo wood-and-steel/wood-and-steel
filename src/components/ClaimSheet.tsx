@@ -52,7 +52,7 @@ export function ClaimSheet({ contract, player, playerID, ties, refusal, onClaim,
       {deliveringEngineMatters(player.engines) && <p className="sheet__note">Depends on which engine delivers.</p>}
       {refusal ? (
         <>
-          <CommoditySources commodity={contract.commodity} />
+          <CommoditySources commodity={contract.commodity} onClose={onClose} />
           <p className="sheet__message" role="alert">
             {refusal}
             {expiry && ` ${expiry}`}
@@ -82,7 +82,7 @@ export function ClaimSheet({ contract, player, playerID, ties, refusal, onClaim,
               <span>Don't record cargo</span>
             </RadioOption>
           </div>
-          <CommoditySources commodity={contract.commodity} />
+          <CommoditySources commodity={contract.commodity} onClose={onClose} />
           <button
             type="button"
             className="button sheet__primary"

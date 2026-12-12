@@ -46,3 +46,9 @@
   stroke-width: 0.3em;
   stroke-linejoin: round;
 }
+
+/* Commodity map: the whole board, each city supplying the commodity marked with a dot */
+.commodityMap__marker {
+  fill: var(--map-source);
+  stroke: var(--map-route-casing);
+}

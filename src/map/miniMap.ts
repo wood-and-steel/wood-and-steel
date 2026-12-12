@@ -251,3 +251,13 @@ export function miniMapsFor(routeKeys: string[], newKeys: ReadonlySet<string>, o
   // Only the pieces that grew are worth a map of their own.
   return pieces.filter((piece) => piece.some((k) => newKeys.has(k))).map((piece) => buildMap(piece, newKeys, others));
 }
+
+/**
+ * Labels for `names` on the whole board (the commodity map), placed as on a mini map: clear of
+ * each other, the board's edge and the named cities' markers. The art's routes are left out of
+ * the reckoning: at the whole board's scale, sparing a few route lines would cover a marker.
+ */
+export function boardLabels(names: string[], fontSize: number): MiniMapCity[] {
+  const known = names.filter((name) => CITY_POINTS[name]);
+  return placeLabels(known, [], [], fontSize).map((label) => label.city);
+}

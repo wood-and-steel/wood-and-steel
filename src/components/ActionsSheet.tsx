@@ -8,6 +8,7 @@ import { indiePricePerRoute } from "../rules/railroads";
 import { MONOPOLY_TIES, UPGRADE_KEYS, UPGRADE_NAMES, UPGRADE_PRICES, type UpgradeKey } from "../rules/rulesData";
 import { cities, commodities } from "../data";
 import { CommodityIcon } from "./CommodityIcon";
+import { CommodityMapButton } from "./CommodityMap";
 import { contractTieIcons } from "../shared/assets/icons";
 import { formatMoney, formatMoneyChange } from "../utils/money";
 import { EngineSegments, EngineSlotIcon } from "./EngineIcon";
@@ -243,7 +244,7 @@ function BuyUpgradeView({
       >
         {key !== "commodities-exchange" && <p className="sheet__note">{UPGRADE_EFFECTS[key]}.</p>}
         {key === "commodities-exchange" && (
-          <ExchangeCommodityPicker G={G} playerID={playerID} value={choice} onChange={setChoice} />
+          <ExchangeCommodityPicker G={G} playerID={playerID} value={choice} onChange={setChoice} onClose={onClose} />
         )}
         {options && (
           <label className="sheet__field">
@@ -371,17 +372,23 @@ function choiceOptions(G: GameState, playerID: string, player: PlayerProps, upgr
   return null;
 }
 
-/** The Exchange's commodity: each one free to monopolize, with its icon, grouped by how many cities supply it. */
+/**
+ * The Exchange's commodity: each one free to monopolize, with its icon, grouped by how many
+ * cities supply it. The selected one, and the one under the mouse, shows the map icon at the
+ * right of its highlight; the map leaves the selection as it was.
+ */
 function ExchangeCommodityPicker({
   G,
   playerID,
   value,
   onChange,
+  onClose,
 }: {
   G: GameState;
   playerID: string;
   value: string;
   onChange: (commodity: string) => void;
+  onClose: () => void;
 }): React.ReactElement {
   const taken = new Set(G.players.filter(([id]) => id !== playerID).map(([, p]) => p.exchangeCommodity));
   const free = monopolizableCommodities().filter((c) => !taken.has(c));
@@ -405,16 +412,18 @@ function ExchangeCommodityPicker({
           </h3>
           <div className="exchangePicker__items">
             {group.items.map((c) => (
-              <button
-                key={c}
-                type="button"
-                className={`plainButton cargoSheet__item${value === c ? " cargoSheet__item--selected" : ""}`}
-                aria-pressed={value === c}
-                onClick={() => onChange(c)}
-              >
-                <CommodityIcon commodity={c} />
-                <span>{formatCommodity(c)}</span>
-              </button>
+              <div key={c} className={`exchangePicker__item${value === c ? " exchangePicker__item--selected" : ""}`}>
+                <button
+                  type="button"
+                  className="plainButton exchangePicker__choose"
+                  aria-pressed={value === c}
+                  onClick={() => onChange(c)}
+                >
+                  <CommodityIcon commodity={c} />
+                  <span>{formatCommodity(c)}</span>
+                </button>
+                <CommodityMapButton commodity={c} onClose={onClose} className="exchangePicker__map" />
+              </div>
             ))}
           </div>
         </section>

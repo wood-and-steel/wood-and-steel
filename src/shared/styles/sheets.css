@@ -496,6 +496,28 @@
   margin: 0;
 }
 
+/* The map icon: line art of the board, wider than tall, drawn in the text color */
+.mapIcon {
+  width: calc(1.5 * var(--sheet-icon-size));
+  height: var(--sheet-icon-size);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* In the right margin of the Available in heading */
+.commoditySources__map {
+  margin-left: auto;
+}
+
+.commodityMap__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
 /* Cargo picker: commodities by group, two columns, icon then name */
 .cargoSheet {
   display: grid;
@@ -549,6 +571,74 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 var(--spacing-md);
+}
+
+/* One commodity: the highlight holds the choice and, at its right edge, the map icon, shown on
+   the selected commodity and the one under the mouse (or keyboard focus) */
+.exchangePicker__item {
+  display: flex;
+  align-items: center;
+  margin: 0 calc(-1 * var(--spacing-xs));
+  border-radius: var(--radius-sm);
+}
+
+.exchangePicker__item:hover {
+  background-color: var(--color-bg-hover);
+}
+
+.exchangePicker__item--selected,
+.exchangePicker__item--selected:hover {
+  background-color: var(--color-bg-active);
+  font-weight: 600;
+}
+
+.exchangePicker__choose {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--spacing-xs);
+  min-width: 0;
+  padding: var(--spacing-xs);
+  text-align: left;
+}
+
+.exchangePicker__map {
+  margin: 0;
+  visibility: hidden;
+}
+
+.exchangePicker__item--selected .exchangePicker__map,
+.exchangePicker__item:focus-within .exchangePicker__map {
+  visibility: visible;
+}
+
+@media (hover: hover) {
+  .exchangePicker__item:hover .exchangePicker__map {
+    visibility: visible;
+  }
+}
+
+/* Choose a new contract: the Take button, and the selected contract's value under it */
+.contractOffers__take {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.contractOffers__takeButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-xs);
+}
+
+.contractOffers__value {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin: 0;
+  white-space: nowrap;
 }
 
 /* End of the game: standings, highest first, then each player's scoring */
