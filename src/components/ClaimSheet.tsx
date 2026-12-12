@@ -18,6 +18,8 @@ export interface ClaimSheetProps {
   ties: number;
   /** Why the player can't claim it (no Mogul, already holds a claim), or null if they can. */
   refusal: string | null;
+  /** Whether it's the player's turn. Off turn the sheet can be looked at, but Claim is disabled. */
+  canAct: boolean;
   /** `cargoSlot` records the commodity on that engine; undefined claims without recording cargo. */
   onClaim: (cargoSlot: EngineSlot | undefined) => boolean;
   onClose: () => void;
@@ -35,7 +37,7 @@ function expiryText(contract: Contract): string | null {
  * engines (cargo is optional; contracts can be fulfilled without it). Shows what delivering it
  * would pay, counting the bonus of the engine picked for the cargo.
  */
-export function ClaimSheet({ contract, player, playerID, ties, refusal, onClaim, onClose }: ClaimSheetProps): React.ReactElement {
+export function ClaimSheet({ contract, player, playerID, ties, refusal, canAct, onClaim, onClose }: ClaimSheetProps): React.ReactElement {
   const slots = ([0, 1] as EngineSlot[]).filter((slot) => player.engines[slot] !== null);
   // An engine already carrying this commodity comes first, then an empty one.
   const carryingSlot = slots.find((slot) => player.cargo[slot] === contract.commodity);
@@ -52,7 +54,7 @@ export function ClaimSheet({ contract, player, playerID, ties, refusal, onClaim,
       {deliveringEngineMatters(player.engines) && <p className="sheet__note">Depends on which engine delivers.</p>}
       {refusal ? (
         <>
-          <CommoditySources commodity={contract.commodity} onClose={onClose} />
+          <CommoditySources commodity={contract.commodity} />
           <p className="sheet__message" role="alert">
             {refusal}
             {expiry && ` ${expiry}`}
@@ -82,10 +84,11 @@ export function ClaimSheet({ contract, player, playerID, ties, refusal, onClaim,
               <span>Don't record cargo</span>
             </RadioOption>
           </div>
-          <CommoditySources commodity={contract.commodity} onClose={onClose} />
+          <CommoditySources commodity={contract.commodity} />
           <button
             type="button"
             className="button sheet__primary"
+            disabled={!canAct}
             onClick={() => {
               if (onClaim(cargoSlot ?? undefined)) onClose();
             }}

@@ -100,13 +100,12 @@ export function WoodAndSteelState({
     : undefined;
 
   // Turn sheets belong to this turn: when it ends (here or on another device), forget them so
-  // they don't reappear on the player's next turn.
+  // they don't reappear on the player's next turn. A contract's sheet (delivery receipt, claim)
+  // can be open off turn too, so it stays open across turns; its button follows the turn.
   // A turn is identified by turn and play-order position too: a player who goes first next round
   // after ending the round has two turns in a row and stays the current player.
   const turnKey = `${ctx.turn}:${ctx.playOrderPos}`;
   React.useEffect(() => {
-    setReceiptContractId(null);
-    setClaimContractId(null);
     setOpenSheet(null);
     // New contracts go to the current player, so offers from a finished turn must not be picked.
     setIsPrivateContractModalOpen(false);
@@ -264,13 +263,14 @@ export function WoodAndSteelState({
               onClose={() => setViewPlayerId(null)}
             />
           )}
-          {claimContract && myProps && isMyTurn && (
+          {claimContract && myProps && (
             <ClaimSheet
               contract={claimContract}
               player={myProps}
               playerID={playerID ?? ''}
               ties={myTies}
               refusal={claimRefusal}
+              canAct={isMyTurn}
               onClaim={(cargoSlot) => moves.claimMarketContract(claimContract.id, cargoSlot)}
               onClose={() => setClaimContractId(null)}
             />
@@ -297,12 +297,13 @@ export function WoodAndSteelState({
               onClose={() => setOpenSheet(null)}
             />
           )}
-          {receiptContract && myProps && isMyTurn && (
+          {receiptContract && myProps && (
             <DeliveryReceipt
               contract={receiptContract}
               player={myProps}
               playerID={playerID ?? ''}
               ties={myTies}
+              canAct={isMyTurn}
               onDeliver={(engineSlot) => {
                 const delivered = moves.toggleContractFulfilled(receiptContract.id, engineSlot);
                 if (delivered && receiptContract.type === 'private') setIsPrivateContractModalOpen(true);

@@ -15,6 +15,8 @@ export interface DeliveryReceiptProps {
   playerID: string;
   /** Earned so far from contracts, for the before/after line. */
   ties: number;
+  /** Whether it's the player's turn. Off turn the receipt can be looked at, but Deliver is disabled. */
+  canAct: boolean;
   onDeliver: (engineSlot: EngineSlot | undefined) => boolean;
   onClose: () => void;
 }
@@ -24,7 +26,7 @@ export interface DeliveryReceiptProps {
  * lines appear only when they change the total; the engine is asked for only when the two
  * engines would pay differently.
  */
-export function DeliveryReceipt({ contract, player, playerID, ties, onDeliver, onClose }: DeliveryReceiptProps): React.ReactElement {
+export function DeliveryReceipt({ contract, player, playerID, ties, canAct, onDeliver, onClose }: DeliveryReceiptProps): React.ReactElement {
   const slots = ([0, 1] as EngineSlot[]).filter((slot) => player.engines[slot] !== null);
   const askEngine = deliveringEngineMatters(player.engines);
   const [slot, setSlot] = React.useState<EngineSlot | undefined>(askEngine ? slots[0] : undefined);
@@ -50,11 +52,12 @@ export function DeliveryReceipt({ contract, player, playerID, ties, onDeliver, o
         </div>
       )}
       <DeliverySummary contract={contract} player={player} receipt={receipt} engine={engine} ties={ties} />
-      <CommoditySources commodity={contract.commodity} onClose={onClose} />
+      <CommoditySources commodity={contract.commodity} />
       {receipt.affordable ? (
         <button
           type="button"
           className="button sheet__primary"
+          disabled={!canAct}
           onClick={() => {
             if (onDeliver(slot)) onClose();
           }}

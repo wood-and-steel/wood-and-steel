@@ -60,10 +60,14 @@ describe('tapping a contract on Home', () => {
     expect(screen.queryByRole('menu')).toBeNull();
   });
 
-  test("can't be tapped on someone else's turn", () => {
-    render(board('1'));
-    expect(screen.getByRole('button', { name: /Coal to Boston/ })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /Wine to Boston/ })).toBeDisabled();
+  test("opens the same sheets on someone else's turn, to look at (their buttons are disabled there)", () => {
+    const onToggleFulfilled = vi.fn();
+    const onClaimContract = vi.fn();
+    render(board('1', onToggleFulfilled, onClaimContract));
+    fireEvent.click(screen.getByRole('button', { name: /Coal to Boston/ }));
+    expect(onToggleFulfilled).toHaveBeenCalledWith('k1');
+    fireEvent.click(screen.getByRole('button', { name: /Wine to Boston/ }));
+    expect(onClaimContract).toHaveBeenCalledWith('m1');
   });
 });
 

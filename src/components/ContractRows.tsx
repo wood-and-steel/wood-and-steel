@@ -21,8 +21,6 @@ export interface ContractRowsProps {
    * none. The selected row shows the map icon in place of its value.
    */
   selectedID?: string | null;
-  /** Closes the sheet the rows are in, for the map's Close button. */
-  onClose?: () => void;
 }
 
 function commodityLabel(commodity: string): string {
@@ -55,7 +53,7 @@ export function payoutFor(contract: Contract, player: PlayerProps | undefined): 
  * player, struck through to the net when debt service lowers it. Pressing a row calls
  * `onSelect` (the delivery receipt or the claim sheet).
  */
-export function ContractRows({ contracts, player, onSelect, emptyText, keepOrder, selectedID, onClose }: ContractRowsProps): React.ReactElement {
+export function ContractRows({ contracts, player, onSelect, emptyText, keepOrder, selectedID }: ContractRowsProps): React.ReactElement {
   if (contracts.length === 0) return <p className="contractRows__empty">{emptyText}</p>;
   const selectable = selectedID !== undefined;
 
@@ -77,7 +75,7 @@ export function ContractRows({ contracts, player, onSelect, emptyText, keepOrder
             <div key={contract.id} className="contractRow__slot">
               {row}
               {contract.id === selectedID && (
-                <CommodityMapButton commodity={contract.commodity} onClose={onClose} className="contractRow__map" />
+                <CommodityMapButton commodity={contract.commodity} className="contractRow__map" />
               )}
             </div>
           ) : (

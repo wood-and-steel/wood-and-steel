@@ -28,16 +28,15 @@ export interface CommodityMapSheetProps {
   commodity: string;
   /** Back to the sheet the map was opened from. */
   onBack: () => void;
-  /** Closes the map and the sheet it was opened from. */
-  onClose: () => void;
 }
 
 /**
  * The whole board with every city that supplies a commodity marked and named. Opens over the
  * sheet it was opened from (the Commodities Exchange picker, a contract's sources, the private
- * contract offers), which Back returns to as it was left.
+ * contract offers). Its Close button, a backdrop tap and Escape all go back to that sheet as it
+ * was left: the map never closes the sheet underneath.
  */
-export function CommodityMapSheet({ commodity, onBack, onClose }: CommodityMapSheetProps): React.ReactElement {
+export function CommodityMapSheet({ commodity, onBack }: CommodityMapSheetProps): React.ReactElement {
   const cities: string[] = React.useMemo(() => (commodities.get(commodity)?.cities ?? ([] as string[])).filter((c: string) => CITY_POINTS[c]), [commodity]);
   const labels: MiniMapCity[] = React.useMemo(() => boardLabels(cities, LABEL_SIZE, MARKER_CLEARANCE), [cities]);
   const name = formatCommodity(commodity);
@@ -50,8 +49,7 @@ export function CommodityMapSheet({ commodity, onBack, onClose }: CommodityMapSh
           <span>{name} · Available in</span>
         </span>
       }
-      onBack={onBack}
-      onClose={onClose}
+      onClose={onBack}
     >
       <svg
         className="miniMap commodityMap"
@@ -83,14 +81,12 @@ export function CommodityMapSheet({ commodity, onBack, onClose }: CommodityMapSh
 
 export interface CommodityMapButtonProps {
   commodity: string;
-  /** Closes the sheet the button is in; the map's Close button closes both. Omit to close only the map. */
-  onClose?: () => void;
   /** Extra class for where the button sits. */
   className?: string;
 }
 
 /** The map icon, which opens the commodity map over the current sheet. */
-export function CommodityMapButton({ commodity, onClose, className }: CommodityMapButtonProps): React.ReactElement {
+export function CommodityMapButton({ commodity, className }: CommodityMapButtonProps): React.ReactElement {
   const [open, setOpen] = React.useState(false);
   return (
     <>
@@ -103,7 +99,7 @@ export function CommodityMapButton({ commodity, onClose, className }: CommodityM
       >
         <MapIcon />
       </button>
-      {open && <CommodityMapSheet commodity={commodity} onBack={() => setOpen(false)} onClose={onClose ?? (() => setOpen(false))} />}
+      {open && <CommodityMapSheet commodity={commodity} onBack={() => setOpen(false)} />}
     </>
   );
 }

@@ -2,7 +2,7 @@
 /**
  * The commodity map: the map icon opens the whole board with the supplying cities marked, over
  * the sheet it was opened from (a contract's sources, the Exchange picker, the private contract
- * offers), and Back returns to that sheet as it was left. The private offers select first and
+ * offers), and closing it returns to that sheet as it was left. The private offers select first and
  * take with the button at the foot.
  */
 import React from 'react';
@@ -48,26 +48,35 @@ const contract: Contract = {
 };
 
 describe('commodity map', () => {
-  test("a contract's sources open the map; Back returns to the sheet and Close closes both", () => {
+  test("a contract's sources open the map; its Close, the backdrop and Escape each return to the sheet", () => {
     const onClose = vi.fn();
-    render(<DeliveryReceipt playerID="0" contract={contract} player={player()} ties={0} onDeliver={() => true} onClose={onClose} />);
+    render(<DeliveryReceipt canAct playerID="0" contract={contract} player={player()} ties={0} onDeliver={() => true} onClose={onClose} />);
     const sources = screen.getByRole('region', { name: 'Coal · Available in:' });
-    fireEvent.click(within(sources).getByRole('button', { name: 'Map of where Coal is available' }));
+    const openMap = () => fireEvent.click(within(sources).getByRole('button', { name: 'Map of where Coal is available' }));
+    const expectBackOnReceipt = () => {
+      expect(screen.queryByRole('img', { name: /^Map of/ })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Deliver and choose a new contract' })).toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+    };
+    openMap();
 
-    expect(screen.getByRole('heading', { name: 'Coal · Available in' })).toBeInTheDocument();
+    const map = screen.getByRole('dialog', { name: 'Coal · Available in' });
     const coalCities: string[] = commodities.get('coal')!.cities;
-    expect(screen.getByRole('img', { name: `Map of ${coalCities.join(', ')}` })).toBeInTheDocument();
+    expect(within(map).getByRole('img', { name: `Map of ${coalCities.join(', ')}` })).toBeInTheDocument();
     expect(document.querySelectorAll('.commodityMap__marker')).toHaveLength(coalCities.length);
+    // Only a Close button: the map has no Back.
+    expect(within(map).queryByRole('button', { name: 'Back' })).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-    expect(screen.queryByRole('img', { name: /^Map of/ })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Deliver and choose a new contract' })).toBeInTheDocument();
-    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(within(map).getByRole('button', { name: 'Close' }));
+    expectBackOnReceipt();
 
-    fireEvent.click(within(sources).getByRole('button', { name: 'Map of where Coal is available' }));
-    const closes = screen.getAllByRole('button', { name: 'Close' });
-    fireEvent.click(closes[closes.length - 1]);
-    expect(onClose).toHaveBeenCalledTimes(1);
+    openMap();
+    fireEvent.click(screen.getByRole('dialog', { name: 'Coal · Available in' }));
+    expectBackOnReceipt();
+
+    openMap();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expectBackOnReceipt();
   });
 
   test("the Exchange picker's map leaves the selection as it was", () => {
@@ -91,8 +100,9 @@ describe('commodity map', () => {
 
     fireEvent.click(within(picker).getByRole('button', { name: `Map of where ${second} is available` }));
     expect(screen.getByRole('heading', { name: `${second} · Available in` })).toBeInTheDocument();
-    const backs = screen.getAllByRole('button', { name: 'Back' });
-    fireEvent.click(backs[backs.length - 1]);
+    const map = screen.getByRole('dialog', { name: `${second} · Available in` });
+    fireEvent.click(within(map).getByRole('button', { name: 'Close' }));
+    expect(screen.getByRole('dialog', { name: `Buy ${UPGRADE_NAMES['commodities-exchange']}` })).toBeInTheDocument();
 
     expect(within(picker).getByRole('button', { name: first })).toHaveAttribute('aria-pressed', 'true');
     expect(within(picker).getByRole('button', { name: second })).toHaveAttribute('aria-pressed', 'false');
