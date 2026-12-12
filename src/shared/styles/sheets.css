@@ -498,8 +498,8 @@
 
 /* The map icon: an outline of the continental US, wider than tall, drawn in the text color */
 .mapIcon {
-  width: calc(1.5 * var(--sheet-icon-size));
-  height: var(--sheet-icon-size);
+  width: var(--map-icon-width);
+  height: var(--map-icon-height);
   fill: none;
   stroke: currentColor;
   stroke-width: 1.2;

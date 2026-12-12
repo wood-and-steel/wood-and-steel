@@ -71,6 +71,9 @@
   --avatar-radius: 0.375rem;
   /* A sheet's Back and Close icons: 90% of the sheet title's size */
   --sheet-icon-size: calc(0.9 * var(--font-size-h3));
+  /* The map icon (an outline of the US): 2px taller than the Back and Close icons, half again as wide */
+  --map-icon-height: calc(var(--sheet-icon-size) + 2px);
+  --map-icon-width: calc(1.5 * var(--map-icon-height));
 
   /* Dialogs: the blur behind the scrim */
   --blur-overlay: 0.125rem;

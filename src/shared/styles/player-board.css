@@ -257,7 +257,7 @@
 
 .contractRow__mapSpace {
   flex-shrink: 0;
-  width: calc(1.5 * var(--sheet-icon-size) + 2 * var(--spacing-xs));
+  width: calc(var(--map-icon-width) + 2 * var(--spacing-xs));
 }
 
 .contractRow__main {
