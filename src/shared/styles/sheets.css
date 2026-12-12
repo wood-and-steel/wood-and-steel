@@ -496,13 +496,13 @@
   margin: 0;
 }
 
-/* The map icon: line art of the board, wider than tall, drawn in the text color */
+/* The map icon: an outline of the continental US, wider than tall, drawn in the text color */
 .mapIcon {
   width: calc(1.5 * var(--sheet-icon-size));
   height: var(--sheet-icon-size);
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.4;
+  stroke-width: 1.2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
