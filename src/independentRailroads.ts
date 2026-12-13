@@ -58,7 +58,7 @@ type IndependentRailroads = Record<string, { name: string; routes: IndependentRa
 export const MIN_GROWABLE_RAILROADS_AT_START = 3;
 
 /** Draws tried before settling for the layout where the most railroads can grow. */
-const MAX_PLACEMENT_DRAWS = 100;
+export const MAX_PLACEMENT_DRAWS = 100;
 
 /**
  * Routes a railroad could grow into: routes touching its cities, not already in it, whose cities
@@ -140,15 +140,20 @@ export function growableRailroadCount(railroads: IndependentRailroads): number {
  * Initialize independent railroads: assign ~10% of eligible routes to new companies.
  * Eligible = routes not within 2 hops of possible starting cities and not mountainous with length >= 4.
  * Railroads can't grow next to each other, so a layout where fewer than
- * MIN_GROWABLE_RAILROADS_AT_START of them have room to grow is drawn again.
+ * MIN_GROWABLE_RAILROADS_AT_START of them have room to grow is drawn again. After
+ * MAX_PLACEMENT_DRAWS draws it keeps the first layout where the most railroads can grow.
+ * About 63% of layouts qualify, so in practice that fallback never happens.
  *
+ * @param drawLayout - Draws one layout; tests replace it
  * @returns Record of company name to { name, routes }
  */
-export function initializeIndependentRailroads(): IndependentRailroads {
+export function initializeIndependentRailroads(
+  drawLayout: () => IndependentRailroads = placeIndependentRailroads
+): IndependentRailroads {
   let best: IndependentRailroads = {};
   let bestGrowable = -1;
   for (let draw = 0; draw < MAX_PLACEMENT_DRAWS; draw++) {
-    const layout = placeIndependentRailroads();
+    const layout = drawLayout();
     const growable = growableRailroadCount(layout);
     if (growable >= MIN_GROWABLE_RAILROADS_AT_START) return layout;
     if (growable > bestGrowable) {

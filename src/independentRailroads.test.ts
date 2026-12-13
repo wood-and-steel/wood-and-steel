@@ -6,6 +6,7 @@ import {
   growIndependentRailroads,
   growableRailroadCount,
   MIN_GROWABLE_RAILROADS_AT_START,
+  MAX_PLACEMENT_DRAWS,
 } from './independentRailroads';
 import type { GameContext, GameState } from './stores/gameStore';
 
@@ -71,6 +72,36 @@ describe('starting layouts leave room to grow', () => {
 
   test('a lone railroad can grow', () => {
     expect(growableRailroadCount({ 'Fargo-Winnipeg': single('Fargo-Winnipeg') })).toBe(1);
+  });
+
+  test('after the draw limit, keeps the layout where the most railroads can grow', () => {
+    // Two railroads next to each other: neither can grow. Two far apart: both can.
+    const stuck = { 'Fargo-Winnipeg': single('Fargo-Winnipeg'), 'Bismarck-Regina': single('Bismarck-Regina') };
+    const best = { 'Fargo-Winnipeg': single('Fargo-Winnipeg'), 'Boise-Butte': single('Boise-Butte') };
+    expect(growableRailroadCount(stuck)).toBe(0);
+    expect(growableRailroadCount(best)).toBe(2);
+    expect(2).toBeLessThan(MIN_GROWABLE_RAILROADS_AT_START);
+
+    let draws = 0;
+    const result = initializeIndependentRailroads(() => {
+      draws++;
+      return draws === 10 ? best : stuck;
+    });
+    expect(draws).toBe(MAX_PLACEMENT_DRAWS);
+    expect(result).toBe(best);
+  });
+
+  test('stops at the first layout where enough railroads can grow', () => {
+    const lone = (key: string) => ({ [key]: single(key) });
+    const good = { ...lone('Fargo-Winnipeg'), ...lone('Boise-Butte'), ...lone('Denver-Kansas City') };
+    expect(growableRailroadCount(good)).toBeGreaterThanOrEqual(MIN_GROWABLE_RAILROADS_AT_START);
+    let draws = 0;
+    const result = initializeIndependentRailroads(() => {
+      draws++;
+      return good;
+    });
+    expect(draws).toBe(1);
+    expect(result).toBe(good);
   });
 
   test('new games always start with enough railroads that can grow', () => {
