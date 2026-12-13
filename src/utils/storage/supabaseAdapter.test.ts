@@ -3,7 +3,7 @@
  * the answers. The fake records each query's chained calls and resolves to a canned response.
  */
 
-import { describe, test, expect, vi, beforeEach } from 'vitest';
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import { SupabaseAdapter } from './supabaseAdapter';
 import { CloudUnavailableError } from './cloudErrors';
 import type { SerializedState } from '../stateSerialization';
@@ -36,9 +36,12 @@ function fakeQuery(response: Response | (() => never)): { query: unknown; calls:
 
 interface FakeChannel {
   topic: string;
+  state: string;
   handler?: (payload: unknown) => void;
+  /** Report a subscription status, as realtime-js does. */
+  status: (status: string) => void;
   on: (...args: unknown[]) => FakeChannel;
-  subscribe: () => FakeChannel;
+  subscribe: (onStatus?: (status: string) => void) => FakeChannel;
 }
 
 function makeAdapter(responses: Array<Response | (() => never)>) {
@@ -52,18 +55,32 @@ function makeAdapter(responses: Array<Response | (() => never)>) {
       return q.query;
     }),
     channel: vi.fn((topic: string) => {
+      let onStatus: ((status: string) => void) | undefined;
       const channel: FakeChannel = {
         topic,
+        state: 'joining',
+        status(status) {
+          channel.state = { SUBSCRIBED: 'joined', CLOSED: 'closed' }[status] ?? 'errored';
+          onStatus?.(status);
+        },
         on(_event, _filter, handler) {
           channel.handler = handler as (payload: unknown) => void;
           return channel;
         },
-        subscribe: () => channel,
+        subscribe(callback) {
+          onStatus = callback;
+          return channel;
+        },
       };
       channels.push(channel);
       return channel;
     }),
-    removeChannel: vi.fn(async () => 'ok'),
+    // Like realtime-js, removing a channel closes it.
+    removeChannel: vi.fn(async (channel: FakeChannel) => {
+      channel.status('CLOSED');
+      return 'ok';
+    }),
+    realtime: { sendHeartbeat: vi.fn(async () => {}), isConnected: vi.fn(() => true) },
   };
   const adapter = new SupabaseAdapter('https://example.supabase.co', 'anon-key');
   (adapter as unknown as { supabase: unknown }).supabase = client;
@@ -244,5 +261,159 @@ describe('subscribeToGame', () => {
     expect(callback).toHaveBeenCalledTimes(2);
     expect((callback.mock.calls[0][0] as SerializedState).ctx).toMatchObject({ turn: 4 });
     expect(callback.mock.calls[1]).toEqual([null, metadata, 'v2']);
+  });
+});
+
+describe('subscribeToGame keeps itself going (phones drop the connection when they sleep)', () => {
+  const STORED = { data: { state: STATE, metadata: { gameMode: 'byod' }, last_modified: 'v9' } };
+
+  function setVisibility(state: DocumentVisibilityState): void {
+    Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    setVisibility('visible');
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test('subscribes again when the channel drops, backing off, then catches up with the stored row', async () => {
+    const { adapter, client, channels, calls } = makeAdapter([STORED]);
+    const callback = vi.fn();
+    adapter.subscribeToGame('ABCDE', callback);
+    channels[0].status('SUBSCRIBED');
+    expect(client.from).not.toHaveBeenCalled(); // nothing missed yet
+
+    channels[0].status('CHANNEL_ERROR');
+    expect(client.removeChannel).toHaveBeenCalledWith(channels[0]);
+    await vi.advanceTimersByTimeAsync(999);
+    expect(channels).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(channels).toHaveLength(2);
+
+    // Fails to join: waits longer before the next try
+    channels[1].status('TIMED_OUT');
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(channels).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(channels).toHaveLength(3);
+
+    channels[2].status('SUBSCRIBED');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(calls(0)).toContainEqual(['eq', 'code', 'ABCDE']);
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(callback.mock.calls[0][2]).toBe('v9');
+    expect((callback.mock.calls[0][0] as SerializedState).ctx).toMatchObject({ turn: 4 });
+  });
+
+  test('when the page comes back into view, catches up and checks a connection that looks fine', async () => {
+    const { adapter, client, channels } = makeAdapter([STORED]);
+    const callback = vi.fn();
+    adapter.subscribeToGame('ABCDE', callback);
+    channels[0].status('SUBSCRIBED');
+
+    setVisibility('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(client.from).not.toHaveBeenCalled();
+
+    setVisibility('visible');
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(callback.mock.calls[0][2]).toBe('v9');
+    expect(channels).toHaveLength(1);
+    // The heartbeat waits, so one sent as the page woke has time to be answered
+    expect(client.realtime.sendHeartbeat).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(client.realtime.sendHeartbeat).toHaveBeenCalledTimes(1);
+  });
+
+  test('sends one heartbeat for the client, however many subscriptions and events ask', async () => {
+    const { adapter, client, channels } = makeAdapter([STORED, STORED, STORED, STORED]);
+    adapter.subscribeToGame('ABCDE', () => {});
+    adapter.subscribeToGame('ABCDE', () => {});
+    channels[0].status('SUBSCRIBED');
+    channels[1].status('SUBSCRIBED');
+
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('pageshow'));
+    await vi.advanceTimersByTimeAsync(5_000);
+
+    expect(client.realtime.sendHeartbeat).toHaveBeenCalledTimes(1);
+  });
+
+  test('a page that comes back while the channel is still joining catches up again once it joins', async () => {
+    const { adapter, client, channels } = makeAdapter([STORED, STORED]);
+    const callback = vi.fn();
+    adapter.subscribeToGame('ABCDE', callback);
+    channels[0].status('SUBSCRIBED');
+    channels[0].status('CHANNEL_ERROR');
+    await vi.advanceTimersByTimeAsync(1_000); // the new channel is joining
+
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(client.from).toHaveBeenCalledTimes(1);
+
+    channels[1].status('SUBSCRIBED');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(client.from).toHaveBeenCalledTimes(2);
+    expect(callback).toHaveBeenCalledTimes(2);
+  });
+
+  test('tries a failed catch-up again, backing off', async () => {
+    const timeout = { error: { message: 'canceling statement due to statement timeout', code: '57014' } };
+    const { adapter, client, channels } = makeAdapter([timeout, fetchFailed, STORED]);
+    const callback = vi.fn();
+    adapter.subscribeToGame('ABCDE', callback);
+    channels[0].status('SUBSCRIBED');
+    channels[0].status('CHANNEL_ERROR');
+    await vi.advanceTimersByTimeAsync(1_000);
+    channels[1].status('SUBSCRIBED');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(client.from).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(client.from).toHaveBeenCalledTimes(2); // unreachable this time
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(client.from).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(client.from).toHaveBeenCalledTimes(3);
+    expect(callback.mock.calls[0][2]).toBe('v9');
+  });
+
+  test('when the device comes back online while waiting to subscribe again, subscribes now', async () => {
+    const { adapter, channels } = makeAdapter([STORED, STORED]);
+    const callback = vi.fn();
+    adapter.subscribeToGame('ABCDE', callback);
+    channels[0].status('SUBSCRIBED');
+    channels[0].status('CLOSED');
+
+    window.dispatchEvent(new Event('online'));
+    expect(channels).toHaveLength(2);
+    channels[1].status('SUBSCRIBED');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(callback).toHaveBeenCalled();
+
+    // The pending retry was cancelled
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(channels).toHaveLength(2);
+  });
+
+  test('once stopped, it neither subscribes again nor catches up', async () => {
+    const { adapter, client, channels } = makeAdapter([]);
+    const stop = adapter.subscribeToGame('ABCDE', () => {});
+    channels[0].status('SUBSCRIBED');
+    channels[0].status('CHANNEL_ERROR');
+
+    stop();
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('online'));
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(channels).toHaveLength(1);
+    expect(client.from).not.toHaveBeenCalled();
   });
 });
