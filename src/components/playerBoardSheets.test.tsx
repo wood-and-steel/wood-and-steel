@@ -2,7 +2,7 @@
 /**
  * The Stage 2 sheets (docs/PLAYER_APP_REDESIGN_PLAN.md): the delivery receipt shows only the
  * lines that apply and blocks a delivery that would bankrupt the player; Loans shows what a
- * loan costs and only the repayments the rules allow; Pay for track refuses more than the cash.
+ * loan costs and only the repayments the rules allow; Buy track refuses more than the cash.
  */
 import React from 'react';
 import { describe, expect, test, vi } from 'vitest';
@@ -159,7 +159,7 @@ describe('LoansSheet', () => {
 describe('ActionsSheet', () => {
   const G = { contracts: [], players: [['0', player()]], independentRailroads: {} } as never;
 
-  test('Pay for track focuses the amount, takes thousands, and refuses more than the cash', () => {
+  test('Buy track focuses the amount, takes thousands, and refuses more than the cash', () => {
     const payForTrack = vi.fn(() => true);
     render(
       <ActionsSheet
@@ -171,7 +171,7 @@ describe('ActionsSheet', () => {
         onClose={() => {}}
       />
     );
-    fireEvent.click(screen.getByRole('button', { name: /Pay for track/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Buy track/ }));
     const input = screen.getByRole('textbox', { name: 'Track cost in thousands of dollars' });
     expect(input).toHaveFocus();
     expect(input).toHaveAttribute('inputmode', 'numeric');
@@ -197,7 +197,7 @@ describe('ActionsSheet', () => {
       />
     );
     const { rerender } = render(sheet(10000));
-    fireEvent.click(screen.getByRole('button', { name: /Pay for track/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Buy track/ }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Track cost in thousands of dollars' }), { target: { value: '18' } });
     expect(screen.getByRole('button', { name: 'Pay $18K' })).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Loans' })).toBeNull();
@@ -218,7 +218,7 @@ describe('ActionsSheet', () => {
         onClose={() => {}}
       />
     );
-    // Opened straight on Buy an engine, so Close is the only button: no Back, and no rows to press.
+    // Opened straight on Buy engine, so Close is the only button: no Back, and no rows to press.
     expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Close']);
     expect(screen.getAllByText(/short$/).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Loans' })).toBeNull();
@@ -242,7 +242,7 @@ describe('ActionsSheet', () => {
         />
       </form>
     );
-    fireEvent.click(screen.getByRole('button', { name: /Pay for track/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Buy track/ }));
     const input = screen.getByRole('textbox', { name: 'Track cost in thousands of dollars' });
     fireEvent.change(input, { target: { value: '4' } });
     expect(input.closest('form')).toBeNull();
@@ -263,7 +263,7 @@ describe('ActionsSheet', () => {
         onClose={() => {}}
       />
     );
-    fireEvent.click(screen.getByRole('button', { name: /Buy an engine/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Buy engine/ }));
     const rows = screen.getAllByRole('button', { name: /\$[57]K/ });
     expect(rows).toHaveLength(2);
     // The light or dark token is shown as the engine picture, named for screen readers.
@@ -279,7 +279,7 @@ describe('ActionsSheet', () => {
     expect(buyEngine).toHaveBeenCalled();
   });
 
-  test('Buy an engine from the menu has Back to the Actions menu', () => {
+  test('Buy engine from the menu has Back to the Actions menu', () => {
     render(
       <ActionsSheet
         G={G}
@@ -290,8 +290,8 @@ describe('ActionsSheet', () => {
         onClose={() => {}}
       />
     );
-    fireEvent.click(screen.getByRole('button', { name: /Buy an engine/ }));
-    expect(screen.getByRole('heading', { name: 'Buy an engine' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Buy engine/ }));
+    expect(screen.getByRole('heading', { name: 'Buy engine' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Back/ }));
     expect(screen.getByRole('button', { name: /Discard and draw new contract/ })).toHaveTextContent(
       'Replace your private contract'
@@ -323,7 +323,7 @@ describe('ActionsSheet', () => {
 });
 
 describe('EnginesPanel', () => {
-  test("tapping an engine's name opens Buy an engine; cargo shows its icon and name", () => {
+  test("tapping an engine's name opens Buy engine; cargo shows its icon and name", () => {
     const onBuyEngine = vi.fn();
     render(
       <EnginesPanel
@@ -427,13 +427,13 @@ describe('Sheet', () => {
           <button type="button">Loans</button>
         </div>
         <Sheet title="Actions" onClose={() => {}}>
-          <button type="button">Buy an engine</button>
+          <button type="button">Buy engine</button>
         </Sheet>
       </>
     );
     const loans = screen.getByRole('button', { name: 'Loans', hidden: true });
     const close = screen.getByRole('button', { name: 'Close' });
-    const buy = screen.getByRole('button', { name: 'Buy an engine' });
+    const buy = screen.getByRole('button', { name: 'Buy engine' });
     buy.focus();
     fireEvent.keyDown(buy, { key: 'Tab' });
     expect(document.activeElement).toBe(loans);
@@ -456,7 +456,7 @@ describe('Sheet', () => {
           </div>
           {open && (
             <Sheet title="Actions" onClose={() => setOpen(false)}>
-              <button type="button">Buy an engine</button>
+              <button type="button">Buy engine</button>
             </Sheet>
           )}
         </div>
@@ -529,7 +529,7 @@ describe('Sheet', () => {
         </button>
         {actions && (
           <Sheet title="Actions" onClose={() => setActions(false)}>
-            <button type="button">Buy an engine</button>
+            <button type="button">Buy engine</button>
           </Sheet>
         )}
         {loans && (
@@ -561,7 +561,7 @@ describe('Sheet', () => {
     const opener = screen.getByRole('button', { name: 'Actions' });
     opener.focus();
     fireEvent.click(opener);
-    const buy = screen.getByRole('button', { name: 'Buy an engine' });
+    const buy = screen.getByRole('button', { name: 'Buy engine' });
     buy.focus();
 
     fireEvent.click(screen.getByRole('button', { name: 'Loans in the money strip', hidden: true }));
@@ -611,7 +611,7 @@ describe('EditPlaytestDialog player board', () => {
   });
 });
 
-describe('Acquire a railroad', () => {
+describe('Buy railroad', () => {
   const G = {
     contracts: [],
     players: [['0', player()]],
@@ -637,8 +637,8 @@ describe('Acquire a railroad', () => {
         onClose={onClose}
       />
     );
-    fireEvent.click(screen.getByRole('button', { name: /Acquire a railroad/ }));
-    expect(screen.getByRole('dialog', { name: 'Acquire a railroad' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Buy railroad/ }));
+    expect(screen.getByRole('dialog', { name: 'Buy railroad' })).toBeInTheDocument();
     expect(screen.getByText('Albany, Buffalo, Erie')).toBeInTheDocument();
     expect(screen.getByText('A, B, C, D, E')).toBeInTheDocument();
 

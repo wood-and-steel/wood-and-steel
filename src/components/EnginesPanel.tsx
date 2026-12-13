@@ -12,7 +12,7 @@ export interface EnginesPanelProps {
   /** Cargo can be recorded only on the player's own turn; otherwise it's shown read-only. */
   canEdit: boolean;
   onSetCargo: (slot: EngineSlot, commodity: string | null) => boolean;
-  /** Opens the Buy an engine sheet when the player taps an engine's name; omit to make the names plain text. */
+  /** Opens the Buy engine sheet when the player taps an engine's name; omit to make the names plain text. */
   onBuyEngine?: () => void;
   /** The list's accessible name; another player's card names it for them. */
   label?: string;

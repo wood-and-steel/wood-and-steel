@@ -34,13 +34,13 @@ Each is marked ⚑Qn in the book. The book doesn't invent an answer to any of th
 Found while writing. `Game rules.md` has since been replaced by [RULES_AGENT_GUIDE.md](../RULES_AGENT_GUIDE.md), so the entries about it are history.
 
 - **`Game rules.md`, Set Up:** "make a note they have $10,000 cash and $0 debt" on paper, and "switch to the Contracts tab". The app tracks money now, and Home is the only page.
-- **`Game rules.md`, App:** describes a Railroads tab. It's now the "Acquire a railroad" step of Actions.
+- **`Game rules.md`, App:** describes a Railroads tab. It's now the "Buy railroad" step of Actions.
 - **`Game rules.md`, Regional Office:** "additional contract… (Not yet implemented)". It is implemented (`generatePrivateContractSpecs` in `src/Contract.ts`).
 - **`Game rules.md`, Upgraded Stations and Timetable:** "Run a Train action", "Run Trains action" and "Run trains" are all used. The book uses **Run Trains**.
 
 ## Choices that change wording, not rules
 
-- **Actions are named as the app's Actions sheet names them**, in title case: "Acquire a railroad" appears as Acquire an Independent Railroad (the full name) with the app label in the callout; "Discard and draw new contract" became **Discard and Draw a New Contract**.
+- **Actions are named as the app's Actions sheet names them**, in title case: "Buy railroad" appears as Acquire an Independent Railroad (the full name) with the app label in the callout; "Discard and draw new contract" became **Discard and Draw a New Contract**.
 - **Movement and building are counted in Segments**, since the map prints Segments and their prices, not lengths. A Segment's length only sets its price, which is printed.
 - **Build costs are taught from the printed price**, not the length table, because the board already prints each Segment's price, doubled for Mountain Segments. The length table is still correct: printed price + $1,000 parallel (+ $2,000 Mountain) matches it.
 - **"Independent Railroads never take a Mountain Segment printed $10,000 or more"** restates "mountainous routes of length 4 or more" in terms players can see on the board.

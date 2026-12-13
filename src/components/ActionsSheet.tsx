@@ -99,23 +99,23 @@ export function ActionsSheet({
   return (
     <Sheet title="Actions" onClose={onClose}>
       <div className="sheet__list">
-        <ListRow title="Buy an engine" onSelect={() => setView("engine")}>
+        <ListRow title="Buy engine" onSelect={() => setView("engine")}>
           <span className="sheet__label">
             {cheapestEngine
               ? `${getEngineType(cheapestEngine.engine).name} from ${formatMoney(cheapestEngine.cost)}`
               : "You have the best engine"}
           </span>
         </ListRow>
-        <ListRow title="Buy an upgrade" onSelect={() => setView("upgrade")}>
+        <ListRow title="Buy track" onSelect={() => setView("track")}>
+          <span className="sheet__label">Enter what you spent</span>
+        </ListRow>
+        <ListRow title="Buy upgrade" onSelect={() => setView("upgrade")}>
           <span className="sheet__label">
             {affordableUpgrades === 1 ? "1 you can afford" : `${affordableUpgrades} you can afford`}
           </span>
         </ListRow>
-        <ListRow title="Acquire a railroad" onSelect={() => setView("railroad")}>
+        <ListRow title="Buy railroad" onSelect={() => setView("railroad")}>
           <span className="sheet__label">{formatMoney(indiePricePerRoute(G.contracts))} per route</span>
-        </ListRow>
-        <ListRow title="Pay for track" onSelect={() => setView("track")}>
-          <span className="sheet__label">Enter what you spent</span>
         </ListRow>
         <ListRow
           title="Discard and draw new contract"
@@ -180,7 +180,7 @@ interface ViewProps {
 function BuyEngineView({ playerID, player, moves, onBack, onClose }: ViewProps & { playerID: string }): React.ReactElement {
   const options = enginePurchaseOptions(player.engines, player.hubCity !== null);
   return (
-    <Sheet title="Buy an engine" onClose={onClose} onBack={onBack}>
+    <Sheet title="Buy engine" onClose={onClose} onBack={onBack}>
       {options.length === 0 ? (
         <p className="sheet__note">You already have the best engine.</p>
       ) : (
@@ -447,7 +447,7 @@ function PayForTrackView({ player, moves, onBack, onClose }: ViewProps): React.R
   };
 
   return (
-    <Sheet title="Pay for track" onClose={onClose} onBack={onBack}>
+    <Sheet title="Buy track" onClose={onClose} onBack={onBack}>
       <label className="sheet__field">
         <span className="sheet__label">What did this turn's track cost?</span>
         <span className={`track__field${amountError || overCash ? " track__field--error" : ""}`}>

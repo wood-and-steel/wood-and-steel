@@ -307,7 +307,7 @@ If you are the first player to build track to one of the west coast cities—Van
 >
 > *With a Hub in Philadelphia:* both Segments get the Hub discount. Philadelphia – Pittsburgh touches the Hub ($6,000 + $2,000 − $1,000 = $7,000), and Pittsburgh is one Segment from the Hub ($2,000 − $1,000 = $1,000). **Total: $8,000.**
 
-> 📲 **Actions → Pay for track:** and type what the Segments cost in total. The app takes the money; it doesn't check the prices, so say them out loud.
+> 📲 **Actions → Buy track:** and type what the Segments cost in total. The app takes the money; it doesn't check the prices, so say them out loud.
 
 ### Buy an Engine
 
@@ -340,7 +340,7 @@ Level | Engine | Range | Price | Trade-in Value | Notes |
 >
 > With a Hub, Red could skip the Mogul and buy a Consolidation for $10,000 + $5,000 = $15,000, less a trade-in.
 
-> 📲 **Actions → Buy an engine** lists the Engines you may buy.
+> 📲 **Actions → Buy engine** lists the Engines you may buy.
 
 ### Acquire an Independent Railroad
 
@@ -356,7 +356,7 @@ Level | Engine | Range | Price | Trade-in Value | Notes |
 
 > **EXAMPLE.** Orange's track reaches Duluth. The *Lake Superior & Northern* owns Duluth – Thunder Bay and Thunder Bay – Winnipeg. Orange pays 2 × $3,000 = **$6,000**and will gain 1 Railroad Tie at the end of the game. If any player had already delivered to the West, it would cost 2 × $4,000 = **$8,000**.
 
-> 📲 **Actions → Acquire a railroad** lists every Independent Railroad with its Segments and the price.
+> 📲 **Actions → Buy railroad** lists every Independent Railroad with its Segments and the price.
 
 ### Borrow Money
 
@@ -411,7 +411,7 @@ Level | Engine | Range | Price | Trade-in Value | Notes |
 - You may own each Upgrade once.
 - Some Upgrades have a condition before you may buy them, and some put a disc on the map. All nine are described in the next section, [Upgrades](#upgrades).
 
-> 📲 **Actions → Buy an upgrade** shows every Upgrade, its price, and whether you may buy it now.
+> 📲 **Actions → Buy upgrade** shows every Upgrade, its price, and whether you may buy it now.
 
 ---
 

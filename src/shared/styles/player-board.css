@@ -589,7 +589,7 @@
   color: var(--color-text-subtle);
 }
 
-/* The engine name as a button: opens the Buy an engine sheet. */
+/* The engine name as a button: opens the Buy engine sheet. */
 .engines__name--button {
   text-align: left;
   text-decoration: underline dotted;

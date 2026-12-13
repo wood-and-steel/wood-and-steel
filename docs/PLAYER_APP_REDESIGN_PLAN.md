@@ -13,7 +13,7 @@ From the design review (2026-11-23):
 - **A delivery the player can't pay for is blocked.** When debt service is more than the payout plus cash, the receipt says to borrow first. Bankruptcy stays unimplemented; `Game rules.md` will say so.
 - **Board data is public.** Every player's cash and debt shows on Home; tapping a player shows their engines, cargo, upgrades and contracts. Private contracts are public knowledge too (decided 2026-11-28); only unchosen offers are hidden.
 - **The app doesn't count actions.**
-- **No track cost calculator.** "Pay for track" takes a typed amount in thousands, using the phone's own numeric keyboard.
+- **No track cost calculator.** "Buy track" takes a typed amount in thousands, using the phone's own numeric keyboard.
 - **Bonus ties come at game end.** Commodities Exchange monopoly ties (like Regional Office and Challenger ties) are awarded at the end of the game. Only contract ties count toward the 40 that end it. The end-of-game sheet (`EndOfGameSheet.tsx`) shows the final scores.
 - **G is the only home for this data.** Cash, debt, engine types, cargo and upgrades live in `G`. The board app reads them from `G`; bots change them only through moves. `board_states` keeps track, engine positions and Railyard cities; `bot_states` keeps plans and narration.
 - **Old games get defaults plus a fix-up.** Games saved before this work load with $10K cash, $0 debt, a John Bull and no upgrades. The playtest edit dialog can correct any player's cash, debt, engines, cargo and upgrades.
@@ -99,10 +99,10 @@ The core release. Everything the player board tracked moves into the app, inside
 2. **Header:** a persistent strip under the nav bar with cash, debt, ties and a Loans button.
 3. **Loans screen:** Borrow and Repay, with debt service before and after and the East/Central/West progress.
 4. **Actions sheet:**
-   - Buy an engine
-   - Buy an upgrade: the upgrades list, Hub city picker, Regional Office region picker, Exchange commodity picker
-   - Acquire a railroad: the independent railroads with their routes and prices (`AcquireRailroadSheet`)
-   - Pay for track
+   - Buy engine
+   - Buy upgrade: the upgrades list, Hub city picker, Regional Office region picker, Exchange commodity picker
+   - Buy railroad: the independent railroads with their routes and prices (`AcquireRailroadSheet`)
+   - Buy track
    - New private contract: the existing flow
 5. **Delivery receipt** replaces the bare fulfill action. It shows only the lines that apply, asks which engine delivered only when the engines would pay differently, and explains a blocked delivery.
 6. **Engines on the Contracts tab:** two rows with token color, engine name, range (+1 with a Service Yard) and an optional cargo picker.
@@ -163,7 +163,7 @@ The player bar is a money strip and a two-strip toolbar, each one line at phone 
 - **Players:** everyone in play order, the viewer included, with their ties; the current player's avatar pulses. Pressing another player opens their card. The round label sits at the end.
 - **Turn:** Undo, Actions and End Turn on the player's turn in play; otherwise whose turn it is, at the same height.
 
-**No tab bar.** Home is the only page. The Railroads tab became the "Acquire a railroad" step of the Actions sheet (`AcquireRailroadSheet`), so the list is reached only on the player's turn, and the setup → play hint that pointed at the tab is gone. Phones and tablets keep only the floating menu button; desktop keeps the nav row for the menu and the money strip.
+**No tab bar.** Home is the only page. The Railroads tab became the "Buy railroad" step of the Actions sheet (`AcquireRailroadSheet`), so the list is reached only on the player's turn, and the setup → play hint that pointed at the tab is gone. Phones and tablets keep only the floating menu button; desktop keeps the nav row for the menu and the money strip.
 
 **Loans opens over any sheet.** Loans has its own open state in `Board`, so opening it from the money strip leaves the sheet underneath where it was; closing Loans returns there with the new cash. Sheets stack (`Sheet.tsx`): Escape closes only the top one, and focus goes back to where it was in the sheet below. "Short of cash" messages (buying an engine or upgrade, acquiring a railroad, paying for track, a blocked delivery) have no Loans button of their own; the money strip's is the one way in. While a sheet is open, everything behind it except the money strip (`data-sheet-reachable`) is `inert`, in place of `aria-modal`, and Tab cycles through the sheet's controls (a radio group is one stop) and then the money strip's Loans button, so keyboard and screen reader users can reach it too.
 

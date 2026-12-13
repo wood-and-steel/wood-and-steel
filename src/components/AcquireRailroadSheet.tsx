@@ -27,7 +27,7 @@ export function AcquireRailroadSheet({ G, player, moves, onBack, onClose }: Acqu
   const railroads = Object.values(G.independentRailroads);
 
   return (
-    <Sheet title="Acquire a railroad" onClose={onClose} onBack={onBack}>
+    <Sheet title="Buy railroad" onClose={onClose} onBack={onBack}>
       {railroads.length === 0 ? (
         <p className="sheet__note">No independent railroads are left.</p>
       ) : (

@@ -39,7 +39,7 @@ Design principles that follow from this, all decided by the designer:
 - **The player app never knows a player's network.** It can't check that track connects, that an engine can reach a city, or that a player qualifies for a Regional Office or Commodities Exchange. It trusts the player. Don't show network data in the player app.
 - **Cash never goes negative.** A move the player can't afford is refused; the Loans button is the way out. Never combine borrowing with a purchase.
 - **The app doesn't count actions.** It doesn't enforce two actions per turn or once-per-turn limits.
-- **No track cost calculator.** Players type what their track cost (Pay for track).
+- **No track cost calculator.** Players type what their track cost (Buy track).
 - **Almost everything is public.** Every player's cash, debt, engines, upgrades and held contracts (Private Contracts included) show to everyone; tapping a player opens them (`PlayerSheet.tsx`). Private means only that player may fulfill it, not that it's secret. The only hidden information is the Private Contract offers a player doesn't take.
 
 ### The bots
@@ -89,10 +89,10 @@ Every rules action, the app control that records it, the move behind it, and how
 | Rulebook action | Player app | Move(s) | Checks | Trusts the table for |
 |---|---|---|---|---|
 | Run Trains | Press a contract to fulfill it; pickup and cargo are optional | `toggleContractFulfilled`, `setCargo` | The contract is the player's (a market one must be claimed); debt service is payable from payout plus cash | Movement, range, network, taking Run Trains once a turn (so each engine runs at most once), the engine being in the destination with the commodity |
-| Build Track | Actions → Pay for track | `payForTrack` | A positive amount, in $1,000s, within cash | Segment prices, parallel and Hub costs, connection, the 2- or 3-segment limit |
-| Buy an Engine | Actions → Buy an engine | `buyEngine` | One level above best (two with a Hub, +$5,000), trade-in value, at most 2 engines, a John Bull is always the engine traded in, cash. Opens the Market on the first Mogul-or-better anyone buys. | Placing a new token on the player's network |
-| Buy an Upgrade | Actions → Buy an upgrade | `buyUpgrade` | Once each; Service Yard only after anyone owns a Consolidation; Hub city not another player's Hub; Regional Office region not another player's; monopoly commodity not taken and monopolizable; cash | Hub/Railyard city in the network; Regional Office's 5 cities; Exchange's connection to every supplier |
-| Acquire an Independent Railroad | Actions → Acquire a railroad | `acquireIndependentRailroad` | Price (`$3,000`/route, `$4,000` after any Western delivery), cash. Counts it in `railroadsAcquired` (its tie comes at the end of the game, so the app doesn't show it) and adds its cities to active cities. | That one of its cities is in the player's network |
+| Build Track | Actions → Buy track | `payForTrack` | A positive amount, in $1,000s, within cash | Segment prices, parallel and Hub costs, connection, the 2- or 3-segment limit |
+| Buy an Engine | Actions → Buy engine | `buyEngine` | One level above best (two with a Hub, +$5,000), trade-in value, at most 2 engines, a John Bull is always the engine traded in, cash. Opens the Market on the first Mogul-or-better anyone buys. | Placing a new token on the player's network |
+| Buy an Upgrade | Actions → Buy upgrade | `buyUpgrade` | Once each; Service Yard only after anyone owns a Consolidation; Hub city not another player's Hub; Regional Office region not another player's; monopoly commodity not taken and monopolizable; cash | Hub/Railyard city in the network; Regional Office's 5 cities; Exchange's connection to every supplier |
+| Acquire an Independent Railroad | Actions → Buy railroad | `acquireIndependentRailroad` | Price (`$3,000`/route, `$4,000` after any Western delivery), cash. Counts it in `railroadsAcquired` (its tie comes at the end of the game, so the app doesn't show it) and adds its cities to active cities. | That one of its cities is in the player's network |
 | Borrow Money | Loans | `borrow` | Multiple of $5,000 | — |
 | Repay Debt | Loans | `repay` | $5,000 or $10,000, debt ≥ $20,000, never below $15,000, cash | — |
 | Discard and Draw a New Contract | Actions → Discard and draw new contract | `replacePrivateContract` (bots: `deleteContract` + `addContract`) | — | — |

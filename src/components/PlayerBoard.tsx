@@ -22,7 +22,7 @@ export interface PlayerBoardProps {
   /** Opens the claim sheet for an open market contract, when they tap it (on their turn or not). */
   onClaimContract?: (contractID: string) => void;
   onSetCargo?: (slot: EngineSlot, commodity: string | null) => boolean;
-  /** Opens the Buy an engine sheet, when the player taps one of their engines' names. */
+  /** Opens the Buy engine sheet, when the player taps one of their engines' names. */
   onOpenBuyEngine?: () => void;
 }
 

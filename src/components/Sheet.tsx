@@ -118,7 +118,7 @@ export function Sheet({ title, onClose, onBack, children }: SheetProps): React.R
     }
     openSheets.push(sheet);
     updateBackground();
-    // A field the sheet is for (Pay for track's amount) takes focus; otherwise the sheet itself.
+    // A field the sheet is for (Buy track's amount) takes focus; otherwise the sheet itself.
     (contentRef.current?.querySelector<HTMLElement>("[data-autofocus]") ?? contentRef.current)?.focus();
     return () => {
       openSheets.splice(openSheets.indexOf(sheet), 1);
