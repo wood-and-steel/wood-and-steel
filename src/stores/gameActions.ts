@@ -960,8 +960,9 @@ export function payForTrack(amount: number): boolean {
 }
 
 /**
- * Buy `engineType` for the token in `slot`: one level above the player's best engine, or two
- * with a Hub for $5,000 more. An engine already on that token is traded in for half its price
+ * Buy `engineType` for the token in `slot`: better than the engine it replaces (or than the
+ * player's engine, on an empty token), and at most one level above the player's best engine, or
+ * two with a Hub for $5,000 more. An engine already on that token is traded in for half its price
  * (rounded down to $1,000); its cargo stays with the token. The first Mogul or better on the
  * table opens the market, filling the tableau.
  */

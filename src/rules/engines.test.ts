@@ -28,6 +28,7 @@ describe('enginePurchaseOptions', () => {
     ]);
     // A John Bull kept beside an American (from before this rule) is the one traded in.
     expect(enginePurchaseOptions(['john-bull', 'american'], false)).toEqual([
+      { engine: 'american', slot: 0, tradeIn: 'john-bull', skip: false, cost: 5000 },
       { engine: 'mogul', slot: 0, tradeIn: 'john-bull', skip: false, cost: 7000 },
     ]);
   });
@@ -35,8 +36,34 @@ describe('enginePurchaseOptions', () => {
   it('credits half the traded-in price, rounded down to $1,000', () => {
     // Mogul $7,000 -> $3,000 credit; Consolidation costs $10,000.
     expect(enginePurchaseOptions(['american', 'mogul'], false)).toEqual([
+      { engine: 'mogul', slot: 0, tradeIn: 'american', skip: false, cost: 5000 },
       { engine: 'consolidation', slot: 0, tradeIn: 'american', skip: false, cost: 8000 },
       { engine: 'consolidation', slot: 1, tradeIn: 'mogul', skip: false, cost: 7000 },
+    ]);
+  });
+
+  it('lets the lesser engine jump to anything better than it, up to one above the best', () => {
+    // American + Prairie: the American can become a Mogul through a Pacific; the Prairie only a Pacific.
+    const options = enginePurchaseOptions(['american', 'prairie'], false);
+    expect(options.map((o) => [o.engine, o.slot])).toEqual([
+      ['mogul', 0],
+      ['consolidation', 0],
+      ['prairie', 0],
+      ['pacific', 0],
+      ['pacific', 1],
+    ]);
+    expect(options.every((o) => !o.skip)).toBe(true);
+    // A Hub adds the Mikado for either token, at $5,000 more.
+    const hub = enginePurchaseOptions(['american', 'prairie'], true).filter((o) => o.engine === 'mikado');
+    expect(hub).toEqual([
+      { engine: 'mikado', slot: 0, tradeIn: 'american', skip: true, cost: 22000 + 5000 - 2000 },
+      { engine: 'mikado', slot: 1, tradeIn: 'prairie', skip: true, cost: 22000 + 5000 - 7000 },
+    ]);
+  });
+
+  it('puts only engines above the best on an empty token', () => {
+    expect(enginePurchaseOptions(['mogul', null], false).filter((o) => o.tradeIn === null)).toEqual([
+      { engine: 'consolidation', slot: 1, tradeIn: null, skip: false, cost: 10000 },
     ]);
   });
 
@@ -49,7 +76,11 @@ describe('enginePurchaseOptions', () => {
   });
 
   it('offers nothing above the Challenger', () => {
-    expect(enginePurchaseOptions(['challenger', 'mountain'], true)).toEqual([]);
+    expect(enginePurchaseOptions(['challenger', 'challenger'], true)).toEqual([]);
+    // A Mountain beside a Challenger can still become one.
+    expect(enginePurchaseOptions(['challenger', 'mountain'], true)).toEqual([
+      { engine: 'challenger', slot: 1, tradeIn: 'mountain', skip: false, cost: 30000 - 13000 },
+    ]);
   });
 });
 

@@ -36,19 +36,21 @@ export interface EnginePurchase {
 }
 
 /**
- * Engine purchases open to a player, ignoring cash: one level above their best engine, or two
- * with a Hub for $5,000 more. Each can trade in the engine on a token, or go on an empty token
- * while the player has fewer than two engines. While the player owns a John Bull, the new engine
- * must replace it, so the Mogul is the first engine that can be a second one.
+ * Engine purchases open to a player, ignoring cash. The new engine must be better than the one it
+ * replaces (or, on an empty token, better than the player's engine), and at most one level above
+ * their best engine, or two with a Hub for $5,000 more. So an engine that isn't the player's best
+ * can jump past it: with an American and a Prairie, the American can become anything from a Mogul
+ * to a Pacific. Each can trade in the engine on a token, or go on an empty token while the player
+ * has fewer than two engines. While the player owns a John Bull, the new engine must replace it,
+ * so the Mogul is the first engine that can be a second one.
  */
 export function enginePurchaseOptions(types: EngineTypePair, hasHub: boolean): EnginePurchase[] {
   const best = bestEngineLevel(types);
-  const levels = [best + 1];
-  if (hasHub) levels.push(best + 2);
+  const top = hasHub ? best + 2 : best + 1;
   const owned = types.filter((t) => t !== null).length;
   const johnBullSlot = types.indexOf('john-bull');
   const options: EnginePurchase[] = [];
-  for (const level of levels) {
+  for (let level = 0; level <= top; level++) {
     const target = ENGINE_TYPES[level];
     if (!target) continue;
     const skip = level === best + 2;
@@ -57,8 +59,9 @@ export function enginePurchaseOptions(types: EngineTypePair, hasHub: boolean): E
       if (johnBullSlot !== -1 && slot !== johnBullSlot) continue;
       const current = types[slot];
       if (current) {
+        if (level <= engineLevel(current)) continue;
         options.push({ engine: target.id, slot, tradeIn: current, skip, cost: price - tradeInValue(current) });
-      } else if (owned < MAX_ENGINES) {
+      } else if (owned < MAX_ENGINES && level > best) {
         options.push({ engine: target.id, slot, tradeIn: null, skip, cost: price });
       }
     }
