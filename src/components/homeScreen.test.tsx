@@ -226,7 +226,7 @@ describe('PlayerSheet', () => {
       ...props,
     });
 
-  test("shows another player's standing, engines, contracts (private and claimed) and upgrades", () => {
+  test("shows another player's standing, engines, contracts (private and claimed), upgrades and fulfilled contracts", () => {
     const G = {
       players: [['1', ben()]],
       contracts: [
@@ -239,7 +239,7 @@ describe('PlayerSheet', () => {
     render(<PlayerSheet G={G} playerID="1" onClose={() => {}} />);
     const sheet = screen.getByRole('dialog', { name: 'Ben' });
     const sections = within(sheet).getAllByRole('region').map((r) => r.getAttribute('aria-label'));
-    expect(sections).toEqual(['Standing', 'Trains', 'Contracts', 'Upgrades']);
+    expect(sections).toEqual(['Standing', 'Trains', 'Contracts', 'Upgrades', 'Fulfilled contracts']);
     const standing = within(sheet).getByRole('region', { name: 'Standing' });
     expect(within(standing).getByText('$8K')).toBeInTheDocument();
     expect(within(standing).getByText('$15K')).toBeInTheDocument();
@@ -253,6 +253,8 @@ describe('PlayerSheet', () => {
     expect(within(contracts).getByRole('button', { name: /Cotton to Boston/ })).toBeDisabled();
     expect(within(contracts).getByRole('button', { name: /Imports to Richmond/ })).toBeDisabled();
     expect(within(contracts).getAllByRole('button')).toHaveLength(2);
+    const fulfilled = within(sheet).getByRole('region', { name: 'Fulfilled contracts' });
+    expect(within(fulfilled).getAllByRole('button')).toHaveLength(1);
     expect(within(sheet).getByText('Hub · Atlanta')).toBeInTheDocument();
     expect(within(sheet).getByText('Railyard')).toBeInTheDocument();
   });

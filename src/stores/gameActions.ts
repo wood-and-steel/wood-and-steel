@@ -492,7 +492,7 @@ export function toggleContractFulfilled(contractID: string, engineSlot?: EngineS
       {
         ...state.G,
         contracts: state.G.contracts.map((c, idx) =>
-          idx === contractIndex ? ({ ...contract, fulfilled: true } as Contract) : c
+          idx === contractIndex ? ({ ...contract, fulfilled: true, fulfilledTime: Date.now() } as Contract) : c
         ),
       },
       ctx.currentPlayer,

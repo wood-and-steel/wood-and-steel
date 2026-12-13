@@ -62,6 +62,7 @@ export interface Contract {
   fulfilled: boolean;
   playerID: string | null;       // null only for unclaimed market contracts
   creationTime: number;          // Date.now() at creation
+  fulfilledTime?: number;        // Date.now() when fulfilled; absent before (and on older saves)
   turnsHeld: number | null;      // null iff playerID is null; else non-negative integer
   roundsLeft?: number;           // open market contracts only: rounds before it expires; absent when not expiring
 }

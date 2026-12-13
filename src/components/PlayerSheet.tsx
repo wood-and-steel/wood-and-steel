@@ -1,4 +1,5 @@
 import React from "react";
+import { fulfilledContractsInOrder } from "../Contract";
 import { getPlayerAvatarColor } from "../utils/playerAvatar";
 import { contractTies } from "../utils/ties";
 import type { GameState } from "../stores/gameStore";
@@ -21,14 +22,15 @@ export interface PlayerSheetProps {
  * Another player's board, as a glance across the table would show it, laid out like Home: a card
  * with where they stand (ties, cash, debt, deliveries, and how far their debt service has
  * advanced), then their engines and any cargo they recorded, their contracts (private and
- * claimed market, valued for them) and their upgrades.
+ * claimed market, valued for them), their upgrades, and the contracts they've fulfilled, in order.
  */
 export function PlayerSheet({ G, playerID, showMoney = true, onClose }: PlayerSheetProps): React.ReactElement | null {
   const serviceLabelId = React.useId();
   const props = G.players.find(([id]) => id === playerID)?.[1];
   if (!props) return null;
   const contracts = G.contracts.filter((c) => c.playerID === playerID && !c.fulfilled);
-  const deliveries = G.contracts.filter((c) => c.playerID === playerID && c.fulfilled).length;
+  const fulfilled = fulfilledContractsInOrder(G.contracts, playerID);
+  const deliveries = fulfilled.length;
   const upgrades = upgradeLabels(props);
   const stats: { label: string; value: React.ReactNode; className?: string }[] = [
     { label: "Ties", value: contractTies(G.contracts, playerID) },
@@ -115,6 +117,11 @@ export function PlayerSheet({ G, playerID, showMoney = true, onClose }: PlayerSh
           ) : (
             <p className="contractRows__empty">None yet.</p>
           )}
+        </section>
+
+        <section className="infoSection" aria-label="Fulfilled contracts">
+          <h3 className="infoSection__heading">Fulfilled</h3>
+          <ContractRows contracts={fulfilled} emptyText="None yet." keepOrder />
         </section>
       </div>
     </Sheet>

@@ -67,6 +67,7 @@ describe('market contract tableau', () => {
     toggleContractFulfilled(target.id);
     expect(useGameStore.getState().G).toBe(before);
     expect(before.contracts.find((c) => c.id === target.id)).toMatchObject({ fulfilled: true, playerID: '0' });
+    expect(before.contracts.find((c) => c.id === target.id)?.fulfilledTime).toEqual(expect.any(Number));
   });
 
   test('a fulfilled private contract cannot be unfulfilled and keeps its active city', () => {
