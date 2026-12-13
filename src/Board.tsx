@@ -275,9 +275,12 @@ export function WoodAndSteelState({
               onClose={() => setClaimContractId(null)}
             />
           )}
-          {(openSheet === 'actions' || openSheet === 'buyEngine') && myProps && playerID && isMyTurn && (
+          {/* Buy engine also opens off turn, to look; its Buy button is disabled until the player's turn. */}
+          {((openSheet === 'actions' && isMyTurn) || (openSheet === 'buyEngine' && currentPhase === 'play')) &&
+            myProps && playerID && (
             <ActionsSheet
               initialView={openSheet === 'buyEngine' ? 'engine' : 'menu'}
+              canAct={isMyTurn}
               G={G}
               playerID={playerID}
               player={myProps}
