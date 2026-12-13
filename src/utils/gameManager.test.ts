@@ -1276,4 +1276,50 @@ describe('11. Cargo recorded off turn merges with the current player\'s saves', 
     expect(stored.ctx.turn).toBe(2);
     expect(cargoOf(stored.G, '1')).toEqual(['wine', null]);
   });
+
+  test('a save that fails after merging still lets the next save carry both its move and the cargo', async () => {
+    const { gameCode, G, ctx } = await gameInPlay();
+    await memoryAdapter.saveGame(gameCode, { G: withCargo(G, '1', ['wine', null]), ctx } as never, getCachedLastModified(gameCode));
+
+    // The first save is refused (merged), then its retry fails without reaching storage.
+    const saveGame = memoryAdapter.saveGame.bind(memoryAdapter);
+    let calls = 0;
+    const spy = vi.spyOn(memoryAdapter, 'saveGame').mockImplementation(async (...args) => {
+      calls += 1;
+      return calls === 2 ? { success: false } : saveGame(...args);
+    });
+    const results = await Promise.all([
+      saveGameState(gameCode, withCargo(G, '0', ['coal', null]), { ...ctx, turn: 1 }),
+      saveGameState(gameCode, withCargo(G, '0', ['coal', null]), { ...ctx, turn: 2 }),
+    ]);
+    spy.mockRestore();
+
+    expect(results).toEqual([false, true]);
+    const stored = (await loadGameState(gameCode))!;
+    expect(stored.ctx.turn).toBe(2);
+    expect(cargoOf(stored.G, '0')).toEqual(['coal', null]);
+    expect(cargoOf(stored.G, '1')).toEqual(['wine', null]);
+  });
+
+  test('a merged save is not reported once a newer state from another device is known', async () => {
+    const { gameCode, G, ctx } = await gameInPlay();
+    await memoryAdapter.saveGame(gameCode, { G: withCargo(G, '1', ['wine', null]), ctx } as never, getCachedLastModified(gameCode));
+    const merged = vi.fn();
+    const stop = onSaveMerged(merged);
+
+    // Realtime brings a newer state before the merged save's answer arrives.
+    const saveGame = memoryAdapter.saveGame.bind(memoryAdapter);
+    let calls = 0;
+    const spy = vi.spyOn(memoryAdapter, 'saveGame').mockImplementation(async (...args) => {
+      const result = await saveGame(...args);
+      if (++calls === 2) updateLastModifiedCache(gameCode, '2099-01-01T00:00:00.000Z');
+      return result;
+    });
+    expect(await saveGameState(gameCode, G, { ...ctx, turn: 1 })).toBe(true);
+    spy.mockRestore();
+    stop();
+
+    expect(calls).toBe(2);
+    expect(merged).not.toHaveBeenCalled();
+  });
 });

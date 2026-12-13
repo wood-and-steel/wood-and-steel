@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import { useGameStore, type GameContext, type GameState } from '../../stores/gameStore';
-import { saveGameState } from '../../utils/gameManager';
+import { getCachedLastModified, saveGameState } from '../../utils/gameManager';
 import { runBotTurn } from '../runner/runTurn';
 import { fastClock, setUpHostGame, type HostGame } from '../runner/hostGame.testHelper';
 import { simplePolicy } from '../runner/simplePolicy.testHelper';
@@ -33,6 +33,31 @@ describe('echo-safe saving', () => {
     await waitForSavedGame(game.code, after, { clock: fastClock, resaveAfterMs: 0 });
     const stored = await game.storage.loadGame(game.code);
     expect((stored!.ctx as unknown as GameContext).currentPlayer).toBe('1');
+  });
+
+  test("accepts another player's cargo merged into the save, and keeps it when re-saving or restoring", async () => {
+    const before = snapshot();
+    const after = withTurn(before, '1', 1);
+    // Player 0 records cargo off turn on their device while the bot (player 1) moves.
+    const withCargo = {
+      G: { ...after.G, players: after.G.players.map(([id, p]) => [id, id === '0' ? { ...p, cargo: ['wine', null] } : p]) },
+      ctx: after.ctx,
+    } as typeof after;
+    await game.storage.saveGame(game.code, withCargo as never, getCachedLastModified(game.code));
+    // Matches at once: no re-save that would erase the cargo.
+    await waitForSavedGame(game.code, after, { clock: fastClock, resaveAfterMs: 0 });
+    const stored = await game.storage.loadGame(game.code);
+    expect((stored!.G as unknown as GameState).players[0][1].cargo).toEqual(['wine', null]);
+
+    useGameStore.setState(withCargo);
+    await settleStore(after, fastClock, 150, 300);
+    expect(useGameStore.getState().G.players[0][1].cargo).toEqual(['wine', null]);
+
+    // A rewound store is restored with the cargo it shows, not the bot's snapshot without it.
+    useGameStore.setState({ G: withCargo.G, ctx: before.ctx });
+    await settleStore(after, fastClock, 150, 300);
+    expect(useGameStore.getState().ctx.currentPlayer).toBe('1');
+    expect(useGameStore.getState().G.players[0][1].cargo).toEqual(['wine', null]);
   });
 
   test('restores the store if it stays rewound', async () => {

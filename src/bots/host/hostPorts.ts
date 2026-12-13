@@ -40,6 +40,28 @@ function storeState(): GameSnapshot {
   return structuredClone({ G, ctx });
 }
 
+/**
+ * `expected` with every other player's cargo as `other` has it. Players record their own cargo off
+ * turn, and the save queue merges it into the host's saves (utils/stateMerge), so the stored game
+ * and the store can carry cargo the bot's move didn't. The bot's own cargo is never taken.
+ */
+export function withOthersCargo(expected: GameSnapshot, other: { G?: unknown } | null): GameSnapshot {
+  const players = (other?.G as GameState | undefined)?.players;
+  if (!Array.isArray(players)) return expected;
+  const cargo = new Map(players.map(([id, p]) => [id, p?.cargo]));
+  return {
+    ...expected,
+    G: {
+      ...expected.G,
+      players: expected.G.players.map(([id, p]) =>
+        id !== expected.ctx.currentPlayer && cargo.get(id) !== undefined
+          ? [id, { ...p, cargo: structuredClone(cargo.get(id)!) }]
+          : [id, p]
+      ) as GameState['players'],
+    },
+  };
+}
+
 /** Put a known-good state back in the store (keeping its other fields). */
 function restoreStore(state: GameSnapshot): void {
   useGameStore.setState({ G: structuredClone(state.G), ctx: structuredClone(state.ctx) });
@@ -56,25 +78,26 @@ export interface WaitForSaveOptions {
 }
 
 /**
- * Wait until the stored game is `expected`, the state a move produced. Moves save in the
- * background, and a save can be refused if the row moved on (another device saved first); if the
- * row is still different after a while, save `expected` once more. (Never the live store: a late
- * realtime echo of an older save may have rewound it.)
+ * Wait until the stored game is `expected`, the state a move produced, give or take other
+ * players' cargo (see withOthersCargo). Moves save in the background, and a save can be refused
+ * if the row moved on (another device saved first); if the row is still different after a while,
+ * save `expected` once more, with the other players' cargo as stored. (Never the live store: a
+ * late realtime echo of an older save may have rewound it.)
  */
 export async function waitForSavedGame(
   code: string,
   expected: GameSnapshot,
   { clock, intervalMs = 150, resaveAfterMs = 3000, timeoutMs = 15000 }: WaitForSaveOptions
 ): Promise<void> {
-  const key = snapshotKey(expected);
   let waited = 0;
   let resaved = false;
   for (;;) {
     const stored = await getStorageAdapter().loadGame(code);
-    if (stored && snapshotKey(stored) === key) return;
+    if (stored && snapshotKey(stored) === snapshotKey(withOthersCargo(expected, stored))) return;
     if (!resaved && waited >= resaveAfterMs) {
       resaved = true;
-      await saveGameState(code, expected.G, expected.ctx);
+      const resave = withOthersCargo(expected, stored);
+      await saveGameState(code, resave.G, resave.ctx);
       continue;
     }
     if (waited >= timeoutMs) throw new Error(`Game ${code} did not save within ${timeoutMs / 1000} seconds.`);
@@ -84,14 +107,18 @@ export async function waitForSavedGame(
 }
 
 /**
- * Wait for the store to show `expected`: realtime echoes of this device's own saves may still be
- * arriving and briefly rewind it. If it hasn't caught up after a while, restore it.
+ * Wait for the store to show `expected`, give or take other players' cargo: realtime echoes of
+ * this device's own saves may still be arriving and briefly rewind it. If it hasn't caught up
+ * after a while, restore it, keeping the other players' cargo it shows.
  */
 export async function settleStore(expected: GameSnapshot, clock: Clock, intervalMs = 150, restoreAfterMs = 2000): Promise<void> {
-  const key = snapshotKey(expected);
-  for (let waited = 0; snapshotKey(useGameStore.getState()) !== key; waited += intervalMs) {
+  const matches = () => {
+    const store = useGameStore.getState();
+    return snapshotKey(store) === snapshotKey(withOthersCargo(expected, store));
+  };
+  for (let waited = 0; !matches(); waited += intervalMs) {
     if (waited >= restoreAfterMs) {
-      restoreStore(expected);
+      restoreStore(withOthersCargo(expected, useGameStore.getState()));
       return;
     }
     await clock.sleep(intervalMs);

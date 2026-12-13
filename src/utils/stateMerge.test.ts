@@ -43,10 +43,10 @@ const cargoOf = (state: SerializedState, id: string): unknown =>
   (state.G.players as [string, Record<string, unknown>][]).find(([pid]) => pid === id)![1].cargo;
 
 describe('cargoOnlyChanges', () => {
-  test('lists the players whose cargo changed, and nothing else may change', () => {
+  test('lists the engines whose cargo changed, and nothing else may change', () => {
     const changed = withPlayer(base, '1', { cargo: ['wine', null] });
-    expect(cargoOnlyChanges(base, changed)).toEqual(new Map([['1', ['wine', null]]]));
-    expect(cargoOnlyChanges(base, base)).toEqual(new Map());
+    expect(cargoOnlyChanges(base, changed)).toEqual([{ playerID: '1', slot: 0, value: 'wine' }]);
+    expect(cargoOnlyChanges(base, base)).toEqual([]);
     expect(cargoOnlyChanges(base, move(changed, 5000))).toBeNull();
     expect(cargoOnlyChanges(base, turn(changed, 5))).toBeNull();
   });
@@ -76,6 +76,12 @@ describe('mergeCargoChanges', () => {
     expect(cargoOf(merged, '1')).toEqual(['wine', null]);
   });
 
+  test("changes to a player's two engines both survive, one from each side", () => {
+    const ours = withPlayer(base, '1', { cargo: [null, 'coal'] });
+    const theirs = withPlayer(base, '1', { cargo: ['wine', null] });
+    expect(cargoOf(mergeCargoChanges(ours, base, theirs)!, '1')).toEqual(['wine', 'coal']);
+  });
+
   test('two sides that both changed more than cargo do not merge', () => {
     expect(mergeCargoChanges(turn(base, 5), base, turn(base, 6))).toBeNull();
   });
@@ -95,6 +101,14 @@ describe('mergeIncomingState', () => {
     expect(state).toEqual(withPlayer(local, '1', { cargo: ['wine', null] }));
   });
 
+  test("catches up with another device's move, keeping this device's cargo still on its way", () => {
+    const local = withPlayer(base, '1', { cargo: ['wine', null] });
+    const incoming = turn(move(base, 5000), 5);
+    const { state, caughtUp } = mergeIncomingState(local, base, incoming);
+    expect(caughtUp).toBe(true);
+    expect(state).toEqual(withPlayer(incoming, '1', { cargo: ['wine', null] }));
+  });
+
   test('another device that changed more than cargo wins, as before', () => {
     const incoming = turn(base, 5);
     expect(mergeIncomingState(move(base, 5000), base, incoming)).toEqual({ state: incoming, caughtUp: true });
@@ -111,10 +125,13 @@ describe('mergeSavedState', () => {
     expect(cargoOf(next, '1')).toEqual(['wine', null]);
   });
 
-  test('a device that already caught up with the other device takes what was saved', () => {
+  test("an off-turn device that caught up keeps cargo it recorded since, on the other engine too", () => {
     const made = withPlayer(base, '1', { cargo: ['wine', null] });
     const saved = withPlayer(turn(base, 5), '1', { cargo: ['wine', null] });
-    // Caught up with turn 5 before the save landed, losing its own cargo for a moment.
-    expect(mergeSavedState(turn(base, 5), made, saved)).toEqual(saved);
+    expect(mergeSavedState(made, made, saved)).toEqual(saved);
+    // Caught up with turn 5 (keeping its wine), then recorded coal on its other engine.
+    const local = withPlayer(turn(base, 5), '1', { cargo: ['wine', 'coal'] });
+    // Null: the store already has everything saved, and its coal is still on its way.
+    expect(mergeSavedState(local, made, saved)).toBeNull();
   });
 });

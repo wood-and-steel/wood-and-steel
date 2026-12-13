@@ -29,7 +29,7 @@ import { initializeIndependentRailroads } from '../independentRailroads';
 import { getPlayerAvatarColorForIndex } from '../utils/playerAvatar';
 import { newPlayerProps } from '../stores/playerDefaults';
 import { serializeState, type SerializedState } from '../utils/stateSerialization';
-import { cargoOnlyChanges, mergeIncomingState, mergeSavedState } from '../utils/stateMerge';
+import { cargoOnlyChanges, mergeIncomingState, mergeSavedState, withCargoSlots } from '../utils/stateMerge';
 
 const NOT_PLAYING_MESSAGE = 'This device is not playing this game.';
 const REMOVED_FROM_GAME_MESSAGE = 'The host removed you from this game. You can join again with the code.';
@@ -244,10 +244,11 @@ const AppContent = (): React.ReactElement => {
           next
         );
         if (cargo) {
-          if (cargo.size === 0) return {};
-          const players = current.G.players.map(([id, props]) =>
-            cargo.has(id) ? [id, { ...props, cargo: cargo.get(id) as PlayerProps['cargo'] }] : [id, props]
-          ) as GameState['players'];
+          if (cargo.length === 0) return {};
+          const players = current.G.players.map(([id, props]) => [
+            id,
+            { ...props, cargo: withCargoSlots<PlayerProps['cargo']>(props.cargo, id, cargo) },
+          ]) as GameState['players'];
           return { G: { ...current.G, players } };
         }
         const newG = next.G as unknown as GameState;
@@ -305,7 +306,8 @@ const AppContent = (): React.ReactElement => {
           if (lastModified) lastAppliedTimestampRef.current = lastModified;
           return;
         }
-        putInStore(incoming);
+        // Caught up, keeping any cargo this device recorded that is still on its way to storage.
+        putInStore(next);
 
         // Update last_modified cache and our tracking ref
         if (lastModified) {
@@ -339,8 +341,12 @@ const AppContent = (): React.ReactElement => {
     });
 
     // A save that was merged with another device's cargo (or into its state): show what was stored.
-    const stopMerges = onSaveMerged((code, made, saved) => {
+    const stopMerges = onSaveMerged((code, made, saved, lastModified) => {
       if (code !== normalizeGameCode(currentGameCode)) return;
+      // A newer update from another device was applied already: this older state would undo it.
+      const applied = lastAppliedTimestampRef.current;
+      if (applied && new Date(applied).getTime() > new Date(lastModified).getTime()) return;
+      lastAppliedTimestampRef.current = lastModified;
       const next = mergeSavedState(storeState(), made, saved);
       if (next) putInStore(next);
     });
