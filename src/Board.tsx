@@ -101,12 +101,13 @@ export function WoodAndSteelState({
 
   // Turn sheets belong to this turn: when it ends (here or on another device), forget them so
   // they don't reappear on the player's next turn. A contract's sheet (delivery receipt, claim)
-  // can be open off turn too, so it stays open across turns; its button follows the turn.
+  // can be open off turn too, so it stays open across turns; its button follows the turn. So does
+  // Buy engine opened from an engine's name.
   // A turn is identified by turn and play-order position too: a player who goes first next round
   // after ending the round has two turns in a row and stays the current player.
   const turnKey = `${ctx.turn}:${ctx.playOrderPos}`;
   React.useEffect(() => {
-    setOpenSheet(null);
+    setOpenSheet((sheet: typeof openSheet) => (sheet === 'buyEngine' ? sheet : null));
     // New contracts go to the current player, so offers from a finished turn must not be picked.
     setIsPrivateContractModalOpen(false);
     setReplacePrivateContract(false);
