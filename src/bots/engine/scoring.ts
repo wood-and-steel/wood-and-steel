@@ -46,7 +46,8 @@ export function tieBreakdown(world: BotWorld, playerID: string = world.playerID)
       : 0;
   const acquisitions = (playerProps(world, playerID)?.railroadsAcquired ?? 0) * ACQUISITION_TIES;
   const regionalOffice = playerProps(world, playerID)?.regionalOffice ? REGIONAL_OFFICE_END_TIES : 0;
-  const challenger = engineTypes(world, playerID).includes('challenger') ? CHALLENGER_END_TIES : 0;
+  const challenger =
+    engineTypes(world, playerID).filter((e) => e === 'challenger').length * CHALLENGER_END_TIES;
   return {
     fulfillment,
     monopoly,

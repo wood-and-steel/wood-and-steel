@@ -24,6 +24,11 @@ describe('tieBreakdown', () => {
     expect(tieBreakdown(world)).toMatchObject({ regionalOffice: 2, challenger: 2, total: 4 });
   });
 
+  test('two Challengers earn the Challenger ties twice', () => {
+    const world = makeWorld({ board: { engineTypes: { '0': ['challenger', 'challenger'] } } });
+    expect(tieBreakdown(world)).toMatchObject({ challenger: 4, total: 4 });
+  });
+
   test('one tie for each acquired independent railroad', () => {
     const world = makeWorld({ players: { '0': { railroadsAcquired: 2 }, '1': {} } });
     expect(tieBreakdown(world)).toMatchObject({ acquisitions: 2, total: 2 });

@@ -332,7 +332,7 @@ Level | Engine | Range | Price | Trade-in Value | Notes |
 5 | 4-6-2 Pacific | 7 | $18,000 | $9,000 | |
 6 | 2-8-2 Mikado | 8 | $22,000 | $11,000 | |
 7 | 4-8-2 Mountain | 9 | $26,000 | $13,000 | Contracts it fulfills pay 1⅓× |
-8 | 4-6-6-4 Challenger | 11 | $30,000 | $15,000 | Contracts it fulfills pay 1⅓×; +2 Railroad Ties at game end |
+8 | 4-6-6-4 Challenger | 11 | $30,000 | $15,000 | Contracts it fulfills pay 1⅓×; +2 Railroad Ties at game end (each Challenger you own) |
 
 > **EXAMPLE.** Red traded in the John Bull for an American, so Red's next Engine can be at most a Mogul ($7,000). Red has three choices:
 >

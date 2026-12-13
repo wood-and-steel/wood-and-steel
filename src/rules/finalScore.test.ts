@@ -51,6 +51,17 @@ describe('finalScore', () => {
     expect(score.total).toBe(8);
     expect(score.upgradeCount).toBe(2);
   });
+
+  test('two Challengers earn the Challenger bonus twice', () => {
+    const score = finalScore([], '0', { ...player(), engines: ['challenger', 'challenger'] });
+    expect(score.lines).toContainEqual({
+      key: 'challenger',
+      label: '4-6-6-4 Challenger',
+      detail: '2 engines',
+      ties: 4,
+    });
+    expect(score.total).toBe(4);
+  });
 });
 
 describe('the West Coast bonus', () => {

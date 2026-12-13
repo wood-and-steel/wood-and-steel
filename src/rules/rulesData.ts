@@ -64,7 +64,7 @@ export const SERVICE_YARD_UNLOCK_ENGINE: EngineTypeId = 'consolidation';
  */
 export const BONUS_VALUE_ENGINES: readonly EngineTypeId[] = ['mountain', 'challenger'];
 export const BONUS_VALUE_MULTIPLIER = 4 / 3;
-/** The Challenger gains 2 railroad ties at the end of the game. */
+/** Each Challenger a player owns gains 2 railroad ties at the end of the game (two Challengers, 4). */
 export const CHALLENGER_END_TIES = 2;
 
 // --- Money -------------------------------------------------------------------

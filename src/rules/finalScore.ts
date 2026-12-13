@@ -89,8 +89,14 @@ export function finalScore(
   if (player.regionalOffice) {
     bonus({ key: 'regionalOffice', label: 'Regional Office', detail: '', ties: REGIONAL_OFFICE_END_TIES });
   }
-  if (player.engines.includes('challenger')) {
-    bonus({ key: 'challenger', label: '4-6-6-4 Challenger', detail: '', ties: CHALLENGER_END_TIES });
+  const challengers = player.engines.filter((e) => e === 'challenger').length;
+  if (challengers > 0) {
+    bonus({
+      key: 'challenger',
+      label: '4-6-6-4 Challenger',
+      detail: challengers > 1 ? plural(challengers, 'engine', 'engines') : '',
+      ties: challengers * CHALLENGER_END_TIES,
+    });
   }
   if (westCoastFirst === playerID) {
     bonus({ key: 'westCoast', label: 'West Coast', detail: 'first to reach it', ties: WEST_COAST_END_TIES });
