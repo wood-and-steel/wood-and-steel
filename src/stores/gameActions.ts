@@ -487,12 +487,15 @@ export function toggleContractFulfilled(contractID: string, engineSlot?: EngineS
   ];
   if (receipt.debtService > 0) entries.push({ label: LEDGER_LABELS.debtService, amount: -receipt.debtService });
 
+  // Later than every earlier delivery, so two in the same clock tick still list in order.
+  const fulfilledTime = Math.max(Date.now(), ...G.contracts.map((c) => (c.fulfilledTime ?? 0) + 1));
+
   useGameStore.setState((state) => ({
     G: withPlayer(
       {
         ...state.G,
         contracts: state.G.contracts.map((c, idx) =>
-          idx === contractIndex ? ({ ...contract, fulfilled: true, fulfilledTime: Date.now() } as Contract) : c
+          idx === contractIndex ? ({ ...contract, fulfilled: true, fulfilledTime } as Contract) : c
         ),
       },
       ctx.currentPlayer,
