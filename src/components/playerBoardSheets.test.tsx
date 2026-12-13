@@ -265,12 +265,13 @@ describe('ActionsSheet', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: /Buy engine/ }));
     const rows = screen.getAllByRole('button', { name: /\$[57]K/ });
-    expect(rows).toHaveLength(2);
+    // A second American or Mogul on the empty token, or a Mogul trading in the American.
+    expect(rows).toHaveLength(3);
     // The light or dark token is shown as the engine picture, named for screen readers.
     const tradeIn = screen.getByText(/trades in your/);
     expect(tradeIn).toHaveTextContent(/trades in your\s*4-4-0 American/);
     expect(within(tradeIn).getByRole('img', { name: 'Light' })).toBeInTheDocument();
-    const empty = screen.getByText(/on your empty/);
+    const empty = screen.getAllByText(/on your empty/)[0];
     expect(within(empty).getByRole('img', { name: 'Dark' })).toBeInTheDocument();
     expect(empty).toHaveTextContent(/token/);
     // The distance is the number and the segments picture.

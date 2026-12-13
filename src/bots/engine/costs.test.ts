@@ -68,6 +68,7 @@ describe('enginePurchases', () => {
   test('with one engine: trade it in for half its price, or add a second token', () => {
     const world = makeWorld({ board: { engineTypes: { '0': ['american', null] } } });
     expect(enginePurchases(world)).toEqual([
+      { engine: 'american', slot: 1, tradeIn: null, skip: false, cost: 5000 },
       { engine: 'mogul', slot: 0, tradeIn: 'american', skip: false, cost: 5000 },
       { engine: 'mogul', slot: 1, tradeIn: null, skip: false, cost: 7000 },
     ]);
@@ -82,8 +83,12 @@ describe('enginePurchases', () => {
     ]);
   });
 
-  test('nothing beyond the Challenger', () => {
-    expect(enginePurchases(makeWorld({ board: { engineTypes: { '0': ['challenger', null] } } }))).toEqual([]);
+  test('nothing beyond the Challenger, but a lone Challenger can add any second engine', () => {
+    expect(enginePurchases(makeWorld({ board: { engineTypes: { '0': ['challenger', 'challenger'] } } }))).toEqual([]);
+    const second = enginePurchases(makeWorld({ board: { engineTypes: { '0': ['challenger', null] } } }));
+    expect(second.map((p) => [p.engine, p.slot, p.tradeIn])).toEqual(
+      ['american', 'mogul', 'consolidation', 'prairie', 'pacific', 'mikado', 'mountain', 'challenger'].map((e) => [e, 1, null])
+    );
   });
 });
 

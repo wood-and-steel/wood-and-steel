@@ -10,8 +10,9 @@ describe('bestEngineLevel', () => {
 });
 
 describe('enginePurchaseOptions', () => {
-  it('offers the next engine up, as a trade-in or on an empty token', () => {
+  it('offers the next engine up as a trade-in, and up to it on an empty token', () => {
     expect(enginePurchaseOptions(['american', null], false)).toEqual([
+      { engine: 'american', slot: 1, tradeIn: null, skip: false, cost: 5000 },
       { engine: 'mogul', slot: 0, tradeIn: 'american', skip: false, cost: 5000 },
       { engine: 'mogul', slot: 1, tradeIn: null, skip: false, cost: 7000 },
     ]);
@@ -61,10 +62,39 @@ describe('enginePurchaseOptions', () => {
     ]);
   });
 
-  it('puts only engines above the best on an empty token', () => {
+  it('puts any engine from the American up to one above the best on an empty token', () => {
     expect(enginePurchaseOptions(['mogul', null], false).filter((o) => o.tradeIn === null)).toEqual([
+      { engine: 'american', slot: 1, tradeIn: null, skip: false, cost: 5000 },
+      { engine: 'mogul', slot: 1, tradeIn: null, skip: false, cost: 7000 },
       { engine: 'consolidation', slot: 1, tradeIn: null, skip: false, cost: 10000 },
     ]);
+    // The engine may be on the light or the dark token; the second goes on the empty one.
+    expect(enginePurchaseOptions([null, 'american'], false).filter((o) => o.tradeIn === null)).toEqual([
+      { engine: 'american', slot: 0, tradeIn: null, skip: false, cost: 5000 },
+      { engine: 'mogul', slot: 0, tradeIn: null, skip: false, cost: 7000 },
+    ]);
+  });
+
+  it('lets a player with only a Challenger buy any engine but the John Bull as a second one', () => {
+    const options = enginePurchaseOptions(['challenger', null], false);
+    expect(options.every((o) => o.slot === 1 && o.tradeIn === null && !o.skip)).toBe(true);
+    expect(options.map((o) => o.engine)).toEqual([
+      'american',
+      'mogul',
+      'consolidation',
+      'prairie',
+      'pacific',
+      'mikado',
+      'mountain',
+      'challenger',
+    ]);
+    expect(options.find((o) => o.engine === 'challenger')?.cost).toBe(30000);
+    // A Hub adds nothing above the Challenger.
+    expect(enginePurchaseOptions(['challenger', null], true)).toEqual(options);
+  });
+
+  it('offers no second engine while the player owns two', () => {
+    expect(enginePurchaseOptions(['american', 'mogul'], false).some((o) => o.tradeIn === null)).toBe(false);
   });
 
   it('with a Hub, also offers two levels up for $5,000 more', () => {
