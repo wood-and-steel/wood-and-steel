@@ -317,8 +317,8 @@ If you are the first player to build track to one of the west coast cities—Van
 
 - The new Engine must be better than the one it replaces, and at most one level above the best Engine you own. With the [Hub Upgrade](#hub), you may also buy two levels above your best for $5,000 more.
 - So your lesser Engine may jump past your best: with an American and a Prairie, you may trade in the American for a Mogul, Consolidation, Prairie or Pacific, and the Prairie only for a Pacific. With a Hub, either may also become a Mikado.
-- If you have one Engine, you may either trade in your Engine or buy a second one, one level above it (two with a Hub), with this action. If you have two Engines, you may only trade one of them in.
-- **The John Bull can't be kept.** While you own the John Bull, the Engine you buy must replace it. The 2-6-0 Mogul is the first Engine you can buy as a second Engine.
+- If you have one Engine, you may either trade in your Engine or buy a second one with this action. A second Engine may be any Engine up to one level above your Engine (two with a Hub), including one the same as or slower than it: with only a Challenger, you may buy any Engine from an American to a second Challenger. If you have two Engines, you may only trade one of them in.
+- **The John Bull can't be kept.** While you own the John Bull, the Engine you buy must replace it. Once it's gone, you may buy a second Engine.
 - When you buy a second Engine, assign it to your darker-colored Engine token and place it in any city in your Network. It may immediately pick up a Commodity there.
 - When you trade in an Engine, you get its trade-in value (half its price, rounded down to the nearest $1,000) discounted from the new one. The token stays where it is, with its Cargo; only the engine type changes.
 
@@ -334,10 +334,11 @@ Level | Engine | Range | Price | Trade-in Value | Notes |
 7 | 4-8-2 Mountain | 9 | $26,000 | $13,000 | Contracts it fulfills pay 1⅓× |
 8 | 4-6-6-4 Challenger | 11 | $30,000 | $15,000 | Contracts it fulfills pay 1⅓×; +2 Railroad Ties at game end |
 
-> **EXAMPLE.** Red traded in the John Bull for an American, so Red's next Engine must be a Mogul ($7,000). Red has two choices:
+> **EXAMPLE.** Red traded in the John Bull for an American, so Red's next Engine can be at most a Mogul ($7,000). Red has three choices:
 >
-> - Trade in the American ($2,000): pay $5,000, and own a Mogul.
-> - Buy a second Engine: pay $7,000, and own an American and a Mogul.
+> - Trade in the American ($2,000) for a Mogul: pay $5,000, and own a Mogul.
+> - Buy a Mogul as a second Engine: pay $7,000, and own an American and a Mogul.
+> - Buy an American as a second Engine: pay $5,000, and own two Americans.
 >
 > With a Hub, Red could skip the Mogul and buy a Consolidation for $10,000 + $5,000 = $15,000, less a trade-in.
 

@@ -111,8 +111,11 @@ function engineValue(world: BotWorld, p: Params, w: BotWorld['bot']['weights'], 
     value = perTurn * p.horizon * 0.8 * (1 - oldReach / newReach);
   } else {
     // A second engine moves in the same Run Trains action as the first, so it nearly doubles
-    // capacity; building and buying for both engines share the turn's other action.
-    value = perTurn * p.horizon * SECOND_ENGINE_SHARE;
+    // capacity; building and buying for both engines share the turn's other action. One slower
+    // than the bot's engine adds less, in proportion to its reach.
+    const owned = engineTypes(world).filter((t): t is NonNullable<typeof t> => t !== null);
+    const bestReach = Math.max(0, ...owned.map((t) => reachOf(world, t)));
+    value = perTurn * p.horizon * SECOND_ENGINE_SHARE * (bestReach > 0 ? Math.min(1, newReach / bestReach) : 1);
   }
   // The Mogul opens market contracts; money-minded bots care more.
   if (!ownsEngineAtLeast(world, MARKET_CONTRACT_MIN_ENGINE) && engineLevel(purchase.engine) >= engineLevel(MARKET_CONTRACT_MIN_ENGINE)) {
