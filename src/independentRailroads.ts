@@ -52,16 +52,119 @@ function occupiableByIndies(routeKeys: Set<string>): Set<string> {
   return new Set([...routeKeys].filter(canIndependentRailroadOccupy));
 }
 
+type IndependentRailroads = Record<string, { name: string; routes: IndependentRailroadRoute[] }>;
+
+/** A starting layout is redrawn when fewer than this many railroads have room to grow. */
+export const MIN_GROWABLE_RAILROADS_AT_START = 3;
+
+/** Draws tried before settling for the layout where the most railroads can grow. */
+const MAX_PLACEMENT_DRAWS = 100;
+
+/**
+ * Routes a railroad could grow into: routes touching its cities, not already in it, whose cities
+ * are not within one hop of another railroad's cities, and that are in `allowedRoutes`.
+ *
+ * @param railroadName - The railroad that would grow
+ * @param railroads - All independent railroads
+ * @param allowedRoutes - Routes growth may use (already filtered for players and mountains)
+ * @returns Route keys the railroad could add
+ */
+function growthCandidates(
+  railroadName: string,
+  railroads: IndependentRailroads,
+  allowedRoutes: Set<string>
+): string[] {
+  const railroad = railroads[railroadName];
+  if (!railroad) return [];
+
+  // Get all the cities in this RR
+  const citiesInRailroad = new Set<string>();
+  for (const routeEntry of railroad.routes) {
+    const route = routes.get(routeEntry.key);
+    if (route) {
+      const [city1, city2] = route.cities;
+      citiesInRailroad.add(city1).add(city2);
+    }
+  }
+
+  // Get all the routes attached to those cities
+  const routesSuperset = new Set<string>();
+  for (const cityKey of citiesInRailroad) {
+    const city = cities.get(cityKey);
+    if (city) {
+      for (const r of city.routes) routesSuperset.add(r);
+    }
+  }
+
+  // Get all the cities in other independent RRs
+  const citiesInOtherRailroads = new Set<string>();
+  for (const [name, other] of Object.entries(railroads)) {
+    if (name === railroadName) continue;
+    for (const routeEntry of other.routes) {
+      const route = routes.get(routeEntry.key);
+      if (route) {
+        const [city1, city2] = route.cities;
+        citiesInOtherRailroads.add(city1).add(city2);
+      }
+    }
+  }
+
+  const routesOneHopAwayFromIndies = routesWithoutTheseCities(
+    citiesConnectedTo(citiesInOtherRailroads, { includeFromCities: true })
+  );
+
+  // Routes that connect to this RR, are not already in it, are not one hop from other indies, and are allowed
+  const routeIdsInRailroad = new Set(railroad.routes.map((re) => re.key));
+  return [...routesSuperset].filter(
+    (r) =>
+      !routeIdsInRailroad.has(r) &&
+      routesOneHopAwayFromIndies.has(r) &&
+      allowedRoutes.has(r)
+  );
+}
+
+/**
+ * How many railroads have at least one route to grow into, before any player builds.
+ *
+ * @param railroads - Independent railroads
+ * @returns Number of railroads that could grow
+ */
+export function growableRailroadCount(railroads: IndependentRailroads): number {
+  const occupiable = new Set([...routes.keys()].filter(canIndependentRailroadOccupy));
+  return Object.keys(railroads).filter(
+    (name) => growthCandidates(name, railroads, occupiable).length > 0
+  ).length;
+}
+
 /**
  * Initialize independent railroads: assign ~10% of eligible routes to new companies.
  * Eligible = routes not within 2 hops of possible starting cities and not mountainous with length >= 4.
+ * Railroads can't grow next to each other, so a layout where fewer than
+ * MIN_GROWABLE_RAILROADS_AT_START of them have room to grow is drawn again.
  *
  * @returns Record of company name to { name, routes }
  */
-export function initializeIndependentRailroads(): Record<
-  string,
-  { name: string; routes: IndependentRailroadRoute[] }
-> {
+export function initializeIndependentRailroads(): IndependentRailroads {
+  let best: IndependentRailroads = {};
+  let bestGrowable = -1;
+  for (let draw = 0; draw < MAX_PLACEMENT_DRAWS; draw++) {
+    const layout = placeIndependentRailroads();
+    const growable = growableRailroadCount(layout);
+    if (growable >= MIN_GROWABLE_RAILROADS_AT_START) return layout;
+    if (growable > bestGrowable) {
+      best = layout;
+      bestGrowable = growable;
+    }
+  }
+  return best;
+}
+
+/**
+ * One random draw of starting railroads, one route each, sharing no cities.
+ *
+ * @returns Record of company name to { name, routes }
+ */
+function placeIndependentRailroads(): IndependentRailroads {
   // Get the set of cities that are valid endpoints for independent railroads: everything not within 2 hops of possible starting cities
   const withinTwoOfStartingCities = citiesConnectedTo(
     [
@@ -291,60 +394,13 @@ export function growIndependentRailroads(
       eligibleEntries[Math.floor(Math.random() * eligibleEntries.length)] ?? [];
     if (!railroadToExpand) continue;
 
-    /*
-     * Add one route
-     */
-
-    // Get all the cities in this RR
-    const citiesInRailroad = new Set<string>();
-    for (const routeEntry of railroadToExpand.routes) {
-      const route = routes.get(routeEntry.key);
-      if (route) {
-        const [city1, city2] = route.cities;
-        citiesInRailroad.add(city1).add(city2);
-      }
-    }
-
-    // Get all the routes attached to those cities
-    const routesSuperset = new Set<string>();
-    for (const cityKey of citiesInRailroad) {
-      const city = cities.get(cityKey);
-      if (city) {
-        for (const r of city.routes) routesSuperset.add(r);
-      }
-    }
-
-    // Get all the cities in other independent RRs
-    const citiesInOtherRailroads = new Set<string>();
-    for (const [name, railroad] of Object.entries(G.independentRailroads)) {
-      if (name === randomRailroadName) continue;
-      for (const routeEntry of railroad.routes) {
-        const route = routes.get(routeEntry.key);
-        if (route) {
-          const [city1, city2] = route.cities;
-          citiesInOtherRailroads.add(city1).add(city2);
-        }
-      }
-    }
-
-    const routesOneHopAwayFromIndies = routesWithoutTheseCities(
-      citiesConnectedTo(citiesInOtherRailroads, { includeFromCities: true })
+    const possibleRoutes = growthCandidates(
+      randomRailroadName,
+      G.independentRailroads,
+      routesNotNearActiveCities
     );
 
-    // Routes that connect to this RR, are not already in it, are not one hop from other indies, and are not near active cities
-    const routeIdsInRailroad = new Set(
-      railroadToExpand.routes.map((re) => re.key)
-    );
-    const possibleRoutes = new Set(
-      [...routesSuperset].filter(
-        (r) =>
-          !routeIdsInRailroad.has(r) &&
-          routesOneHopAwayFromIndies.has(r) &&
-          routesNotNearActiveCities.has(r)
-      )
-    );
-
-    const routeToAdd = randomArrayItem([...possibleRoutes]);
+    const routeToAdd = randomArrayItem(possibleRoutes);
     if (routeToAdd != null) {
       const cap = indieCaps.get(randomRailroadName) ?? LARGEST_RR_ROUTE_COUNT;
       if (railroadToExpand.routes.length >= cap) continue;

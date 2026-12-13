@@ -137,6 +137,7 @@ Phases are `waiting_for_players` → `setup` → `play` → `game-end` (`src/sto
 
 1. Market countdowns tick, expired contracts are replaced, and maybe one new countdown starts (`advanceMarketExpirations`; chance and guarantee constants in `Contract.ts` and `marketExpiration.ts`). This does nothing until the Market has opened.
 2. Independent railroads grow (`growIndependentRailroads`), except at the first round end, which only sets `ctx.round` to 1. They never take a mountainous route of length 4 or more.
+   A railroad can't grow onto a route that ends within one hop of another railroad's cities, so a new game's starting railroads (`initializeIndependentRailroads`, one route each) are drawn again until at least `MIN_GROWABLE_RAILROADS_AT_START` (3) of them have room to grow. Without that, about 1% of layouts were a cluster where none could ever grow.
 3. `G.roundReport` is built by diffing the state before and after (`roundReport.ts`).
 4. If someone took Go first next round, `ctx.playOrder` is rotated so they lead (`rotatedToStart`), and `G.goFirstNextRound` is cleared.
 5. If any player has `GAME_END_TIES` (40) or more ties from contracts (`contractTies`), `G.gameEndReached` is set, and `endTurn` (`events.ts`) moves the game to `game-end`. Because the check runs only at a round's end, everyone finishes the round first.
