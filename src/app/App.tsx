@@ -7,7 +7,7 @@ import { LobbyScreen } from '../components/LobbyScreen';
 import { WaitingForPlayersScreen } from '../components/WaitingForPlayersScreen';
 import { useGameStore } from '../stores/gameStore';
 import { useLobbyStore } from '../stores/lobbyStore';
-import type { GameState, GameContext } from '../stores/gameStore';
+import type { GameState, GameContext, PlayerProps } from '../stores/gameStore';
 import {
   createNewGame,
   gameExists,
@@ -18,7 +18,9 @@ import {
   loadGameState,
   updateLastModifiedCache,
   getCachedLastModified,
+  getBaseState,
   onSaveConflict,
+  onSaveMerged,
   isSupportedGameMetadata,
   isDeviceInGame,
 } from '../utils/gameManager';
@@ -26,6 +28,8 @@ import { checkPhaseTransition } from '../stores/phaseManager';
 import { initializeIndependentRailroads } from '../independentRailroads';
 import { getPlayerAvatarColorForIndex } from '../utils/playerAvatar';
 import { newPlayerProps } from '../stores/playerDefaults';
+import { serializeState, type SerializedState } from '../utils/stateSerialization';
+import { cargoOnlyChanges, mergeIncomingState, mergeSavedState } from '../utils/stateMerge';
 
 const NOT_PLAYING_MESSAGE = 'This device is not playing this game.';
 const REMOVED_FROM_GAME_MESSAGE = 'The host removed you from this game. You can join again with the code.';
@@ -223,6 +227,47 @@ const AppContent = (): React.ReactElement => {
 
     const adapter = storage.getStorageAdapter();
 
+    /** The store's game state, as it would be saved. */
+    const storeState = (): SerializedState => {
+      const { G, ctx } = useGameStore.getState();
+      return serializeState(G as unknown as Record<string, unknown>, ctx as unknown as Record<string, unknown>);
+    };
+
+    /**
+     * Put a state into the store. When it differs only in cargo, just the cargo changes, so the
+     * rest of the store (and Undo) is untouched.
+     */
+    const putInStore = (next: SerializedState): void => {
+      useGameStore.setState((current) => {
+        const cargo = cargoOnlyChanges(
+          serializeState(current.G as unknown as Record<string, unknown>, current.ctx as unknown as Record<string, unknown>),
+          next
+        );
+        if (cargo) {
+          if (cargo.size === 0) return {};
+          const players = current.G.players.map(([id, props]) =>
+            cargo.has(id) ? [id, { ...props, cargo: cargo.get(id) as PlayerProps['cargo'] }] : [id, props]
+          ) as GameState['players'];
+          return { G: { ...current.G, players } };
+        }
+        const newG = next.G as unknown as GameState;
+        const newCtx = next.ctx as unknown as GameContext;
+        // Preserve hasMovedThisTurn when the update is for the same turn (e.g. our own save echoed back), so Undo stays enabled.
+        // A player who goes first next round right after ending the round keeps currentPlayer,
+        // so compare the turn and play-order position too.
+        const turnChanged =
+          newCtx.currentPlayer !== current.ctx.currentPlayer ||
+          newCtx.turn !== current.ctx.turn ||
+          newCtx.playOrderPos !== current.ctx.playOrderPos;
+        return {
+          G: newG,
+          ctx: newCtx,
+          turnStartSnapshot: turnChanged ? structuredClone({ G: newG, ctx: newCtx }) : current.turnStartSnapshot,
+          hasMovedThisTurn: turnChanged ? false : current.hasMovedThisTurn,
+        };
+      });
+    };
+
     // Apply a newer stored state: from a realtime update, or after this device's save lost to
     // another device's (onSaveConflict).
     const applyStoredState = async (
@@ -247,28 +292,24 @@ const AppContent = (): React.ReactElement => {
           }
         }
 
-        // Update Zustand store with remote state.
-        // Preserve hasMovedThisTurn when the update is for the same turn (e.g. our own save echoed back), so Undo stays enabled.
-        useGameStore.setState((current) => {
-          const newG = state.G as GameState;
-          const newCtx = state.ctx as GameContext;
-          // A player who goes first next round right after ending the round keeps currentPlayer,
-          // so compare the turn and play-order position too.
-          const turnChanged =
-            newCtx.currentPlayer !== current.ctx.currentPlayer ||
-            newCtx.turn !== current.ctx.turn ||
-            newCtx.playOrderPos !== current.ctx.playOrderPos;
-          return {
-            G: newG,
-            ctx: newCtx,
-            turnStartSnapshot: turnChanged ? structuredClone({ G: newG, ctx: newCtx }) : current.turnStartSnapshot,
-            hasMovedThisTurn: turnChanged ? false : current.hasMovedThisTurn,
-          };
-        });
+        const incoming = state as SerializedState;
+        const { state: next, caughtUp } = mergeIncomingState(
+          storeState(),
+          getBaseState(currentGameCode),
+          incoming
+        );
+        if (!caughtUp) {
+          // Another device recorded cargo while this one's moves are still being saved: keep
+          // both. The saves merge the same way when they land, which moves the cached version.
+          putInStore(next);
+          if (lastModified) lastAppliedTimestampRef.current = lastModified;
+          return;
+        }
+        putInStore(incoming);
 
         // Update last_modified cache and our tracking ref
         if (lastModified) {
-          updateLastModifiedCache(currentGameCode, lastModified);
+          updateLastModifiedCache(currentGameCode, lastModified, incoming);
           lastAppliedTimestampRef.current = lastModified;
         }
 
@@ -297,9 +338,17 @@ const AppContent = (): React.ReactElement => {
       }
     });
 
+    // A save that was merged with another device's cargo (or into its state): show what was stored.
+    const stopMerges = onSaveMerged((code, made, saved) => {
+      if (code !== normalizeGameCode(currentGameCode)) return;
+      const next = mergeSavedState(storeState(), made, saved);
+      if (next) putInStore(next);
+    });
+
     // Cleanup subscription on unmount or when game changes
     return () => {
       stopConflicts();
+      stopMerges();
       if (typeof unsubscribe === 'function') {
         unsubscribe();
         console.info('[App] Unsubscribed from real-time updates for game:', currentGameCode);

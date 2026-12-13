@@ -15,6 +15,7 @@ import { DeliveryReceipt } from './DeliveryReceipt';
 import { LoansSheet } from './LoansSheet';
 import { ActionsSheet } from './ActionsSheet';
 import { EnginesPanel } from './EnginesPanel';
+import { EngineSheet } from './EngineSheet';
 import { formatMoney } from '../utils/money';
 import { RadioOption, Sheet } from './Sheet';
 import { EditPlaytestDialog } from './EditPlaytestDialog';
@@ -206,24 +207,6 @@ describe('ActionsSheet', () => {
     expect(screen.queryByText('Not enough cash')).toBeNull();
   });
 
-  test("an engine the player is short for shows the shortfall, and its row can't be pressed", () => {
-    render(
-      <ActionsSheet
-        G={G}
-        playerID="0"
-        player={player({ cash: 0 })}
-        moves={{} as Moves}
-        initialView="engine"
-        onNewPrivateContract={() => {}}
-        onClose={() => {}}
-      />
-    );
-    // Opened straight on Buy an engine, so Close is the only button: no Back, and no rows to press.
-    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Close']);
-    expect(screen.getAllByText(/short$/).length).toBeGreaterThan(0);
-    expect(screen.queryByRole('button', { name: 'Loans' })).toBeNull();
-  });
-
   test("Enter in the track field pays, and doesn't submit the game page's form (+M or End Turn)", () => {
     const payForTrack = vi.fn(() => true);
     const onSubmit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
@@ -323,19 +306,19 @@ describe('ActionsSheet', () => {
 });
 
 describe('EnginesPanel', () => {
-  test("tapping an engine's name opens Buy an engine; cargo shows its icon and name", () => {
-    const onBuyEngine = vi.fn();
+  test("tapping an engine's name opens the engine sheet; cargo shows its icon and name", () => {
+    const onOpenEngines = vi.fn();
     render(
       <EnginesPanel
         player={player({ engines: ['john-bull', 'mogul'], cargo: ['coal', null] })}
         playerID="0"
         canEdit
         onSetCargo={() => true}
-        onBuyEngine={onBuyEngine}
+        onOpenEngines={onOpenEngines}
       />
     );
     fireEvent.click(screen.getByRole('button', { name: '2-4-0 John Bull' }));
-    expect(onBuyEngine).toHaveBeenCalled();
+    expect(onOpenEngines).toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Light engine cargo: Coal' })).toHaveTextContent('Coal');
     expect(screen.getByRole('button', { name: 'Dark engine cargo: none' })).toHaveTextContent('Set cargo');
   });
@@ -365,7 +348,7 @@ describe('EnginesPanel', () => {
     expect(onSetCargo).toHaveBeenLastCalledWith(0, null);
   });
 
-  test("a cargo picker left open when the turn ends doesn't come back next turn", () => {
+  test("a cargo picker left open when cargo can no longer be recorded doesn't come back", () => {
     const props = { player: player(), playerID: '0', onSetCargo: () => true };
     const { rerender } = render(<EnginesPanel {...props} canEdit />);
     fireEvent.click(screen.getByRole('button', { name: /Light engine cargo/ }));
@@ -376,9 +359,68 @@ describe('EnginesPanel', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  test('without onBuyEngine, engine names are plain text', () => {
+  test('without onOpenEngines, engine names are plain text', () => {
     render(<EnginesPanel player={player()} playerID="0" canEdit={false} onSetCargo={() => true} />);
     expect(screen.queryByRole('button')).toBeNull();
+  });
+});
+
+describe('EngineSheet', () => {
+  const props = {
+    playerID: '0',
+    onBuyEngine: () => true,
+    onSetCargo: () => true,
+    onClose: () => {},
+  };
+
+  test("off turn, it opens with the engines' cargo to set, and the engines to buy can't be pressed", () => {
+    const onSetCargo = vi.fn(() => true);
+    const onBuyEngine = vi.fn(() => true);
+    render(
+      <EngineSheet
+        {...props}
+        player={player({ engines: ['john-bull', 'mogul'], cargo: ['coal', null], cash: 99000 })}
+        canAct={false}
+        canSetCargo
+        onSetCargo={onSetCargo}
+        onBuyEngine={onBuyEngine}
+      />
+    );
+    const sheet = screen.getByRole('dialog', { name: 'Your engines' });
+    const cargo = within(sheet).getByRole('region', { name: 'Cargo' });
+    fireEvent.click(within(cargo).getByRole('button', { name: 'Dark engine cargo: none' }));
+    // The cargo picker opens over the engine sheet, which is still there when it closes.
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Dark 2-6-0 Mogul cargo' })).getByRole('button', { name: 'Wine' }));
+    expect(onSetCargo).toHaveBeenLastCalledWith(1, 'wine');
+    expect(screen.getByRole('dialog', { name: 'Your engines' })).toBeInTheDocument();
+
+    const buy = within(sheet).getByRole('region', { name: 'Buy an engine' });
+    expect(within(buy).queryAllByRole('button')).toEqual([]);
+    expect(within(buy).getByText('You can buy an engine on your turn.')).toBeInTheDocument();
+  });
+
+  test('on the turn, an engine buys on a tap and closes the sheet; one the player is short for shows the shortfall', () => {
+    const onBuyEngine = vi.fn(() => true);
+    const onClose = vi.fn();
+    const { rerender } = render(
+      <EngineSheet {...props} player={player({ cash: 0 })} canAct canSetCargo onBuyEngine={onBuyEngine} onClose={onClose} />
+    );
+    const buy = screen.getByRole('region', { name: 'Buy an engine' });
+    expect(within(buy).queryAllByRole('button')).toEqual([]);
+    expect(within(buy).getAllByText(/short$/).length).toBeGreaterThan(0);
+    expect(screen.queryByText('You can buy an engine on your turn.')).toBeNull();
+
+    rerender(<EngineSheet {...props} player={player({ cash: 99000 })} canAct canSetCargo onBuyEngine={onBuyEngine} onClose={onClose} />);
+    fireEvent.click(within(screen.getByRole('region', { name: 'Buy an engine' })).getAllByRole('button')[0]);
+    expect(onBuyEngine).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('at game end, cargo is shown but not editable', () => {
+    render(<EngineSheet {...props} player={player({ cargo: ['coal', null] })} canAct={false} canSetCargo={false} />);
+    const cargo = screen.getByRole('region', { name: 'Cargo' });
+    expect(within(cargo).queryByRole('button', { name: /cargo:/ })).toBeNull();
+    expect(cargo).toHaveTextContent('Coal');
   });
 });
 

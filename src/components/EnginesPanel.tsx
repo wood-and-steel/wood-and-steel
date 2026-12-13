@@ -9,11 +9,11 @@ export interface EnginesPanelProps {
   player: PlayerProps;
   /** The player's seat, for their token colors. */
   playerID: string;
-  /** Cargo can be recorded only on the player's own turn; otherwise it's shown read-only. */
+  /** Whether cargo can be recorded (the player's own engines, during play); otherwise it's shown read-only. */
   canEdit: boolean;
   onSetCargo: (slot: EngineSlot, commodity: string | null) => boolean;
-  /** Opens the Buy an engine sheet when the player taps an engine's name; omit to make the names plain text. */
-  onBuyEngine?: () => void;
+  /** Opens the engine sheet when the player taps an engine's name; omit to make the names plain text. */
+  onOpenEngines?: () => void;
   /** The list's accessible name; another player's card names it for them. */
   label?: string;
 }
@@ -28,13 +28,13 @@ export function EnginesPanel({
   playerID,
   canEdit,
   onSetCargo,
-  onBuyEngine,
+  onOpenEngines,
   label = "Your engines",
 }: EnginesPanelProps): React.ReactElement {
   const hasServiceYard = player.upgrades.includes("service-yard");
   /** The engine whose cargo sheet is open, if any. */
   const [pickingSlot, setPickingSlot] = React.useState<EngineSlot | null>(null);
-  // A picker from a finished turn must not come back on the player's next turn.
+  // A picker left open when cargo can no longer be recorded (the game ended) must not come back.
   React.useEffect(() => {
     if (!canEdit) setPickingSlot(null);
   }, [canEdit]);
@@ -66,8 +66,8 @@ export function EnginesPanel({
               <EngineSlotIcon playerID={playerID} avatarColor={player.avatarColor} slot={slot} label={`${SLOT_NAMES[slot]} engine`} />
             </span>
             <span className="engines__type">
-              {onBuyEngine ? (
-                <button type="button" className={`plainButton ${nameClass} engines__name--button`} onClick={onBuyEngine}>
+              {onOpenEngines ? (
+                <button type="button" className={`plainButton ${nameClass} engines__name--button`} onClick={onOpenEngines}>
                   {name}
                 </button>
               ) : (

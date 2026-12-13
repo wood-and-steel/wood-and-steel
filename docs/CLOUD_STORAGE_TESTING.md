@@ -14,6 +14,7 @@ This document describes how to test the cloud storage features: real-time sync a
 
 - `last_modified` is the version of a game's **state**. The server sets it, and it moves forward only when the state changes. Metadata changes (seats, names) leave it alone.
 - A device saves with the version its state is based on. The save is a conditional update: if another device saved first, nothing is written, the save returns false, and the device catches up with the stored state (`onSaveConflict` in `gameManager.ts`, applied by `App.tsx`).
+- The exception is cargo, which a player can record for their own engines off turn, while the current player is moving. When one side of the race changed only cargo, the two are merged instead (`src/utils/stateMerge.ts`): the save queue merges and saves again (`onSaveMerged`, applied by `App.tsx`), saves queued behind it keep the merge, and a realtime update that only changes cargo is added to this device's moves still on their way, rather than replacing them. So neither the cargo nor the current player's move is lost. Any other change made off turn would bring back the race, so cargo stays the only one.
 - One device's saves run one at a time, in order (`saveGameState` queues them), so back-to-back moves don't conflict with each other.
 - Metadata updates (`updateGameMetadata`) write only if the metadata is unchanged since they read it, and retry otherwise, so two devices joining at once both get seats.
 - New games are inserted, never upserted, so a new game can't replace an existing one with the same code.

@@ -211,6 +211,16 @@ describe('cargo', () => {
     expect(me().cargo).toEqual([null, null]);
     expect(ledger()).toBeUndefined();
   });
+
+  test("a player records their own cargo off turn, and it isn't a move of the current turn", () => {
+    useGameStore.setState({ hasMovedThisTurn: false });
+    expect(setCargo(0, 'wine', '1')).toBe(true);
+    expect(them().cargo).toEqual(['wine', null]);
+    expect(me().cargo).toEqual([null, null]);
+    expect(useGameStore.getState().hasMovedThisTurn).toBe(false);
+    expect(setCargo(1, 'wine', '1')).toBe(false);
+    expect(setCargo(0, 'wine', '9')).toBe(false);
+  });
 });
 
 describe('fulfilling a contract', () => {
@@ -360,6 +370,14 @@ describe('the turn', () => {
     useGameStore.getState().undoCurrentTurn();
     expect(me()).toMatchObject({ cash: 10000, debt: 0, engines: ['john-bull', null] });
     expect(ledger()).toBeUndefined();
+  });
+
+  test("Undo leaves the cargo another player recorded off turn, and undoes the current player's", () => {
+    setCargo(0, 'coal');
+    setCargo(0, 'wine', '1');
+    useGameStore.getState().undoCurrentTurn();
+    expect(me().cargo).toEqual([null, null]);
+    expect(them().cargo).toEqual(['wine', null]);
   });
 
   test('the money log belongs to the current player', () => {

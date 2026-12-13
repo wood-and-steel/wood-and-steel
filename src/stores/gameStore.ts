@@ -199,6 +199,16 @@ const storeImpl = (
       return;
     }
     const restored = cloneState(turnStartSnapshot);
+    // Other players record their own cargo off turn; undoing this turn leaves theirs as it is now.
+    const cargoNow = new Map(state.G.players.map(([id, props]) => [id, props.cargo]));
+    restored.G = {
+      ...restored.G,
+      players: restored.G.players.map(([id, props]) =>
+        id !== restored.ctx.currentPlayer && cargoNow.has(id)
+          ? [id, { ...props, cargo: structuredClone(cargoNow.get(id)!) }]
+          : [id, props]
+      ) as GameState['players'],
+    };
     set({
       G: restored.G,
       ctx: restored.ctx,

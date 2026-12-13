@@ -21,9 +21,10 @@ export interface PlayerBoardProps {
   onToggleFulfilled: (contractID: string) => void;
   /** Opens the claim sheet for an open market contract, when they tap it (on their turn or not). */
   onClaimContract?: (contractID: string) => void;
+  /** Records the player's own cargo, on their turn or not. */
   onSetCargo?: (slot: EngineSlot, commodity: string | null) => boolean;
-  /** Opens the Buy an engine sheet, when the player taps one of their engines' names. */
-  onOpenBuyEngine?: () => void;
+  /** Opens the engine sheet (cargo, and buying an engine), when the player taps one of their engines (on their turn or not). */
+  onOpenEngines?: () => void;
 }
 
 /**
@@ -40,7 +41,7 @@ export function PlayerBoard({
   onToggleFulfilled,
   onClaimContract,
   onSetCargo,
-  onOpenBuyEngine,
+  onOpenEngines,
 }: PlayerBoardProps): React.ReactElement | null {
   const effectivePlayerID = playerID ?? ctx.currentPlayer;
   const activePlayer = G.players.find(([key]) => key === effectivePlayerID);
@@ -50,7 +51,8 @@ export function PlayerBoard({
   if (!activePlayer) return null;
 
   const [key, playerProps] = activePlayer;
-  const canAct = isPlayerTurn && playerID === key;
+  // Cargo is the one thing a player records off turn too (see gameActions.setCargo).
+  const canSetCargo = currentPhase === "play" && playerID === key;
 
   // The choice itself is in the starting cities sheet (Board), which opens on the player's turn.
   const setupStatus = (): string => {
@@ -92,9 +94,9 @@ export function PlayerBoard({
                 <EnginesPanel
                   player={playerProps}
                   playerID={key}
-                  canEdit={canAct}
+                  canEdit={canSetCargo}
                   onSetCargo={(slot, commodity) => onSetCargo?.(slot, commodity) ?? false}
-                  onBuyEngine={canAct ? onOpenBuyEngine : undefined}
+                  onOpenEngines={playerID === key ? onOpenEngines : undefined}
                 />
               </section>
               <section className="infoSection" aria-label="Your contracts">

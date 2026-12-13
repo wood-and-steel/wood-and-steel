@@ -53,7 +53,8 @@ export interface Moves {
   payForTrack: (amount: number) => boolean;
   buyEngine: (slot: EngineSlot, engineType: EngineTypeId) => boolean;
   buyUpgrade: (upgrade: UpgradeKey, choice?: string) => boolean;
-  setCargo: (slot: EngineSlot, commodity: string | null) => boolean;
+  /** `playerID` records a player's own cargo off turn; the current player's when omitted. */
+  setCargo: (slot: EngineSlot, commodity: string | null, playerID?: string) => boolean;
   goFirstNextRound: () => boolean;
   setWestCoastFirst: (playerID: string | null) => boolean;
   setPlayerBoard: (
@@ -114,7 +115,7 @@ export function createMoves(
 
     buyUpgrade: (upgrade, choice) => buyUpgrade(upgrade, choice),
 
-    setCargo: (slot, commodity) => setCargo(slot, commodity),
+    setCargo: (slot, commodity, playerID) => setCargo(slot, commodity, playerID),
 
     goFirstNextRound: () => goFirstNextRound(),
 

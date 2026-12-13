@@ -9,6 +9,7 @@ import { CloudUnavailableError } from './storage/cloudErrors';
 import type { StorageAdapter, GameListItem } from './storage/storageAdapter';
 import { serializeState } from './stateSerialization';
 import type { SerializedState } from './stateSerialization';
+import { mergeCargoChanges, sameState } from './stateMerge';
 import { PLAYER_AVATAR_COLORS } from './playerAvatar';
 import type { GameState, GameContext } from '../stores/gameStore';
 
@@ -344,7 +345,7 @@ export async function createNewGame(options: CreateNewGameOptions): Promise<stri
 
       setCurrentGameCode(code);
       if (result.lastModified) {
-        advanceLastModified(code, result.lastModified);
+        advanceLastModified(code, result.lastModified, initialState);
       }
       console.info(
         `[${operation}] Created new game with code:`,
@@ -371,31 +372,57 @@ export async function createNewGame(options: CreateNewGameOptions): Promise<stri
 const lastModifiedCache = new Map<string, string>();
 
 /**
+ * Per game, the stored state at the cached version, when this device knows it. A save that
+ * loses a race is merged against it (see stateMerge); without it the save is just refused.
+ */
+const baseStates = new Map<string, SerializedState>();
+
+/**
  * Per game, counts how often this device's state was replaced by a stored state it didn't save
  * (a load, another device's update, catching up after a conflict). Saves made from the same
  * replacement form one chain: each expects the version the one before it produced.
  */
 const baseGenerations = new Map<string, number>();
 
+/** How many times one save is merged with a newer stored state and tried again. */
+const MAX_MERGES_PER_SAVE = 3;
+
 /** How a queued save ended, for the save queued after it. */
 interface SaveLink {
   saved: boolean;
   /** The stored version this device's state is based on after this save. */
   version: string | null;
+  /** The stored state at `version`, as far as this device knows; null if it doesn't. */
+  stored: SerializedState | null;
   /** Refused because the stored state moved on; later saves in the same chain are stale too. */
   stale: boolean;
 }
 
-/** Per game, the last save queued. Saves run one at a time, in the order they're made. */
-const lastQueuedSave = new Map<string, { generation: number; link: Promise<SaveLink> }>();
+/** Per game, the last save queued, with the state it saves. Saves run one at a time, in the order they're made. */
+const lastQueuedSave = new Map<
+  string,
+  { generation: number; link: Promise<SaveLink>; state: SerializedState }
+>();
 
-/** Move the cached version forward; true if `lastModified` was newer than what was cached. */
-function advanceLastModified(normalizedCode: string, lastModified: string): boolean {
+/**
+ * Move the cached version forward, with the stored state at that version (null if not known);
+ * true if `lastModified` was newer than what was cached.
+ */
+function advanceLastModified(
+  normalizedCode: string,
+  lastModified: string,
+  state: SerializedState | null
+): boolean {
   const current = lastModifiedCache.get(normalizedCode);
   if (current && Date.parse(lastModified) <= Date.parse(current)) {
     return false;
   }
   lastModifiedCache.set(normalizedCode, lastModified);
+  if (state) {
+    baseStates.set(normalizedCode, structuredClone(state));
+  } else {
+    baseStates.delete(normalizedCode);
+  }
   return true;
 }
 
@@ -417,10 +444,29 @@ export function onSaveConflict(listener: SaveConflictListener): () => void {
 }
 
 /**
+ * Called when a save was merged with another device's save before it landed: `made` is the
+ * state this device saved, `saved` what was stored instead (made plus the other device's cargo,
+ * or the other device's state plus this one's cargo).
+ */
+export type SaveMergeListener = (code: string, made: SerializedState, saved: SerializedState) => void;
+
+const saveMergeListeners = new Set<SaveMergeListener>();
+
+/** Hear about saves that were merged with another device's save. Returns a function that stops listening. */
+export function onSaveMerged(listener: SaveMergeListener): () => void {
+  saveMergeListeners.add(listener);
+  return () => {
+    saveMergeListeners.delete(listener);
+  };
+}
+
+/**
  * Save the game's state (its metadata is left alone). Saves for a game run in the order they're
- * made. Each lands only if the stored state is still the version this device last saw; if another
- * device saved first, nothing is written, this returns false, and onSaveConflict listeners get
- * the stored state so this device can catch up.
+ * made. Each lands only if the stored state is still the version this device last saw. If another
+ * device saved first and one of the two changed only cargo, the two are merged
+ * (stateMerge.mergeCargoChanges), the merge is saved, and onSaveMerged listeners hear of it.
+ * Otherwise nothing is written, this returns false, and onSaveConflict listeners get the stored
+ * state so this device can catch up.
  */
 export async function saveGameState(
   code: string,
@@ -469,6 +515,9 @@ export async function saveGameState(
   const previous = lastQueuedSave.get(normalizedCode);
   const chained = previous?.generation === generation;
   const base = lastModifiedCache.get(normalizedCode) ?? null;
+  const baseState = baseStates.get(normalizedCode) ?? null;
+  // The state this one was made from: the one the save before it saves, or the stored state.
+  const madeFrom = chained && previous ? previous.state : baseState;
 
   const link = (async (): Promise<SaveLink> => {
     const before = previous ? await previous.link : null;
@@ -479,12 +528,12 @@ export async function saveGameState(
         );
         return before;
       }
-      return writeGameState(normalizedCode, state, before.version);
+      return writeGameState(normalizedCode, state, madeFrom, before.version, before.stored);
     }
-    return writeGameState(normalizedCode, state, base);
+    return writeGameState(normalizedCode, state, madeFrom, base, baseState);
   })();
 
-  const queued = { generation, link };
+  const queued = { generation, link, state };
   lastQueuedSave.set(normalizedCode, queued);
   void link.then(() => {
     if (lastQueuedSave.get(normalizedCode) === queued) {
@@ -494,44 +543,84 @@ export async function saveGameState(
   return (await link).saved;
 }
 
-/** One queued save, expecting the stored state to be `expectedLastModified`. Never throws. */
+/**
+ * One queued save of `state`, made from `madeFrom`, expecting the stored state to be
+ * `expectedLastModified`, which is `storedAtExpected` when known. Never throws.
+ */
 async function writeGameState(
   normalizedCode: string,
   state: SerializedState,
-  expectedLastModified: string | null
+  madeFrom: SerializedState | null,
+  expectedLastModified: string | null,
+  storedAtExpected: SerializedState | null
 ): Promise<SaveLink> {
   const operation = 'saveGameState';
+  let candidate = state;
+  let expected = expectedLastModified;
+  let expectedState = storedAtExpected;
+
+  // An earlier save in this chain was merged with another device's: bring that along, or this
+  // save would undo it.
+  if (madeFrom && expectedState && madeFrom !== expectedState && !sameState(madeFrom, expectedState)) {
+    const merged = mergeCargoChanges(state, madeFrom, expectedState);
+    if (!merged) {
+      console.warn(
+        `[${operation}] Game "${normalizedCode}": this save can't be merged with the one stored before it; dropped.`
+      );
+      return { saved: false, version: expected, stored: expectedState, stale: true };
+    }
+    candidate = merged;
+  }
 
   try {
-    const result = await getAdapter().saveGame(normalizedCode, state, expectedLastModified);
+    for (let merges = 0; ; merges++) {
+      const result = await getAdapter().saveGame(normalizedCode, candidate, expected);
 
-    if (result.success) {
-      if (result.lastModified) {
-        advanceLastModified(normalizedCode, result.lastModified);
+      if (result.success) {
+        if (result.lastModified) {
+          advanceLastModified(normalizedCode, result.lastModified, candidate);
+        }
+        if (candidate !== state) {
+          notifySaveMerged(normalizedCode, state, candidate);
+        }
+        return { saved: true, version: result.lastModified ?? expected, stored: candidate, stale: false };
       }
-      return { saved: true, version: result.lastModified ?? expectedLastModified, stale: false };
-    }
 
-    if (result.conflict) {
-      console.warn(
-        `[${operation}] Game "${normalizedCode}" was saved by another device first; this save was not applied.`
-      );
-      const { currentState, lastModified } = result;
-      if (currentState && lastModified) {
-        for (const listener of saveConflictListeners) {
-          try {
-            listener(normalizedCode, currentState, lastModified);
-          } catch (e) {
-            console.error(`[${operation}] Save conflict listener failed:`, (e as Error).message);
+      if (result.conflict) {
+        const { currentState, lastModified } = result;
+        // Another device saved first. If one of the two changed only cargo, merge and try again.
+        const merged =
+          currentState && lastModified && expectedState && merges < MAX_MERGES_PER_SAVE
+            ? mergeCargoChanges(candidate, expectedState, currentState)
+            : null;
+        if (merged && currentState && lastModified) {
+          console.info(
+            `[${operation}] Game "${normalizedCode}" was saved by another device first; merging the cargo and saving again.`
+          );
+          candidate = merged;
+          expected = lastModified;
+          expectedState = currentState;
+          continue;
+        }
+        console.warn(
+          `[${operation}] Game "${normalizedCode}" was saved by another device first; this save was not applied.`
+        );
+        if (currentState && lastModified) {
+          for (const listener of saveConflictListeners) {
+            try {
+              listener(normalizedCode, currentState, lastModified);
+            } catch (e) {
+              console.error(`[${operation}] Save conflict listener failed:`, (e as Error).message);
+            }
           }
         }
       }
+      // Refused (conflict, or the game is gone): later saves from the same state are stale.
+      // Failed otherwise (e.g. network): the stored state didn't move, so later saves, which
+      // include this one's change, can still expect the same version.
+      const stale = result.conflict === true || result.notFound === true;
+      return { saved: false, version: expected, stored: expectedState, stale };
     }
-    // Refused (conflict, or the game is gone): later saves from the same state are stale.
-    // Failed otherwise (e.g. network): the stored state didn't move, so later saves, which
-    // include this one's change, can still expect the same version.
-    const stale = result.conflict === true || result.notFound === true;
-    return { saved: false, version: expectedLastModified, stale };
   } catch (e) {
     const err = e as Error;
     console.error(
@@ -539,7 +628,17 @@ async function writeGameState(
       err.message
     );
     console.error(`[${operation}] Error details:`, e);
-    return { saved: false, version: expectedLastModified, stale: false };
+    return { saved: false, version: expected, stored: expectedState, stale: false };
+  }
+}
+
+function notifySaveMerged(normalizedCode: string, made: SerializedState, saved: SerializedState): void {
+  for (const listener of saveMergeListeners) {
+    try {
+      listener(normalizedCode, made, saved);
+    } catch (e) {
+      console.error('[saveGameState] Save merge listener failed:', (e as Error).message);
+    }
   }
 }
 
@@ -552,17 +651,24 @@ export function clearLastModifiedCache(code: string): void {
   if (isValidGameCode(code)) {
     const normalizedCode = normalizeGameCode(code);
     lastModifiedCache.delete(normalizedCode);
+    baseStates.delete(normalizedCode);
   }
 }
 
+/** The stored state this device's state is based on (at getCachedLastModified's version), if known. */
+export function getBaseState(code: string): SerializedState | null {
+  return isValidGameCode(code) ? baseStates.get(normalizeGameCode(code)) ?? null : null;
+}
+
 /**
- * Call after putting a stored state from elsewhere (realtime, a conflict) into the store.
- * Ignores versions that aren't newer, such as the echo of this device's own save.
+ * Call after putting a stored state from elsewhere (realtime, a conflict) into the store, with
+ * that state when it's known. Ignores versions that aren't newer, such as the echo of this
+ * device's own save.
  */
-export function updateLastModifiedCache(code: string, lastModified: string): void {
+export function updateLastModifiedCache(code: string, lastModified: string, state: SerializedState | null = null): void {
   if (isValidGameCode(code) && lastModified) {
     const normalizedCode = normalizeGameCode(code);
-    if (advanceLastModified(normalizedCode, lastModified)) {
+    if (advanceLastModified(normalizedCode, lastModified, state)) {
       startNewSaveChain(normalizedCode);
     }
   }
@@ -594,7 +700,7 @@ export async function loadGameState(
 
     if (state) {
       if (lastModified) {
-        advanceLastModified(normalizedCode, lastModified);
+        advanceLastModified(normalizedCode, lastModified, state as SerializedState);
       }
       startNewSaveChain(normalizedCode);
     }

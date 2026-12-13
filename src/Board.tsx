@@ -7,6 +7,7 @@ import { PrivateContractOfferSheet } from './components/PrivateContractOfferShee
 import { EditPlaytestDialog } from './components/EditPlaytestDialog';
 import { LoansSheet } from './components/LoansSheet';
 import { ActionsSheet } from './components/ActionsSheet';
+import { EngineSheet } from './components/EngineSheet';
 import { DeliveryReceipt } from './components/DeliveryReceipt';
 import { ClaimSheet } from './components/ClaimSheet';
 import { DiscardSheet } from './components/DiscardSheet';
@@ -45,7 +46,9 @@ export function WoodAndSteelState({
     React.useState(false);
   // Opened from Actions' "Discard and draw new contract": picking an offer replaces the private contract.
   const [replacePrivateContract, setReplacePrivateContract] = React.useState(false);
-  const [openSheet, setOpenSheet] = React.useState<'actions' | 'buyEngine' | 'discard' | null>(null);
+  const [openSheet, setOpenSheet] = React.useState<'actions' | 'discard' | null>(null);
+  // Opened by tapping an engine, on the player's turn or not, so it stays open across turns like a contract's sheet.
+  const [isEngineSheetOpen, setIsEngineSheetOpen] = React.useState(false);
   // Loans opens from the money strip over whatever sheet is open,
   // so it has its own state and the sheet underneath keeps its place.
   const [isLoansOpen, setIsLoansOpen] = React.useState(false);
@@ -101,7 +104,8 @@ export function WoodAndSteelState({
 
   // Turn sheets belong to this turn: when it ends (here or on another device), forget them so
   // they don't reappear on the player's next turn. A contract's sheet (delivery receipt, claim)
-  // can be open off turn too, so it stays open across turns; its button follows the turn.
+  // and the engine sheet can be open off turn too, so they stay open across turns; what they
+  // let the player do follows the turn.
   // A turn is identified by turn and play-order position too: a player who goes first next round
   // after ending the round has two turns in a row and stays the current player.
   const turnKey = `${ctx.turn}:${ctx.playOrderPos}`;
@@ -275,9 +279,8 @@ export function WoodAndSteelState({
               onClose={() => setClaimContractId(null)}
             />
           )}
-          {(openSheet === 'actions' || openSheet === 'buyEngine') && myProps && playerID && isMyTurn && (
+          {openSheet === 'actions' && myProps && playerID && isMyTurn && (
             <ActionsSheet
-              initialView={openSheet === 'buyEngine' ? 'engine' : 'menu'}
               G={G}
               playerID={playerID}
               player={myProps}
@@ -295,6 +298,17 @@ export function WoodAndSteelState({
               market={openMarket}
               onDiscard={moves.deleteContract}
               onClose={() => setOpenSheet(null)}
+            />
+          )}
+          {isEngineSheetOpen && myProps && playerID && (
+            <EngineSheet
+              playerID={playerID}
+              player={myProps}
+              canAct={isMyTurn && currentPhase === 'play'}
+              canSetCargo={currentPhase === 'play'}
+              onBuyEngine={moves.buyEngine}
+              onSetCargo={(slot, commodity) => moves.setCargo(slot, commodity, playerID)}
+              onClose={() => setIsEngineSheetOpen(false)}
             />
           )}
           {receiptContract && myProps && (
@@ -332,8 +346,8 @@ export function WoodAndSteelState({
             }
             onToggleFulfilled={handleToggleFulfilled}
             onClaimContract={handleClaimContract}
-            onSetCargo={moves.setCargo}
-            onOpenBuyEngine={() => setOpenSheet('buyEngine')}
+            onSetCargo={(slot, commodity) => moves.setCargo(slot, commodity, playerID ?? undefined)}
+            onOpenEngines={() => setIsEngineSheetOpen(true)}
           />
         </div>
       </form>

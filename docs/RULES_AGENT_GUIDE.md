@@ -104,8 +104,8 @@ Free actions:
 |---|---|---|
 | Pick up a Commodity | `setCargo` (optional) | The app doesn't know where engines are, so it can't check a pickup. |
 | Claim a Market Contract | `claimMarketContract` | Checks Mogul or better and one claimed contract at a time; stops its countdown and deals a replacement. Optionally records cargo. Doesn't check that the commodity was picked up. |
-| Record Cargo | `setCargo` | Cleared automatically on delivery when it matches. |
-| Undo | `undoCurrentTurn` | Restores the whole turn, including the money log. |
+| Record Cargo | `setCargo` | Cleared automatically on delivery when it matches. A player can also record their own cargo off turn (`setCargo(slot, commodity, playerID)`, from the engine sheet or their engines on Home): the only change made off turn, merged with the current player's saves (docs/CLOUD_STORAGE_TESTING.md, How saves work). |
+| Undo | `undoCurrentTurn` | Restores the whole turn, including the money log, but leaves the cargo other players recorded off turn. |
 
 When a private contract is fulfilled, the app shows offers from `generatePrivateContractOffers()` and the chosen one is added with `addContract`.
 

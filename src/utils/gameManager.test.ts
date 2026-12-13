@@ -10,6 +10,7 @@ import {
   createNewGame,
   getCachedLastModified,
   onSaveConflict,
+  onSaveMerged,
   updateLastModifiedCache,
   getCurrentGameCode,
   gameExists,
@@ -38,7 +39,7 @@ import {
 } from './gameManager';
 import { PLAYER_AVATAR_COLORS } from './playerAvatar';
 import type { GameMetadata } from './gameManager';
-import { useGameStore, type GameContext } from '../stores/gameStore';
+import { useGameStore, type GameContext, type GameState, type PlayerProps } from '../stores/gameStore';
 import {
   generateStartingContract,
   generatePrivateContract,
@@ -49,7 +50,7 @@ import { endTurn as endTurnEvent } from '../stores/events';
 import { checkPhaseTransition } from '../stores/phaseManager';
 import { setStorageAdapter } from './storage';
 import { MemoryStorageAdapter } from './storage/memoryStorageAdapter.testHelper';
-import { startingPlayerBoard } from '../stores/playerDefaults';
+import { newPlayerProps, startingPlayerBoard } from '../stores/playerDefaults';
 
 const TEST_HOST_DEVICE = 'test-host-device';
 const memoryAdapter = new MemoryStorageAdapter();
@@ -1206,5 +1207,73 @@ describe('11. Seat order and colors (waiting screen)', () => {
   test('rejects a color outside the palette, or a device without a seat', async () => {
     expect((await chooseSeatColor(gameCode, 'ana', '#123456')).error).toBe(SeatAssignmentError.INVALID_COLOR);
     expect((await chooseSeatColor(gameCode, 'nobody', PURPLE)).error).toBe(SeatAssignmentError.NOT_JOINED);
+  });
+});
+
+describe('11. Cargo recorded off turn merges with the current player\'s saves', () => {
+  /** A game in play with two players, saved and loaded the way a device starts. */
+  async function gameInPlay(): Promise<{ gameCode: string; G: GameState; ctx: GameContext }> {
+    const gameCode = await createNewGame({ hostDeviceId: TEST_HOST_DEVICE });
+    const loaded = (await loadGameState(gameCode))!;
+    const G = { ...loaded.G, players: [['0', newPlayerProps('Ada')], ['1', newPlayerProps('Ben')]] } as GameState;
+    const ctx = { ...loaded.ctx, phase: 'play' } as GameContext;
+    expect(await saveGameState(gameCode, G, ctx)).toBe(true);
+    return { gameCode, G, ctx };
+  }
+  const withCargo = (G: GameState, id: string, cargo: PlayerProps['cargo']): GameState => ({
+    ...G,
+    players: G.players.map(([pid, p]) => (pid === id ? [pid, { ...p, cargo }] : [pid, p])) as GameState['players'],
+  });
+  const cargoOf = (G: GameState, id: string) => G.players.find(([pid]) => pid === id)![1].cargo;
+
+  test("a move saved after another player recorded cargo keeps both, and merge listeners hear of it", async () => {
+    const { gameCode, G, ctx } = await gameInPlay();
+    const merged = vi.fn();
+    const stop = onSaveMerged(merged);
+
+    // Player 1's device records cargo first.
+    await memoryAdapter.saveGame(gameCode, { G: withCargo(G, '1', ['wine', null]), ctx } as never, getCachedLastModified(gameCode));
+
+    expect(await saveGameState(gameCode, G, { ...ctx, turn: 1 })).toBe(true);
+    stop();
+
+    const stored = (await loadGameState(gameCode))!;
+    expect(stored.ctx.turn).toBe(1);
+    expect(cargoOf(stored.G, '1')).toEqual(['wine', null]);
+    expect(merged).toHaveBeenCalledTimes(1);
+    const [, made, saved] = merged.mock.calls[0];
+    expect(made.ctx.turn).toBe(1);
+    expect(cargoOf(made.G, '1')).toEqual([null, null]);
+    expect(cargoOf(saved.G, '1')).toEqual(['wine', null]);
+  });
+
+  test('cargo recorded off turn after the current player moved keeps the move', async () => {
+    const { gameCode, G, ctx } = await gameInPlay();
+
+    // The current player's device saves turn 5 first.
+    await memoryAdapter.saveGame(gameCode, { G, ctx: { ...ctx, turn: 5 } } as never, getCachedLastModified(gameCode));
+
+    expect(await saveGameState(gameCode, withCargo(G, '1', ['wine', null]), ctx)).toBe(true);
+
+    const stored = (await loadGameState(gameCode))!;
+    expect(stored.ctx.turn).toBe(5);
+    expect(cargoOf(stored.G, '1')).toEqual(['wine', null]);
+  });
+
+  test('saves queued behind a merged save keep the other player\'s cargo', async () => {
+    const { gameCode, G, ctx } = await gameInPlay();
+
+    await memoryAdapter.saveGame(gameCode, { G: withCargo(G, '1', ['wine', null]), ctx } as never, getCachedLastModified(gameCode));
+
+    // Two moves on this device, both made before it heard of the cargo.
+    const results = await Promise.all([
+      saveGameState(gameCode, G, { ...ctx, turn: 1 }),
+      saveGameState(gameCode, G, { ...ctx, turn: 2 }),
+    ]);
+    expect(results).toEqual([true, true]);
+
+    const stored = (await loadGameState(gameCode))!;
+    expect(stored.ctx.turn).toBe(2);
+    expect(cargoOf(stored.G, '1')).toEqual(['wine', null]);
   });
 });

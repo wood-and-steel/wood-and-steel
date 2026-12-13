@@ -71,7 +71,7 @@ All moves go in `src/stores/gameActions.ts` and are listed under `play` in `MOVE
 | `payForTrack(amount)` | Subtracts a $1K multiple, at most current cash |
 | `buyEngine(slot, engineType, tradeIn)` | Enforces one level above the best owned (two with a Hub, +$5K). Applies the trade-in value or replaces the engine on that token. Cargo stays with the token |
 | `buyUpgrade(upgrade, choice?)` | Charges the price and enforces gates (one each; Service Yard unlock; Hub city not taken; region not taken; monopoly commodity not taken). `choice` is the Hub city, the Regional Office region, or the Exchange commodity. The Hub and Regional Office reuse the checks in `claimHubCity` and `claimRegionalOffice` |
-| `setCargo(slot, commodity \| null)` | Records or clears cargo. Free; any time in the player's own turn |
+| `setCargo(slot, commodity \| null, playerID?)` | Records or clears cargo. Free; any time, also off turn for the player's own engines |
 | `setPlayerBoard(playerID, partial)` | Playtest fix-up for any player, from the edit dialog |
 
 Existing moves that change:

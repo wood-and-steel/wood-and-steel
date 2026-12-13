@@ -1094,15 +1094,24 @@ export function upgradeRefusal(
   }
 }
 
-/** Record or clear what an engine carries. Optional bookkeeping: free, and not an action. */
-export function setCargo(slot: EngineSlot, commodity: string | null): boolean {
+/**
+ * Record or clear what an engine carries. Optional bookkeeping: free, and not an action.
+ * `playerID` names whose engine (the current player's when omitted). A player can record their
+ * own cargo off turn too: that is the one change made off turn, and saves merge it with the
+ * current player's moves (utils/stateMerge), so it doesn't count as a move of this turn.
+ */
+export function setCargo(slot: EngineSlot, commodity: string | null, playerID?: string): boolean {
   const { G, ctx } = useGameStore.getState();
   if (!isMoveAllowed('setCargo', ctx)) {
     console.warn('[setCargo] Move not allowed in current phase');
     return false;
   }
-  const player = currentPlayerProps(G, ctx, 'setCargo');
-  if (!player) return false;
+  const owner = playerID ?? ctx.currentPlayer;
+  const player = G.players.find(([id]) => id === owner)?.[1];
+  if (!player) {
+    console.error(`[setCargo] Player "${owner}" not found`);
+    return false;
+  }
   if (!isSlotWithEngine(player, slot)) {
     console.warn('[setCargo] slot must be a token with an engine');
     return false;
@@ -1112,8 +1121,12 @@ export function setCargo(slot: EngineSlot, commodity: string | null): boolean {
     return false;
   }
 
-  useGameStore.setState({ G: withPlayer(G, ctx.currentPlayer, { ...player, cargo: withCargo(player.cargo, slot, commodity) }) });
-  finishMove();
+  useGameStore.setState({ G: withPlayer(G, owner, { ...player, cargo: withCargo(player.cargo, slot, commodity) }) });
+  if (owner === ctx.currentPlayer) {
+    finishMove();
+  } else {
+    saveCurrentGameState();
+  }
   return true;
 }
 
