@@ -3,11 +3,11 @@
  * one-for-one, open contracts can't be fulfilled directly, fulfilled contracts can't be
  * unfulfilled, and Undo restores the start-of-turn tableau.
  */
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { addContract, claimMarketContract, fillMarketTableau, generateMarketContract, toggleContractFulfilled } from './gameActions';
 import { useGameStore } from './gameStore';
 import { endTurn } from './events';
-import { marketAccessDistance } from '../Contract';
+import { fulfilledContractsInOrder, marketAccessDistance } from '../Contract';
 
 const openMarket = () =>
   useGameStore.getState().G.contracts.filter((c) => c.type === 'market' && c.playerID === null);
@@ -59,6 +59,22 @@ describe('market contract tableau', () => {
     expect(openMarket()).toHaveLength(3);
   });
 
+  test('deliveries in the same clock tick still list in the order they were made', () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1000);
+    try {
+      // The newer contract is delivered first, so creation order would list them backwards.
+      const [older, newer] = [...openMarket()].sort((a, b) => a.creationTime - b.creationTime || a.id.localeCompare(b.id));
+      claimMarketContract(newer.id);
+      expect(toggleContractFulfilled(newer.id)).toBe(true);
+      claimMarketContract(older.id);
+      expect(toggleContractFulfilled(older.id)).toBe(true);
+      const { contracts } = useGameStore.getState().G;
+      expect(fulfilledContractsInOrder(contracts, '0').map((c) => c.id)).toEqual([newer.id, older.id]);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
   test('a fulfilled claimed market contract cannot be unfulfilled', () => {
     const [target] = openMarket();
     claimMarketContract(target.id);
@@ -67,6 +83,7 @@ describe('market contract tableau', () => {
     toggleContractFulfilled(target.id);
     expect(useGameStore.getState().G).toBe(before);
     expect(before.contracts.find((c) => c.id === target.id)).toMatchObject({ fulfilled: true, playerID: '0' });
+    expect(before.contracts.find((c) => c.id === target.id)?.fulfilledTime).toEqual(expect.any(Number));
   });
 
   test('a fulfilled private contract cannot be unfulfilled and keeps its active city', () => {

@@ -13,6 +13,8 @@ export interface Contract {
   fulfilled: boolean;
   playerID: string | null;
   creationTime: number;
+  /** Date.now() when it was fulfilled; absent until then, and on contracts fulfilled before this was recorded. */
+  fulfilledTime?: number;
   /** Number of turns the current holder has held it, or null if unassigned. Must be null when playerID is null; may be a non-negative integer when playerID is set. */
   turnsHeld: number | null;
   /** Rounds left before this open market contract leaves the tableau; absent when not expiring. */
@@ -515,6 +517,18 @@ function filterCommoditiesByMinDistance(
  */
 function countFulfilledContracts(G: GameState, playerID: string): number {
   return G.contracts.filter((c) => c.playerID === playerID && c.fulfilled).length;
+}
+
+/**
+ * The player's fulfilled contracts in the order they were fulfilled. Ones fulfilled before
+ * that was recorded come first, oldest first.
+ */
+export function fulfilledContractsInOrder(contracts: readonly Contract[], playerID: string): Contract[] {
+  return contracts
+    .filter((c) => c.playerID === playerID && c.fulfilled)
+    .sort(
+      (a, b) => (a.fulfilledTime ?? -Infinity) - (b.fulfilledTime ?? -Infinity) || a.creationTime - b.creationTime
+    );
 }
 
 /**
