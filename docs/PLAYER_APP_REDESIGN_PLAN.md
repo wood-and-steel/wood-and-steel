@@ -54,7 +54,7 @@ The main app can't import from `src/bots/` or `src/board/` (`botIsolation.test.t
 - From `src/board/playerBoardData.ts`: `ENGINE_TYPES`, `UPGRADES`, `COMMODITY_GROUPS` and their id types.
 - From `src/bots/engine/rulesData.ts`: prices, borrow and repay limits, debt service constants, regions, independent railroad prices, `tradeInValue`, monopoly sizes.
 - From `src/bots/engine/finance.ts`: `serviceOn`, `debtServiceForDelivery`, `deliveryPayment`, `repayOptions`. Rewritten to take plain `{ cash, debt, … }` values instead of `BotRecord`.
-- From `src/bots/engine/costs.ts`: the parts that need no track, such as engine purchase options (next level; two levels with a Hub for $5K more; trade-in), the Service Yard gate, and monopolizable commodities.
+- From `src/bots/engine/costs.ts`: the parts that need no track, such as engine purchase options (anything better than the engine traded in, up to one level above the best; two with a Hub for $5K more; trade-in), the Service Yard gate, and monopolizable commodities.
 - From `src/bots/engine/network.ts`: `cityRegion`.
 - From `src/board/geometry/cityPoints.ts`: city coordinates, for the round report's mini maps. Moved to `src/data/cityPoints.ts` in Stage 4, which is the first to need them; `scripts/trace-routes.py` writes it there.
 
@@ -69,7 +69,7 @@ All moves go in `src/stores/gameActions.ts` and are listed under `play` in `MOVE
 | `borrow(amount)` | Adds $5K multiples to cash and debt |
 | `repay(amount)` | $5K or $10K; only if debt stays at least $15K and cash covers it |
 | `payForTrack(amount)` | Subtracts a $1K multiple, at most current cash |
-| `buyEngine(slot, engineType, tradeIn)` | Enforces one level above the best owned (two with a Hub, +$5K). Applies the trade-in value or replaces the engine on that token. Cargo stays with the token |
+| `buyEngine(slot, engineType, tradeIn)` | Enforces better than the engine traded in and at most one level above the best owned (two with a Hub, +$5K). Applies the trade-in value or replaces the engine on that token. Cargo stays with the token |
 | `buyUpgrade(upgrade, choice?)` | Charges the price and enforces gates (one each; Service Yard unlock; Hub city not taken; region not taken; monopoly commodity not taken). `choice` is the Hub city, the Regional Office region, or the Exchange commodity. The Hub and Regional Office reuse the checks in `claimHubCity` and `claimRegionalOffice` |
 | `setCargo(slot, commodity \| null)` | Records or clears cargo. Free; any time in the player's own turn |
 | `setPlayerBoard(playerID, partial)` | Playtest fix-up for any player, from the edit dialog |

@@ -120,6 +120,14 @@ describe('buying an engine', () => {
     expect(me().cash).toBe(50000 - 7000 - 5000);
   });
 
+  test('the lesser engine may jump past the best, but not past one level above it', () => {
+    setUp({ engines: ['american', 'prairie'], cash: 50000 });
+    expect(buyEngine(1, 'consolidation')).toBe(false); // not better than the Prairie it would replace
+    expect(buyEngine(0, 'mikado')).toBe(false); // two above the best needs a Hub
+    expect(buyEngine(0, 'prairie')).toBe(true); // $14,000 less the American's $2,000
+    expect(me()).toMatchObject({ engines: ['prairie', 'prairie'], cash: 38000 });
+  });
+
   test('an engine bought while owning a John Bull replaces it', () => {
     setUp({ cash: 50000 });
     expect(buyEngine(1, 'american')).toBe(false);

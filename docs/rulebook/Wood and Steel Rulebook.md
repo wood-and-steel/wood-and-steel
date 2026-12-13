@@ -315,8 +315,9 @@ If you are the first player to build track to one of the west coast cities—Van
 
 **Cost:** The Engine's price, less any trade-in.
 
-- You may buy only the Engine one level above the best Engine you own. With the [Hub Upgrade](#hub), you may instead buy two levels above for $5,000 more.
-- If you have one Engine, you may either trade in your Engine or buy a second one with this action. If you have two Engines, you may only trade one of them in.
+- The new Engine must be better than the one it replaces, and at most one level above the best Engine you own. With the [Hub Upgrade](#hub), you may also buy two levels above your best for $5,000 more.
+- So your lesser Engine may jump past your best: with an American and a Prairie, you may trade in the American for a Mogul, Consolidation, Prairie or Pacific, and the Prairie only for a Pacific. With a Hub, either may also become a Mikado.
+- If you have one Engine, you may either trade in your Engine or buy a second one, one level above it (two with a Hub), with this action. If you have two Engines, you may only trade one of them in.
 - **The John Bull can't be kept.** While you own the John Bull, the Engine you buy must replace it. The 2-6-0 Mogul is the first Engine you can buy as a second Engine.
 - When you buy a second Engine, assign it to your darker-colored Engine token and place it in any city in your Network. It may immediately pick up a Commodity there.
 - When you trade in an Engine, you get its trade-in value (half its price, rounded down to the nearest $1,000) discounted from the new one. The token stays where it is, with its Cargo; only the engine type changes.
@@ -483,7 +484,7 @@ Put your Hub disc on a city in your Network, and choose the same city in the app
 
 Your Hub gives you four things:
 
-1. **Improved Engine choices:** you may buy an Engine two levels above your best, for $5,000 more.
+1. **Improved Engine choices:** you may buy an Engine two levels above your best, for $5,000 more, as a trade-in for either Engine or as a second Engine.
 2. **More Contract offers:** you get one more Private Contract offer each time you're offered new ones.
 3. **Destination focus:** your Hub city and the cities next to it show up more often in your Private Contracts.
 4. **Track discount:** each Segment you build costs $1,000 less if either of its cities is your Hub, or is one Segment from your Hub on the map. Take the $1,000 off last, after parallel and Mountain costs. ⚑Q14
