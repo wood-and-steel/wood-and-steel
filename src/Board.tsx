@@ -115,7 +115,7 @@ export function WoodAndSteelState({
   const claimRefusal = !myProps
     ? null
     : bestEngineLevel(myProps.engines) < engineLevel(MARKET_CONTRACT_MIN_ENGINE)
-      ? 'Claiming market contracts needs a Mogul or better.'
+      ? 'Claiming market contracts needs a 2-6-0Mogul or better.'
       : G.contracts.some((c: Contract) => c.type === 'market' && !c.fulfilled && c.playerID === playerID)
         ? 'You already hold a claimed market contract. Fulfill it before claiming another.'
         : null;
