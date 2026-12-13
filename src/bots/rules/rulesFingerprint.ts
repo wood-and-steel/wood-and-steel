@@ -6,4 +6,4 @@
  * What changed since the last review:
  *   git diff $(git log -1 --format=%H -- src/bots/rules/rulesFingerprint.ts) -- docs/rulebook docs/RULES_AGENT_GUIDE.md src/stores/moveValidation.ts src/data src/rules/playerBoard.ts
  */
-export const RULES_FINGERPRINT = '256003d8257115302f08e77f650483032cdf4fc092b59aabfe13ead15d9fc256';
+export const RULES_FINGERPRINT = '1686af8b919aa58eea5dca29b888ddf07615f0acfbfbb7ea1cba72510e6a12ef';

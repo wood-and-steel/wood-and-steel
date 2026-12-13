@@ -437,6 +437,28 @@ describe('Contract rows: ranges and empty states (review fixes)', () => {
     expect(screen.getByTitle('Depends on which engine delivers')).toHaveTextContent(`${formatMoney(value)}–${formatMoney(bonus)}`);
   });
 
+  test("engine names open Buy engine off turn too, but not at game end", () => {
+    const onOpenBuyEngine = vi.fn();
+    const board = (currentPlayer: string, phase: 'play' | 'game-end') => (
+      <PlayerBoard
+        G={{ players: [['0', player({ engines: ['american', null] })], ['1', player()]], contracts: [], independentRailroads: {} } as unknown as GameState}
+        ctx={{ phase, currentPlayer, playOrder: ['0', '1'], playOrderPos: 0, numPlayers: 2, turn: 1, round: 1 } as GameContext}
+        playerID="0"
+        startingContractExists
+        currentPhase={phase}
+        onToggleFulfilled={() => {}}
+        onOpenBuyEngine={onOpenBuyEngine}
+      />
+    );
+    const { rerender } = render(board('1', 'play'));
+    fireEvent.click(screen.getByRole('button', { name: '4-4-0 American' }));
+    expect(onOpenBuyEngine).toHaveBeenCalled();
+    // Off turn, cargo stays read-only.
+    expect(screen.queryByRole('button', { name: /engine cargo/ })).toBeNull();
+    rerender(board('0', 'game-end'));
+    expect(screen.queryByRole('button', { name: '4-4-0 American' })).toBeNull();
+  });
+
   test('an empty market says the market is closed only before anyone owns a Mogul', () => {
     const board = (engines: PlayerProps['engines']) => (
       <PlayerBoard

@@ -22,7 +22,7 @@ export interface PlayerBoardProps {
   /** Opens the claim sheet for an open market contract, when they tap it (on their turn or not). */
   onClaimContract?: (contractID: string) => void;
   onSetCargo?: (slot: EngineSlot, commodity: string | null) => boolean;
-  /** Opens the Buy engine sheet, when the player taps one of their engines' names. */
+  /** Opens the Buy engine sheet, when the player taps one of their engines' names (on their turn or not). */
   onOpenBuyEngine?: () => void;
 }
 
@@ -94,7 +94,8 @@ export function PlayerBoard({
                   playerID={key}
                   canEdit={canAct}
                   onSetCargo={(slot, commodity) => onSetCargo?.(slot, commodity) ?? false}
-                  onBuyEngine={canAct ? onOpenBuyEngine : undefined}
+                  // Off turn too, to look at what they could buy; the sheet's Buy button waits for their turn.
+                  onBuyEngine={currentPhase === "play" && playerID === key ? onOpenBuyEngine : undefined}
                 />
               </section>
               <section className="infoSection" aria-label="Your contracts">

@@ -63,6 +63,27 @@ const UNIQUE_VIOLATION = '23505';
 /** How many times updateGameMetadata re-reads and retries when another device wrote first. */
 const METADATA_UPDATE_ATTEMPTS = 5;
 
+/**
+ * Wait this long before subscribing again after the 1st, 2nd, ... drop in a row, or before reading
+ * the game again after the 1st, 2nd, ... failed catch-up in a row (the last repeats).
+ */
+const RETRY_DELAYS_MS = [1_000, 2_000, 5_000, 10_000, 30_000];
+
+/**
+ * Wait this long after the page comes back before checking the connection. realtime-js decides a
+ * socket is dead when a heartbeat is still unanswered as it sends the next one, however recent the
+ * first: the wait gives any heartbeat sent as the page woke time to be answered.
+ */
+const CONNECTION_CHECK_DELAY_MS = 5_000;
+
+/** Channel statuses that mean the subscription has stopped delivering updates. */
+const DROPPED_STATUSES = new Set(['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED']);
+
+/** One subscribeToGame call: it keeps its subscription open until stopped. */
+interface GameSubscription {
+  stop(): void;
+}
+
 /** Throw CloudUnavailableError if `error` means Supabase can't be reached. */
 function throwIfUnreachable(error: unknown): void {
   const unavailable = toCloudUnavailableError(error);
@@ -73,10 +94,12 @@ function throwIfUnreachable(error: unknown): void {
 
 export class SupabaseAdapter extends StorageAdapter {
   private supabase: SupabaseClient;
-  /** Normalized code -> its open channels (one per subscribeToGame call). */
-  private activeSubscriptions: Map<string, Set<RealtimeChannel>> = new Map();
+  /** Normalized code -> its open subscriptions (one per subscribeToGame call). */
+  private activeSubscriptions: Map<string, Set<GameSubscription>> = new Map();
   /** Makes each channel's topic unique: realtime-js hands back an existing channel for a reused topic. */
   private channelCount = 0;
+  /** The pending connection check: one for the client, however many subscriptions asked for it. */
+  private connectionCheckTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(supabaseUrl: string, supabaseAnonKey: string) {
     super();
@@ -491,6 +514,16 @@ export class SupabaseAdapter extends StorageAdapter {
    * Supabase Realtime postgres_changes for games table; callback(state, metadata, lastModified).
    * `state` is null for an update that changed only the metadata (Postgres may leave an unchanged,
    * large state column out of the change). Returns a function that ends this subscription only.
+   *
+   * Realtime doesn't replay changes a device missed, and phones close the connection when they
+   * sleep. So the subscription also keeps itself going:
+   * - When its channel drops, it subscribes again (backing off), then reads the stored row and
+   *   delivers it, to catch up with the changes made while it was down.
+   * - When the page comes back into view, or the device comes back online, it reads the stored
+   *   row and delivers it, and checks the connection (subscribing again now if it's down).
+   * - A catch-up read that fails is tried again, backing off.
+   * A catch-up delivers the stored state even when it's one the caller already has: callers skip
+   * a lastModified they've already applied, as they do for any realtime update.
    */
   subscribeToGame(code: string, callback: SubscribeCallback): () => void {
     const operation = 'subscribeToGame';
@@ -501,93 +534,233 @@ export class SupabaseAdapter extends StorageAdapter {
     }
 
     const normalizedCode = this._normalizeCode(code);
+    const log = `[SupabaseAdapter.${operation}]`;
 
-    // A topic of its own: a reused topic would get back a channel that's still closing.
-    this.channelCount += 1;
-    const channel = this.supabase
-      .channel(`game:${normalizedCode}:${this.channelCount}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'games',
-          filter: `code=eq.${normalizedCode}`,
-        },
-        (payload: GamesRowPayload) => {
-          try {
-            const newData = payload.new;
-            if (!newData) return;
-            const metadata = (newData.metadata ?? {}) as Record<string, unknown>;
-            const lastModified = newData.last_modified ?? null;
+    const deliver = (row: GamesRow | null | undefined): void => {
+      try {
+        if (!row) return;
+        const metadata = (row.metadata ?? {}) as Record<string, unknown>;
+        const lastModified = row.last_modified ?? null;
 
-            if (newData.state === undefined || newData.state === null) {
-              callback(null, metadata, lastModified);
-            } else if (isValidSerializedState(newData.state)) {
-              callback(deserializeState(newData.state), metadata, lastModified);
-            } else {
-              console.warn(
-                `[SupabaseAdapter.${operation}] Received invalid state update for game "${normalizedCode}"`
-              );
-            }
-          } catch (error) {
-            const err = error as Error;
-            console.error(
-              `[SupabaseAdapter.${operation}] Error processing real-time update for game "${normalizedCode}":`,
-              err.message
-            );
-          }
+        if (row.state === undefined || row.state === null) {
+          callback(null, metadata, lastModified);
+        } else if (isValidSerializedState(row.state)) {
+          callback(deserializeState(row.state), metadata, lastModified);
+        } else {
+          console.warn(`${log} Received invalid state update for game "${normalizedCode}"`);
         }
-      )
-      .subscribe((status) => {
+      } catch (error) {
+        const err = error as Error;
+        console.error(`${log} Error processing real-time update for game "${normalizedCode}":`, err.message);
+      }
+    };
+
+    let stopped = false;
+    /** The channel in use; null while waiting to subscribe again. */
+    let channel: RealtimeChannel | null = null;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    /** Drops since the channel was last subscribed. */
+    let drops = 0;
+    /**
+     * Catch up once the channel is subscribed: updates may have been missed while it wasn't, and a
+     * read made before it joined can't see changes made between that read and the join.
+     */
+    let missedUpdates = false;
+    let catchUpTimer: ReturnType<typeof setTimeout> | null = null;
+    /** Failed catch-ups in a row. */
+    let catchUpFailures = 0;
+
+    const catchUpFailed = (message: string): void => {
+      console.warn(`${log} Catching up with game "${normalizedCode}" failed:`, message);
+      if (catchUpTimer) return;
+      const delay = RETRY_DELAYS_MS[Math.min(catchUpFailures, RETRY_DELAYS_MS.length - 1)];
+      catchUpFailures += 1;
+      catchUpTimer = setTimeout(() => {
+        catchUpTimer = null;
+        if (!stopped) void catchUp();
+      }, delay);
+    };
+
+    /** Read the stored row and deliver it; on failure, try again later (backing off). */
+    const catchUp = async (): Promise<void> => {
+      if (catchUpTimer) {
+        clearTimeout(catchUpTimer); // this read stands in for the retry
+        catchUpTimer = null;
+      }
+      try {
+        const { data, error } = await this.supabase
+          .from('games')
+          .select('state, metadata, last_modified')
+          .eq('code', normalizedCode)
+          .maybeSingle();
+        if (stopped) return;
+        if (error) {
+          catchUpFailed(error.message);
+          return;
+        }
+        catchUpFailures = 0;
+        deliver(data as GamesRow | null);
+      } catch (e) {
+        if (!stopped) catchUpFailed((e as Error).message);
+      }
+    };
+
+    const closeChannel = (): void => {
+      if (channel) {
+        const old = channel;
+        channel = null; // first, so the old channel's CLOSED status is ignored
+        void this.supabase.removeChannel(old);
+      }
+    };
+
+    const open = (): void => {
+      // A topic of its own: a reused topic would get back a channel that's still closing.
+      this.channelCount += 1;
+      const mine = this.supabase
+        .channel(`game:${normalizedCode}:${this.channelCount}`)
+        .on(
+          'postgres_changes',
+          {
+            event: 'UPDATE',
+            schema: 'public',
+            table: 'games',
+            filter: `code=eq.${normalizedCode}`,
+          },
+          (payload: GamesRowPayload) => deliver(payload.new)
+        ) as RealtimeChannel;
+      channel = mine;
+      mine.subscribe((status: string) => {
+        if (stopped || mine !== channel) return; // a channel this subscription has let go of
         if (status === 'SUBSCRIBED') {
-          console.info(
-            `[SupabaseAdapter.${operation}] Subscribed to real-time updates for game "${normalizedCode}"`
-          );
-        } else if (status === 'CHANNEL_ERROR') {
-          console.error(`[SupabaseAdapter.${operation}] Error subscribing to game "${normalizedCode}"`);
+          drops = 0;
+          console.info(`${log} Subscribed to real-time updates for game "${normalizedCode}"`);
+          if (missedUpdates) {
+            missedUpdates = false;
+            void catchUp();
+          }
+        } else if (DROPPED_STATUSES.has(status)) {
+          console.warn(`${log} Real-time updates for game "${normalizedCode}" stopped (${status}); subscribing again`);
+          reopenLater();
         }
-      }) as RealtimeChannel;
+      });
+    };
 
-    let channels = this.activeSubscriptions.get(normalizedCode);
-    if (!channels) {
-      channels = new Set();
-      this.activeSubscriptions.set(normalizedCode, channels);
+    const reopenLater = (): void => {
+      missedUpdates = true;
+      closeChannel();
+      if (retryTimer) return;
+      const delay = RETRY_DELAYS_MS[Math.min(drops, RETRY_DELAYS_MS.length - 1)];
+      drops += 1;
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        if (!stopped) open();
+      }, delay);
+    };
+
+    const onResume = (): void => {
+      if (stopped || document.visibilityState === 'hidden') return;
+      const state = channel?.state;
+      if (state !== 'joined') {
+        missedUpdates = true; // this read can't cover changes made before the channel joins
+      }
+      void catchUp();
+      if (state === 'joined' || state === 'joining') {
+        // The connection may have died while the page was asleep without the socket noticing yet.
+        this._checkConnectionSoon();
+        return;
+      }
+      // Down, or waiting to try again: try now.
+      if (retryTimer) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+      }
+      closeChannel();
+      drops = 0;
+      open();
+    };
+    const onVisibilityChange = (): void => onResume();
+
+    const hasDocument = typeof document !== 'undefined' && typeof window !== 'undefined';
+    if (hasDocument) {
+      document.addEventListener('visibilitychange', onVisibilityChange);
+      window.addEventListener('online', onResume);
+      window.addEventListener('pageshow', onResume);
     }
-    channels.add(channel);
 
-    return () => this._removeChannel(normalizedCode, channel);
+    const subscription: GameSubscription = {
+      stop: () => {
+        if (stopped) return;
+        stopped = true;
+        if (retryTimer) {
+          clearTimeout(retryTimer);
+          retryTimer = null;
+        }
+        if (catchUpTimer) {
+          clearTimeout(catchUpTimer);
+          catchUpTimer = null;
+        }
+        if (hasDocument) {
+          document.removeEventListener('visibilitychange', onVisibilityChange);
+          window.removeEventListener('online', onResume);
+          window.removeEventListener('pageshow', onResume);
+        }
+        closeChannel();
+        const subscriptions = this.activeSubscriptions.get(normalizedCode);
+        subscriptions?.delete(subscription);
+        if (subscriptions?.size === 0) {
+          this.activeSubscriptions.delete(normalizedCode);
+        }
+        console.info(`[SupabaseAdapter] Unsubscribed from real-time updates for game "${normalizedCode}"`);
+      },
+    };
+
+    let subscriptions = this.activeSubscriptions.get(normalizedCode);
+    if (!subscriptions) {
+      subscriptions = new Set();
+      this.activeSubscriptions.set(normalizedCode, subscriptions);
+    }
+    subscriptions.add(subscription);
+
+    open();
+
+    return subscription.stop;
   }
 
-  /** End one subscription. Does nothing if it already ended. */
-  private _removeChannel(normalizedCode: string, channel: RealtimeChannel): void {
-    const channels = this.activeSubscriptions.get(normalizedCode);
-    if (!channels?.delete(channel)) {
-      return;
-    }
-    if (channels.size === 0) {
-      this.activeSubscriptions.delete(normalizedCode);
-    }
-    void this.supabase.removeChannel(channel);
-    console.info(`[SupabaseAdapter] Unsubscribed from real-time updates for game "${normalizedCode}"`);
+  /**
+   * Find out soon whether the realtime socket is still alive: a socket can die while the page
+   * sleeps without noticing. A heartbeat does: if the one sent before sleeping is still unanswered,
+   * realtime-js reconnects, and each channel reports the drop. One check for the client, after a
+   * wait (CONNECTION_CHECK_DELAY_MS), however many subscriptions and events asked for it.
+   */
+  private _checkConnectionSoon(): void {
+    if (this.connectionCheckTimer) return;
+    this.connectionCheckTimer = setTimeout(() => {
+      this.connectionCheckTimer = null;
+      if (this.activeSubscriptions.size > 0 && this.supabase.realtime.isConnected()) {
+        void this.supabase.realtime.sendHeartbeat();
+      }
+    }, CONNECTION_CHECK_DELAY_MS);
   }
 
   /** End every subscription to a game. */
   _unsubscribeFromGame(code: string): void {
     const normalizedCode = this._normalizeCode(code);
-    for (const channel of [...(this.activeSubscriptions.get(normalizedCode) ?? [])]) {
-      this._removeChannel(normalizedCode, channel);
+    for (const subscription of [...(this.activeSubscriptions.get(normalizedCode) ?? [])]) {
+      subscription.stop();
     }
   }
 
   /** Unsubscribe from all active channels; call when adapter is no longer needed (e.g. component unmount). */
   cleanup(): void {
-    for (const channels of this.activeSubscriptions.values()) {
-      for (const channel of channels) {
-        void this.supabase.removeChannel(channel);
+    for (const subscriptions of [...this.activeSubscriptions.values()]) {
+      for (const subscription of [...subscriptions]) {
+        subscription.stop();
       }
     }
-    this.activeSubscriptions.clear();
+    if (this.connectionCheckTimer) {
+      clearTimeout(this.connectionCheckTimer);
+      this.connectionCheckTimer = null;
+    }
     console.info('[SupabaseAdapter] Cleaned up all subscriptions');
   }
 
