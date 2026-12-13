@@ -80,7 +80,7 @@ function makeAdapter(responses: Array<Response | (() => never)>) {
       channel.status('CLOSED');
       return 'ok';
     }),
-    realtime: { sendHeartbeat: vi.fn(async () => {}) },
+    realtime: { sendHeartbeat: vi.fn(async () => {}), isConnected: vi.fn(() => true) },
   };
   const adapter = new SupabaseAdapter('https://example.supabase.co', 'anon-key');
   (adapter as unknown as { supabase: unknown }).supabase = client;
@@ -324,8 +324,64 @@ describe('subscribeToGame keeps itself going (phones drop the connection when th
     await vi.advanceTimersByTimeAsync(0);
 
     expect(callback.mock.calls[0][2]).toBe('v9');
-    expect(client.realtime.sendHeartbeat).toHaveBeenCalledTimes(1);
     expect(channels).toHaveLength(1);
+    // The heartbeat waits, so one sent as the page woke has time to be answered
+    expect(client.realtime.sendHeartbeat).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(client.realtime.sendHeartbeat).toHaveBeenCalledTimes(1);
+  });
+
+  test('sends one heartbeat for the client, however many subscriptions and events ask', async () => {
+    const { adapter, client, channels } = makeAdapter([STORED, STORED, STORED, STORED]);
+    adapter.subscribeToGame('ABCDE', () => {});
+    adapter.subscribeToGame('ABCDE', () => {});
+    channels[0].status('SUBSCRIBED');
+    channels[1].status('SUBSCRIBED');
+
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('pageshow'));
+    await vi.advanceTimersByTimeAsync(5_000);
+
+    expect(client.realtime.sendHeartbeat).toHaveBeenCalledTimes(1);
+  });
+
+  test('a page that comes back while the channel is still joining catches up again once it joins', async () => {
+    const { adapter, client, channels } = makeAdapter([STORED, STORED]);
+    const callback = vi.fn();
+    adapter.subscribeToGame('ABCDE', callback);
+    channels[0].status('SUBSCRIBED');
+    channels[0].status('CHANNEL_ERROR');
+    await vi.advanceTimersByTimeAsync(1_000); // the new channel is joining
+
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(client.from).toHaveBeenCalledTimes(1);
+
+    channels[1].status('SUBSCRIBED');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(client.from).toHaveBeenCalledTimes(2);
+    expect(callback).toHaveBeenCalledTimes(2);
+  });
+
+  test('tries a failed catch-up again, backing off', async () => {
+    const timeout = { error: { message: 'canceling statement due to statement timeout', code: '57014' } };
+    const { adapter, client, channels } = makeAdapter([timeout, fetchFailed, STORED]);
+    const callback = vi.fn();
+    adapter.subscribeToGame('ABCDE', callback);
+    channels[0].status('SUBSCRIBED');
+    channels[0].status('CHANNEL_ERROR');
+    await vi.advanceTimersByTimeAsync(1_000);
+    channels[1].status('SUBSCRIBED');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(client.from).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(client.from).toHaveBeenCalledTimes(2); // unreachable this time
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(client.from).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(client.from).toHaveBeenCalledTimes(3);
+    expect(callback.mock.calls[0][2]).toBe('v9');
   });
 
   test('when the device comes back online while waiting to subscribe again, subscribes now', async () => {

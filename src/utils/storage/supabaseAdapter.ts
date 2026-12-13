@@ -63,8 +63,18 @@ const UNIQUE_VIOLATION = '23505';
 /** How many times updateGameMetadata re-reads and retries when another device wrote first. */
 const METADATA_UPDATE_ATTEMPTS = 5;
 
-/** Wait this long before subscribing again after the 1st, 2nd, ... drop in a row (the last repeats). */
-const RESUBSCRIBE_DELAYS_MS = [1_000, 2_000, 5_000, 10_000, 30_000];
+/**
+ * Wait this long before subscribing again after the 1st, 2nd, ... drop in a row, or before reading
+ * the game again after the 1st, 2nd, ... failed catch-up in a row (the last repeats).
+ */
+const RETRY_DELAYS_MS = [1_000, 2_000, 5_000, 10_000, 30_000];
+
+/**
+ * Wait this long after the page comes back before checking the connection. realtime-js decides a
+ * socket is dead when a heartbeat is still unanswered as it sends the next one, however recent the
+ * first: the wait gives any heartbeat sent as the page woke time to be answered.
+ */
+const CONNECTION_CHECK_DELAY_MS = 5_000;
 
 /** Channel statuses that mean the subscription has stopped delivering updates. */
 const DROPPED_STATUSES = new Set(['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED']);
@@ -88,6 +98,8 @@ export class SupabaseAdapter extends StorageAdapter {
   private activeSubscriptions: Map<string, Set<GameSubscription>> = new Map();
   /** Makes each channel's topic unique: realtime-js hands back an existing channel for a reused topic. */
   private channelCount = 0;
+  /** The pending connection check: one for the client, however many subscriptions asked for it. */
+  private connectionCheckTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(supabaseUrl: string, supabaseAnonKey: string) {
     super();
@@ -509,6 +521,7 @@ export class SupabaseAdapter extends StorageAdapter {
    *   delivers it, to catch up with the changes made while it was down.
    * - When the page comes back into view, or the device comes back online, it reads the stored
    *   row and delivers it, and checks the connection (subscribing again now if it's down).
+   * - A catch-up read that fails is tried again, backing off.
    * A catch-up delivers the stored state even when it's one the caller already has: callers skip
    * a lastModified they've already applied, as they do for any realtime update.
    */
@@ -548,11 +561,32 @@ export class SupabaseAdapter extends StorageAdapter {
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
     /** Drops since the channel was last subscribed. */
     let drops = 0;
-    /** Updates may have been missed since the last catch-up. */
+    /**
+     * Catch up once the channel is subscribed: updates may have been missed while it wasn't, and a
+     * read made before it joined can't see changes made between that read and the join.
+     */
     let missedUpdates = false;
+    let catchUpTimer: ReturnType<typeof setTimeout> | null = null;
+    /** Failed catch-ups in a row. */
+    let catchUpFailures = 0;
 
+    const catchUpFailed = (message: string): void => {
+      console.warn(`${log} Catching up with game "${normalizedCode}" failed:`, message);
+      if (catchUpTimer) return;
+      const delay = RETRY_DELAYS_MS[Math.min(catchUpFailures, RETRY_DELAYS_MS.length - 1)];
+      catchUpFailures += 1;
+      catchUpTimer = setTimeout(() => {
+        catchUpTimer = null;
+        if (!stopped) void catchUp();
+      }, delay);
+    };
+
+    /** Read the stored row and deliver it; on failure, try again later (backing off). */
     const catchUp = async (): Promise<void> => {
-      missedUpdates = false;
+      if (catchUpTimer) {
+        clearTimeout(catchUpTimer); // this read stands in for the retry
+        catchUpTimer = null;
+      }
       try {
         const { data, error } = await this.supabase
           .from('games')
@@ -561,14 +595,13 @@ export class SupabaseAdapter extends StorageAdapter {
           .maybeSingle();
         if (stopped) return;
         if (error) {
-          missedUpdates = true;
-          console.warn(`${log} Catching up with game "${normalizedCode}" failed:`, error.message);
+          catchUpFailed(error.message);
           return;
         }
+        catchUpFailures = 0;
         deliver(data as GamesRow | null);
       } catch (e) {
-        missedUpdates = true;
-        console.warn(`${log} Catching up with game "${normalizedCode}" failed:`, (e as Error).message);
+        if (!stopped) catchUpFailed((e as Error).message);
       }
     };
 
@@ -601,7 +634,10 @@ export class SupabaseAdapter extends StorageAdapter {
         if (status === 'SUBSCRIBED') {
           drops = 0;
           console.info(`${log} Subscribed to real-time updates for game "${normalizedCode}"`);
-          if (missedUpdates) void catchUp();
+          if (missedUpdates) {
+            missedUpdates = false;
+            void catchUp();
+          }
         } else if (DROPPED_STATUSES.has(status)) {
           console.warn(`${log} Real-time updates for game "${normalizedCode}" stopped (${status}); subscribing again`);
           reopenLater();
@@ -613,7 +649,7 @@ export class SupabaseAdapter extends StorageAdapter {
       missedUpdates = true;
       closeChannel();
       if (retryTimer) return;
-      const delay = RESUBSCRIBE_DELAYS_MS[Math.min(drops, RESUBSCRIBE_DELAYS_MS.length - 1)];
+      const delay = RETRY_DELAYS_MS[Math.min(drops, RETRY_DELAYS_MS.length - 1)];
       drops += 1;
       retryTimer = setTimeout(() => {
         retryTimer = null;
@@ -623,13 +659,14 @@ export class SupabaseAdapter extends StorageAdapter {
 
     const onResume = (): void => {
       if (stopped || document.visibilityState === 'hidden') return;
-      void catchUp();
       const state = channel?.state;
+      if (state !== 'joined') {
+        missedUpdates = true; // this read can't cover changes made before the channel joins
+      }
+      void catchUp();
       if (state === 'joined' || state === 'joining') {
         // The connection may have died while the page was asleep without the socket noticing yet.
-        // A heartbeat finds out: if the one sent before sleeping is still unanswered, it reconnects
-        // now, and the channel reports the drop.
-        void this.supabase.realtime.sendHeartbeat();
+        this._checkConnectionSoon();
         return;
       }
       // Down, or waiting to try again: try now.
@@ -639,7 +676,6 @@ export class SupabaseAdapter extends StorageAdapter {
       }
       closeChannel();
       drops = 0;
-      missedUpdates = true;
       open();
     };
     const onVisibilityChange = (): void => onResume();
@@ -658,6 +694,10 @@ export class SupabaseAdapter extends StorageAdapter {
         if (retryTimer) {
           clearTimeout(retryTimer);
           retryTimer = null;
+        }
+        if (catchUpTimer) {
+          clearTimeout(catchUpTimer);
+          catchUpTimer = null;
         }
         if (hasDocument) {
           document.removeEventListener('visibilitychange', onVisibilityChange);
@@ -686,6 +726,22 @@ export class SupabaseAdapter extends StorageAdapter {
     return subscription.stop;
   }
 
+  /**
+   * Find out soon whether the realtime socket is still alive: a socket can die while the page
+   * sleeps without noticing. A heartbeat does: if the one sent before sleeping is still unanswered,
+   * realtime-js reconnects, and each channel reports the drop. One check for the client, after a
+   * wait (CONNECTION_CHECK_DELAY_MS), however many subscriptions and events asked for it.
+   */
+  private _checkConnectionSoon(): void {
+    if (this.connectionCheckTimer) return;
+    this.connectionCheckTimer = setTimeout(() => {
+      this.connectionCheckTimer = null;
+      if (this.activeSubscriptions.size > 0 && this.supabase.realtime.isConnected()) {
+        void this.supabase.realtime.sendHeartbeat();
+      }
+    }, CONNECTION_CHECK_DELAY_MS);
+  }
+
   /** End every subscription to a game. */
   _unsubscribeFromGame(code: string): void {
     const normalizedCode = this._normalizeCode(code);
@@ -700,6 +756,10 @@ export class SupabaseAdapter extends StorageAdapter {
       for (const subscription of [...subscriptions]) {
         subscription.stop();
       }
+    }
+    if (this.connectionCheckTimer) {
+      clearTimeout(this.connectionCheckTimer);
+      this.connectionCheckTimer = null;
     }
     console.info('[SupabaseAdapter] Cleaned up all subscriptions');
   }
