@@ -334,6 +334,28 @@ describe('signature purchases', () => {
     expect(value('express')).toBeGreaterThan(value('builder'));
   });
 
+  test('a slower second engine is worth less in proportion to its reach, up to a matching one', () => {
+    const second = (upgrades: string[]) => {
+      const world = makeWorld({
+        board: { engineTypes: { '0': ['prairie', null] }, upgrades: { '0': upgrades } } as never,
+        contracts: [{ commodity: 'machinery', destinationKey: 'Philadelphia' }],
+      });
+      const p = params(world);
+      const list = investments(world, p, rankPlans(world, p)[0]);
+      const value = (engine: string) => list.find((i) => i.label === `engine ${engine}` && i.action.type === 'buyEngine' && 'city' in i.action)!.value;
+      return { american: value('american'), prairie: value('prairie'), pacific: value('pacific') };
+    };
+    // Prairie reach 5, American 2.
+    const plain = second([]);
+    expect(plain.american / plain.prairie).toBeCloseTo(2 / 5);
+    // A matching or faster second engine is worth the full share, not more.
+    expect(plain.pacific).toBeCloseTo(plain.prairie);
+    // The Service Yard lifts the Prairie to 6 but not the American.
+    const yard = second(['service-yard']);
+    expect(yard.american / yard.prairie).toBeCloseTo(2 / 6);
+    expect(yard.pacific).toBeCloseTo(yard.prairie);
+  });
+
   test('Upgraded Stations is worth its bonus on every delivery left in the game', () => {
     const start = makeWorld({ bot: { cash: 30000 } });
     const late = makeWorld({
