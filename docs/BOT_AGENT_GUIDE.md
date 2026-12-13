@@ -110,6 +110,8 @@ On 2026-12-12 an engine purchase became anything better than the engine it repla
 
 On 2026-12-13 a second engine (on the empty token, once the John Bull is gone) became any engine from the American up to that same limit, so it can match or be slower than the player's engine: a lone Challenger can add anything from an American to a second Challenger (`enginePurchaseOptions`). The bots' value for a second engine (`engineValue` in `heuristic/invest.ts`) now scales with its reach against their best engine's, so a slow, cheap second engine isn't valued like a fast one.
 
+Also on 2026-12-13 the Challenger's 2 end-of-game ties became explicitly per Challenger, so two Challengers earn 4. The bots' tie tally (`tieBreakdown`) counts each one, and `engineValue` already added the 2 ties for each Challenger bought.
+
 Run Trains became once a turn on 2026-12-01, like every other action, and the Roundhouse's second engine may move any number of routes to meet the first. That meeting move follows the bot's own track like every engine move; a player's network is always connected, so the second engine can always reach the first.
 
 No open defaults remain. If a rules question comes up, mark the engine's choice `DEFAULT` in `engine/rulesData.ts`, list it here, and ask Jeff.
