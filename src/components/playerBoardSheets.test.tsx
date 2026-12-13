@@ -206,7 +206,7 @@ describe('ActionsSheet', () => {
     expect(screen.queryByText('Not enough cash')).toBeNull();
   });
 
-  test("an engine the player is short for shows the shortfall, and its row can't be pressed", () => {
+  test("an engine the player is short for shows the shortfall, and Buy is disabled", () => {
     render(
       <ActionsSheet
         G={G}
@@ -218,10 +218,35 @@ describe('ActionsSheet', () => {
         onClose={() => {}}
       />
     );
-    // Opened straight on Buy engine, so Close is the only button: no Back, and no rows to press.
-    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Close']);
+    // Opened straight on Buy engine, so there's no Back.
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Buy / })).toBeDisabled();
     expect(screen.getAllByText(/short$/).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Loans' })).toBeNull();
+  });
+
+  test('off turn, Buy engine can be looked at and chosen from, but Buy is disabled', () => {
+    const buyEngine = vi.fn(() => true);
+    render(
+      <ActionsSheet
+        G={G}
+        playerID="0"
+        player={player({ engines: ['american', null], cash: 20000 })}
+        moves={{ buyEngine } as unknown as Moves}
+        initialView="engine"
+        canAct={false}
+        onNewPrivateContract={() => {}}
+        onClose={() => {}}
+      />
+    );
+    const options = within(screen.getByRole('radiogroup', { name: 'Engine to buy' })).getAllByRole('radio');
+    expect(options).toHaveLength(3);
+    fireEvent.click(options[2]);
+    expect(options[2]).toBeChecked();
+    const buy = screen.getByRole('button', { name: /^Buy / });
+    expect(buy).toBeDisabled();
+    fireEvent.click(buy);
+    expect(buyEngine).not.toHaveBeenCalled();
   });
 
   test("Enter in the track field pays, and doesn't submit the game page's form (+M or End Turn)", () => {
@@ -251,8 +276,9 @@ describe('ActionsSheet', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  test('lists engine purchases with their price and what they trade in, and buys one on a tap', () => {
+  test('lists engine purchases with their price and what they trade in, and buys the one chosen', () => {
     const buyEngine = vi.fn(() => true);
+    const onClose = vi.fn();
     render(
       <ActionsSheet
         G={G}
@@ -260,13 +286,16 @@ describe('ActionsSheet', () => {
         player={player({ engines: ['american', null], cash: 20000 })}
         moves={{ buyEngine } as unknown as Moves}
         onNewPrivateContract={() => {}}
-        onClose={() => {}}
+        onClose={onClose}
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /Buy engine/ }));
-    const rows = screen.getAllByRole('button', { name: /\$[57]K/ });
+    const options = within(screen.getByRole('radiogroup', { name: 'Engine to buy' })).getAllByRole('radio');
     // A second American or Mogul on the empty token, or a Mogul trading in the American.
-    expect(rows).toHaveLength(3);
+    expect(options).toHaveLength(3);
+    expect(screen.getAllByText(/^\$[57]K$/)).toHaveLength(3);
+    // The first affordable one starts chosen.
+    expect(options[0]).toBeChecked();
     // The light or dark token is shown as the engine picture, named for screen readers.
     const tradeIn = screen.getByText(/trades in your/);
     expect(tradeIn).toHaveTextContent(/trades in your\s*4-4-0 American/);
@@ -276,8 +305,13 @@ describe('ActionsSheet', () => {
     expect(empty).toHaveTextContent(/token/);
     // The distance is the number and the segments picture.
     expect(within(tradeIn).getByRole('img', { name: 'segments' })).toBeInTheDocument();
-    fireEvent.click(rows[0]);
-    expect(buyEngine).toHaveBeenCalled();
+    // Choosing an engine doesn't buy it; the Buy button does.
+    const tradeInOption = options.find((o) => o.closest('label')!.textContent!.includes('trades in'))!;
+    fireEvent.click(tradeInOption);
+    expect(buyEngine).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /^Buy / }));
+    expect(buyEngine).toHaveBeenCalledWith(0, expect.any(String));
+    expect(onClose).toHaveBeenCalled();
   });
 
   test('Buy engine from the menu has Back to the Actions menu', () => {

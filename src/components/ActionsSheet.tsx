@@ -12,7 +12,7 @@ import { CommodityMapButton } from "./CommodityMap";
 import { contractTieIcons } from "../shared/assets/icons";
 import { formatMoney, formatMoneyChange } from "../utils/money";
 import { EngineSegments, EngineSlotIcon } from "./EngineIcon";
-import { BeforeAfter, ListRow, Price, Sheet, ShortOfCash } from "./Sheet";
+import { BeforeAfter, ListRow, Price, RadioOption, Sheet, ShortOfCash } from "./Sheet";
 import { AcquireRailroadSheet } from "./AcquireRailroadSheet";
 
 export type ActionsView = "menu" | "engine" | "upgrade" | "railroad" | "track";
@@ -49,6 +49,11 @@ export interface ActionsSheetProps {
   onNewPrivateContract: () => void;
   /** The view to open on; the Actions menu by default. */
   initialView?: ActionsView;
+  /**
+   * Whether it's the player's turn. Off turn only Buy engine opens (from an engine's name), to be
+   * looked at with its Buy button disabled, as with a contract off turn. True by default.
+   */
+  canAct?: boolean;
   onClose: () => void;
 }
 
@@ -64,6 +69,7 @@ export function ActionsSheet({
   moves,
   onNewPrivateContract,
   initialView = "menu",
+  canAct = true,
   onClose,
 }: ActionsSheetProps): React.ReactElement {
   const [view, setView] = React.useState<ActionsView>(initialView);
@@ -72,7 +78,16 @@ export function ActionsSheet({
   if (view === "engine") {
     // Opened straight from an engine's name, it's its own sheet, with no Actions menu to go back to.
     const onBack = initialView === "engine" ? undefined : back;
-    return <BuyEngineView playerID={playerID} player={player} moves={moves} onBack={onBack} onClose={onClose} />;
+    return (
+      <BuyEngineView
+        playerID={playerID}
+        player={player}
+        moves={moves}
+        canAct={canAct}
+        onBack={onBack}
+        onClose={onClose}
+      />
+    );
   }
   if (view === "upgrade") {
     return <BuyUpgradeView G={G} playerID={playerID} player={player} moves={moves} onBack={back} onClose={onClose} />;
@@ -177,37 +192,56 @@ interface ViewProps {
   onClose: () => void;
 }
 
-function BuyEngineView({ playerID, player, moves, onBack, onClose }: ViewProps & { playerID: string }): React.ReactElement {
+function BuyEngineView({
+  playerID,
+  player,
+  moves,
+  canAct,
+  onBack,
+  onClose,
+}: ViewProps & { playerID: string; canAct: boolean }): React.ReactElement {
   const options = enginePurchaseOptions(player.engines, player.hubCity !== null);
+  const key = (o: (typeof options)[number]) => `${o.engine}-${o.slot}`;
+  // Start on the first one the player can afford, so Buy is one tap away on their turn.
+  const [chosenKey, setChosenKey] = React.useState<string | null>(() => {
+    const first = options.find((o) => o.cost <= player.cash) ?? options[0];
+    return first ? key(first) : null;
+  });
+  const chosen = options.find((o) => key(o) === chosenKey) ?? null;
   return (
     <Sheet title="Buy engine" onClose={onClose} onBack={onBack}>
       {options.length === 0 ? (
         <p className="sheet__note">You already have the best engine.</p>
       ) : (
-        <div className="sheet__list">
-          {options.map((o) => (
-            <ListRow
-              key={`${o.engine}-${o.slot}`}
-              title={<strong>{getEngineType(o.engine).name}</strong>}
-              aside={<Price price={o.cost} cash={player.cash} />}
-              onSelect={
-                o.cost > player.cash
-                  ? undefined
-                  : () => {
-                      if (moves.buyEngine(o.slot, o.engine)) onClose();
-                    }
-              }
-            >
-              <span className="sheet__label engineLabel">
-                <EngineSegments count={getEngineType(o.engine).distance} /> ·{" "}
-                {o.tradeIn ? "trades in your" : "on your empty"}
-                <EngineSlotIcon playerID={playerID} avatarColor={player.avatarColor} slot={o.slot} />
-                {o.tradeIn ? getEngineType(o.tradeIn).name : "token"}
-                {o.skip ? " · Hub order, +$5K" : ""}
-              </span>
-            </ListRow>
-          ))}
-        </div>
+        <>
+          <div className="sheet__options" role="radiogroup" aria-label="Engine to buy">
+            {options.map((o) => (
+              <RadioOption key={key(o)} name="buyEngine" checked={chosenKey === key(o)} onSelect={() => setChosenKey(key(o))}>
+                <span className="sheet__row">
+                  <strong>{getEngineType(o.engine).name}</strong>
+                  <Price price={o.cost} cash={player.cash} />
+                </span>
+                <span className="sheet__label engineLabel">
+                  <EngineSegments count={getEngineType(o.engine).distance} /> ·{" "}
+                  {o.tradeIn ? "trades in your" : "on your empty"}
+                  <EngineSlotIcon playerID={playerID} avatarColor={player.avatarColor} slot={o.slot} />
+                  {o.tradeIn ? getEngineType(o.tradeIn).name : "token"}
+                  {o.skip ? " · Hub order, +$5K" : ""}
+                </span>
+              </RadioOption>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="button sheet__primary"
+            disabled={!canAct || chosen === null || chosen.cost > player.cash}
+            onClick={() => {
+              if (chosen && moves.buyEngine(chosen.slot, chosen.engine)) onClose();
+            }}
+          >
+            {chosen ? `Buy ${getEngineType(chosen.engine).name}` : "Buy engine"}
+          </button>
+        </>
       )}
       <p className="sheet__note">
         A new engine goes on any city in your network; a trade-in stays where the old one was, with its cargo.
