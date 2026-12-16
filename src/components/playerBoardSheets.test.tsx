@@ -614,16 +614,28 @@ describe('Sheet', () => {
 });
 
 describe('EditPlaytestDialog player board', () => {
+  test('is a dialog named for its title that Escape and its Close button close', () => {
+    const G = { contracts: [], players: [['0', player()]], independentRailroads: {} } as never;
+    const ctx = { phase: 'play', currentPlayer: '0' } as never;
+    const onClose = vi.fn();
+    render(<EditPlaytestDialog isOpen onClose={onClose} G={G} ctx={ctx} moves={{} as Moves} />);
+    expect(screen.getByRole('dialog', { name: 'Edit Playtest' })).toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
   test('saves only the fields edited, so money changed meanwhile (by Loans over it) is kept', () => {
     const G = (cash: number, debt: number) =>
       ({ contracts: [], players: [['0', { ...player(), cash, debt }]], independentRailroads: {} }) as never;
     const ctx = { phase: 'play', currentPlayer: '0' } as never;
     const setPlayerBoard = vi.fn(() => true);
     const moves = { setPlayerBoard } as unknown as Moves;
-    const { rerender, container } = render(<EditPlaytestDialog isOpen onClose={() => {}} G={G(10000, 0)} ctx={ctx} moves={moves} />);
+    const { rerender } = render(<EditPlaytestDialog isOpen onClose={() => {}} G={G(10000, 0)} ctx={ctx} moves={moves} />);
     fireEvent.change(screen.getByLabelText('Player board:'), { target: { value: '0' } });
     rerender(<EditPlaytestDialog isOpen onClose={() => {}} G={G(15000, 5000)} ctx={ctx} moves={moves} />);
-    fireEvent.change(container.querySelector('#boardLight')!, { target: { value: ENGINE_TYPES[1].id } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Light engine:' }), { target: { value: ENGINE_TYPES[1].id } });
     fireEvent.click(screen.getByRole('button', { name: 'Save Player Board' }));
     expect(setPlayerBoard).toHaveBeenCalledWith('0', { engines: [ENGINE_TYPES[1].id, null] });
   });

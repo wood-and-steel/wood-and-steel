@@ -87,10 +87,6 @@
   }
 }
 
-.modal__title {
-  margin-top: 0;
-}
-
 .modal__actions {
   display: flex;
   gap: var(--spacing-sm);
