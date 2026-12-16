@@ -375,7 +375,7 @@
   padding: var(--spacing-2xs) var(--spacing-sm);
   border: var(--border-width-md) dashed var(--color-border-medium);
   border-radius: var(--radius-sm);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-body);
   color: var(--color-text-subtle);
 }
 
