@@ -34,7 +34,12 @@ export function StartingCitiesSheet({ G, ctx, playerID, onSelect }: StartingCiti
           const isMine = owner?.[0] === playerID;
           const selectable = isMine || (!owner && mine.length === 0);
           return (
-            <ListRow key={pair.join("|")} title={pair.join(" & ")} onSelect={selectable ? () => onSelect(pair) : undefined}>
+            <ListRow
+              key={pair.join("|")}
+              title={pair.join(" & ")}
+              dimmed={owner !== undefined && !isMine}
+              onSelect={selectable ? () => onSelect(pair) : undefined}
+            >
               {isMine ? (
                 <span className="sheet__label">Your starting cities</span>
               ) : owner ? (

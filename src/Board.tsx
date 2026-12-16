@@ -16,6 +16,7 @@ import { EndOfGameSheet } from './components/EndOfGameSheet';
 import { WestCoastSheet } from './components/WestCoastSheet';
 import { StartingCitiesSheet } from './components/StartingCitiesSheet';
 import { useRoundReport } from './hooks/useRoundReport';
+import { setupReport } from './stores/roundReport';
 import type { Contract } from './Contract';
 import { contractTies } from './utils/ties';
 import { bestEngineLevel, engineLevel } from './rules/engines';
@@ -85,7 +86,9 @@ export function WoodAndSteelState({
   // Fulfilling opens the delivery receipt; the move runs when the player confirms there.
   const handleToggleFulfilled = React.useCallback((contractId: string) => setReceiptContractId(contractId), []);
   const myProps = G.players.find(([id]) => id === playerID)?.[1];
-  const roundReport = useRoundReport(currentPhase === 'play' ? G.roundReport : undefined, gameManager?.currentGameCode ?? '');
+  // In setup the start-of-game report opens on every device, before the starting cities sheet.
+  const report = currentPhase === 'setup' ? setupReport(G) : currentPhase === 'play' ? G.roundReport : undefined;
+  const roundReport = useRoundReport(report, gameManager?.currentGameCode ?? '');
   // Nobody has a turn once the game has ended.
   const isMyTurn = !isGameEnd && playerID === ctx.currentPlayer;
   // Only contracts the sheets still apply to: the player's own unfulfilled one, an open market one.
@@ -223,9 +226,10 @@ export function WoodAndSteelState({
             onOpenEndOfGame={() => setIsEndOfGameOpen(true)}
             onGoToLobby={handleNavigateToLobby}
           />
-          {/* Also when this player's cities are already chosen but an older save left the turn
+          {/* Once this device's player has closed the start-of-game report (unseen until it opens).
+              Also when this player's cities are already chosen but an older save left the turn
               with them: their own pair then just passes the turn. */}
-          {currentPhase === 'setup' && isMyTurn && myProps && playerID && (
+          {currentPhase === 'setup' && !roundReport.unseen && !roundReport.isOpen && isMyTurn && myProps && playerID && (
             <StartingCitiesSheet G={G} ctx={ctx} playerID={playerID} onSelect={handleStartingPairSelect} />
           )}
           {isGameEnd && isEndOfGameOpen && (G.westCoastFirst === undefined || isChangingWestCoast) && (
@@ -246,9 +250,9 @@ export function WoodAndSteelState({
               onClose={closeEndOfGame}
             />
           )}
-          {roundReport.isOpen && G.roundReport && (
+          {roundReport.isOpen && report && (
             <RoundReportSheet
-              report={G.roundReport}
+              report={report}
               G={G}
               ctx={ctx}
               autoOpen={roundReport.autoOpen}
