@@ -61,7 +61,7 @@ Phase transitions are triggered by **`checkPhaseTransition(G, ctx)`** in `src/st
   5. Charleston & Savannah  
 
   Defined in `src/data/startingRoutes.ts` as `STARTING_CITY_PAIRS`. Current behavior keeps all five buttons visible and disables already-chosen pairs.
-- **Independent railroads** are placed when the host starts the game, before anyone chooses, and shown to everyone during setup (`StartingRailroads`): in the starting cities sheet for the player choosing, and on Home for the others. The start-of-game report after setup shows them again.
+- **Independent railroads** are placed when the host starts the game, before anyone chooses, so players can choose by where they are. The start-of-game report (`setupReport`, `RoundReportSheet`) opens on every device as setup starts; the starting cities sheet waits until it's closed. Home lists the railroads during setup too. The report doesn't open again when setup ends, but the round label reopens it.
 - **UI:** “Phase: Setup”; starting-city selector and “Choose Starting Cities” (no manual “End Turn” and no market contract button). Railroads are acquired from the Actions sheet, which only opens in `play`; move validation blocks `acquireIndependentRailroad` outside `play` as well.
 - **Moves allowed:** Only `generateStartingContract` (see `MOVES_BY_PHASE` in `moveValidation.js`).
 

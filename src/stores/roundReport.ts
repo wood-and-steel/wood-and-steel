@@ -47,6 +47,16 @@ export function roundReportFrom(before: RoundSnapshot, G: GameState, round: numb
 }
 
 /**
+ * The start-of-game report as shown during setup, before anyone chooses starting cities. Round 0's
+ * stored report, written when setup ends, has the same round, so a device that has seen this one
+ * doesn't open that one by itself. Undefined in a game with no railroads to show.
+ */
+export function setupReport(G: GameState): RoundReport | undefined {
+  if (Object.keys(G.independentRailroads).length === 0) return undefined;
+  return { round: 0, routesAdded: {}, marketExpired: [], marketAdded: [], marketLastRound: [] };
+}
+
+/**
  * Whether a report has any news: railroads that grew, market contracts that came or went, or
  * market contracts that entered their last round.
  */

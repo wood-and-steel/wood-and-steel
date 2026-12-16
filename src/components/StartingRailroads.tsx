@@ -26,8 +26,8 @@ function StartingRailroad({ name, G }: { name: string; G: GameState }): React.Re
 }
 
 /**
- * Every independent railroad with its starting routes: during setup, so players can choose their
- * starting cities by where the railroads are, and in the start-of-game report.
+ * Every independent railroad with its starting routes: in the start-of-game report, and on Home
+ * during setup, so players can still see them while others choose.
  */
 export function StartingRailroads({ G }: { G: GameState }): React.ReactElement {
   return (

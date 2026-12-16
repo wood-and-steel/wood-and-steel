@@ -59,7 +59,8 @@ function RailroadGrowth({ name, added, G }: { name: string; added: string[]; G: 
 
 /**
  * The report of round 0 (the setup round) is the start-of-game report: every independent
- * railroad with its starting routes, and who goes first. It has no switch: it always opens.
+ * railroad with its starting routes, and who goes first. It has no switch: it always opens, once,
+ * at the start of setup, before anyone chooses starting cities.
  *
  * Any other report is what changed at the end of a round: the independent railroads that grew, each on a mini
  * map of the board art cropped to it (new routes in black, every other
@@ -93,7 +94,7 @@ export function RoundReportSheet({
         <>
           <p className="sheet__note">
             {hasRailroads
-              ? "The independent railroads and their starting routes. Check that they're all drawn on the map."
+              ? "The independent railroads and their starting routes. Draw them on the map."
               : "No independent railroads are left."}
           </p>
           {hasRailroads && <StartingRailroads G={G} />}
