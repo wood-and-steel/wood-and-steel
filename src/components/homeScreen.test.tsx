@@ -473,7 +473,7 @@ describe('Contract rows: ranges and empty states (review fixes)', () => {
       />
     );
     const { rerender } = render(board(['american', null]));
-    expect(screen.getByText('The market opens when someone buys a Mogul.')).toBeInTheDocument();
+    expect(screen.getByText('The market opens when someone buys a 2-6-0 Mogul.')).toBeInTheDocument();
     rerender(board(['mogul', null]));
     expect(screen.getByText('No open market contracts.')).toBeInTheDocument();
   });

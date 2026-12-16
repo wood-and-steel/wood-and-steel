@@ -125,7 +125,7 @@ export function PlayerBoard({
                 contracts={market}
                 player={playerProps}
                 onSelect={onClaimContract ? (c) => onClaimContract(c.id) : undefined}
-                emptyText={marketOpened ? "No open market contracts." : "The market opens when someone buys a Mogul."}
+                emptyText={marketOpened ? "No open market contracts." : "The market opens when someone buys a 2-6-0 Mogul."}
                 keepOrder
               />
             </section>
