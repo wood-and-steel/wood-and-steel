@@ -248,7 +248,7 @@ describe('PlayerSheet', () => {
     expect(within(service).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Central: paid', 'Western: not yet']);
     const train = within(sheet).getByRole('region', { name: 'Trains' });
     expect(within(train).getByText('Grain')).toBeInTheDocument();
-    expect(within(train).getByText('No cargo recorded')).toBeInTheDocument();
+    expect(within(train).getByText('No cargo')).toBeInTheDocument();
     const contracts = within(sheet).getByRole('region', { name: 'Contracts' });
     expect(within(contracts).getByRole('button', { name: /Cotton to Boston/ })).toBeDisabled();
     expect(within(contracts).getByRole('button', { name: /Imports to Richmond/ })).toBeDisabled();
