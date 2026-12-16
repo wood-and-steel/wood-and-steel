@@ -658,6 +658,28 @@ describe('EditPlaytestDialog player board', () => {
   });
 });
 
+describe('Buy upgrade', () => {
+  test('says why Buy is disabled in text the button points to, not only in a tooltip', () => {
+    const G = { contracts: [], players: [['0', player({ cash: 100000 })]], independentRailroads: {} } as never;
+    render(
+      <ActionsSheet
+        G={G}
+        playerID="0"
+        player={player({ cash: 100000 })}
+        moves={{} as Moves}
+        initialView="upgrade"
+        onNewPrivateContract={() => {}}
+        onClose={() => {}}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(UPGRADE_NAMES.hub) }));
+    const buy = screen.getByRole('button', { name: new RegExp(`^Buy ${UPGRADE_NAMES.hub} for`) });
+    expect(buy).toBeDisabled();
+    expect(buy).not.toHaveAttribute('title');
+    expect(buy).toHaveAccessibleDescription('Choose a city for the Hub.');
+  });
+});
+
 describe('Buy railroad', () => {
   const G = {
     contracts: [],

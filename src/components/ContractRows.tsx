@@ -145,6 +145,8 @@ function ContractRow({ contract, player, selected, onSelect }: ContractRowProps)
             <>
               {gross !== null && <s className="contractRow__gross">{gross}</s>}
               <strong title={byEngine ? "Depends on which engine delivers" : undefined}>{net}</strong>
+              {/* The tooltip reaches only a mouse; this reaches a screen reader. */}
+              {byEngine && <span className="visuallyHidden">, depends on which engine delivers</span>}
               <span className="contractRow__dot" aria-hidden="true">
                 ·
               </span>

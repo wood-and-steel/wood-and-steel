@@ -260,6 +260,7 @@ function BuyUpgradeView({
 }: ViewProps & { G: GameState; playerID: string }): React.ReactElement {
   const [chosen, setChosen] = React.useState<UpgradeKey | null>(null);
   const [choice, setChoice] = React.useState("");
+  const refusalId = React.useId();
 
   if (chosen) {
     const key: UpgradeKey = chosen;
@@ -312,17 +313,26 @@ function BuyUpgradeView({
         {short ? (
           <ShortOfCash>{short}</ShortOfCash>
         ) : (
-          <button
-            type="button"
-            className="button sheet__primary"
-            disabled={refusal !== null}
-            title={refusal ?? undefined}
-            onClick={() => {
-              if (moves.buyUpgrade(key, choice || undefined)) onClose();
-            }}
-          >
-            Buy {UPGRADE_NAMES[key]} for {formatMoney(price)}
-          </button>
+          <>
+            {/* Why Buy is disabled, as text: a disabled button can't take focus, so a tooltip would
+                reach only a mouse. Before a choice it's what to do next ("Choose a city for the Hub"). */}
+            {refusal !== null && (
+              <p className={choice ? "sheet__warning" : "sheet__note"} id={refusalId}>
+                {refusal}.
+              </p>
+            )}
+            <button
+              type="button"
+              className="button sheet__primary"
+              disabled={refusal !== null}
+              aria-describedby={refusal !== null ? refusalId : undefined}
+              onClick={() => {
+                if (moves.buyUpgrade(key, choice || undefined)) onClose();
+              }}
+            >
+              Buy {UPGRADE_NAMES[key]} for {formatMoney(price)}
+            </button>
+          </>
         )}
       </Sheet>
     );
