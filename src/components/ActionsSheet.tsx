@@ -156,8 +156,8 @@ export function ActionsSheet({
           </span>
         </ListRow>
       </div>
-      <div className="sheet__box" aria-label="Money this turn">
-        <div className="sheet__subhead">Money this turn</div>
+      <div className="sheet__box">
+        <h3 className="sheet__subhead">Money this turn</h3>
         {entries.length === 0 ? (
           <p className="sheet__note">No money has changed hands yet.</p>
         ) : (
@@ -432,6 +432,7 @@ function ExchangeCommodityPicker({
   value: string;
   onChange: (commodity: string) => void;
 }): React.ReactElement {
+  const id = React.useId();
   const taken = new Set(G.players.filter(([id]) => id !== playerID).map(([, p]) => p.exchangeCommodity));
   const free = monopolizableCommodities().filter((c) => !taken.has(c));
   const groups = Object.keys(MONOPOLY_TIES)
@@ -440,11 +441,18 @@ function ExchangeCommodityPicker({
     .map((count) => ({ count, items: free.filter((c) => commodities.get(c)?.cities.length === count) }))
     .filter((group) => group.items.length > 0);
   return (
-    <div className="sheet__field" role="group" aria-label="Commodity to monopolize">
-      <span className="sheet__label">Choose a commodity to monopolize:</span>
+    <div className="sheet__field" role="radiogroup" aria-labelledby={`${id}-label`}>
+      <span className="sheet__label" id={`${id}-label`}>
+        Choose a commodity to monopolize:
+      </span>
       {groups.map((group) => (
-        <section key={group.count} className="exchangePicker__group" aria-label={`In ${group.count} cities`}>
-          <h3 className="infoSection__heading">
+        <div
+          key={group.count}
+          className="exchangePicker__group"
+          role="group"
+          aria-labelledby={`${id}-${group.count}`}
+        >
+          <h3 className="infoSection__heading" id={`${id}-${group.count}`}>
             In {group.count} cities · {MONOPOLY_TIES[group.count]}
             <img
               className="contractRow__tieIcon exchangePicker__tieIcon"
@@ -455,20 +463,23 @@ function ExchangeCommodityPicker({
           <div className="exchangePicker__items">
             {group.items.map((c) => (
               <div key={c} className={`exchangePicker__item${value === c ? " exchangePicker__item--selected" : ""}`}>
-                <button
-                  type="button"
-                  className="plainButton exchangePicker__choose"
-                  aria-pressed={value === c}
-                  onClick={() => onChange(c)}
-                >
+                {/* A native radio, hidden: one choice across every group, arrow keys move it. */}
+                <label className="exchangePicker__choose">
+                  <input
+                    type="radio"
+                    className="visuallyHidden"
+                    name={`${id}-commodity`}
+                    checked={value === c}
+                    onChange={() => onChange(c)}
+                  />
                   <CommodityIcon commodity={c} />
                   <span>{formatCommodity(c)}</span>
-                </button>
+                </label>
                 <CommodityMapButton commodity={c} className="exchangePicker__map" />
               </div>
             ))}
           </div>
-        </section>
+        </div>
       ))}
     </div>
   );
@@ -477,6 +488,7 @@ function ExchangeCommodityPicker({
 function PayForTrackView({ player, moves, onBack, onClose }: ViewProps): React.ReactElement {
   const [thousands, setThousands] = React.useState("");
   const [amountError, setAmountError] = React.useState(false);
+  const fieldId = React.useId();
   const amount = Number(thousands) * 1000;
   // Reads the live cash, which Loans can change while the sheet is open.
   const overCash = amount > player.cash;
@@ -495,14 +507,17 @@ function PayForTrackView({ player, moves, onBack, onClose }: ViewProps): React.R
       <label className="sheet__field">
         <span className="sheet__label">What did this turn's track cost?</span>
         <span className={`track__field${amountError || overCash ? " track__field--error" : ""}`}>
-          <span className="track__affix">$</span>
+          <span className="track__affix" aria-hidden="true">
+            $
+          </span>
           <input
             className="track__input"
             type="text"
             inputMode="numeric"
             pattern="[0-9]*"
             autoComplete="off"
-            aria-label="Track cost in thousands of dollars"
+            aria-invalid={amountError || overCash}
+            aria-describedby={`${fieldId}-units${amountError ? ` ${fieldId}-error` : ""}`}
             data-autofocus
             value={thousands}
             onChange={(e) => {
@@ -516,14 +531,23 @@ function PayForTrackView({ player, moves, onBack, onClose }: ViewProps): React.R
               }
             }}
           />
-          <span className="track__affix track__affix--thousands">,000</span>
+          <span className="track__affix track__affix--thousands" aria-hidden="true">
+            ,000
+          </span>
         </span>
       </label>
+      <span className="visuallyHidden" id={`${fieldId}-units`}>
+        In thousands of dollars.
+      </span>
       {amountError && (
-        <p className="sheet__warning" role="alert">
+        <p className="sheet__warning" role="alert" id={`${fieldId}-error`}>
           Enter what the track cost, in thousands.
         </p>
       )}
+      {/* The cash line below turns into a warning as the amount passes the cash; this says so. */}
+      <p className="visuallyHidden" role="status">
+        {overCash ? "More than your cash." : ""}
+      </p>
       <div className="sheet__box">
         <BeforeAfter
           label={overCash ? "Not enough cash" : "Cash"}

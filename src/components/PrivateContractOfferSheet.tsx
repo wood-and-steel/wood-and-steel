@@ -46,6 +46,7 @@ export function PrivateContractOfferSheet({ G, ctx, onSelect, onClose }: Private
         player={player}
         keepOrder
         emptyText="No contracts can be offered right now."
+        label="Contracts offered"
         selectedID={selectedID}
         onSelect={(contract) => setSelectedID(contract.id)}
       />

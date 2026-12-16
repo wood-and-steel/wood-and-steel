@@ -37,9 +37,12 @@ describe('ContractRows', () => {
   test('shows the value to the player, struck through to the net when debt service lowers it', () => {
     const central = contract({ destinationKey: 'Chicago', commodity: 'cotton' });
     render(<ContractRows contracts={[central]} player={player({ debt: 10000 })} emptyText="" />);
-    const row = screen.getByRole('button', { name: /Cotton to Chicago/ });
-    expect(within(row).getByText(formatMoney(moneyValue(central)), { selector: 's' })).toBeInTheDocument();
+    // Without onSelect, a row is text in a list, not a button.
+    const row = within(screen.getByRole('list')).getByRole('listitem');
+    expect(within(row).getByText(formatMoney(moneyValue(central)), { selector: 's', exact: false })).toBeInTheDocument();
     expect(within(row).getByText(formatMoney(moneyValue(central) - 2000), { selector: 'strong' })).toBeInTheDocument();
+    // What the strike-through means, for a screen reader.
+    expect(row).toHaveTextContent(`Before debt service ${formatMoney(moneyValue(central))}, after ${formatMoney(moneyValue(central) - 2000)}`);
   });
 
   test('marks a claimed market contract and an expiring open one', () => {
@@ -55,9 +58,10 @@ describe('ContractRows', () => {
         emptyText=""
       />
     );
-    expect(within(screen.getByRole('button', { name: /Coal to Boston/ })).getByText('Market')).toBeInTheDocument();
-    expect(within(screen.getByRole('button', { name: /Wood to Boston/ })).getByText('2 rounds')).toBeInTheDocument();
-    expect(within(screen.getByRole('button', { name: /Wine to Boston/ })).getByText('Last round')).toBeInTheDocument();
+    const row = (name: RegExp) => screen.getAllByRole('listitem').find((li) => name.test(li.textContent ?? ''))!;
+    expect(within(row(/Coal to Boston/)).getByText('Market')).toBeInTheDocument();
+    expect(row(/Wood to Boston/)).toHaveTextContent('Expires in 2 rounds');
+    expect(row(/Wine to Boston/)).toHaveTextContent('Last round before it expires');
   });
 
   test('tapping a row selects it at once; without onSelect, and fulfilled, rows are not clickable', () => {
@@ -70,8 +74,10 @@ describe('ContractRows', () => {
         emptyText=""
       />
     );
-    expect(screen.getByRole('button', { name: /Wood to Boston/ })).toBeDisabled();
-    expect(within(screen.getByRole('button', { name: /Wood to Boston/ })).queryByText(/Delivered/)).toBeNull();
+    // A fulfilled contract is text, not a disabled button.
+    expect(screen.queryByRole('button', { name: /Wood to Boston/ })).toBeNull();
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.queryByText(/Delivered/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Coal to Boston/ }));
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'k1' }));
     expect(screen.queryByRole('menu')).toBeNull();
@@ -123,11 +129,11 @@ describe('ClaimSheet', () => {
     const { rerender } = render(
       <ClaimSheet canAct playerID="0" ties={3} contract={market} player={player()} refusal={null} onClaim={() => true} onClose={() => {}} />
     );
-    expect(screen.getByRole('region', { name: 'Lead · Available in:' })).toHaveTextContent('Butte, Calgary');
+    expect(screen.getByRole('group', { name: 'Lead · Available in:' })).toHaveTextContent('Butte, Calgary');
     rerender(
       <ClaimSheet canAct playerID="0" ties={3} contract={market} player={player()} refusal="No" onClaim={() => true} onClose={() => {}} />
     );
-    expect(screen.getByRole('region', { name: 'Lead · Available in:' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Lead · Available in:' })).toBeInTheDocument();
   });
 
   test('suggests the engine already carrying the commodity, and says so', () => {
@@ -238,23 +244,27 @@ describe('PlayerSheet', () => {
     } as unknown as GameState;
     render(<PlayerSheet G={G} playerID="1" onClose={() => {}} />);
     const sheet = screen.getByRole('dialog', { name: 'Ben' });
-    const sections = within(sheet).getAllByRole('region').map((r) => r.getAttribute('aria-label'));
-    expect(sections).toEqual(['Standing', 'Trains', 'Contracts', 'Upgrades', 'Fulfilled contracts']);
-    const standing = within(sheet).getByRole('region', { name: 'Standing' });
+    // Groups, not landmarks: a dialog's parts don't belong in the landmark list.
+    expect(within(sheet).queryAllByRole('region')).toEqual([]);
+    const section = (name: string) => within(sheet).getByRole('group', { name });
+    const standing = section('Standing');
     expect(within(standing).getByText('$8K')).toBeInTheDocument();
     expect(within(standing).getByText('$15K')).toBeInTheDocument();
     expect(within(standing).getByText('Delivered').nextElementSibling).toHaveTextContent('1');
     const service = within(standing).getByRole('list', { name: 'Debt service' });
     expect(within(service).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Central: paid', 'Western: not yet']);
-    const train = within(sheet).getByRole('region', { name: 'Trains' });
+    const train = section('Trains');
     expect(within(train).getByText('Grain')).toBeInTheDocument();
     expect(within(train).getByText('No cargo')).toBeInTheDocument();
-    const contracts = within(sheet).getByRole('region', { name: 'Contracts' });
-    expect(within(contracts).getByRole('button', { name: /Cotton to Boston/ })).toBeDisabled();
-    expect(within(contracts).getByRole('button', { name: /Imports to Richmond/ })).toBeDisabled();
-    expect(within(contracts).getAllByRole('button')).toHaveLength(2);
-    const fulfilled = within(sheet).getByRole('region', { name: 'Fulfilled contracts' });
-    expect(within(fulfilled).getAllByRole('button')).toHaveLength(1);
+    // Another player's contracts are text to read, not buttons.
+    const contracts = section('Contracts');
+    expect(within(contracts).queryAllByRole('button')).toEqual([]);
+    expect(within(contracts).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      expect.stringMatching(/^Cotton to Boston/),
+      expect.stringMatching(/^Imports to Richmond/),
+    ]);
+    const fulfilled = section('Fulfilled');
+    expect(within(fulfilled).getAllByRole('listitem')).toHaveLength(1);
     expect(within(sheet).getByText('Hub · Atlanta')).toBeInTheDocument();
     expect(within(sheet).getByText('Railyard')).toBeInTheDocument();
   });
@@ -262,7 +272,7 @@ describe('PlayerSheet', () => {
   test('without money (setup), hides cash and debt', () => {
     const G = { players: [['1', ben()]], contracts: [], independentRailroads: {} } as unknown as GameState;
     render(<PlayerSheet G={G} playerID="1" showMoney={false} onClose={() => {}} />);
-    const standing = screen.getByRole('region', { name: 'Standing' });
+    const standing = screen.getByRole('group', { name: 'Standing' });
     expect(within(standing).queryByText('Cash')).toBeNull();
     expect(within(standing).queryByText('Debt')).toBeNull();
     expect(within(standing).queryByText('$8K')).toBeNull();
@@ -308,7 +318,7 @@ describe('PlayerToolbar', () => {
     render(<PlayerToolbar G={G} ctx={ctx} playerID="0" startingContractExists currentPhase="play" />);
     const seats = document.querySelectorAll('.playerToolbar__seat');
     expect(Array.from(seats).map((seat) => seat.getAttribute('aria-label'))).toEqual([
-      'Ben, 0 ties. Show their board',
+      'Ben, 0 ties, current turn. Show their board',
       'You, 1 tie',
       'Cy, 0 ties. Show their board',
     ]);
@@ -340,8 +350,8 @@ describe('MoneyStrip', () => {
     const onOpenLoans = vi.fn();
     render(<MoneyStrip player={player({ cash: 14000 })} playerID="0" isCurrentTurn={false} showMoney onOpenLoans={onOpenLoans} />);
     const money = screen.getByRole('group', { name: 'Your money' });
-    expect(within(money).getByLabelText('Cash $14K')).toBeInTheDocument();
-    expect(within(money).getByLabelText('Debt $0K')).toBeInTheDocument();
+    expect(money).toHaveTextContent('Cash $14K');
+    expect(money).toHaveTextContent('$0K debt');
     fireEvent.click(within(money).getByRole('button', { name: 'Loans' }));
     expect(onOpenLoans).toHaveBeenCalled();
   });
@@ -376,10 +386,12 @@ describe('PlayerBoard (Home)', () => {
         onClaimContract={() => {}}
       />
     );
-    const sections = screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'));
-    expect(sections).toEqual(['Your trains', 'Your contracts', 'Market contracts', 'Your upgrades', 'Fulfilled contracts']);
-    expect(within(screen.getByRole('region', { name: 'Market contracts' })).getByText('Wine to Boston')).toBeInTheDocument();
-    expect(within(screen.getByRole('region', { name: 'Your upgrades' })).getByText('Hub · Boston')).toBeInTheDocument();
+    // Each section is named by its heading.
+    const sections = screen.getAllByRole('region').map((r) => document.getElementById(r.getAttribute('aria-labelledby')!)?.textContent);
+    expect(sections).toEqual(['Your trains', 'Your contracts', 'Market', 'Upgrades', 'Fulfilled']);
+    expect(screen.getByRole('heading', { level: 2, name: 'Market' })).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Market' })).getByText('Wine to Boston')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Upgrades' })).getByText('Hub · Boston')).toBeInTheDocument();
   });
 
   test('folds upgrades and fulfilled contracts into one line until the player has either', () => {
@@ -394,14 +406,14 @@ describe('PlayerBoard (Home)', () => {
         onToggleFulfilled={() => {}}
       />
     );
-    const regions = () => screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'));
+    const regions = () => screen.getAllByRole('region').map((r) => document.getElementById(r.getAttribute('aria-labelledby')!)?.textContent);
     const { rerender } = render(board({}, [contract()]));
-    expect(regions()).toEqual(['Your trains', 'Your contracts', 'Market contracts', 'Your railroad']);
+    expect(regions()).toEqual(['Your trains', 'Your contracts', 'Market', 'Your railroad']);
     expect(screen.getByText('No upgrades yet · No deliveries yet')).toBeInTheDocument();
     rerender(board({}, [contract({ fulfilled: true })]));
-    expect(regions()).toEqual(['Your trains', 'Your contracts', 'Market contracts', 'Your upgrades', 'Fulfilled contracts']);
+    expect(regions()).toEqual(['Your trains', 'Your contracts', 'Market', 'Upgrades', 'Fulfilled']);
     rerender(board({ upgrades: ['timetable'] }, []));
-    expect(regions()).toEqual(['Your trains', 'Your contracts', 'Market contracts', 'Your upgrades', 'Fulfilled contracts']);
+    expect(regions()).toEqual(['Your trains', 'Your contracts', 'Market', 'Upgrades', 'Fulfilled']);
   });
 
   test('lists expiring market contracts first, soonest to expire at the top', () => {
@@ -425,7 +437,7 @@ describe('PlayerBoard (Home)', () => {
         onClaimContract={() => {}}
       />
     );
-    const rows = within(screen.getByRole('region', { name: 'Market contracts' })).getAllByRole('button');
+    const rows = within(screen.getByRole('region', { name: 'Market' })).getAllByRole('button');
     expect(rows.map((r) => r.textContent?.match(/^(\w+) to/)?.[1])).toEqual(['Wood', 'Coal', 'Wine', 'Fish']);
   });
 });

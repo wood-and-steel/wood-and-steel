@@ -261,13 +261,13 @@ export function LobbyScreen({
   };
 
   return (
-    <div className="lobbyScreen">
+    <main className="lobbyScreen">
       <div className="lobbyScreen__content">
         <h1 className="lobbyScreen__title">
           Wood and Steel
           {showLoadingIndicator && (
-            <span className="lobbyScreen__loadingIndicator" aria-label="Loading">
-              <span className="lobbyScreen__spinner" />
+            <span className="lobbyScreen__loadingIndicator">
+              <span className="lobbyScreen__spinner" aria-hidden="true" />
             </span>
           )}
         </h1>
@@ -324,6 +324,8 @@ export function LobbyScreen({
               disabled={isJoining || !!cloudError}
               autoComplete="off"
               autoCapitalize="characters"
+              aria-invalid={joinError ? true : undefined}
+              aria-describedby={joinError ? "joinGameError" : undefined}
             />
             <button
               type="submit"
@@ -334,7 +336,7 @@ export function LobbyScreen({
             </button>
           </form>
           {joinError && (
-            <p className="lobbyScreen__joinError" role="alert">
+            <p className="lobbyScreen__joinError" role="alert" id="joinGameError">
               {joinError}
             </p>
           )}
@@ -358,7 +360,7 @@ export function LobbyScreen({
 
         {isLoading ? (
           <div className="lobbyScreen__emptyState">
-            <p>Loading games...</p>
+            <p role="status">Loading games...</p>
           </div>
         ) : cloudError ? (
           <div className="lobbyScreen__emptyState">
@@ -443,6 +445,6 @@ export function LobbyScreen({
           </>
         )}
       </div>
-    </div>
+    </main>
   );
 }

@@ -160,7 +160,7 @@ export function RoundReportSheet({
 
       {hasMarketNews && (
         <div>
-          <div className="sheet__subhead">Market</div>
+          <h3 className="sheet__subhead">Market</h3>
           <div className="sheet__box">
             {report.marketExpired.map((c) => (
               <div key={c.id} className="sheet__row">

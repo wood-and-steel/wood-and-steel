@@ -89,8 +89,9 @@ export function EndOfGameSheet({ G, playerID, onChangeWestCoast, onClose }: EndO
             key={s.playerID}
             className={`endOfGame__standing${s.rank === 1 ? " endOfGame__standing--winner" : ""}`}
           >
-            <span className="endOfGame__rank" aria-label={`${s.tied ? "Tied for " : ""}place ${s.rank}`}>
-              {s.tied ? `=${s.rank}` : s.rank}
+            <span className="endOfGame__rank">
+              <span aria-hidden="true">{s.tied ? `=${s.rank}` : s.rank}</span>
+              <span className="visuallyHidden">{`${s.tied ? "Tied for place" : "Place"} ${s.rank}:`}</span>
             </span>
             {avatar(s.playerID)}
             <span className="endOfGame__name">
@@ -110,17 +111,17 @@ export function EndOfGameSheet({ G, playerID, onChangeWestCoast, onClose }: EndO
 
       {mine && (
         <div>
-          <div className="sheet__subhead">Your scoring</div>
+          <h3 className="sheet__subhead">Your scoring</h3>
           <ScoreBreakdown score={mine} label="Your scoring" />
         </div>
       )}
 
       {others.map((s) => (
         <div key={s.playerID}>
-          <div className="sheet__subhead endOfGame__playerHead">
+          <h3 className="sheet__subhead endOfGame__playerHead">
             {avatar(s.playerID)}
             {nameOf(s.playerID)}
-          </div>
+          </h3>
           <ScoreBreakdown score={s} label={`${nameOf(s.playerID)}'s scoring`} />
         </div>
       ))}

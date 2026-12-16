@@ -118,8 +118,12 @@ describe('EndOfGameSheet', () => {
   test('ranks everyone, then shows this player’s scoring, then the others’ in rank order', () => {
     render(<EndOfGameSheet G={{ ...G, westCoastFirst: null }} playerID="0" onChangeWestCoast={() => {}} onClose={() => {}} />);
     const standings = within(screen.getByRole('list', { name: 'Standings' })).getAllByRole('listitem');
-    // Rank, avatar initial, name, ties.
-    expect(standings.map((li) => li.textContent)).toEqual(['1BBen41 ties', '2CCy22 ties', '3AAda (you)12 ties']);
+    // Rank (shown, then said), avatar initial, name, ties.
+    expect(standings.map((li) => li.textContent)).toEqual([
+      '1Place 1:BBen41 ties',
+      '2Place 2:CCy22 ties',
+      '3Place 3:AAda (you)12 ties',
+    ]);
     const breakdowns = screen.getAllByRole('group').map((g) => g.getAttribute('aria-label'));
     expect(breakdowns).toEqual(['Your scoring', "Ben's scoring", "Cy's scoring"]);
     expect(within(screen.getByRole('group', { name: "Cy's scoring" })).getByText('Regional Office')).toBeInTheDocument();

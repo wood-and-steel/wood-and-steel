@@ -26,7 +26,7 @@ export function CargoSheet({ title, cargo, onSelect, onClose }: CargoSheetProps)
     <Sheet title={title} onClose={onClose}>
       <div className="cargoSheet">
         {GROUPS.map((group) => (
-          <section key={group.name} className="cargoSheet__group" aria-label={group.name}>
+          <div key={group.name} className="cargoSheet__group" role="group" aria-label={group.name}>
             {group.commodities.map((c) => (
               <button
                 key={c}
@@ -39,7 +39,7 @@ export function CargoSheet({ title, cargo, onSelect, onClose }: CargoSheetProps)
                 <span>{formatCommodity(c)}</span>
               </button>
             ))}
-          </section>
+          </div>
         ))}
       </div>
       <button type="button" className="button sheet__primary" disabled={cargo === null} onClick={() => choose(null)}>

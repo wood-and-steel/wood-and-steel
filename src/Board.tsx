@@ -167,7 +167,8 @@ export function WoodAndSteelState({
   }
 
   return (
-    <div className="boardPage">
+    <main className="boardPage">
+      <h1 className="visuallyHidden">Wood and Steel</h1>
       <form className="form" method="post" onSubmit={handleSubmit}>
         <div>
           <NavBar
@@ -347,6 +348,6 @@ export function WoodAndSteelState({
           />
         </div>
       </form>
-    </div>
+    </main>
   );
 }

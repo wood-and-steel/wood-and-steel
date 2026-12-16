@@ -15,12 +15,13 @@ export interface LoansSheetProps {
 }
 
 type Tab = "borrow" | "repay";
+const TABS: Tab[] = ["borrow", "repay"];
 
 /** When debt service is due, given where the player has delivered so far. */
 function DebtServiceProgress({ player }: { player: PlayerProps }): React.ReactElement {
   return (
-    <div className="loans__progress" aria-label="When debt service is due">
-      <div className="sheet__subhead">When debt service is due</div>
+    <div className="loans__progress">
+      <h3 className="sheet__subhead">When debt service is due</h3>
       <div className="sheet__row">
         <span>East</span>
         <span className="sheet__label">never</span>
@@ -58,14 +59,33 @@ export function LoansSheet({ player, isMyTurn, onBorrow, onRepay, onClose }: Loa
     ...(tab === t ? {} : { "aria-hidden": true, inert: "" }),
   });
 
+  const onTabKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const index = TABS.indexOf(tab);
+    const next =
+      event.key === "ArrowRight"
+        ? TABS[(index + 1) % TABS.length]
+        : event.key === "ArrowLeft"
+          ? TABS[(index - 1 + TABS.length) % TABS.length]
+          : event.key === "Home"
+            ? TABS[0]
+            : event.key === "End"
+              ? TABS[TABS.length - 1]
+              : null;
+    if (!next) return;
+    event.preventDefault();
+    setTab(next);
+    document.getElementById(`${panelId}-${next}-tab`)?.focus();
+  };
+
   const act = (done: boolean) => {
     if (done) onClose();
   };
 
   return (
     <Sheet title="Loans" onClose={onClose}>
-      <div className="sheet__tabs" role="tablist">
-        {(["borrow", "repay"] as Tab[]).map((t) => (
+      {/* Tabs as a screen reader expects them: one Tab stop, the arrow keys (and Home, End) move between them. */}
+      <div className="sheet__tabs" role="tablist" aria-label="Borrow or repay" onKeyDown={onTabKeyDown}>
+        {TABS.map((t) => (
           <button
             key={t}
             type="button"
@@ -73,6 +93,7 @@ export function LoansSheet({ player, isMyTurn, onBorrow, onRepay, onClose }: Loa
             id={`${panelId}-${t}-tab`}
             aria-controls={`${panelId}-${t}`}
             aria-selected={tab === t}
+            tabIndex={tab === t ? 0 : -1}
             className={`plainButton sheet__tab${tab === t ? " sheet__tab--active" : ""}`}
             onClick={() => setTab(t)}
           >
@@ -93,7 +114,10 @@ export function LoansSheet({ player, isMyTurn, onBorrow, onRepay, onClose }: Loa
             >
               −
             </button>
-            <span className="loans__amount">{formatMoney(amount)}</span>
+            {/* Said when − or + changes it. */}
+            <output className="loans__amount" aria-live="polite">
+              {formatMoney(amount)}
+            </output>
             <button
               type="button"
               className="button"
