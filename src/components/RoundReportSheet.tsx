@@ -1,15 +1,16 @@
 import React from "react";
 import { moneyValue, type Contract } from "../Contract";
+import { routes as ROUTES } from "../data/routes";
 import type { GameContext, GameState, ReportedContract, RoundReport } from "../stores/gameStore";
 import { independentRailroadPrice } from "../stores/gameActions";
 import { isOpenMarketContract } from "../stores/marketExpiration";
 import { formatMoney } from "../utils/money";
-import { miniMapsFor } from "../map/miniMap";
-import { routeName } from "../utils/routeName";
+import { BOARD_HEIGHT, BOARD_WIDTH } from "../data/cityPoints";
+import mapArtUrl from "../map/assets/map-plain.webp";
+import { MapRoutes } from "../map/MapRoutes";
+import { miniMapsFor, type MiniMap } from "../map/miniMap";
 import { displayRound } from "../utils/rounds";
-import { MiniMapView } from "./MiniMapView";
 import { Sheet } from "./Sheet";
-import { StartingRailroads } from "./StartingRailroads";
 
 export interface RoundReportSheetProps {
   report: RoundReport;
@@ -20,8 +21,26 @@ export interface RoundReportSheetProps {
   onClose: () => void;
 }
 
+function routeName(key: string): string {
+  return ROUTES.get(key)?.cities.join(" – ") ?? key;
+}
+
 function contractName(c: Pick<Contract, "commodity" | "destinationKey">): string {
   return `${c.commodity.charAt(0).toUpperCase()}${c.commodity.slice(1)} to ${c.destinationKey}`;
+}
+
+function MiniMapView({ map, label }: { map: MiniMap; label: string }): React.ReactElement {
+  return (
+    <svg className="miniMap" viewBox={map.viewBox} role="img" aria-label={label}>
+      <image href={mapArtUrl} width={BOARD_WIDTH} height={BOARD_HEIGHT} preserveAspectRatio="none" />
+      <MapRoutes routes={map.routes} scale={map.routeScale} />
+      {map.cities.map((c) => (
+        <text key={c.name} className="miniMap__label" x={c.labelX} y={c.labelY} fontSize={map.fontSize} textAnchor={c.anchor}>
+          {c.name}
+        </text>
+      ))}
+    </svg>
+  );
 }
 
 function RailroadGrowth({ name, added, G }: { name: string; added: string[]; G: GameState }): React.ReactElement {
@@ -57,6 +76,27 @@ function RailroadGrowth({ name, added, G }: { name: string; added: string[]; G: 
   );
 }
 
+/** A railroad at the start of the game, its starting routes highlighted on a mini map. */
+function StartingRailroad({ name, G }: { name: string; G: GameState }): React.ReactElement {
+  const keys = G.independentRailroads[name]?.routes.map((r) => r.key) ?? [];
+  const otherKeys = Object.values(G.independentRailroads)
+    .filter((other) => other.name !== name)
+    .flatMap((other) => other.routes.map((r) => r.key));
+  const maps = miniMapsFor(keys, new Set(keys), otherKeys);
+  const names = keys.map(routeName).join(", ");
+  const label = `${name}: starting ${keys.length === 1 ? "route" : "routes"} ${names}`;
+
+  return (
+    <div className="roundReport__railroad">
+      <strong>{name}</strong>
+      {maps.map((map, i) => (
+        <MiniMapView key={i} map={map} label={label} />
+      ))}
+      <span className="sheet__label">{names}</span>
+    </div>
+  );
+}
+
 /**
  * The report of round 0 (the setup round) is the start-of-game report: every independent
  * railroad with its starting routes, and who goes first. It has no switch: it always opens, once,
@@ -84,7 +124,7 @@ export function RoundReportSheet({
   const switchId = React.useId();
   const isStart = report.round === 0;
   // Railroads acquired during round 1 are gone from G, so the report lists only those still there.
-  const hasRailroads = Object.keys(G.independentRailroads).length > 0;
+  const startingRailroads = Object.keys(G.independentRailroads);
   // A new contract's face value, which depends only on its commodity and destination.
   const value = (c: ReportedContract) => formatMoney(moneyValue(c));
 
@@ -93,11 +133,17 @@ export function RoundReportSheet({
       {isStart ? (
         <>
           <p className="sheet__note">
-            {hasRailroads
+            {startingRailroads.length > 0
               ? "The independent railroads and their starting routes. Draw them on the map."
               : "No independent railroads are left."}
           </p>
-          {hasRailroads && <StartingRailroads G={G} />}
+          {startingRailroads.length > 0 && (
+            <div className="roundReport__railroads">
+              {startingRailroads.map((name) => (
+                <StartingRailroad key={name} name={name} G={G} />
+              ))}
+            </div>
+          )}
         </>
       ) : grew.length > 0 ? (
         <>

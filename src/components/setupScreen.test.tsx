@@ -36,6 +36,7 @@ describe('setup screen', () => {
   test('shows the start-of-game report on its own, then the starting cities sheet', () => {
     setUp('0', ERIE);
     expect(report()).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: ERIE_MAP })).toBeInTheDocument();
     expect(cities()).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(report()).toBeNull();
@@ -52,12 +53,15 @@ describe('setup screen', () => {
     expect(cities()).toBeInTheDocument();
   });
 
-  test('Home keeps showing the railroads to a waiting player', () => {
+  test('Home says who is choosing to a waiting player, and nothing to the one choosing', () => {
     setUp('1', ERIE);
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(cities()).toBeNull();
     expect(screen.getByText(/^Waiting for .* to choose starting cities\.$/)).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: ERIE_MAP })).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: ERIE_MAP })).toBeNull();
+    act(() => useGameStore.setState((s) => ({ ctx: { ...s.ctx, currentPlayer: '1', playOrderPos: 1 } })));
+    expect(cities()).toBeInTheDocument();
+    expect(screen.queryByText(/to choose starting cities\.$|^Choose your starting cities\.$/)).toBeNull();
   });
 
   test("a report seen in setup doesn't open again when setup ends, but the round label reopens it", () => {
