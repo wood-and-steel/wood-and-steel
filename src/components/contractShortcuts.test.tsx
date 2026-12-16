@@ -137,9 +137,13 @@ describe('menu', () => {
   });
 
   test('disables Draw Private Contract while the player holds one', () => {
-    render(navBar({ onDiscardContract: () => {}, onDrawPrivateContract: () => {}, canActFromMenu: true, hasPrivateContract: true }));
+    const onDrawPrivateContract = vi.fn();
+    render(navBar({ onDiscardContract: () => {}, onDrawPrivateContract, canActFromMenu: true, hasPrivateContract: true }));
     fireEvent.click(screen.getAllByRole('button', { name: 'Menu' })[0]);
-    expect(menuItem('Draw Private Contract')).toBeDisabled();
-    expect(menuItem('Discard Contract...')).toBeEnabled();
+    expect(menuItem('Draw Private Contract')).toHaveAttribute('aria-disabled', 'true');
+    expect(menuItem('Discard Contract...')).not.toHaveAttribute('aria-disabled');
+    // Still in the menu for the keyboard, but pressing it does nothing.
+    fireEvent.click(menuItem('Draw Private Contract'));
+    expect(onDrawPrivateContract).not.toHaveBeenCalled();
   });
 });

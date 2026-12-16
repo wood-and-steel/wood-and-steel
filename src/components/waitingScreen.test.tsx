@@ -147,7 +147,7 @@ describe('Seat order (host)', () => {
     await waitFor(() => expect(playerRows()).toEqual(['Hana (You)', 'Ben', 'Ana', 'Open seat']));
 
     fireEvent.click(screen.getByRole('button', { name: 'Options for Ben' }));
-    expect(screen.getByRole('menuitem', { name: 'Move up' })).toBeEnabled();
+    expect(screen.getByRole('menuitem', { name: 'Move up' })).not.toHaveAttribute('aria-disabled');
     await act(async () => {
       fireEvent.click(screen.getByRole('menuitem', { name: 'Move up' }));
     });
@@ -157,12 +157,17 @@ describe('Seat order (host)', () => {
   test('the first row cannot move up, the last cannot move down, and the host cannot remove themself', async () => {
     await renderScreen(HOST);
     fireEvent.click(screen.getByRole('button', { name: 'Options for Hana' }));
-    expect(screen.getByRole('menuitem', { name: 'Move up' })).toBeDisabled();
-    expect(screen.getByRole('menuitem', { name: 'Remove from game' })).toBeDisabled();
+    // Unavailable items stay in the menu, reachable, and say so (aria-disabled).
+    const menu = screen.getByRole('menu', { name: 'Options for Hana' });
+    expect(within(menu).getByRole('menuitem', { name: 'Move up' })).toHaveAttribute('aria-disabled', 'true');
+    expect(within(menu).getByRole('menuitem', { name: 'Remove from game' })).toHaveAttribute('aria-disabled', 'true');
+    expect(within(menu).getByRole('menuitem', { name: 'Move up' })).toHaveFocus();
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    expect(within(menu).getByRole('menuitem', { name: 'Move down' })).toHaveFocus();
     fireEvent.click(screen.getByRole('button', { name: 'Options for Hana' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Options for Ben' }));
-    expect(screen.getByRole('menuitem', { name: 'Move down' })).toBeDisabled();
+    expect(screen.getByRole('menuitem', { name: 'Move down' })).toHaveAttribute('aria-disabled', 'true');
   });
 
   test('the host removes a player', async () => {

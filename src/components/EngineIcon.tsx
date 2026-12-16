@@ -63,11 +63,11 @@ export function EngineSegments({ count }: { count: number }): React.ReactElement
       {count}
       <span
         className="engineSegments__icon"
-        role="img"
-        aria-label={count === 1 ? " segment" : " segments"}
+        aria-hidden="true"
         // A static asset from the repo, not user input.
         dangerouslySetInnerHTML={{ __html: ENGINE_SEGMENTS_SVG }}
       />
+      <span className="visuallyHidden">{count === 1 ? " segment" : " segments"}</span>
     </span>
   );
 }

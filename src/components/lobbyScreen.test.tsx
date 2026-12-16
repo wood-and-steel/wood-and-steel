@@ -107,6 +107,18 @@ describe('LobbyScreen game list keyboard', () => {
   });
 });
 
+describe('LobbyScreen new game and title', () => {
+  test("names each new-game button for its player count, and the tab for the lobby", async () => {
+    render(
+      <MemoryRouter>
+        <LobbyScreen gameManager={{ onListGames: async () => [], onDeleteGame: async () => true }} />
+      </MemoryRouter>
+    );
+    expect(await screen.findByRole('button', { name: 'New 3-player game' })).toHaveTextContent('3');
+    expect(document.title).toBe('Lobby · Wood & Steel');
+  });
+});
+
 describe('LobbyScreen notice', () => {
   test('shows the notice as a status, not an error, until leaving the lobby', async () => {
     useLobbyStore.getState().setLobbyNotice('The host cancelled the game.');

@@ -457,8 +457,9 @@ function ExchangeCommodityPicker({
             <img
               className="contractRow__tieIcon exchangePicker__tieIcon"
               src={(contractTieIcons as Record<string, string>)[String(MONOPOLY_TIES[group.count])]}
-              alt=" ties"
+              alt=""
             />
+            <span className="visuallyHidden"> ties</span>
           </h3>
           <div className="exchangePicker__items">
             {group.items.map((c) => (

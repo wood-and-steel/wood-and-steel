@@ -11,6 +11,7 @@ import {
 import { shuffleArray } from "../utils/random";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { PopupMenu, PopupMenuItem, PopupMenuSeparator } from "./PopupMenu";
+import { usePageTitle } from "../hooks/usePageTitle";
 
 /** Shuffle's effect: the list fades out, then the rows fade back in top to bottom. */
 const SHUFFLE_FADE_MS = 200;
@@ -151,6 +152,7 @@ export function WaitingForPlayersScreen({
   botSeatControls: BotSeatControls,
 }: WaitingForPlayersScreenProps): React.ReactElement {
   const storage = useStorage();
+  usePageTitle(`Game ${gameCode} · Waiting for players · Wood & Steel`);
   const deviceId = storage.getDeviceId();
   const [metadata, setMetadata] = React.useState<Partial<GameMetadata> | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -769,6 +771,7 @@ export function WaitingForPlayersScreen({
           onClose={closeMenu}
           anchorRef={menuAnchorRef}
           placement={{ side: "bottom", align: "end" }}
+          label={menuFor && menuSeat ? `Options for ${seatName(menuFor, menuSeat)}` : undefined}
         >
           <PopupMenuItem disabled={menuIndex <= 0} onClick={() => handleMove(-1)}>
             Move up

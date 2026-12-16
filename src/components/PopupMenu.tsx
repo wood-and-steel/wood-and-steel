@@ -83,12 +83,17 @@ export interface PopupMenuProps {
   onCloseOutside?: () => void;
   anchorRef: React.RefObject<HTMLElement | null> | React.RefObject<HTMLElement | null>[];
   placement?: PopupMenuPlacement;
+  /** The menu's accessible name, usually its button's ("Menu", "Options for Ada"). */
+  label?: string;
   children: React.ReactNode;
 }
 
-/** The menu's items that can take focus, in order. */
+/**
+ * The menu's items, in order. Unavailable ones are included: they take focus but do nothing, so
+ * keyboard and screen reader users learn they exist (aria-disabled, not disabled).
+ */
 function menuItems(menu: HTMLElement | null): HTMLElement[] {
-  return menu ? Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])')) : [];
+  return menu ? Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]')) : [];
 }
 
 /**
@@ -103,6 +108,7 @@ export function PopupMenu({
   onCloseOutside,
   anchorRef,
   placement = { side: "bottom", align: "center" },
+  label,
   children,
 }: PopupMenuProps): React.ReactElement | null {
   const menuRef = React.useRef<HTMLDivElement>(null);
@@ -189,6 +195,7 @@ export function PopupMenu({
       ref={menuRef}
       className={`popupMenu${placed ? "" : " popupMenu--unplaced"}`}
       role="menu"
+      aria-label={label}
       onKeyDown={handleMenuKeyDown}
     >
       {children}
@@ -206,7 +213,8 @@ export interface PopupMenuItemProps {
 }
 
 /**
- * Individual menu item within a PopupMenu.
+ * Individual menu item within a PopupMenu. A disabled item is `aria-disabled`: it stays in the
+ * arrow-key order, and pressing it does nothing.
  */
 export function PopupMenuItem({ onClick, disabled, children, ...rest }: PopupMenuItemProps): React.ReactElement {
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -219,7 +227,7 @@ export function PopupMenuItem({ onClick, disabled, children, ...rest }: PopupMen
       type="button"
       className="plainButton popupMenu__item"
       role="menuitem"
-      disabled={disabled}
+      aria-disabled={disabled || undefined}
       onClick={handleClick}
       {...rest}
     >

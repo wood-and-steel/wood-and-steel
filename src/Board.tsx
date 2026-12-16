@@ -17,6 +17,7 @@ import { WestCoastSheet } from './components/WestCoastSheet';
 import { StartingCitiesSheet } from './components/StartingCitiesSheet';
 import { GameAnnouncer } from './components/GameAnnouncer';
 import { useRoundReport } from './hooks/useRoundReport';
+import { usePageTitle } from './hooks/usePageTitle';
 import { setupReport } from './stores/roundReport';
 import type { Contract } from './Contract';
 import { contractTies } from './utils/ties';
@@ -92,6 +93,9 @@ export function WoodAndSteelState({
   const roundReport = useRoundReport(report, gameManager?.currentGameCode ?? '');
   // Nobody has a turn once the game has ended.
   const isMyTurn = !isGameEnd && playerID === ctx.currentPlayer;
+  // The tab says whose turn it is, for a player who switched away to wait.
+  const currentName = G.players.find(([id]) => id === ctx.currentPlayer)?.[1].name ?? `Player ${ctx.currentPlayer}`;
+  usePageTitle(`${isGameEnd ? 'Game over' : isMyTurn ? 'Your turn' : `${currentName}'s turn`} · Wood & Steel`);
   // Only contracts the sheets still apply to: the player's own unfulfilled one, an open market one.
   const receiptContract = receiptContractId
     ? G.contracts.find((c: Contract) => c.id === receiptContractId && c.playerID === playerID && !c.fulfilled)

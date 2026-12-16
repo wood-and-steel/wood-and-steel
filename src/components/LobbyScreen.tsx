@@ -11,6 +11,7 @@ import {
   isSupportedGameMetadata,
 } from "../utils/gameManager";
 import { formatGameStatus } from "../utils/formatPhase";
+import { usePageTitle } from "../hooks/usePageTitle";
 
 const NOT_PLAYING_MESSAGE = "This device is not playing this game.";
 
@@ -58,6 +59,7 @@ export function LobbyScreen({
   const storage = useStorage();
   const deviceId = storage.getDeviceId();
   const navigate = useNavigate();
+  usePageTitle("Lobby · Wood & Steel");
 
   const doJoinGame = React.useCallback(
     async (code: string): Promise<void> => {
@@ -350,6 +352,7 @@ export function LobbyScreen({
               type="button"
               onClick={() => handleNewGame(num)}
               className="button"
+              aria-label={`New ${num}-player game`}
               disabled={!!cloudError}
             >
               {num}

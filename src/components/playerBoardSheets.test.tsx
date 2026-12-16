@@ -331,8 +331,8 @@ describe('ActionsSheet', () => {
     const empty = screen.getAllByText(/on your empty/)[0];
     expect(within(empty).getByRole('img', { name: 'Dark' })).toBeInTheDocument();
     expect(empty).toHaveTextContent(/token/);
-    // The distance is the number and the segments picture.
-    expect(within(tradeIn).getByRole('img', { name: 'segments' })).toBeInTheDocument();
+    // The distance is the number and the segments picture, read out as "3 segments".
+    expect(tradeIn).toHaveTextContent(/\d segments/);
     // Choosing an engine doesn't buy it; the Buy button does.
     const tradeInOption = options.find((o) => o.closest('label')!.textContent!.includes('trades in'))!;
     fireEvent.click(tradeInOption);

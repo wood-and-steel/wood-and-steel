@@ -29,6 +29,11 @@ function contractName(c: Pick<Contract, "commodity" | "destinationKey">): string
   return `${c.commodity.charAt(0).toUpperCase()}${c.commodity.slice(1)} to ${c.destinationKey}`;
 }
 
+/** A mini map's name; a railroad drawn on more than one says which of them this is. */
+function mapLabel(label: string, index: number, count: number): string {
+  return count > 1 ? `${label} (map ${index + 1} of ${count})` : label;
+}
+
 function MiniMapView({ map, label }: { map: MiniMap; label: string }): React.ReactElement {
   return (
     <svg className="miniMap" viewBox={map.viewBox} role="img" aria-label={label}>
@@ -69,7 +74,7 @@ function RailroadGrowth({ name, added, G }: { name: string; added: string[]; G: 
         </span>
       </div>
       {maps.map((map, i) => (
-        <MiniMapView key={i} map={map} label={label} />
+        <MiniMapView key={i} map={map} label={mapLabel(label, i, maps.length)} />
       ))}
       <span className="sheet__label">New: {added.map(routeName).join(", ")}</span>
     </div>
@@ -90,7 +95,7 @@ function StartingRailroad({ name, G }: { name: string; G: GameState }): React.Re
     <div className="roundReport__railroad">
       <strong>{name}</strong>
       {maps.map((map, i) => (
-        <MiniMapView key={i} map={map} label={label} />
+        <MiniMapView key={i} map={map} label={mapLabel(label, i, maps.length)} />
       ))}
       <span className="sheet__label">{names}</span>
     </div>

@@ -110,17 +110,14 @@ interface ContractRowProps {
   onSelect?: () => void;
 }
 
-/** A contract's railroad ties: the number, then the ties picture. */
+/** A contract's railroad ties: the number, then the ties picture, which a screen reader reads as the word. */
 function ContractTies({ contract }: { contract: Contract }): React.ReactElement {
   const ties = railroadTieValue(contract);
   return (
     <span className="contractRow__ties">
       {ties}
-      <img
-        className="contractRow__tieIcon"
-        src={(contractTieIcons as Record<string, string>)[String(ties)]}
-        alt={ties === 1 ? " tie" : " ties"}
-      />
+      <img className="contractRow__tieIcon" src={(contractTieIcons as Record<string, string>)[String(ties)]} alt="" />
+      <span className="visuallyHidden">{ties === 1 ? " tie" : " ties"}</span>
     </span>
   );
 }

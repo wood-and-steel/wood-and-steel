@@ -26,6 +26,7 @@ import { useBotNarration } from './useBotNarration';
 import { botTrayInfo } from './botNarration';
 import { TrackPurchasePopup } from './TrackPurchasePopup';
 import { useTrackPurchases } from './useTrackPurchases';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 const EMPTY_TRACK: Record<string, string[]> = {};
 
@@ -188,17 +189,6 @@ function BoardView({ rawCode }: { rawCode: string }): React.ReactElement {
       )}
     </div>
   );
-}
-
-/** Set the browser tab's title while mounted, restoring the previous one afterwards. */
-function usePageTitle(title: string): void {
-  React.useEffect(() => {
-    const previous = document.title;
-    document.title = title;
-    return () => {
-      document.title = previous;
-    };
-  }, [title]);
 }
 
 function GamePicker(): React.ReactElement {
