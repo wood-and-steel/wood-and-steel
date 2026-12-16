@@ -20,7 +20,8 @@ const FOCUSABLE =
 
 /**
  * Regions outside any sheet that stay live while one is open: the money strip, so keyboard and
- * screen reader users can read their money and reach Loans without closing the sheet.
+ * screen reader users can read their money and reach Loans without closing the sheet, and the
+ * game's announcements (GameAnnouncer), so moves made in a sheet are still said.
  */
 const SHEET_REACHABLE = "[data-sheet-reachable]";
 

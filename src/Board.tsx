@@ -15,6 +15,7 @@ import { RoundReportSheet } from './components/RoundReportSheet';
 import { EndOfGameSheet } from './components/EndOfGameSheet';
 import { WestCoastSheet } from './components/WestCoastSheet';
 import { StartingCitiesSheet } from './components/StartingCitiesSheet';
+import { GameAnnouncer } from './components/GameAnnouncer';
 import { useRoundReport } from './hooks/useRoundReport';
 import type { Contract } from './Contract';
 import { contractTies } from './utils/ties';
@@ -210,6 +211,7 @@ export function WoodAndSteelState({
               onOpenLoans={openLoans}
             />
           )}
+          <GameAnnouncer G={G} ctx={ctx} playerID={playerID} />
           <PlayerToolbar
             G={G}
             ctx={ctx}
