@@ -89,7 +89,7 @@ Games are sorted by `lastModified` descending (most recent first).
 **Games list:** styled like the board app's game picker (borderless rows, bold code). Columns: code, phase (`formatPhase`), player names joined on one line and elided (`getListedPlayerNames`: `playerNames`, else the joined seats' names in join order), last turn (hidden on phones), delete. Rows for games this browser holds a seat in (`isDeviceInGame(metadata, storage.getDeviceId())`) are highlighted.
 
 **UI behavior:**
-- Row click: enter game; for `waiting_for_players` games, join first then enter
+- Row click: enter game; for `waiting_for_players` games, join first then enter. The game code is a button ("Open game ABCD12") that does the same, so a keyboard or screen reader can open a game; the row click is for a mouse or a tap
 - Delete button: `window.confirm`, then `gameManager.onDeleteGame(code)`, then refresh list
 - New game: player count buttons (2–5), `onNewGame(num)`
 - Join form: `storage.joinGame(code)` then `onEnterGame(code)`
@@ -174,7 +174,7 @@ beforeEach(() => {
 **LobbyScreen unit:**
 - [ ] Empty state: shows "No games found" and New Game controls
 - [ ] Games list: shows Code, Phase, player names (one line, elided; seat names before the game starts, via `getListedPlayerNames`), Last Turn; sorted by recency; games this device has a seat in (`isDeviceInGame`) are highlighted
-- [ ] Row click enters game
+- [ ] Row click enters game, and so does Tab to the game code and Enter
 - [ ] Delete with confirm removes game and refreshes list
 - [ ] New Game buttons call `onNewGame(numPlayers)` with correct args
 - [ ] Games from older app versions (no `gameMode: 'byod'`) are not listed

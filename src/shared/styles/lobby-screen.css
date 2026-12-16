@@ -224,6 +224,13 @@
   letter-spacing: 0.05em;
 }
 
+/* The code is the row's button for the keyboard; it looks like the rest of the row */
+.lobbyGames__open {
+  font: inherit;
+  letter-spacing: inherit;
+  border-radius: var(--radius-sm);
+}
+
 /* Wide enough for "Setting up" on one line */
 .lobbyGames__phase {
   width: 6.25rem;

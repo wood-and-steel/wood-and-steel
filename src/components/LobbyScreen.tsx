@@ -371,6 +371,16 @@ export function LobbyScreen({
         ) : (
           <>
             <table className="lobbyGames" aria-label="Games">
+              {/* Column headers for screen readers; the columns speak for themselves on screen. */}
+              <thead className="visuallyHidden">
+                <tr>
+                  <th scope="col">Game</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Players</th>
+                  <th scope="col" className="lobbyGames__lastTurn">Last turn</th>
+                  <th scope="col">Delete</th>
+                </tr>
+              </thead>
               <tbody>
                 {filteredGames.map((game: GameListItem) => {
                   const isMine = isDeviceInGame(game.metadata, deviceId);
@@ -384,8 +394,26 @@ export function LobbyScreen({
                     .filter(Boolean)
                     .join(" ");
                   return (
-                    <tr key={game.code} className={rowClass} onClick={() => handleRowClick(game)}>
-                      <td className="lobbyGames__cell lobbyGames__code">{game.code}</td>
+                    // The whole row opens the game for a mouse or a tap; the code is a button for the keyboard.
+                    <tr
+                      key={game.code}
+                      className={rowClass}
+                      aria-current={isCurrent ? "true" : undefined}
+                      onClick={() => handleRowClick(game)}
+                    >
+                      <td className="lobbyGames__cell lobbyGames__code">
+                        <button
+                          type="button"
+                          className="plainButton lobbyGames__open"
+                          aria-label={`Open game ${game.code}${isMine ? ", you play in it" : ""}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleRowClick(game);
+                          }}
+                        >
+                          {game.code}
+                        </button>
+                      </td>
                       <td className="lobbyGames__cell lobbyGames__phase">
                         {formatGameStatus(game.phase, game.round)}
                       </td>
