@@ -27,7 +27,8 @@ export interface PlayerBoardProps {
 }
 
 /**
- * Home: during setup, whose turn it is to choose starting cities; in play, a card with the player's engines and
+ * Home: during setup, whose turn it is to choose starting cities (nothing while it's this
+ * player's); in play, a card with the player's engines and
  * contracts, then the market as rows valued for them (high enough to be seen without scrolling
  * on a small phone), then their upgrades and fulfilled contracts. Until they have either, those
  * two fold into one "Your railroad" line, so an early game isn't a column of empty sections.
@@ -53,11 +54,11 @@ export function PlayerBoard({
   const canAct = isPlayerTurn && playerID === key;
 
   // The choice itself is in the starting cities sheet (Board), which opens on the player's turn.
-  const setupStatus = (): string => {
+  const setupStatus = (): string | null => {
     if (playerProps.activeCities.length > 0) {
       return `Your starting cities are ${playerProps.activeCities.join(" & ")}.`;
     }
-    if (isPlayerTurn) return "Choose your starting cities.";
+    if (isPlayerTurn) return null;
     const current = G.players.find(([id]) => id === ctx.currentPlayer)?.[1];
     return current ? `Waiting for ${current.name} to choose starting cities.` : "Waiting to choose starting cities.";
   };
@@ -80,7 +81,7 @@ export function PlayerBoard({
   return (
     <div className="playerBoard">
       <div className="playerBoard__player">
-        {currentPhase === "setup" && (
+        {currentPhase === "setup" && setupStatus() && (
           <p className="playerBoard__setupStatus">{setupStatus()}</p>
         )}
         {(currentPhase === "play" || currentPhase === "game-end") && (
@@ -114,7 +115,7 @@ export function PlayerBoard({
                 contracts={market}
                 player={playerProps}
                 onSelect={onClaimContract ? (c) => onClaimContract(c.id) : undefined}
-                emptyText={marketOpened ? "No open market contracts." : "The market opens when someone buys a Mogul."}
+                emptyText={marketOpened ? "No open market contracts." : "The market opens when someone buys a 2-6-0 Mogul."}
                 keepOrder
               />
             </section>

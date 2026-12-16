@@ -268,15 +268,17 @@ export interface ListRowProps {
   aside?: React.ReactNode;
   /** What pressing the row does; omit to make it plain text. */
   onSelect?: () => void;
+  /** Fades the title line: something no longer available. */
+  dimmed?: boolean;
   /** Lines under the title. */
   children?: React.ReactNode;
 }
 
 /** One row in a sheet's list (Actions, engines, upgrades, railroads): the whole row is what you press. */
-export function ListRow({ title, aside, onSelect, children }: ListRowProps): React.ReactElement {
+export function ListRow({ title, aside, onSelect, dimmed, children }: ListRowProps): React.ReactElement {
   const content = (
     <>
-      <span className="sheet__row">
+      <span className={`sheet__row${dimmed ? " sheet__row--disabled" : ""}`}>
         <span>{title}</span>
         {aside}
       </span>

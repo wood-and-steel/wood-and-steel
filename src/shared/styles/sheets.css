@@ -57,9 +57,13 @@
   gap: var(--spacing-sm);
 }
 
+.sheet__row--disabled {
+  opacity: var(--opacity-disabled);
+}
+
 .sheet__label {
   font-size: var(--font-size-body);
-  color: var(--color-text-subtle);
+  color: var(--color-text-muted);
 }
 
 .sheet__subhead {

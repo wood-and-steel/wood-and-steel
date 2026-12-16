@@ -97,7 +97,7 @@ export function EnginesPanel({
               ) : (
                 <span className={`engines__cargo${cargo ? "" : " engines__cargo--none"}`}>
                   {cargo && <CommodityIcon commodity={cargo} />}
-                  <span>{cargo ? formatCommodity(cargo) : "No cargo recorded"}</span>
+                  <span>{cargo ? formatCommodity(cargo) : "No cargo"}</span>
                 </span>
               ))}
           </div>
