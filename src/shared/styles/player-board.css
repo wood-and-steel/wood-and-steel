@@ -196,7 +196,7 @@
 /* Quieter than the section labels, so an empty list reads as a note, not another heading */
 .contractRows__empty {
   margin: 0;
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-body);
   font-style: italic;
   color: var(--color-text-subtle);
   padding: var(--spacing-xs);
