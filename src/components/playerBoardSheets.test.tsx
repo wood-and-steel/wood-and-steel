@@ -45,7 +45,7 @@ describe('DeliveryReceipt', () => {
     expect(screen.queryByRole('radiogroup')).toBeNull();
     expect(screen.getByText('To your cash').nextSibling).toHaveTextContent(`+${formatMoney(moneyValue(c))}`);
     expect(screen.getByRole('button', { name: 'Deliver and choose a new contract' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Coal · Available in:' })).toHaveTextContent('Atlanta, Butte, Calgary');
+    expect(screen.getByRole('group', { name: 'Coal · Available in:' })).toHaveTextContent('Atlanta, Butte, Calgary');
   });
 
   test("off the player's turn, Deliver is disabled but the map still opens; it enables when their turn comes", () => {
@@ -149,6 +149,30 @@ describe('LoansSheet', () => {
     expect(screen.getAllByRole('radio').map((r) => r.closest('label')?.querySelector('strong')?.textContent)).toEqual(['Repay $5K']);
   });
 
+  test('tabs are one Tab stop; the arrow keys move between them, and the amount is said as it changes', () => {
+    render(<LoansSheet player={player()} isMyTurn onBorrow={() => true} onRepay={() => true} onClose={() => {}} />);
+    const borrow = screen.getByRole('tab', { name: 'Borrow' });
+    const repay = screen.getByRole('tab', { name: 'Repay' });
+    expect(screen.getByRole('tablist', { name: 'Borrow or repay' })).toBeInTheDocument();
+    expect(borrow).toHaveAttribute('tabindex', '0');
+    expect(repay).toHaveAttribute('tabindex', '-1');
+    borrow.focus();
+    fireEvent.keyDown(borrow, { key: 'ArrowRight' });
+    expect(repay).toHaveAttribute('aria-selected', 'true');
+    expect(repay).toHaveFocus();
+    fireEvent.keyDown(repay, { key: 'ArrowRight' });
+    expect(borrow).toHaveFocus();
+    fireEvent.keyDown(borrow, { key: 'End' });
+    expect(repay).toHaveFocus();
+    fireEvent.keyDown(repay, { key: 'Home' });
+    expect(borrow).toHaveAttribute('aria-selected', 'true');
+
+    const amount = screen.getByText('$5K', { selector: 'output' });
+    expect(amount).toHaveAttribute('aria-live', 'polite');
+    fireEvent.click(screen.getByRole('button', { name: 'Borrow $5K more' }));
+    expect(amount).toHaveTextContent('$10K');
+  });
+
   test('off turn, it only shows the numbers', () => {
     render(<LoansSheet player={player()} isMyTurn={false} onBorrow={() => true} onRepay={() => true} onClose={() => {}} />);
     expect(screen.queryByRole('button', { name: 'Borrow $5K' })).toBeNull();
@@ -172,12 +196,16 @@ describe('ActionsSheet', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /Buy track/ }));
-    const input = screen.getByRole('textbox', { name: 'Track cost in thousands of dollars' });
+    const input = screen.getByRole('textbox', { name: "What did this turn's track cost?" });
     expect(input).toHaveFocus();
     expect(input).toHaveAttribute('inputmode', 'numeric');
+    expect(input).toHaveAccessibleDescription('In thousands of dollars.');
     fireEvent.change(input, { target: { value: '18' } });
     expect(screen.getByRole('button', { name: 'Pay $18K' })).toBeDisabled();
     expect(screen.getByText('Not enough cash')).toHaveClass('sheet__warning');
+    // Said, not only shown.
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('status')).toHaveTextContent('More than your cash.');
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(payForTrack).not.toHaveBeenCalled();
     fireEvent.change(input, { target: { value: '7' } });
@@ -198,7 +226,7 @@ describe('ActionsSheet', () => {
     );
     const { rerender } = render(sheet(10000));
     fireEvent.click(screen.getByRole('button', { name: /Buy track/ }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Track cost in thousands of dollars' }), { target: { value: '18' } });
+    fireEvent.change(screen.getByRole('textbox', { name: "What did this turn's track cost?" }), { target: { value: '18' } });
     expect(screen.getByRole('button', { name: 'Pay $18K' })).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Loans' })).toBeNull();
     rerender(sheet(20000));
@@ -268,7 +296,7 @@ describe('ActionsSheet', () => {
       </form>
     );
     fireEvent.click(screen.getByRole('button', { name: /Buy track/ }));
-    const input = screen.getByRole('textbox', { name: 'Track cost in thousands of dollars' });
+    const input = screen.getByRole('textbox', { name: "What did this turn's track cost?" });
     fireEvent.change(input, { target: { value: '4' } });
     expect(input.closest('form')).toBeNull();
     fireEvent.keyDown(input, { key: 'Enter' });
@@ -303,8 +331,8 @@ describe('ActionsSheet', () => {
     const empty = screen.getAllByText(/on your empty/)[0];
     expect(within(empty).getByRole('img', { name: 'Dark' })).toBeInTheDocument();
     expect(empty).toHaveTextContent(/token/);
-    // The distance is the number and the segments picture.
-    expect(within(tradeIn).getByRole('img', { name: 'segments' })).toBeInTheDocument();
+    // The distance is the number and the segments picture, read out as "3 segments".
+    expect(tradeIn).toHaveTextContent(/\d segments/);
     // Choosing an engine doesn't buy it; the Buy button does.
     const tradeInOption = options.find((o) => o.closest('label')!.textContent!.includes('trades in'))!;
     fireEvent.click(tradeInOption);
@@ -389,7 +417,7 @@ describe('EnginesPanel', () => {
     const sheet = screen.getByRole('dialog', { name: 'Light 2-4-0 John Bull cargo' });
     expect(within(sheet).getByRole('heading')).toHaveTextContent('2-4-0 John Bull cargo');
     expect(within(within(sheet).getByRole('heading')).getByRole('img', { name: 'Light' })).toBeInTheDocument();
-    const groups = within(sheet).getAllByRole('region').map((g) => g.getAttribute('aria-label'));
+    const groups = within(sheet).getAllByRole('group').map((g) => g.getAttribute('aria-label'));
     expect(groups).toEqual(['Metals', 'Mined goods', 'Crops', 'Finished goods', 'Livestock']);
     expect(within(sheet).getByRole('button', { name: 'Coal' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(within(sheet).getByRole('button', { name: 'Wine' }));
@@ -614,16 +642,28 @@ describe('Sheet', () => {
 });
 
 describe('EditPlaytestDialog player board', () => {
+  test('is a dialog named for its title that Escape and its Close button close', () => {
+    const G = { contracts: [], players: [['0', player()]], independentRailroads: {} } as never;
+    const ctx = { phase: 'play', currentPlayer: '0' } as never;
+    const onClose = vi.fn();
+    render(<EditPlaytestDialog isOpen onClose={onClose} G={G} ctx={ctx} moves={{} as Moves} />);
+    expect(screen.getByRole('dialog', { name: 'Edit Playtest' })).toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
   test('saves only the fields edited, so money changed meanwhile (by Loans over it) is kept', () => {
     const G = (cash: number, debt: number) =>
       ({ contracts: [], players: [['0', { ...player(), cash, debt }]], independentRailroads: {} }) as never;
     const ctx = { phase: 'play', currentPlayer: '0' } as never;
     const setPlayerBoard = vi.fn(() => true);
     const moves = { setPlayerBoard } as unknown as Moves;
-    const { rerender, container } = render(<EditPlaytestDialog isOpen onClose={() => {}} G={G(10000, 0)} ctx={ctx} moves={moves} />);
+    const { rerender } = render(<EditPlaytestDialog isOpen onClose={() => {}} G={G(10000, 0)} ctx={ctx} moves={moves} />);
     fireEvent.change(screen.getByLabelText('Player board:'), { target: { value: '0' } });
     rerender(<EditPlaytestDialog isOpen onClose={() => {}} G={G(15000, 5000)} ctx={ctx} moves={moves} />);
-    fireEvent.change(container.querySelector('#boardLight')!, { target: { value: ENGINE_TYPES[1].id } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Light engine:' }), { target: { value: ENGINE_TYPES[1].id } });
     fireEvent.click(screen.getByRole('button', { name: 'Save Player Board' }));
     expect(setPlayerBoard).toHaveBeenCalledWith('0', { engines: [ENGINE_TYPES[1].id, null] });
   });
@@ -643,6 +683,28 @@ describe('EditPlaytestDialog player board', () => {
     expect(screen.queryByLabelText('Cash ($K):')).toBeNull();
     fireEvent.change(screen.getByLabelText('Player board:'), { target: { value: '0' } });
     expect(screen.getByLabelText('Cash ($K):')).toHaveValue('4');
+  });
+});
+
+describe('Buy upgrade', () => {
+  test('says why Buy is disabled in text the button points to, not only in a tooltip', () => {
+    const G = { contracts: [], players: [['0', player({ cash: 100000 })]], independentRailroads: {} } as never;
+    render(
+      <ActionsSheet
+        G={G}
+        playerID="0"
+        player={player({ cash: 100000 })}
+        moves={{} as Moves}
+        initialView="upgrade"
+        onNewPrivateContract={() => {}}
+        onClose={() => {}}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(UPGRADE_NAMES.hub) }));
+    const buy = screen.getByRole('button', { name: new RegExp(`^Buy ${UPGRADE_NAMES.hub} for`) });
+    expect(buy).toBeDisabled();
+    expect(buy).not.toHaveAttribute('title');
+    expect(buy).toHaveAccessibleDescription('Choose a city for the Hub.');
   });
 });
 

@@ -26,6 +26,8 @@ export interface PlayerSheetProps {
  */
 export function PlayerSheet({ G, playerID, showMoney = true, onClose }: PlayerSheetProps): React.ReactElement | null {
   const serviceLabelId = React.useId();
+  /** Each section is named by its heading. */
+  const headingId = React.useId();
   const props = G.players.find(([id]) => id === playerID)?.[1];
   if (!props) return null;
   const contracts = G.contracts.filter((c) => c.playerID === playerID && !c.fulfilled);
@@ -59,7 +61,7 @@ export function PlayerSheet({ G, playerID, showMoney = true, onClose }: PlayerSh
     >
       <div className="playerSheet">
         {/* Where they stand */}
-        <section className="infoCard playerSheet__standing" aria-label="Standing">
+        <div className="infoCard playerSheet__standing" role="group" aria-label="Standing">
           <dl className="playerSheet__stats">
             {stats.map((s) => (
               <div key={s.label} className="playerSheet__stat">
@@ -86,10 +88,10 @@ export function PlayerSheet({ G, playerID, showMoney = true, onClose }: PlayerSh
               ))}
             </ul>
           </div>
-        </section>
+        </div>
 
-        <section className="infoSection" aria-label="Trains">
-          <h3 className="infoSection__heading">Trains</h3>
+        <div className="infoSection" role="group" aria-labelledby={`${headingId}-trains`}>
+          <h3 className="infoSection__heading" id={`${headingId}-trains`}>Trains</h3>
           <EnginesPanel
             player={props}
             playerID={playerID}
@@ -97,15 +99,15 @@ export function PlayerSheet({ G, playerID, showMoney = true, onClose }: PlayerSh
             onSetCargo={() => false}
             label={`${props.name}'s engines`}
           />
-        </section>
+        </div>
 
-        <section className="infoSection" aria-label="Contracts">
-          <h3 className="infoSection__heading">Contracts</h3>
+        <div className="infoSection" role="group" aria-labelledby={`${headingId}-contracts`}>
+          <h3 className="infoSection__heading" id={`${headingId}-contracts`}>Contracts</h3>
           <ContractRows contracts={contracts} player={props} emptyText="None right now." />
-        </section>
+        </div>
 
-        <section className="infoSection" aria-label="Upgrades">
-          <h3 className="infoSection__heading">Upgrades</h3>
+        <div className="infoSection" role="group" aria-labelledby={`${headingId}-upgrades`}>
+          <h3 className="infoSection__heading" id={`${headingId}-upgrades`}>Upgrades</h3>
           {upgrades.length > 0 ? (
             <div className="upgradeChips">
               {upgrades.map((u) => (
@@ -117,12 +119,12 @@ export function PlayerSheet({ G, playerID, showMoney = true, onClose }: PlayerSh
           ) : (
             <p className="contractRows__empty">None yet.</p>
           )}
-        </section>
+        </div>
 
-        <section className="infoSection" aria-label="Fulfilled contracts">
-          <h3 className="infoSection__heading">Fulfilled</h3>
+        <div className="infoSection" role="group" aria-labelledby={`${headingId}-fulfilled`}>
+          <h3 className="infoSection__heading" id={`${headingId}-fulfilled`}>Fulfilled</h3>
           <ContractRows contracts={fulfilled} emptyText="None yet." keepOrder />
-        </section>
+        </div>
       </div>
     </Sheet>
   );

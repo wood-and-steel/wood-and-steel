@@ -143,8 +143,8 @@
   color: var(--color-text);
 }
 
+/* The app's focus ring (base.css) shows too: a border color change alone is faint */
 .waitingScreen__nameInput:focus {
-  outline: none;
   border-color: var(--color-primary);
 }
 

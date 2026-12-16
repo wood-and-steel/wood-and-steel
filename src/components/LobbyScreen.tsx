@@ -11,6 +11,7 @@ import {
   isSupportedGameMetadata,
 } from "../utils/gameManager";
 import { formatGameStatus } from "../utils/formatPhase";
+import { usePageTitle } from "../hooks/usePageTitle";
 
 const NOT_PLAYING_MESSAGE = "This device is not playing this game.";
 
@@ -58,6 +59,7 @@ export function LobbyScreen({
   const storage = useStorage();
   const deviceId = storage.getDeviceId();
   const navigate = useNavigate();
+  usePageTitle("Lobby · Wood & Steel");
 
   const doJoinGame = React.useCallback(
     async (code: string): Promise<void> => {
@@ -261,13 +263,13 @@ export function LobbyScreen({
   };
 
   return (
-    <div className="lobbyScreen">
+    <main className="lobbyScreen">
       <div className="lobbyScreen__content">
         <h1 className="lobbyScreen__title">
           Wood and Steel
           {showLoadingIndicator && (
-            <span className="lobbyScreen__loadingIndicator" aria-label="Loading">
-              <span className="lobbyScreen__spinner" />
+            <span className="lobbyScreen__loadingIndicator">
+              <span className="lobbyScreen__spinner" aria-hidden="true" />
             </span>
           )}
         </h1>
@@ -324,6 +326,8 @@ export function LobbyScreen({
               disabled={isJoining || !!cloudError}
               autoComplete="off"
               autoCapitalize="characters"
+              aria-invalid={joinError ? true : undefined}
+              aria-describedby={joinError ? "joinGameError" : undefined}
             />
             <button
               type="submit"
@@ -334,7 +338,7 @@ export function LobbyScreen({
             </button>
           </form>
           {joinError && (
-            <p className="lobbyScreen__joinError" role="alert">
+            <p className="lobbyScreen__joinError" role="alert" id="joinGameError">
               {joinError}
             </p>
           )}
@@ -348,6 +352,7 @@ export function LobbyScreen({
               type="button"
               onClick={() => handleNewGame(num)}
               className="button"
+              aria-label={`New ${num}-player game`}
               disabled={!!cloudError}
             >
               {num}
@@ -358,7 +363,7 @@ export function LobbyScreen({
 
         {isLoading ? (
           <div className="lobbyScreen__emptyState">
-            <p>Loading games...</p>
+            <p role="status">Loading games...</p>
           </div>
         ) : cloudError ? (
           <div className="lobbyScreen__emptyState">
@@ -371,6 +376,16 @@ export function LobbyScreen({
         ) : (
           <>
             <table className="lobbyGames" aria-label="Games">
+              {/* Column headers for screen readers; the columns speak for themselves on screen. */}
+              <thead className="visuallyHidden">
+                <tr>
+                  <th scope="col">Game</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Players</th>
+                  <th scope="col" className="lobbyGames__lastTurn">Last turn</th>
+                  <th scope="col">Delete</th>
+                </tr>
+              </thead>
               <tbody>
                 {filteredGames.map((game: GameListItem) => {
                   const isMine = isDeviceInGame(game.metadata, deviceId);
@@ -384,8 +399,26 @@ export function LobbyScreen({
                     .filter(Boolean)
                     .join(" ");
                   return (
-                    <tr key={game.code} className={rowClass} onClick={() => handleRowClick(game)}>
-                      <td className="lobbyGames__cell lobbyGames__code">{game.code}</td>
+                    // The whole row opens the game for a mouse or a tap; the code is a button for the keyboard.
+                    <tr
+                      key={game.code}
+                      className={rowClass}
+                      aria-current={isCurrent ? "true" : undefined}
+                      onClick={() => handleRowClick(game)}
+                    >
+                      <td className="lobbyGames__cell lobbyGames__code">
+                        <button
+                          type="button"
+                          className="plainButton lobbyGames__open"
+                          aria-label={`Open game ${game.code}${isMine ? ", you play in it" : ""}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleRowClick(game);
+                          }}
+                        >
+                          {game.code}
+                        </button>
+                      </td>
                       <td className="lobbyGames__cell lobbyGames__phase">
                         {formatGameStatus(game.phase, game.round)}
                       </td>
@@ -415,6 +448,6 @@ export function LobbyScreen({
           </>
         )}
       </div>
-    </div>
+    </main>
   );
 }

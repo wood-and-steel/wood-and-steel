@@ -20,7 +20,8 @@ const FOCUSABLE =
 
 /**
  * Regions outside any sheet that stay live while one is open: the money strip, so keyboard and
- * screen reader users can read their money and reach Loans without closing the sheet.
+ * screen reader users can read their money and reach Loans without closing the sheet, and the
+ * game's announcements (GameAnnouncer), so moves made in a sheet are still said.
  */
 const SHEET_REACHABLE = "[data-sheet-reachable]";
 
@@ -196,7 +197,8 @@ function cycleFocus(event: KeyboardEvent, content: HTMLDivElement | null): void 
   const reachable = Array.from(document.querySelectorAll(SHEET_REACHABLE)).filter((el) => !el.closest(".modal"));
   const candidates = [content, ...reachable]
     .flatMap((root) => Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)))
-    .filter((el) => !el.closest("[inert]") && getComputedStyle(el).visibility !== "hidden");
+    // tabindex="-1" takes a control out of the Tab order (an unselected tab of a tablist).
+    .filter((el) => !el.closest("[inert]") && el.getAttribute("tabindex") !== "-1" && getComputedStyle(el).visibility !== "hidden");
   const stops = candidates.filter((el) => {
     if (!(el instanceof HTMLInputElement) || el.type !== "radio" || !el.name) return true;
     const group = candidates.filter(

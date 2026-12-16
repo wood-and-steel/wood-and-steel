@@ -66,10 +66,13 @@
   color: var(--color-text-muted);
 }
 
+/* A heading inside a sheet (h3), set like body text */
 .sheet__subhead {
+  margin: 0 0 var(--spacing-xs);
+  font-family: var(--font-body);
   font-size: var(--font-size-body);
+  font-weight: var(--font-weight-body);
   color: var(--color-text-subtle);
-  margin-bottom: var(--spacing-xs);
 }
 
 .sheet__note {
@@ -605,6 +608,8 @@
 }
 
 .exchangePicker__choose {
+  position: relative;
+  cursor: pointer;
   display: flex;
   flex: 1;
   align-items: center;
@@ -612,6 +617,13 @@
   min-width: 0;
   padding: var(--spacing-xs);
   text-align: left;
+}
+
+/* A label around a hidden radio: the ring goes on the label */
+.exchangePicker__choose:has(:focus-visible) {
+  outline: var(--border-width-lg) solid var(--color-highlight);
+  outline-offset: calc(-1 * var(--border-width-lg));
+  border-radius: var(--radius-sm);
 }
 
 .exchangePicker__map {

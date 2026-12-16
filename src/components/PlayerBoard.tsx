@@ -47,6 +47,8 @@ export function PlayerBoard({
   const activePlayer = G.players.find(([key]) => key === effectivePlayerID);
   // At game end nobody has a turn, so Home is read-only.
   const isPlayerTurn = currentPhase !== "game-end" && playerID === ctx.currentPlayer;
+  /** Each section is named by its heading. */
+  const headingId = React.useId();
 
   if (!activePlayer) return null;
 
@@ -88,8 +90,8 @@ export function PlayerBoard({
           <div className="home">
             {/* What the player acts on each turn, set apart from the market and their history. */}
             <div className="infoCard">
-              <section className="infoSection" aria-label="Your trains">
-                <h3 className="infoSection__heading">Your trains</h3>
+              <section className="infoSection" aria-labelledby={`${headingId}-trains`}>
+                <h2 className="infoSection__heading" id={`${headingId}-trains`}>Your trains</h2>
                 <EnginesPanel
                   player={playerProps}
                   playerID={key}
@@ -99,8 +101,8 @@ export function PlayerBoard({
                   onBuyEngine={currentPhase === "play" && playerID === key ? onOpenBuyEngine : undefined}
                 />
               </section>
-              <section className="infoSection" aria-label="Your contracts">
-                <h3 className="infoSection__heading">Your contracts</h3>
+              <section className="infoSection" aria-labelledby={`${headingId}-contracts`}>
+                <h2 className="infoSection__heading" id={`${headingId}-contracts`}>Your contracts</h2>
                 <ContractRows
                   contracts={mine}
                   player={playerProps}
@@ -109,8 +111,8 @@ export function PlayerBoard({
                 />
               </section>
             </div>
-            <section className="infoSection" aria-label="Market contracts">
-              <h3 className="infoSection__heading">Market</h3>
+            <section className="infoSection" aria-labelledby={`${headingId}-market`}>
+              <h2 className="infoSection__heading" id={`${headingId}-market`}>Market</h2>
               <ContractRows
                 contracts={market}
                 player={playerProps}
@@ -121,14 +123,14 @@ export function PlayerBoard({
             </section>
             {upgrades.length === 0 && fulfilled.length === 0 ? (
               // Early on, one line instead of two empty sections; they split once either has something.
-              <section className="infoSection" aria-label="Your railroad">
-                <h3 className="infoSection__heading">Your railroad</h3>
+              <section className="infoSection" aria-labelledby={`${headingId}-railroad`}>
+                <h2 className="infoSection__heading" id={`${headingId}-railroad`}>Your railroad</h2>
                 <p className="infoSection__summary">No upgrades yet · No deliveries yet</p>
               </section>
             ) : (
               <>
-                <section className="infoSection" aria-label="Your upgrades">
-                  <h3 className="infoSection__heading">Upgrades</h3>
+                <section className="infoSection" aria-labelledby={`${headingId}-upgrades`}>
+                  <h2 className="infoSection__heading" id={`${headingId}-upgrades`}>Upgrades</h2>
                   {upgrades.length > 0 ? (
                     <div className="upgradeChips">
                       {upgrades.map((u) => (
@@ -141,8 +143,8 @@ export function PlayerBoard({
                     <p className="contractRows__empty">{currentPhase === "game-end" ? "None." : "None yet. Buy them from Actions."}</p>
                   )}
                 </section>
-                <section className="infoSection" aria-label="Fulfilled contracts">
-                  <h3 className="infoSection__heading">Fulfilled</h3>
+                <section className="infoSection" aria-labelledby={`${headingId}-fulfilled`}>
+                  <h2 className="infoSection__heading" id={`${headingId}-fulfilled`}>Fulfilled</h2>
                   <ContractRows contracts={fulfilled} emptyText="None yet." keepOrder />
                 </section>
               </>

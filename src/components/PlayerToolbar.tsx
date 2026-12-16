@@ -76,6 +76,8 @@ export function PlayerToolbar({
             const [, seatProps] = G.players.find(([pid]) => pid === id)!;
             const { name: seatName, avatarColor: seatColor } = seatProps;
             const ties = contractTies(G.contracts, id);
+            // The pulsing avatar shows whose turn it is; the name says so too.
+            const turn = !isGameEnd && id === ctx.currentPlayer ? ", current turn" : "";
             const avatar = (
               <PlayerAvatar
                 name={seatName}
@@ -89,7 +91,7 @@ export function PlayerToolbar({
               </span>
             );
             return id === myID ? (
-              <span key={id} className="playerToolbar__seat" role="img" aria-label={`You, ${tiesLabel(ties)}`}>
+              <span key={id} className="playerToolbar__seat" role="img" aria-label={`You, ${tiesLabel(ties)}${turn}`}>
                 {avatar}
                 {tiesCount}
               </span>
@@ -98,7 +100,7 @@ export function PlayerToolbar({
                 key={id}
                 type="button"
                 className="plainButton playerToolbar__seat playerToolbar__seat--other"
-                aria-label={`${seatName}, ${tiesLabel(ties)}. Show their board`}
+                aria-label={`${seatName}, ${tiesLabel(ties)}${turn}. Show their board`}
                 onClick={() => onOpenPlayer?.(id)}
               >
                 {avatar}

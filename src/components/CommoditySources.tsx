@@ -11,14 +11,15 @@ import { CommodityMapButton } from "./CommodityMap";
 export function CommoditySources({ commodity }: { commodity: string }): React.ReactElement {
   const cities = commodities.get(commodity)?.cities ?? [];
   const heading = `${formatCommodity(commodity)} · Available in:`;
+  const headingId = React.useId();
   return (
-    <section className="commoditySources" aria-label={heading}>
-      <div className="sheet__subhead commoditySources__heading">
+    <div className="commoditySources" role="group" aria-labelledby={headingId}>
+      <h3 className="sheet__subhead commoditySources__heading" id={headingId}>
         <CommodityIcon commodity={commodity} />
         <span>{heading}</span>
-      </div>
+      </h3>
       <p className="commoditySources__cities">{cities.length > 0 ? cities.join(", ") : "No city supplies it."}</p>
       {cities.length > 0 && <CommodityMapButton commodity={commodity} className="commoditySources__map" />}
-    </section>
+    </div>
   );
 }

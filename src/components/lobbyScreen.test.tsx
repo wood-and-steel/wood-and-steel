@@ -1,7 +1,7 @@
 /// <reference types="@testing-library/jest-dom" />
 import React from 'react';
 import { describe, test, expect, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { LobbyScreen } from './LobbyScreen';
 import { useLobbyStore } from '../stores/lobbyStore';
@@ -81,6 +81,41 @@ describe('LobbyScreen game list', () => {
     expect(within(theirRow).getByText('Setting up')).toBeInTheDocument();
     expect(mineRow).toHaveClass('lobbyGames__game--mine');
     expect(theirRow).not.toHaveClass('lobbyGames__game--mine');
+  });
+});
+
+describe('LobbyScreen game list keyboard', () => {
+  test('each game opens from a button named for its code, under column headers', async () => {
+    const games = [
+      game({
+        code: 'MINE',
+        metadata: { gameMode: 'byod', playerSeats: { [MY_DEVICE]: { joinedAt: '', playerName: 'Ada' } } },
+      }),
+    ];
+    const onEnterGame = vi.fn(async () => {});
+    render(
+      <MemoryRouter>
+        <LobbyScreen gameManager={{ onListGames: async () => games, onDeleteGame: async () => true }} onEnterGame={onEnterGame} />
+      </MemoryRouter>
+    );
+
+    const open = await screen.findByRole('button', { name: 'Open game MINE, you play in it' });
+    expect(screen.getByRole('columnheader', { name: 'Players' })).toBeInTheDocument();
+    fireEvent.click(open);
+    await waitFor(() => expect(onEnterGame).toHaveBeenCalledTimes(1));
+    expect(onEnterGame).toHaveBeenCalledWith('MINE');
+  });
+});
+
+describe('LobbyScreen new game and title', () => {
+  test("names each new-game button for its player count, and the tab for the lobby", async () => {
+    render(
+      <MemoryRouter>
+        <LobbyScreen gameManager={{ onListGames: async () => [], onDeleteGame: async () => true }} />
+      </MemoryRouter>
+    );
+    expect(await screen.findByRole('button', { name: 'New 3-player game' })).toHaveTextContent('3');
+    expect(document.title).toBe('Lobby · Wood & Steel');
   });
 });
 

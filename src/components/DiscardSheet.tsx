@@ -39,7 +39,7 @@ export function DiscardSheet({ mine, market, onDiscard, onClose }: DiscardSheetP
         <>
           {mine.length > 0 && (
             <>
-              <div className="sheet__subhead">Yours</div>
+              <h3 className="sheet__subhead">Yours</h3>
               <div className="sheet__options" role="radiogroup" aria-label="Your contracts">
                 {options(mine)}
               </div>
@@ -47,7 +47,7 @@ export function DiscardSheet({ mine, market, onDiscard, onClose }: DiscardSheetP
           )}
           {market.length > 0 && (
             <>
-              <div className="sheet__subhead">Market</div>
+              <h3 className="sheet__subhead">Market</h3>
               <div className="sheet__options" role="radiogroup" aria-label="Market contracts">
                 {options(market)}
               </div>

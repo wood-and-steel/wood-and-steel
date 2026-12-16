@@ -26,15 +26,11 @@ export function MoneyStrip({ player, playerID, isCurrentTurn, showMoney, onOpenL
       <PlayerAvatar name={name} avatarColor={getPlayerAvatarColor(playerID, avatarColor)} isCurrentTurn={isCurrentTurn} />
       {showMoney ? (
         <>
-          <span className="moneyStrip__cash" aria-label={`Cash ${formatMoney(cash)}`}>
+          <span className="moneyStrip__cash">
+            <span className="visuallyHidden">Cash </span>
             {formatMoney(cash)}
           </span>
-          <span
-            className={`moneyStrip__debt${debt > 0 ? "" : " moneyStrip__debt--none"}`}
-            aria-label={`Debt ${formatMoney(debt)}`}
-          >
-            {formatMoney(debt)} debt
-          </span>
+          <span className={`moneyStrip__debt${debt > 0 ? "" : " moneyStrip__debt--none"}`}>{formatMoney(debt)} debt</span>
           <button type="button" className="button moneyStrip__loans" onClick={onOpenLoans}>
             Loans
           </button>

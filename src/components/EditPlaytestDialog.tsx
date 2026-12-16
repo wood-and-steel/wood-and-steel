@@ -5,6 +5,7 @@ import type { Moves } from "../stores/moves";
 import { ENGINE_TYPES, UPGRADES, type EngineTypeId, type PlayerUpgradeId } from "../rules/playerBoard";
 import { monopolizableCommodities } from "../rules/engines";
 import { EngineSlotIcon } from "./EngineIcon";
+import { Sheet } from "./Sheet";
 
 export interface EditPlaytestDialogProps {
   isOpen: boolean;
@@ -23,7 +24,8 @@ const BOARD_UPGRADES: { id: PlayerUpgradeId; name: string }[] = [
 /**
  * Dialog component for playtest editing. Allows creating manual contracts, adding cities to
  * players, and correcting any player's money, engines and upgrades (for games started before
- * the app tracked them).
+ * the app tracked them). A sheet, so it closes with its Close button, the backdrop or Escape and
+ * keeps keyboard focus inside it while open.
  */
 export function EditPlaytestDialog({
   isOpen,
@@ -44,6 +46,8 @@ export function EditPlaytestDialog({
   const [owned, setOwned] = React.useState<string[]>([]);
   const [exchange, setExchange] = React.useState("");
   /** The board as loaded when the player was chosen, so Save sends only the fields changed since. */
+  /** Field ids, unique on the page. */
+  const id = React.useId();
   const loadedBoard = React.useRef<{ cashK: string; debtK: string; light: string; dark: string; owned: string[]; exchange: string } | null>(null);
 
   const commodityNames = Array.from(commodities.keys()).sort();
@@ -131,10 +135,6 @@ export function EditPlaytestDialog({
       pattern="[0-9]*"
       value={value}
       onChange={(e) => onChange(e.target.value.replace(/[^0-9]/g, ""))}
-      // The dialog sits inside the game page's form; Enter would submit it with +M or End Turn.
-      onKeyDown={(e) => {
-        if (e.key === "Enter") e.preventDefault();
-      }}
     />
   );
 
@@ -151,213 +151,203 @@ export function EditPlaytestDialog({
     onClose();
   };
 
-  const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.target === e.currentTarget) {
-      onClose();
-    }
-  };
-
   return (
-    <div className="modal" onClick={handleBackdropClick}>
-      <div className="modal__content" onClick={(e) => e.stopPropagation()}>
-        <h2 className="modal__title">Edit Playtest</h2>
-
-        <div className="editPlaytestDialog__form">
-          <div className="editPlaytestDialog__row">
-            <label htmlFor="commodity" className="editPlaytestDialog__label">
-              <b>Commodity:</b>
-            </label>
-            <select
-              id="commodity"
-              value={selectedCommodity}
-              onChange={(e) => setSelectedCommodity(e.target.value)}
-              className="editPlaytestDialog__select"
-            >
-              <option value="">-- Select a commodity --</option>
-              {commodityNames.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="editPlaytestDialog__row">
-            <label htmlFor="destination" className="editPlaytestDialog__label">
-              <b>Destination:</b>
-            </label>
-            <select
-              id="destination"
-              value={selectedDestination}
-              onChange={(e) => setSelectedDestination(e.target.value)}
-              className="editPlaytestDialog__select"
-            >
-              <option value="">-- Select a city --</option>
-              {cityNames.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="editPlaytestDialog__row">
-            <label htmlFor="type" className="editPlaytestDialog__label">
-              <b>Type:</b>
-            </label>
-            <select
-              id="type"
-              value={selectedType}
-              onChange={(e) => setSelectedType(e.target.value)}
-              className="editPlaytestDialog__select"
-            >
-              <option value="Private">Private</option>
-              <option value="Market">Market</option>
-            </select>
-          </div>
-
-          <div className="modal__actions editPlaytestDialog__actions">
-            <button
-              type="button"
-              className="button"
-              onClick={handleCreateContract}
-              disabled={!selectedCommodity || !selectedDestination}
-            >
-              Create Manual Contract
-            </button>
-          </div>
+    <Sheet title="Edit Playtest" onClose={onClose}>
+      <div className="editPlaytestDialog__form">
+        <div className="editPlaytestDialog__row">
+          <label htmlFor={`${id}-commodity`} className="editPlaytestDialog__label">
+            <b>Commodity:</b>
+          </label>
+          <select
+            id={`${id}-commodity`}
+            value={selectedCommodity}
+            onChange={(e) => setSelectedCommodity(e.target.value)}
+            className="editPlaytestDialog__select"
+          >
+            <option value="">-- Select a commodity --</option>
+            {commodityNames.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
         </div>
 
-        <div className="editPlaytestDialog__form editPlaytestDialog__form--separated">
-          <div className="editPlaytestDialog__row">
-            <label htmlFor="city" className="editPlaytestDialog__label">
-              <b>City:</b>
-            </label>
-            <select
-              id="city"
-              value={selectedCity}
-              onChange={(e) => setSelectedCity(e.target.value)}
-              className="editPlaytestDialog__select"
-            >
-              <option value="">-- Select a city --</option>
-              {inactiveCities.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="modal__actions editPlaytestDialog__actions">
-            <button
-              type="button"
-              className="button"
-              onClick={handleAddCity}
-              disabled={!selectedCity}
-            >
-              Add City to this Player
-            </button>
-          </div>
+        <div className="editPlaytestDialog__row">
+          <label htmlFor={`${id}-destination`} className="editPlaytestDialog__label">
+            <b>Destination:</b>
+          </label>
+          <select
+            id={`${id}-destination`}
+            value={selectedDestination}
+            onChange={(e) => setSelectedDestination(e.target.value)}
+            className="editPlaytestDialog__select"
+          >
+            <option value="">-- Select a city --</option>
+            {cityNames.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
         </div>
 
-        <div className="editPlaytestDialog__form editPlaytestDialog__form--separated">
-          <div className="editPlaytestDialog__row">
-            <label htmlFor="boardPlayer" className="editPlaytestDialog__label">
-              <b>Player board:</b>
-            </label>
-            <select
-              id="boardPlayer"
-              value={boardPlayer}
-              onChange={(e) => selectBoardPlayer(e.target.value)}
-              className="editPlaytestDialog__select"
-            >
-              <option value="">-- Select a player --</option>
-              {G.players.map(([id, p]) => (
-                <option key={id} value={id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          {boardPlayer && (
-            <>
-              <div className="editPlaytestDialog__row">
-                <label htmlFor="boardCash" className="editPlaytestDialog__label">
-                  <b>Cash ($K):</b>
-                </label>
-                {numberInput("boardCash", cashK, setCashK)}
-              </div>
-              <div className="editPlaytestDialog__row">
-                <label htmlFor="boardDebt" className="editPlaytestDialog__label">
-                  <b>Debt ($K, in 5s):</b>
-                </label>
-                {numberInput("boardDebt", debtK, setDebtK)}
-              </div>
-              <div className="editPlaytestDialog__row">
-                <label htmlFor="boardLight" className="editPlaytestDialog__label">
-                  <EngineSlotIcon playerID={boardPlayer} avatarColor={G.players.find(([pid]) => pid === boardPlayer)?.[1].avatarColor} slot={0} />
-                  <b>engine:</b>
-                </label>
-                {engineSelect("boardLight", light, setLight)}
-              </div>
-              <div className="editPlaytestDialog__row">
-                <label htmlFor="boardDark" className="editPlaytestDialog__label">
-                  <EngineSlotIcon playerID={boardPlayer} avatarColor={G.players.find(([pid]) => pid === boardPlayer)?.[1].avatarColor} slot={1} />
-                  <b>engine:</b>
-                </label>
-                {engineSelect("boardDark", dark, setDark)}
-              </div>
-              <div className="editPlaytestDialog__row">
-                <span className="editPlaytestDialog__label">
-                  <b>Upgrades:</b>
-                </span>
-                <div className="editPlaytestDialog__checks">
-                  {BOARD_UPGRADES.map((u) => (
-                    <label key={u.id}>
-                      <input
-                        type="checkbox"
-                        checked={owned.includes(u.id)}
-                        onChange={(e) =>
-                          setOwned(e.target.checked ? [...owned, u.id] : owned.filter((id: string) => id !== u.id))
-                        }
-                      />{" "}
-                      {u.name}
-                    </label>
-                  ))}
-                </div>
-              </div>
-              {owned.includes("commodities-exchange") && (
-                <div className="editPlaytestDialog__row">
-                  <label htmlFor="boardExchange" className="editPlaytestDialog__label">
-                    <b>Exchange commodity:</b>
-                  </label>
-                  <select
-                    id="boardExchange"
-                    value={exchange}
-                    onChange={(e) => setExchange(e.target.value)}
-                    className="editPlaytestDialog__select"
-                  >
-                    <option value="">-- Select a commodity --</option>
-                    {monopolizableCommodities().map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-              <p className="editPlaytestDialog__note">
-                The Hub and Regional Office are bought from Actions. Cargo is set on the Contracts tab.
-              </p>
-              <div className="modal__actions editPlaytestDialog__actions">
-                <button type="button" className="button" onClick={handleSaveBoard}>
-                  Save Player Board
-                </button>
-              </div>
-            </>
-          )}
+        <div className="editPlaytestDialog__row">
+          <label htmlFor={`${id}-type`} className="editPlaytestDialog__label">
+            <b>Type:</b>
+          </label>
+          <select
+            id={`${id}-type`}
+            value={selectedType}
+            onChange={(e) => setSelectedType(e.target.value)}
+            className="editPlaytestDialog__select"
+          >
+            <option value="Private">Private</option>
+            <option value="Market">Market</option>
+          </select>
+        </div>
+
+        <div className="modal__actions editPlaytestDialog__actions">
+          <button
+            type="button"
+            className="button"
+            onClick={handleCreateContract}
+            disabled={!selectedCommodity || !selectedDestination}
+          >
+            Create Manual Contract
+          </button>
         </div>
       </div>
-    </div>
+
+      <div className="editPlaytestDialog__form editPlaytestDialog__form--separated">
+        <div className="editPlaytestDialog__row">
+          <label htmlFor={`${id}-city`} className="editPlaytestDialog__label">
+            <b>City:</b>
+          </label>
+          <select
+            id={`${id}-city`}
+            value={selectedCity}
+            onChange={(e) => setSelectedCity(e.target.value)}
+            className="editPlaytestDialog__select"
+          >
+            <option value="">-- Select a city --</option>
+            {inactiveCities.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="modal__actions editPlaytestDialog__actions">
+          <button
+            type="button"
+            className="button"
+            onClick={handleAddCity}
+            disabled={!selectedCity}
+          >
+            Add City to this Player
+          </button>
+        </div>
+      </div>
+
+      <div className="editPlaytestDialog__form editPlaytestDialog__form--separated">
+        <div className="editPlaytestDialog__row">
+          <label htmlFor={`${id}-boardPlayer`} className="editPlaytestDialog__label">
+            <b>Player board:</b>
+          </label>
+          <select
+            id={`${id}-boardPlayer`}
+            value={boardPlayer}
+            onChange={(e) => selectBoardPlayer(e.target.value)}
+            className="editPlaytestDialog__select"
+          >
+            <option value="">-- Select a player --</option>
+            {G.players.map(([id, p]) => (
+              <option key={id} value={id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        {boardPlayer && (
+          <>
+            <div className="editPlaytestDialog__row">
+              <label htmlFor={`${id}-boardCash`} className="editPlaytestDialog__label">
+                <b>Cash ($K):</b>
+              </label>
+              {numberInput(`${id}-boardCash`, cashK, setCashK)}
+            </div>
+            <div className="editPlaytestDialog__row">
+              <label htmlFor={`${id}-boardDebt`} className="editPlaytestDialog__label">
+                <b>Debt ($K, in 5s):</b>
+              </label>
+              {numberInput(`${id}-boardDebt`, debtK, setDebtK)}
+            </div>
+            <div className="editPlaytestDialog__row">
+              <label htmlFor={`${id}-boardLight`} className="editPlaytestDialog__label">
+                <EngineSlotIcon playerID={boardPlayer} avatarColor={G.players.find(([pid]) => pid === boardPlayer)?.[1].avatarColor} slot={0} />
+                <b>engine:</b>
+              </label>
+              {engineSelect(`${id}-boardLight`, light, setLight)}
+            </div>
+            <div className="editPlaytestDialog__row">
+              <label htmlFor={`${id}-boardDark`} className="editPlaytestDialog__label">
+                <EngineSlotIcon playerID={boardPlayer} avatarColor={G.players.find(([pid]) => pid === boardPlayer)?.[1].avatarColor} slot={1} />
+                <b>engine:</b>
+              </label>
+              {engineSelect(`${id}-boardDark`, dark, setDark)}
+            </div>
+            <div className="editPlaytestDialog__row">
+              <span className="editPlaytestDialog__label" id={`${id}-upgrades`}>
+                <b>Upgrades:</b>
+              </span>
+              <div className="editPlaytestDialog__checks" role="group" aria-labelledby={`${id}-upgrades`}>
+                {BOARD_UPGRADES.map((u) => (
+                  <label key={u.id}>
+                    <input
+                      type="checkbox"
+                      checked={owned.includes(u.id)}
+                      onChange={(e) =>
+                        setOwned(e.target.checked ? [...owned, u.id] : owned.filter((id: string) => id !== u.id))
+                      }
+                    />{" "}
+                    {u.name}
+                  </label>
+                ))}
+              </div>
+            </div>
+            {owned.includes("commodities-exchange") && (
+              <div className="editPlaytestDialog__row">
+                <label htmlFor={`${id}-boardExchange`} className="editPlaytestDialog__label">
+                  <b>Exchange commodity:</b>
+                </label>
+                <select
+                  id={`${id}-boardExchange`}
+                  value={exchange}
+                  onChange={(e) => setExchange(e.target.value)}
+                  className="editPlaytestDialog__select"
+                >
+                  <option value="">-- Select a commodity --</option>
+                  {monopolizableCommodities().map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <p className="editPlaytestDialog__note">
+              The Hub and Regional Office are bought from Actions. Cargo is set on the Contracts tab.
+            </p>
+            <div className="modal__actions editPlaytestDialog__actions">
+              <button type="button" className="button" onClick={handleSaveBoard}>
+                Save Player Board
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </Sheet>
   );
 }

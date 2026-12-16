@@ -110,6 +110,7 @@ export function NavBar({
         onClose={() => setIsMenuOpen(false)}
         anchorRef={[menuButtonRef, menuButtonDesktopRef]}
         placement={placement}
+        label="Menu"
       >
         <PopupMenuItem onClick={() => handleMenuClick("lobby")}>Go to Lobby</PopupMenuItem>
         {__INCLUDE_BOARD__ && !isPhone && gameManager?.currentGameCode && (

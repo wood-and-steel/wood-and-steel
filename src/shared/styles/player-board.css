@@ -188,6 +188,9 @@
 .contractRows {
   display: flex;
   flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 /* Quieter than the section labels, so an empty list reads as a note, not another heading */
@@ -214,12 +217,15 @@
   border-bottom: none;
 }
 
-.contractRow:hover:not(:disabled) {
+button.contractRow:hover,
+label.contractRow:hover {
   background-color: var(--color-bg-hover);
 }
 
-.contractRow:disabled {
-  cursor: default;
+/* The offers' rows are labels around a hidden radio: the ring goes on the row */
+label.contractRow:has(:focus-visible) {
+  outline: var(--border-width-lg) solid var(--color-highlight);
+  outline-offset: calc(-1 * var(--border-width-lg));
 }
 
 .contractRow--fulfilled {
@@ -227,7 +233,7 @@
 }
 
 .contractRow--selected,
-.contractRow--selected:hover:not(:disabled) {
+label.contractRow--selected:hover {
   background-color: var(--color-bg-active);
   font-weight: 600;
 }

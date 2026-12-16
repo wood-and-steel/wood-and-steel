@@ -31,6 +31,12 @@
   animation: fadeIn 0.2s ease;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .popupMenu {
+    animation: none;
+  }
+}
+
 .popupMenu--unplaced {
   visibility: hidden;
 }
@@ -68,11 +74,13 @@
   background-color: var(--color-bg-active);
 }
 
-.popupMenu__item:disabled {
+/* Unavailable items stay focusable (aria-disabled) but look and act disabled */
+.popupMenu__item[aria-disabled="true"] {
   opacity: var(--opacity-disabled);
+  cursor: default;
 }
 
-.popupMenu__item:disabled:hover,
-.popupMenu__item:disabled:active {
+.popupMenu__item[aria-disabled="true"]:hover,
+.popupMenu__item[aria-disabled="true"]:active {
   background-color: transparent;
 }

@@ -11,6 +11,7 @@ import {
 import { shuffleArray } from "../utils/random";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { PopupMenu, PopupMenuItem, PopupMenuSeparator } from "./PopupMenu";
+import { usePageTitle } from "../hooks/usePageTitle";
 
 /** Shuffle's effect: the list fades out, then the rows fade back in top to bottom. */
 const SHUFFLE_FADE_MS = 200;
@@ -151,6 +152,7 @@ export function WaitingForPlayersScreen({
   botSeatControls: BotSeatControls,
 }: WaitingForPlayersScreenProps): React.ReactElement {
   const storage = useStorage();
+  usePageTitle(`Game ${gameCode} · Waiting for players · Wood & Steel`);
   const deviceId = storage.getDeviceId();
   const [metadata, setMetadata] = React.useState<Partial<GameMetadata> | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -545,21 +547,22 @@ export function WaitingForPlayersScreen({
 
   if (isLoading && !metadata) {
     return (
-      <div className="waitingScreen">
+      <main className="waitingScreen">
         <div className="waitingScreen__content">
-          <p>Loading...</p>
+          <p role="status">Loading...</p>
         </div>
-      </div>
+      </main>
     );
   }
 
   return (
-    <div className="waitingScreen">
+    <main className="waitingScreen">
+      <h1 className="visuallyHidden">Waiting for players</h1>
       <div className="waitingScreen__content">
 
         <div className="waitingScreen__codeSection">
           {typeof window !== "undefined" && (
-            <div className="waitingScreen__qrWrapper">
+            <div className="waitingScreen__qrWrapper" role="img" aria-label={`QR code to join game ${gameCode}`}>
               <QRCodeSVG
                 value={joinUrl}
                 size={160}
@@ -584,7 +587,11 @@ export function WaitingForPlayersScreen({
           </div>
         </div>
 
-        {error && <div className="waitingScreen__error">{error}</div>}
+        {error && (
+          <div className="waitingScreen__error" role="alert">
+            {error}
+          </div>
+        )}
 
         {mySeat && (
           <div className="waitingScreen__nameSection">
@@ -658,6 +665,10 @@ export function WaitingForPlayersScreen({
             <h2 id="waitingScreenPlayersTitle" className="waitingScreen__sectionLabel">
               Players ({joinedCount}/{numPlayers})
             </h2>
+            {/* Said when someone joins or leaves. */}
+            <span className="visuallyHidden" role="status">
+              {`${joinedCount} of ${numPlayers} players have joined.`}
+            </span>
             {isHost && (
               <button
                 type="button"
@@ -760,6 +771,7 @@ export function WaitingForPlayersScreen({
           onClose={closeMenu}
           anchorRef={menuAnchorRef}
           placement={{ side: "bottom", align: "end" }}
+          label={menuFor && menuSeat ? `Options for ${seatName(menuFor, menuSeat)}` : undefined}
         >
           <PopupMenuItem disabled={menuIndex <= 0} onClick={() => handleMove(-1)}>
             Move up
@@ -819,6 +831,6 @@ export function WaitingForPlayersScreen({
         )}
 
       </div>
-    </div>
+    </main>
   );
 }

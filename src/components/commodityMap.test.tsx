@@ -51,7 +51,7 @@ describe('commodity map', () => {
   test("a contract's sources open the map; its Close, the backdrop and Escape each return to the sheet", () => {
     const onClose = vi.fn();
     render(<DeliveryReceipt canAct playerID="0" contract={contract} player={player()} ties={0} onDeliver={() => true} onClose={onClose} />);
-    const sources = screen.getByRole('region', { name: 'Coal · Available in:' });
+    const sources = screen.getByRole('group', { name: 'Coal · Available in:' });
     const openMap = () => fireEvent.click(within(sources).getByRole('button', { name: 'Map of where Coal is available' }));
     const expectBackOnReceipt = () => {
       expect(screen.queryByRole('img', { name: /^Map of/ })).toBeNull();
@@ -94,9 +94,9 @@ describe('commodity map', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: new RegExp(UPGRADE_NAMES['commodities-exchange']) }));
     const [first, second] = monopolizableCommodities().map(formatCommodity);
-    const picker = screen.getByRole('group', { name: 'Commodity to monopolize' });
-    fireEvent.click(within(picker).getByRole('button', { name: first }));
-    expect(within(picker).getByRole('button', { name: first })).toHaveAttribute('aria-pressed', 'true');
+    const picker = screen.getByRole('radiogroup', { name: 'Choose a commodity to monopolize:' });
+    fireEvent.click(within(picker).getByRole('radio', { name: first }));
+    expect(within(picker).getByRole('radio', { name: first })).toBeChecked();
 
     fireEvent.click(within(picker).getByRole('button', { name: `Map of where ${second} is available` }));
     expect(screen.getByRole('heading', { name: `${second} · Available in` })).toBeInTheDocument();
@@ -104,8 +104,8 @@ describe('commodity map', () => {
     fireEvent.click(within(map).getByRole('button', { name: 'Close' }));
     expect(screen.getByRole('dialog', { name: `Buy ${UPGRADE_NAMES['commodities-exchange']}` })).toBeInTheDocument();
 
-    expect(within(picker).getByRole('button', { name: first })).toHaveAttribute('aria-pressed', 'true');
-    expect(within(picker).getByRole('button', { name: second })).toHaveAttribute('aria-pressed', 'false');
+    expect(within(picker).getByRole('radio', { name: first })).toBeChecked();
+    expect(within(picker).getByRole('radio', { name: second })).not.toBeChecked();
   });
 
   test("every commodity's labels stay on the board, clear of each other and of the other cities' dots", () => {
@@ -147,13 +147,16 @@ describe('PrivateContractOfferSheet', () => {
     expect(screen.getByRole('button', { name: 'Take a contract' })).toBeDisabled();
     expect(screen.queryByRole('button', { name: /^Map of where/ })).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: /^Lead to Chicago/ }));
+    // The offers are a radio group: one choice, arrow keys move it.
+    const offersGroup = screen.getByRole('radiogroup', { name: 'Contracts offered' });
+    const offer = (name: RegExp) => within(offersGroup).getByRole('radio', { name });
+    fireEvent.click(offer(/^Lead to Chicago/));
     expect(onSelect).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: /^Lead to Chicago/ })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: /^Coal to Boston/ })).toHaveAttribute('aria-pressed', 'false');
+    expect(offer(/^Lead to Chicago/)).toBeChecked();
+    expect(offer(/^Coal to Boston/)).not.toBeChecked();
     // The selected row's value gives way to the map icon; the other keeps its value.
-    expect(screen.getByRole('button', { name: /^Lead to Chicago/ })).not.toHaveTextContent('$');
-    expect(screen.getByRole('button', { name: /^Coal to Boston/ })).toHaveTextContent('$');
+    expect(offer(/^Lead to Chicago/).closest('label')).not.toHaveTextContent('$');
+    expect(offer(/^Coal to Boston/).closest('label')).toHaveTextContent('$');
     expect(screen.getByRole('button', { name: 'Map of where Lead is available' })).toBeInTheDocument();
 
     const take = screen.getByRole('button', { name: 'Take Lead to Chicago' });
@@ -171,7 +174,7 @@ describe('PrivateContractOfferSheet', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onClose).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: /^Coal to Boston/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Coal to Boston/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Map of where Coal is available' }));
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('heading', { name: 'Coal · Available in' })).toBeNull();
