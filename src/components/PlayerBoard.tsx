@@ -2,6 +2,7 @@ import React from "react";
 import { fulfilledContractsInOrder, type Contract } from "../Contract";
 import { ContractRows } from "./ContractRows";
 import { EnginesPanel } from "./EnginesPanel";
+import { StartingRailroads } from "./StartingRailroads";
 import type { EngineSlot } from "../rules/playerBoard";
 import { MARKET_CONTRACT_MIN_ENGINE } from "../rules/rulesData";
 import { upgradeLabels } from "../rules/upgradeLabels";
@@ -27,7 +28,8 @@ export interface PlayerBoardProps {
 }
 
 /**
- * Home: during setup, whose turn it is to choose starting cities; in play, a card with the player's engines and
+ * Home: during setup, whose turn it is to choose starting cities and where the independent
+ * railroads are; in play, a card with the player's engines and
  * contracts, then the market as rows valued for them (high enough to be seen without scrolling
  * on a small phone), then their upgrades and fulfilled contracts. Until they have either, those
  * two fold into one "Your railroad" line, so an early game isn't a column of empty sections.
@@ -81,7 +83,16 @@ export function PlayerBoard({
     <div className="playerBoard">
       <div className="playerBoard__player">
         {currentPhase === "setup" && (
-          <p className="playerBoard__setupStatus">{setupStatus()}</p>
+          <div className="home">
+            <p className="playerBoard__setupStatus">{setupStatus()}</p>
+            {Object.keys(G.independentRailroads).length > 0 && (
+              <section className="infoSection" aria-label="Independent railroads">
+                <h3 className="infoSection__heading">Independent railroads</h3>
+                <p className="infoSection__summary">Draw their starting routes on the map.</p>
+                <StartingRailroads G={G} />
+              </section>
+            )}
+          </div>
         )}
         {(currentPhase === "play" || currentPhase === "game-end") && (
           <div className="home">

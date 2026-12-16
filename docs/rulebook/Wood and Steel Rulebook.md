@@ -84,7 +84,8 @@ Each round, the app will inform you how Independent Railroads grow and which con
 1. Put the map board in the middle of the table. Set the West Coast token nearby.
 2. One player, the host, opens the app at [woodandsteel.pettiross.com](https://woodandsteel.pettiross.com/), chooses the number of players, and shares the 5-letter game code or QR code so other players can join the game.
 3. When all other players have joined and chosen names and colors, the host starts the game.
-4. Each player takes the 2 engine tokens, marker pen, and 2 upgrade discs of their color. Then, each player is prompted to choose one of the Starting Segments. Each comes with starting Cash, which depends on the number of players; the app gives it to you when you choose.
+4. The app places the Independent Railroads and shows them to everyone. Draw each of their Segments on the map with the black marker.
+5. Each player takes the 2 engine tokens, marker pen, and 2 upgrade discs of their color. Then, each player is prompted to choose one of the Starting Segments. Each comes with starting Cash, which depends on the number of players; the app gives it to you when you choose.
 
 > Starting Segment | 2 players | 3 players | 4 players | 5 players |
 > --- | --- | --- | --- | --- |
@@ -94,8 +95,7 @@ Each round, the app will inform you how Independent Railroads grow and which con
 > Norfolk – Raleigh | $10,000 | $10,000 | $10,000 | $13,000 |
 > Charleston – Savannah | $10,000 | $15,000 | $14,000 | $15,000 |
 
-5. Draw your Starting Segment on the map with your marker.
-6. When everyone has chosen, the app places the Independent Railroads. draw each of their Segments on the map with the black marker.
+6. Draw your Starting Segment on the map with your marker.
 7. Each player receives a Private Contract, which they can see in their app.
 8. Put your lighter-colored engine token on either of your two cities.
 
