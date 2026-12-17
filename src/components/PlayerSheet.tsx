@@ -1,5 +1,5 @@
 import React from "react";
-import { fulfilledContractsInOrder } from "../Contract";
+import { fulfilledContractsNewestFirst } from "../Contract";
 import { getPlayerAvatarColor } from "../utils/playerAvatar";
 import { contractTies } from "../utils/ties";
 import type { GameState } from "../stores/gameStore";
@@ -22,7 +22,7 @@ export interface PlayerSheetProps {
  * Another player's board, as a glance across the table would show it, laid out like Home: a card
  * with where they stand (ties, cash, debt, deliveries, and how far their debt service has
  * advanced), then their engines and any cargo they recorded, their contracts (private and
- * claimed market, valued for them), their upgrades, and the contracts they've fulfilled, in order.
+ * claimed market, valued for them), their upgrades, and the contracts they've fulfilled, newest first.
  */
 export function PlayerSheet({ G, playerID, showMoney = true, onClose }: PlayerSheetProps): React.ReactElement | null {
   const serviceLabelId = React.useId();
@@ -31,7 +31,7 @@ export function PlayerSheet({ G, playerID, showMoney = true, onClose }: PlayerSh
   const props = G.players.find(([id]) => id === playerID)?.[1];
   if (!props) return null;
   const contracts = G.contracts.filter((c) => c.playerID === playerID && !c.fulfilled);
-  const fulfilled = fulfilledContractsInOrder(G.contracts, playerID);
+  const fulfilled = fulfilledContractsNewestFirst(G.contracts, playerID);
   const deliveries = fulfilled.length;
   const upgrades = upgradeLabels(props);
   const stats: { label: string; value: React.ReactNode; className?: string }[] = [

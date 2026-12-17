@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { addContract, claimMarketContract, fillMarketTableau, generateMarketContract, toggleContractFulfilled } from './gameActions';
 import { useGameStore } from './gameStore';
 import { endTurn } from './events';
-import { fulfilledContractsInOrder, marketAccessDistance } from '../Contract';
+import { fulfilledContractsNewestFirst, marketAccessDistance } from '../Contract';
 
 const openMarket = () =>
   useGameStore.getState().G.contracts.filter((c) => c.type === 'market' && c.playerID === null);
@@ -59,17 +59,17 @@ describe('market contract tableau', () => {
     expect(openMarket()).toHaveLength(3);
   });
 
-  test('deliveries in the same clock tick still list in the order they were made', () => {
+  test('deliveries in the same clock tick still list most recent first', () => {
     const now = vi.spyOn(Date, 'now').mockReturnValue(1000);
     try {
-      // The newer contract is delivered first, so creation order would list them backwards.
+      // The newer contract is delivered first, so sorting by creation would list them backwards.
       const [older, newer] = [...openMarket()].sort((a, b) => a.creationTime - b.creationTime || a.id.localeCompare(b.id));
       claimMarketContract(newer.id);
       expect(toggleContractFulfilled(newer.id)).toBe(true);
       claimMarketContract(older.id);
       expect(toggleContractFulfilled(older.id)).toBe(true);
       const { contracts } = useGameStore.getState().G;
-      expect(fulfilledContractsInOrder(contracts, '0').map((c) => c.id)).toEqual([newer.id, older.id]);
+      expect(fulfilledContractsNewestFirst(contracts, '0').map((c) => c.id)).toEqual([older.id, newer.id]);
     } finally {
       now.mockRestore();
     }

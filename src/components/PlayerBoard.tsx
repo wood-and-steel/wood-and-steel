@@ -1,5 +1,5 @@
 import React from "react";
-import { fulfilledContractsInOrder, type Contract } from "../Contract";
+import { fulfilledContractsNewestFirst, type Contract } from "../Contract";
 import { ContractRows } from "./ContractRows";
 import { EnginesPanel } from "./EnginesPanel";
 import type { EngineSlot } from "../rules/playerBoard";
@@ -73,7 +73,7 @@ export function PlayerBoard({
       (a: Contract, b: Contract) =>
         (a.roundsLeft ?? Infinity) - (b.roundsLeft ?? Infinity) || a.creationTime - b.creationTime
     );
-  const fulfilled = fulfilledContractsInOrder(G.contracts, key);
+  const fulfilled = fulfilledContractsNewestFirst(G.contracts, key);
   const upgrades = upgradeLabels(playerProps);
   // The first Mogul anyone buys opens the market; after that an empty tableau just means none are open.
   const marketOpened = G.players.some(

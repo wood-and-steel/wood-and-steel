@@ -520,14 +520,14 @@ function countFulfilledContracts(G: GameState, playerID: string): number {
 }
 
 /**
- * The player's fulfilled contracts in the order they were fulfilled. Ones fulfilled before
- * that was recorded come first, oldest first.
+ * The player's fulfilled contracts, most recently fulfilled first. Ones fulfilled before
+ * that was recorded come last, newest first.
  */
-export function fulfilledContractsInOrder(contracts: readonly Contract[], playerID: string): Contract[] {
+export function fulfilledContractsNewestFirst(contracts: readonly Contract[], playerID: string): Contract[] {
   return contracts
     .filter((c) => c.playerID === playerID && c.fulfilled)
     .sort(
-      (a, b) => (a.fulfilledTime ?? -Infinity) - (b.fulfilledTime ?? -Infinity) || a.creationTime - b.creationTime
+      (a, b) => (b.fulfilledTime ?? -Infinity) - (a.fulfilledTime ?? -Infinity) || b.creationTime - a.creationTime
     );
 }
 

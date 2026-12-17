@@ -10,7 +10,7 @@ import {
   generatePrivateContractSpec,
   generatePrivateContractOffers,
   generateStartingContract,
-  fulfilledContractsInOrder,
+  fulfilledContractsNewestFirst,
 } from './Contract';
 import { cities, commodities } from './data';
 import type { GameContext, GameState, PlayerProps, RegionCode } from './stores/gameStore';
@@ -534,7 +534,7 @@ describe('newContract', () => {
   });
 });
 
-describe('fulfilledContractsInOrder', () => {
+describe('fulfilledContractsNewestFirst', () => {
   const c = (id: string, creationTime: number, extra: Partial<Contract> = {}): Contract => ({
     id,
     destinationKey: 'Chicago',
@@ -547,7 +547,7 @@ describe('fulfilledContractsInOrder', () => {
     ...extra,
   });
 
-  test("lists the player's fulfilled contracts in the order they were fulfilled", () => {
+  test("lists the player's fulfilled contracts, most recently fulfilled first", () => {
     const contracts = [
       c('late', 1, { fulfilledTime: 300 }),
       c('open', 2, { fulfilled: false }),
@@ -556,11 +556,11 @@ describe('fulfilledContractsInOrder', () => {
       c('unrecorded-b', 6),
       c('unrecorded-a', 5),
     ];
-    expect(fulfilledContractsInOrder(contracts, '0').map((x) => x.id)).toEqual([
-      'unrecorded-a',
-      'unrecorded-b',
-      'early',
+    expect(fulfilledContractsNewestFirst(contracts, '0').map((x) => x.id)).toEqual([
       'late',
+      'early',
+      'unrecorded-b',
+      'unrecorded-a',
     ]);
   });
 });
