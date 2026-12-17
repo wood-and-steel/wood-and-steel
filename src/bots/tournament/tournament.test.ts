@@ -31,6 +31,20 @@ describe('headless games', () => {
     expect(a.seats.filter((s) => s.won).length).toBeGreaterThanOrEqual(1);
   }, 60000);
 
+  test('money by round: each round’s flows account for the change in cash and debt', async () => {
+    const game = await playGame({ strategies: ['builder', 'speculator', 'regionalist'], seed: 7, maxRounds: 20 });
+    for (const seat of game.seats) {
+      expect(seat.money.map((m) => m.round)).toEqual(Array.from({ length: game.rounds }, (_, i) => i + 1));
+      expect(seat.money[seat.money.length - 1]).toMatchObject({ cash: seat.cash, debt: seat.debt });
+      for (let i = 1; i < seat.money.length; i++) {
+        const [before, m] = [seat.money[i - 1], seat.money[i]];
+        expect(m.cash - before.cash).toBe(m.contractIncome + m.borrowed - m.spent - m.debtService - m.repaid);
+        expect(m.debt - before.debt).toBe(m.borrowed - m.repaid);
+      }
+    }
+    expect(game.seats.some((s) => s.money.some((m) => m.contractIncome > 0 && m.spent > 0))).toBe(true);
+  }, 60000);
+
   test('a solo game counts the rounds played, and the round a bot reached 40 ties is the last one', async () => {
     const solo = await playGame({ strategies: ['express'], seed: 2, maxRounds: 80 });
     expect(solo.finished).toBe(true);

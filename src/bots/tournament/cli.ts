@@ -72,7 +72,7 @@ const options = {
   markets: arg('markets', marketTableauSize(players)),
 };
 
-const { csvReport, markdownReport } = await import('./summarize');
+const { csvReport, markdownReport, moneyCsv } = await import('./summarize');
 const out = join(process.cwd(), 'src/bots/tournament/results');
 mkdirSync(out, { recursive: true });
 
@@ -151,5 +151,7 @@ const summary = markdownReport(games, options);
 const csvName = reportName === 'summary' ? 'games.csv' : `${reportName}.csv`;
 writeFileSync(join(out, `${reportName}.md`), summary);
 writeFileSync(join(out, csvName), csvReport(games));
+const moneyName = reportName === 'summary' ? 'money.csv' : `${reportName}-money.csv`;
+writeFileSync(join(out, moneyName), moneyCsv(games));
 print(`\n${summary}`);
-print(`Wrote ${join('src/bots/tournament/results', `${reportName}.md`)} and ${csvName}`);
+print(`Wrote ${join('src/bots/tournament/results', `${reportName}.md`)}, ${csvName} and ${moneyName}`);

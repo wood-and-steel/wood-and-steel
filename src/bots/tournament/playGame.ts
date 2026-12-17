@@ -10,6 +10,7 @@ import { openMarketContracts } from '../../stores/marketExpiration';
 import { useGameStore, type GameState } from '../../stores/gameStore';
 import { getPlayerAvatarColorForIndex } from '../../utils/playerAvatar';
 import { newPlayerProps } from '../../stores/playerDefaults';
+import { LEDGER_LABELS } from '../../rules/finance';
 import { GAME_END_TIES } from '../engine/rulesData';
 import { tieBreakdown } from '../engine/scoring';
 import { buildWorld, engineLevel, type BotWorld } from '../engine/world';
@@ -86,6 +87,23 @@ export interface SeatResult {
   runActions: number;
   runBoth: number;
   relays: number;
+  /** Money by round of play (index 0 is round 1): balances at the round's end, flows during it. */
+  money: RoundMoney[];
+}
+
+/** One seat's money in one round, from the turn ledger (every change to cash or debt is in it). */
+export interface RoundMoney {
+  round: number;
+  /** Cash and debt once the round's last turn ended. */
+  cash: number;
+  debt: number;
+  /** Paid for track, engines, upgrades, and railroad acquisitions. */
+  spent: number;
+  /** Gross delivery payouts (contract value and bonuses, before debt service). */
+  contractIncome: number;
+  debtService: number;
+  borrowed: number;
+  repaid: number;
 }
 
 export interface GameResult {
@@ -207,6 +225,25 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets, poli
       }
     };
 
+    // Money by round: each new turn-ledger entry, sorted by kind, in the round being played.
+    let moneyRound = 0;
+    const money: Record<string, Record<number, RoundMoney>> = Object.fromEntries(ids.map((id) => [id, {}]));
+    const moneyOf = (id: string, round: number): RoundMoney =>
+      (money[id][round] ??= { round, cash: 0, debt: 0, spent: 0, contractIncome: 0, debtService: 0, borrowed: 0, repaid: 0 });
+    const unsubscribe = useGameStore.subscribe((state, prev) => {
+      const ledger = state.G.turnLedger;
+      if (!ledger || ledger === prev.G.turnLedger || moneyRound < 1) return;
+      const earlier = prev.G.turnLedger?.playerID === ledger.playerID ? prev.G.turnLedger.entries.length : 0;
+      const row = moneyOf(ledger.playerID, moneyRound);
+      for (const { label, amount } of ledger.entries.slice(earlier)) {
+        if (label.startsWith('Delivered')) row.contractIncome += amount;
+        else if (label === LEDGER_LABELS.debtService) row.debtService -= amount;
+        else if (label === LEDGER_LABELS.borrowed) row.borrowed += amount;
+        else if (label === LEDGER_LABELS.repaid) row.repaid -= amount;
+        else if (amount < 0) row.spent -= amount;
+      }
+    });
+
     let marketsPlaced = false;
     const startingTies: Record<string, number> = {};
     const startingPairNames: Record<string, string> = {};
@@ -241,6 +278,7 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets, poli
       // Copied, not read from ctx later: the round-end hook advances ctx.round in place.
       const turnRound = ctx.round ?? 0;
       const turnPhase = ctx.phase;
+      moneyRound = turnPhase === 'play' ? turnRound : 0;
       acted = false;
       try {
         await runBotTurn({ playerID: player, ports, policy: counting, paceMs: 0 });
@@ -254,6 +292,7 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets, poli
       if (turnPhase === 'play') {
         const after = useGameStore.getState().G;
         notePace(after, turnRound);
+        for (const [id, props] of after.players) Object.assign(moneyOf(id, turnRound), { cash: props.cash, debt: props.debt });
         for (const id of ids) {
           const start = startingContract[id];
           if (start && startingContractRound[id] === undefined && after.contracts.some((c) => c.id === start.id && c.fulfilled)) {
@@ -263,6 +302,7 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets, poli
       }
     }
 
+    unsubscribe();
     const { G, ctx } = useGameStore.getState();
     // Rounds played: once the last seat has ended a round, ctx is already on the next, unplayed one.
     const roundsPlayed = Math.max(0, (ctx.round ?? 0) - (ctx.playOrderPos === 0 ? 1 : 0));
@@ -310,6 +350,7 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets, poli
         runActions: tally[id].runTrains ?? 0,
         runBoth: tally[id].runBoth ?? 0,
         relays: tally[id].relay ?? 0,
+        money: Object.values(money[id]).sort((a, b) => a.round - b.round),
       };
     });
     const top = Math.max(...seats.map((s) => s.ties));

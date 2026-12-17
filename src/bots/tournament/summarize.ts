@@ -3,7 +3,7 @@
  * seat of every game as CSV.
  */
 import { STRATEGIES, type StrategyId } from '../heuristic/strategies';
-import type { GameResult, SeatResult } from './playGame';
+import type { GameResult, RoundMoney, SeatResult } from './playGame';
 
 export interface StrategySummary {
   strategy: StrategyId;
@@ -189,8 +189,79 @@ export function markdownReport(games: GameResult[], options: ReportOptions): str
     '|---|---|---|---|---|',
     `| ${n1(market.accessGap)} | ${n1(market.access)} | ${n1(market.deliveries)} | ${n1(market.deliverySpread)} | ${pct(market.shutOut)} |`,
     '',
+    ...(games.some((g) => g.seats.some((s) => s.money?.length)) ? moneyReport(games) : []),
   ];
   return lines.join('\n');
+}
+
+/** Average money per seat in one round, over the seats whose game played that round. */
+export interface MoneyRow extends RoundMoney {
+  /** 'all', or a strategy. */
+  strategy: string;
+  seats: number;
+  /** Share of games still being played in this round. */
+  gamesInPlay: number;
+}
+
+const MONEY_FIELDS = ['cash', 'debt', 'spent', 'contractIncome', 'debtService', 'borrowed', 'repaid'] as const;
+
+/** Money by round, for every seat and by strategy: per player per game, averaged over games still in play. */
+export function moneyByRound(games: GameResult[]): MoneyRow[] {
+  const longest = Math.max(0, ...games.map((g) => g.rounds));
+  const groups = ['all', ...STRATEGIES.map((s) => s.id)];
+  const rows: MoneyRow[] = [];
+  for (let round = 1; round <= longest; round++) {
+    const inPlay = games.filter((g) => g.rounds >= round);
+    for (const strategy of groups) {
+      const seats = inPlay.flatMap((g) => g.seats).filter((s) => strategy === 'all' || s.strategy === strategy);
+      const rounds = seats.map((s) => s.money.find((m) => m.round === round)).filter((m): m is RoundMoney => !!m);
+      if (rounds.length === 0) continue;
+      const row = { strategy, round, seats: rounds.length, gamesInPlay: inPlay.length / games.length } as MoneyRow;
+      for (const f of MONEY_FIELDS) row[f] = mean(rounds.map((m) => m[f]));
+      rows.push(row);
+    }
+  }
+  return rows;
+}
+
+export function moneyCsv(games: GameResult[]): string {
+  const header = ['round', 'strategy', 'seats', 'games_in_play', 'cash', 'debt', 'spent', 'contract_income', 'debt_service', 'borrowed', 'repaid'];
+  const rows = moneyByRound(games).map((r) =>
+    [r.round, r.strategy, r.seats, r.gamesInPlay.toFixed(3), ...MONEY_FIELDS.map((f) => Math.round(r[f]))].join(',')
+  );
+  return [header.join(','), ...rows].join('\n') + '\n';
+}
+
+/** Money section of the report: every seat's average by round, and each strategy's game totals. */
+function moneyReport(games: GameResult[]): string[] {
+  const all = moneyByRound(games).filter((r) => r.strategy === 'all' && (r.round % 5 === 0 || r.round === 1));
+  const seats = games.flatMap((g) => g.seats);
+  const total = (s: SeatResult, f: 'spent' | 'contractIncome' | 'debtService' | 'borrowed') => s.money.reduce((n, m) => n + m[f], 0);
+  return [
+    '## Money',
+    '',
+    'Per player per game, averaged over the games still being played in that round. Cash and debt are at the end of the round; ' +
+      'spent (track, engines, upgrades, railroads) and contract income (delivery payouts before debt service) are during it.',
+    '',
+    '| Round | Games in play | Cash | Debt | Spent | Contract income | Debt service | Borrowed |',
+    '|---|---|---|---|---|---|---|---|',
+    ...all.map(
+      (r) =>
+        `| ${r.round} | ${pct(r.gamesInPlay)} | ${k(r.cash)} | ${k(r.debt)} | ${k(r.spent)} | ${k(r.contractIncome)} | ${k(r.debtService)} | ${k(r.borrowed)} |`
+    ),
+    '',
+    'Totals over a game, per seat:',
+    '',
+    '| Strategy | Spent | Contract income | Debt service | Borrowed | Income per $ spent |',
+    '|---|---|---|---|---|---|',
+    ...STRATEGIES.map(({ id }) => {
+      const mine = seats.filter((s) => s.strategy === id);
+      if (mine.length === 0) return '';
+      const avg = (f: Parameters<typeof total>[1]) => mean(mine.map((s) => total(s, f)));
+      return `| ${id} | ${k(avg('spent'))} | ${k(avg('contractIncome'))} | ${k(avg('debtService'))} | ${k(avg('borrowed'))} | ${n2(avg('contractIncome') / avg('spent'))} |`;
+    }).filter(Boolean),
+    '',
+  ];
 }
 
 const CSV_HEADER = [
