@@ -18,7 +18,7 @@ import { repayOptions } from '../engine/finance';
 import { roundhouseOptions, runOptions, runnableSlots, suppliedAt, type EngineRun } from '../engine/movement';
 import type { EngineSlot } from '../../board/boardOps';
 import { bfs, canBuildRoute, networkCities, routeCities, trackAdjacency } from '../engine/network';
-import { BORROW_STEP, DEBT_SERVICE_PER_STEP } from '../engine/rulesData';
+import { BORROW_STEP, DEBT_SERVICE_PER_STEP, LOAN_ACTION_MAX } from '../engine/rulesData';
 import { trackCost } from '../engine/costs';
 import {
   actionsLeft,
@@ -283,7 +283,7 @@ function borrowToDeliver(world: BotWorld, p: Params, assigned: DeliveryPlan[]): 
     runOptions(world, slot).some((run) => run.events.some((e) => e.kind === 'deliver'))
   );
   if (!blocked) return null;
-  for (let amount = BORROW_STEP; amount <= 30000; amount += BORROW_STEP) {
+  for (let amount = BORROW_STEP; amount <= LOAN_ACTION_MAX; amount += BORROW_STEP) {
     if (world.bot.debt + amount > p.maxDebt + EMERGENCY_DEBT) break;
     const borrow: Action = { type: 'borrow', amount };
     const after = applyAction(world, borrow);
@@ -314,7 +314,7 @@ function borrowFor(world: BotWorld, p: Params, cost: number, extra = 0, needActi
   const short = cost - world.bot.cash;
   if (short <= 0) return null;
   const amount = Math.ceil(short / BORROW_STEP) * BORROW_STEP;
-  if (world.bot.debt + amount > p.maxDebt + extra || amount > 30000) return null;
+  if (world.bot.debt + amount > p.maxDebt + extra || amount > LOAN_ACTION_MAX) return null;
   const action: Action = { type: 'borrow', amount };
   return valid(world, action) ? { action } : null;
 }

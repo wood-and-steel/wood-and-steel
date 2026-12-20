@@ -28,14 +28,13 @@ import {
   type EngineTypeId,
 } from '../rules/playerBoard';
 import {
-  BORROW_STEP,
   MARKET_CONTRACT_MIN_ENGINE,
   UPGRADE_NAMES,
   UPGRADE_PRICES,
   startingCash,
   type UpgradeKey,
 } from '../rules/rulesData';
-import { LEDGER_LABELS, defaultDeliveringEngine, deliveryBreakdown, repayOptions } from '../rules/finance';
+import { LEDGER_LABELS, borrowOptions, defaultDeliveringEngine, deliveryBreakdown, repayOptions } from '../rules/finance';
 import {
   bestEngineLevel,
   engineLevel,
@@ -889,15 +888,15 @@ export function setWestCoastFirst(playerID: string | null): boolean {
 /** The smallest unit of money in the game. */
 const MONEY_UNIT = 1000;
 
-/** Borrow in $5,000 steps; the rules set no limit. */
+/** Borrow in $5,000 steps, up to $25,000. */
 export function borrow(amount: number): boolean {
   const { G, ctx } = useGameStore.getState();
   if (!isMoveAllowed('borrow', ctx)) {
     console.warn('[borrow] Move not allowed in current phase');
     return false;
   }
-  if (!isAmount(amount, BORROW_STEP)) {
-    console.error('[borrow] amount must be a positive multiple of $5,000');
+  if (!borrowOptions().includes(amount)) {
+    console.error('[borrow] amount must be a multiple of $5,000, from $5,000 to $25,000');
     return false;
   }
   const player = currentPlayerProps(G, ctx, 'borrow');
@@ -912,7 +911,7 @@ export function borrow(amount: number): boolean {
   return true;
 }
 
-/** Repay $5,000 or $10,000, only with $20,000+ of debt, never below $15,000, and only with the cash. */
+/** Repay in $5,000 steps, up to $25,000: only with $20,000+ of debt, never below $15,000, and only with the cash. */
 export function repay(amount: number): boolean {
   const { G, ctx } = useGameStore.getState();
   if (!isMoveAllowed('repay', ctx)) {

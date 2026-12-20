@@ -106,6 +106,8 @@ Also on 2026-12-05, a starting Private Contract whose starting city with the com
 
 On 2026-12-07 the breadth and depth end-of-game bonuses were removed. The bots never planned for them; only their tie tally (`tieBreakdown`) counted them, and it no longer does, so tournament win rates from before then include them.
 
+On 2026-12-19 borrowing was capped at $25,000 an action (it had no limit; bots stopped at $30,000) and the most a player can repay in an action rose from $10,000 to $25,000 (`LOAN_ACTION_MAX`, `borrowOptions`, `repayOptions`). The $15,000 debt floor still holds. Bots repay the most they can while keeping their cash reserve.
+
 On 2026-12-12 an engine purchase became anything better than the engine it replaces, up to one level above the player's best (two with a Hub): with an American and a Prairie, the American can become a Mogul through a Pacific (`enginePurchaseOptions`). Bots weigh every option it returns, so they needed no change.
 
 On 2026-12-13 a second engine (on the empty token, once the John Bull is gone) became any engine from the American up to that same limit, so it can match or be slower than the player's engine: a lone Challenger can add anything from an American to a second Challenger (`enginePurchaseOptions`). The bots' value for a second engine (`engineValue` in `heuristic/invest.ts`) now scales with its reach against their best engine's, so a slow, cheap second engine isn't valued like a fast one.

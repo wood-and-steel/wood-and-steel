@@ -9,12 +9,11 @@ import { cityRegion } from './regions';
 import {
   BONUS_VALUE_ENGINES,
   BONUS_VALUE_MULTIPLIER,
-  BORROW_OPTIONS_MAX,
   BORROW_STEP,
   CENTRAL_REGIONS,
   DEBT_FLOOR,
   DEBT_SERVICE_PER_STEP,
-  REPAY_AMOUNTS,
+  LOAN_ACTION_MAX,
   UPGRADED_STATIONS_BONUS,
   WESTERN_REGIONS,
 } from './rulesData';
@@ -68,16 +67,19 @@ export function deliveryPayment(
   return value + (upgradedStations ? UPGRADED_STATIONS_BONUS : 0);
 }
 
-/** Amounts a bot may borrow in one action (the rules set no limit; the list is capped). */
+/** Amounts a player may borrow in one action: $5,000 steps up to $25,000. */
 export function borrowOptions(): number[] {
   const options: number[] = [];
-  for (let amount = BORROW_STEP; amount <= BORROW_OPTIONS_MAX; amount += BORROW_STEP) options.push(amount);
+  for (let amount = BORROW_STEP; amount <= LOAN_ACTION_MAX; amount += BORROW_STEP) options.push(amount);
   return options;
 }
 
-/** Amounts a player may repay: $5,000 or $10,000, never leaving less than the debt floor, and only with the cash. */
+/** Amounts a player may repay in one action: $5,000 steps up to $25,000, never leaving less than the debt floor, and only with the cash. */
 export function repayOptions(state: { debt: number; cash: number }): number[] {
-  return REPAY_AMOUNTS.filter((amount) => state.debt - amount >= DEBT_FLOOR && state.cash >= amount);
+  const most = Math.min(LOAN_ACTION_MAX, state.debt - DEBT_FLOOR, state.cash);
+  const options: number[] = [];
+  for (let amount = BORROW_STEP; amount <= most; amount += BORROW_STEP) options.push(amount);
+  return options;
 }
 
 /** Why debt service is or isn't due on a delivery, for the receipt's explanation line. */

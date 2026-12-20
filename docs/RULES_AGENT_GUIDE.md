@@ -93,8 +93,8 @@ Every rules action, the app control that records it, the move behind it, and how
 | Buy an Engine | Actions → Buy engine | `buyEngine` | At most one level above best (two with a Hub, +$5,000); a trade-in better than the engine it replaces; a second engine on the empty token any engine but the John Bull; trade-in value, at most 2 engines, a John Bull is always the engine traded in, cash. Opens the Market on the first Mogul-or-better anyone buys. | Placing a new token on the player's network |
 | Buy an Upgrade | Actions → Buy upgrade | `buyUpgrade` | Once each; Service Yard only after anyone owns a Consolidation; Hub city not another player's Hub; Regional Office region not another player's; monopoly commodity not taken and monopolizable; cash | Hub/Railyard city in the network; Regional Office's 5 cities; Exchange's connection to every supplier |
 | Acquire an Independent Railroad | Actions → Buy railroad | `acquireIndependentRailroad` | Price (`$3,000`/route, `$4,000` after any Western delivery), cash. Counts it in `railroadsAcquired` (its tie comes at the end of the game, so the app doesn't show it) and adds its cities to active cities. | That one of its cities is in the player's network |
-| Borrow Money | Loans | `borrow` | Multiple of $5,000 | — |
-| Repay Debt | Loans | `repay` | $5,000 or $10,000, debt ≥ $20,000, never below $15,000, cash | — |
+| Borrow Money | Loans | `borrow` | Multiple of $5,000, up to $25,000 | — |
+| Repay Debt | Loans | `repay` | Multiple of $5,000, up to $25,000, debt ≥ $20,000, never below $15,000, cash | — |
 | Discard and Draw a New Contract | Actions → Discard and draw new contract | `replacePrivateContract` (bots: `deleteContract` + `addContract`) | — | — |
 | Go First Next Round | Actions → Go first next round | `goFirstNextRound` | Nobody has taken it this round | — |
 

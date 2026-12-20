@@ -65,10 +65,11 @@ function holdContract(contract: Partial<Contract>): Contract {
 beforeEach(() => setUp());
 
 describe('borrowing and repaying', () => {
-  test('borrowing adds to cash and debt in $5,000 steps, with no limit', () => {
+  test('borrowing adds to cash and debt in $5,000 steps, up to $25,000', () => {
     expect(borrow(25000)).toBe(true);
     expect(me()).toMatchObject({ cash: 35000, debt: 25000 });
     expect(ledger()).toEqual({ playerID: '0', entries: [{ label: 'Borrowed', amount: 25000 }] });
+    expect(borrow(30000)).toBe(false);
     expect(borrow(2500)).toBe(false);
     expect(borrow(0)).toBe(false);
     expect(borrow(-5000)).toBe(false);
@@ -83,6 +84,11 @@ describe('borrowing and repaying', () => {
     expect(me()).toMatchObject({ cash: 10000, debt: 15000 });
     setUp({ debt: 20000, cash: 4000 });
     expect(repay(5000)).toBe(false);
+    setUp({ debt: 60000, cash: 40000 });
+    expect(repay(30000)).toBe(false);
+    expect(repay(12000)).toBe(false);
+    expect(repay(25000)).toBe(true);
+    expect(me()).toMatchObject({ cash: 15000, debt: 35000 });
   });
 });
 
