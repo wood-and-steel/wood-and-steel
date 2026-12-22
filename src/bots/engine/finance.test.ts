@@ -44,14 +44,15 @@ describe('deliveryPayment', () => {
 });
 
 describe('borrowing and repaying', () => {
-  test('borrow in $5,000 steps', () => {
-    expect(borrowOptions()).toEqual([5000, 10000, 15000, 20000, 25000, 30000]);
+  test('borrow in $5,000 steps, up to $25,000', () => {
+    expect(borrowOptions()).toEqual([5000, 10000, 15000, 20000, 25000]);
   });
 
-  test('repay $5,000 or $10,000, never below $15,000 of debt, and only with the cash', () => {
+  test('repay in $5,000 steps up to $25,000, never below $15,000 of debt, and only with the cash', () => {
     expect(repayOptions({ debt: 15000, cash: 50000 })).toEqual([]);
     expect(repayOptions({ debt: 20000, cash: 50000 })).toEqual([5000]);
-    expect(repayOptions({ debt: 30000, cash: 50000 })).toEqual([5000, 10000]);
+    expect(repayOptions({ debt: 30000, cash: 50000 })).toEqual([5000, 10000, 15000]);
+    expect(repayOptions({ debt: 60000, cash: 50000 })).toEqual([5000, 10000, 15000, 20000, 25000]);
     expect(repayOptions({ debt: 30000, cash: 7000 })).toEqual([5000]);
   });
 });

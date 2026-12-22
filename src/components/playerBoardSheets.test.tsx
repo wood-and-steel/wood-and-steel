@@ -144,9 +144,33 @@ describe('LoansSheet', () => {
     expect(screen.getByText('Repaying opens once your debt reaches $20K.')).toBeInTheDocument();
     unmount();
 
-    render(<LoansSheet player={player({ debt: 20000 })} isMyTurn onBorrow={() => true} onRepay={() => true} onClose={() => {}} />);
+    // $25K of debt: $10K at most, to stay at the $15K floor.
+    render(<LoansSheet player={player({ debt: 25000, cash: 50000 })} isMyTurn onBorrow={() => true} onRepay={() => true} onClose={() => {}} />);
     fireEvent.click(screen.getByRole('tab', { name: 'Repay' }));
-    expect(screen.getAllByRole('radio').map((r) => r.closest('label')?.querySelector('strong')?.textContent)).toEqual(['Repay $5K']);
+    const more = screen.getByRole('button', { name: 'Repay $5K more' });
+    fireEvent.click(more);
+    expect(more).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(more);
+    expect(screen.getByRole('button', { name: 'Repay $10K' })).toBeInTheDocument();
+  });
+
+  test('repaying steps by $5K up to $25K and shows cash, debt and debt service before and after', () => {
+    const onRepay = vi.fn(() => true);
+    render(<LoansSheet player={player({ debt: 60000, cash: 50000 })} isMyTurn onBorrow={() => true} onRepay={onRepay} onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Repay' }));
+    for (let i = 0; i < 6; i++) fireEvent.click(screen.getByRole('button', { name: 'Repay $5K more' }));
+    const panel = within(screen.getByRole('tabpanel', { name: 'Repay' }));
+    expect(panel.getByText('Cash').nextSibling).toHaveTextContent('$50K → $25K');
+    expect(panel.getByText('Debt').nextSibling).toHaveTextContent('$60K → $35K');
+    expect(panel.getByText('Debt service').nextSibling).toHaveTextContent('$12K → $7K');
+    fireEvent.click(screen.getByRole('button', { name: 'Repay $25K' }));
+    expect(onRepay).toHaveBeenCalledWith(25000);
+  });
+
+  test('borrowing stops at $25K', () => {
+    render(<LoansSheet player={player()} isMyTurn onBorrow={() => true} onRepay={() => true} onClose={() => {}} />);
+    for (let i = 0; i < 6; i++) fireEvent.click(screen.getByRole('button', { name: 'Borrow $5K more' }));
+    expect(screen.getByRole('button', { name: 'Borrow $25K' })).toBeInTheDocument();
   });
 
   test('tabs are one Tab stop; the arrow keys move between them, and the amount is said as it changes', () => {

@@ -518,7 +518,7 @@ function checkAndApply(world: BotWorld, action: Action): ApplyResult {
     }
 
     case 'borrow': {
-      if (!borrowOptions().includes(action.amount)) return fail('borrow in steps of $5,000');
+      if (!borrowOptions().includes(action.amount)) return fail('borrow in steps of $5,000, up to $25,000');
       next.bot.cash += action.amount;
       next.bot.debt += action.amount;
       move({ name: 'borrow', args: [action.amount] });

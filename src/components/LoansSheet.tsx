@@ -1,9 +1,9 @@
 import React from "react";
 import type { PlayerProps } from "../stores/gameStore";
 import { repayOptions, serviceOn } from "../rules/finance";
-import { BORROW_STEP, DEBT_FLOOR } from "../rules/rulesData";
+import { BORROW_STEP, DEBT_FLOOR, LOAN_ACTION_MAX } from "../rules/rulesData";
 import { formatMoney } from "../utils/money";
-import { BeforeAfter, RadioOption, Sheet } from "./Sheet";
+import { BeforeAfter, Sheet } from "./Sheet";
 
 export interface LoansSheetProps {
   player: PlayerProps;
@@ -42,13 +42,71 @@ function DebtServiceProgress({ player }: { player: PlayerProps }): React.ReactEl
   );
 }
 
-/** Borrow in $5,000 steps, or repay what the rules allow. Reached from the Loans button on every screen. */
+/** − and + around an amount, in $5,000 steps up to `max`. At either end the button stays focusable (aria-disabled). */
+function AmountStepper({
+  verb,
+  amount,
+  max,
+  onChange,
+}: {
+  verb: string;
+  amount: number;
+  max: number;
+  onChange: (amount: number) => void;
+}): React.ReactElement {
+  const step = (by: number) => onChange(Math.min(max, Math.max(BORROW_STEP, amount + by)));
+  return (
+    <div className="loans__stepper">
+      <button
+        type="button"
+        className="button"
+        aria-label={`${verb} $5K less`}
+        aria-disabled={amount <= BORROW_STEP || undefined}
+        onClick={() => step(-BORROW_STEP)}
+      >
+        −
+      </button>
+      {/* Said when − or + changes it. */}
+      <output className="loans__amount" aria-live="polite">
+        {formatMoney(amount)}
+      </output>
+      <button
+        type="button"
+        className="button"
+        aria-label={`${verb} $5K more`}
+        aria-disabled={amount >= max || undefined}
+        onClick={() => step(BORROW_STEP)}
+      >
+        +
+      </button>
+    </div>
+  );
+}
+
+/** Cash, debt and debt service before and after a loan (`change` above 0) or a repayment (below 0). */
+function LoanSummary({ player, change }: { player: PlayerProps; change: number }): React.ReactElement {
+  return (
+    <div className="sheet__box">
+      <BeforeAfter label="Cash" before={formatMoney(player.cash)} after={formatMoney(player.cash + change)} />
+      <BeforeAfter label="Debt" before={formatMoney(player.debt)} after={formatMoney(player.debt + change)} />
+      <BeforeAfter
+        label="Debt service"
+        before={formatMoney(serviceOn(player.debt))}
+        after={formatMoney(serviceOn(player.debt + change))}
+      />
+    </div>
+  );
+}
+
+/** Borrow or repay in $5,000 steps, as far as the rules allow. Reached from the Loans button on every screen. */
 export function LoansSheet({ player, isMyTurn, onBorrow, onRepay, onClose }: LoansSheetProps): React.ReactElement {
   const [tab, setTab] = React.useState<Tab>("borrow");
   const panelId = React.useId();
   const [amount, setAmount] = React.useState(BORROW_STEP);
-  const repays = repayOptions(player);
-  const [repayAmount, setRepayAmount] = React.useState<number | null>(repays[0] ?? null);
+  // The most the rules allow now (undefined: none). Cash and debt can change while the sheet is open.
+  const repayMax = repayOptions(player).pop();
+  const [repayChoice, setRepayChoice] = React.useState(BORROW_STEP);
+  const repayAmount = Math.min(repayChoice, repayMax ?? BORROW_STEP);
 
   /** A tab's panel. The hidden one keeps its space but can't be reached (inert: React 18 has no prop for it). */
   const panelProps = (t: Tab) => ({
@@ -105,38 +163,9 @@ export function LoansSheet({ player, isMyTurn, onBorrow, onRepay, onClose }: Loa
       {/* Both panels share one grid cell, so the sheet keeps the taller one's height and the tabs stay put. */}
       <div className="loans__panels">
         <div {...panelProps("borrow")}>
-          <div className="loans__stepper">
-            <button
-              type="button"
-              className="button"
-              aria-label="Borrow $5K less"
-              onClick={() => setAmount((a: number) => Math.max(BORROW_STEP, a - BORROW_STEP))}
-            >
-              −
-            </button>
-            {/* Said when − or + changes it. */}
-            <output className="loans__amount" aria-live="polite">
-              {formatMoney(amount)}
-            </output>
-            <button
-              type="button"
-              className="button"
-              aria-label="Borrow $5K more"
-              onClick={() => setAmount((a: number) => a + BORROW_STEP)}
-            >
-              +
-            </button>
-          </div>
-          <p className="sheet__note">In $5K steps, with no limit.</p>
-          <div className="sheet__box">
-            <BeforeAfter label="Cash" before={formatMoney(player.cash)} after={formatMoney(player.cash + amount)} />
-            <BeforeAfter label="Debt" before={formatMoney(player.debt)} after={formatMoney(player.debt + amount)} />
-            <BeforeAfter
-              label="Debt service"
-              before={formatMoney(serviceOn(player.debt))}
-              after={formatMoney(serviceOn(player.debt + amount))}
-            />
-          </div>
+          <AmountStepper verb="Borrow" amount={amount} max={LOAN_ACTION_MAX} onChange={setAmount} />
+          <p className="sheet__note">In $5K steps, up to {formatMoney(LOAN_ACTION_MAX)} per action.</p>
+          <LoanSummary player={player} change={amount} />
           <DebtServiceProgress player={player} />
           {isMyTurn ? (
             <button type="button" className="button sheet__primary" onClick={() => act(onBorrow(amount))}>
@@ -147,7 +176,7 @@ export function LoansSheet({ player, isMyTurn, onBorrow, onRepay, onClose }: Loa
           )}
         </div>
         <div {...panelProps("repay")}>
-          {repays.length === 0 ? (
+          {repayMax === undefined ? (
             <p className="sheet__note">
               {player.debt < DEBT_FLOOR + BORROW_STEP
                 ? `Repaying opens once your debt reaches ${formatMoney(DEBT_FLOOR + BORROW_STEP)}.`
@@ -155,31 +184,17 @@ export function LoansSheet({ player, isMyTurn, onBorrow, onRepay, onClose }: Loa
             </p>
           ) : (
             <>
-              <div className="sheet__options" role="radiogroup" aria-label="Amount to repay">
-                {repays.map((r) => (
-                  <RadioOption key={r} name="repayAmount" checked={repayAmount === r} onSelect={() => setRepayAmount(r)}>
-                    <strong>Repay {formatMoney(r)}</strong>
-                    <span className="sheet__label">
-                      Debt to {formatMoney(player.debt - r)}, service {formatMoney(serviceOn(player.debt - r))}
-                    </span>
-                  </RadioOption>
-                ))}
-              </div>
+              <AmountStepper verb="Repay" amount={repayAmount} max={repayMax} onChange={setRepayChoice} />
               <p className="sheet__note">
-                You can repay while your debt is {formatMoney(DEBT_FLOOR + BORROW_STEP)} or more, but not below{" "}
+                In $5K steps, up to {formatMoney(LOAN_ACTION_MAX)} per action. Your debt can't go below{" "}
                 {formatMoney(DEBT_FLOOR)}.
               </p>
-              {repayAmount !== null && (
-                <div className="sheet__box">
-                  <BeforeAfter label="Cash" before={formatMoney(player.cash)} after={formatMoney(player.cash - repayAmount)} />
-                </div>
-              )}
+              <LoanSummary player={player} change={-repayAmount} />
+              <DebtServiceProgress player={player} />
               {isMyTurn ? (
-                repayAmount !== null && (
-                  <button type="button" className="button sheet__primary" onClick={() => act(onRepay(repayAmount))}>
-                    Repay {formatMoney(repayAmount)}
-                  </button>
-                )
+                <button type="button" className="button sheet__primary" onClick={() => act(onRepay(repayAmount))}>
+                  Repay {formatMoney(repayAmount)}
+                </button>
               ) : (
                 <p className="sheet__note">You can repay on your turn.</p>
               )}

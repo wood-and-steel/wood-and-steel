@@ -191,8 +191,8 @@ Action | Cost | In short |
 [Build Track](#build-track) | Printed price per Segment, more for parallel tracks | Draw up to 2 new Segments |
 [Buy an Engine](#buy-an-engine) | $5,000 – $30,000 | Get a faster Engine |
 [Acquire an Independent Railroad](#acquire-an-independent-railroad) | $3,000 or $4,000 per Segment | Add its Segments to your Network; +1 Railroad Tie at game end |
-[Borrow Money](#borrow-money) | — | Take $5,000 or more as Cash and Debt |
-[Repay Debt](#repay-debt) | $5,000 or $10,000 | Pay down Debt |
+[Borrow Money](#borrow-money) | — | Take $5,000 to $25,000 as Cash and Debt |
+[Repay Debt](#repay-debt) | $5,000 to $25,000 | Pay down Debt |
 [Discard and Draw a New Contract](#discard-and-draw-a-new-contract) | — | Swap your Private Contract for one of new offers |
 [Go First Next Round](#go-first-next-round) | — | Rotate player order so you are first to go |
 [Buy an Upgrade](#buy-an-upgrade) | $10,000 – $20,000 | Get a permanent advantage |
@@ -362,7 +362,7 @@ Level | Engine | Range | Price | Trade-in Value | Notes |
 
 ### Borrow Money
 
-*Borrow any multiple of $5,000. Add it to both your Cash and your Debt.*
+*Borrow $5,000 to $25,000, in multiples of $5,000. Add it to both your Cash and your Debt.*
 
 **Cost:** None, now. Debt raises your [Debt Service](#debt-service).
 
@@ -372,14 +372,14 @@ Level | Engine | Range | Price | Trade-in Value | Notes |
 
 ### Repay Debt
 
-**Cost:** $5,000 or $10,000 of Cash.
+**Cost:** $5,000 to $25,000 of Cash.
 
-*Pay back $5,000 or $10,000 of Debt.*
+*Pay back $5,000 to $25,000 of Debt, in multiples of $5,000.*
 
 - You must have $20,000 or more of Debt to take this action.
 - Your Debt cannot be reduced below $15,000 (or when it is below $15,000).
 
-> **EXAMPLE.** Orange has $25,000 Debt. Orange may repay $5,000 (leaving $20,000) or $10,000 (leaving $15,000). At $15,000, Orange can't repay any more.
+> **EXAMPLE.** Orange has $30,000 Debt. Orange may repay $5,000 (leaving $25,000), $10,000 (leaving $20,000), or $15,000 (leaving $15,000). At $15,000, Orange can't repay any more.
 
 ### Discard and Draw a New Contract
 

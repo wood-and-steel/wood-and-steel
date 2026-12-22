@@ -29,7 +29,8 @@
   background-color: var(--color-bg-hover);
 }
 
-.button:disabled {
+.button:disabled,
+.button[aria-disabled="true"] {
   color: var(--color-text-muted);
   border: solid var(--border-width-md) var(--color-border-light);
   background-color: var(--color-bg-primary);

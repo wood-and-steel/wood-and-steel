@@ -94,10 +94,9 @@ export function startingCash(pair: readonly [string, string], numPlayers: number
 }
 
 export const BORROW_STEP = 5000;
-/** listActions offers borrowing up to this much in one action (the rules set no limit). */
-export const BORROW_OPTIONS_MAX = 30000;
-export const REPAY_AMOUNTS: readonly number[] = [5000, 10000];
-/** Players with $20,000 or more of debt may repay $5,000 or $10,000, never going below $15,000. */
+/** The most a player may borrow, or repay, in one action. */
+export const LOAN_ACTION_MAX = 25000;
+/** Players with $20,000 or more of debt may repay, never going below $15,000. */
 export const DEBT_FLOOR = 15000;
 /** Debt service: $1,000 per $5,000 borrowed. */
 export const DEBT_SERVICE_PER_STEP = 1000;
