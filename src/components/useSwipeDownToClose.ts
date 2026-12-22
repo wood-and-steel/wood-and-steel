@@ -3,6 +3,10 @@ import { flushSync } from "react-dom";
 
 /** Movement (px) before a touch counts as a swipe rather than a tap. */
 const SLOP = 6;
+/** Downward movement (px) before the browser is kept from scrolling with the touch. */
+const CLAIM = 2;
+/** Controls a scripted click can't stand in for a tap on: it wouldn't open a select or a keyboard. */
+const FIELDS = "input, select, textarea, label";
 /** Letting go past this share of the sheet's height closes it... */
 const CLOSE_FRACTION = 0.35;
 /** ...or past this many px, so a tall sheet doesn't take a whole-screen drag. */
@@ -47,12 +51,17 @@ export function useSwipeDownToClose(sheetRef: React.RefObject<HTMLElement>, onCl
 
     let start: { x: number; y: number } | null = null;
     let dragging = false;
+    /** Whether a move too short to drag was canceled, which may cost a tap its click. */
+    let claimed = false;
+    let stopFollowing = () => {};
     let recent: { y: number; time: number }[] = [];
     let dismissTimer: ReturnType<typeof setTimeout> | undefined;
 
     const reset = () => {
       start = null;
       dragging = false;
+      claimed = false;
+      stopFollowing();
       sheet.classList.remove("sheet--dragging", "sheet--dismissing");
     };
 
@@ -60,9 +69,28 @@ export function useSwipeDownToClose(sheetRef: React.RefObject<HTMLElement>, onCl
       if (dismissTimer !== undefined) return;
       reset(); // A second finger ends the swipe
       if (event.touches.length !== 1 || matches(FLOATING) || isScrolled(event.target, sheet)) return;
+      // Zoomed in, one finger pans the page
+      if ((window.visualViewport?.scale ?? 1) > 1) return;
       const { clientX: x, clientY: y } = event.touches[0];
       start = { x, y };
       recent = [{ y, time: event.timeStamp }];
+      if (event.target) followTarget(event.target as Element);
+    };
+
+    /**
+     * Touch events go to the element first touched even after it's removed (a game update
+     * re-rendered the sheet), when they no longer reach the sheet. Listen there too for that case.
+     */
+    const followTarget = (target: Element) => {
+      const ifRemoved = (handler: (event: TouchEvent) => void) => (event: Event) => {
+        if (!sheet.contains(target)) handler(event as TouchEvent);
+      };
+      const listeners = { touchmove: ifRemoved(onTouchMove), touchend: ifRemoved(onTouchEnd), touchcancel: ifRemoved(reset) };
+      for (const [type, listener] of Object.entries(listeners)) target.addEventListener(type, listener, { passive: false });
+      stopFollowing = () => {
+        for (const [type, listener] of Object.entries(listeners)) target.removeEventListener(type, listener);
+        stopFollowing = () => {};
+      };
     };
 
     const onTouchMove = (event: TouchEvent) => {
@@ -77,11 +105,18 @@ export function useSwipeDownToClose(sheetRef: React.RefObject<HTMLElement>, onCl
           if (Math.hypot(x - start.x, down) >= SLOP) start = null;
           return;
         }
-        // Not canceled yet: that would cost a slightly shaky tap its click
-        if (down < SLOP) return;
+        if (down < CLAIM) return;
         // The browser is already scrolling with this touch, and can't be stopped
         if (!event.cancelable) {
           start = null;
+          return;
+        }
+        if (down < SLOP) {
+          // Claim it before the browser starts scrolling; if it ends as a tap, onTouchEnd clicks
+          if (!(event.target as Element).closest(FIELDS)) {
+            event.preventDefault();
+            claimed = true;
+          }
           return;
         }
         dragging = true;
@@ -93,14 +128,22 @@ export function useSwipeDownToClose(sheetRef: React.RefObject<HTMLElement>, onCl
     };
 
     const onTouchEnd = (event: TouchEvent) => {
+      if (start && claimed && !dragging && event.touches.length === 0 && event.cancelable) {
+        event.preventDefault(); // So the browser can't click too
+        const { clientX, clientY } = event.changedTouches[0];
+        reset();
+        event.target?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, composed: true, detail: 1, clientX, clientY }));
+        return;
+      }
       if (!start || !dragging || event.touches.length > 0) return reset();
       if (event.cancelable) event.preventDefault(); // No click on whatever the swipe began on
       const y = event.changedTouches[0].clientY;
       const distance = y - start.y;
       const from = recent.find((p) => event.timeStamp - p.time <= FLICK_WINDOW);
       const velocity = from ? (y - from.y) / Math.max(1, event.timeStamp - from.time) : 0;
+      // Flicking back up is changing your mind, however far down the sheet still is
       const closes =
-        distance >= Math.min(CLOSE_DISTANCE, sheet.offsetHeight * CLOSE_FRACTION) ||
+        (distance >= Math.min(CLOSE_DISTANCE, sheet.offsetHeight * CLOSE_FRACTION) && velocity > -FLICK_VELOCITY) ||
         (distance >= FLICK_DISTANCE && velocity >= FLICK_VELOCITY);
       reset();
       if (!closes) return;

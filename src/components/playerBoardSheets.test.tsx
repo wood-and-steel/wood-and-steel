@@ -700,12 +700,66 @@ describe('Sheet', () => {
       return event;
     };
 
-    test('a shaky tap is not canceled, so it still clicks', () => {
-      const { content, body } = renderSwipeable(vi.fn());
+    test('a shaky tap clicks exactly once, though its move kept the browser from scrolling', () => {
+      const onClose = vi.fn();
+      const onClick = vi.fn();
+      render(<Sheet title="Test" onClose={onClose}><button onClick={onClick}><span>Buy</span></button><input aria-label="Amount" /></Sheet>);
+      const target = screen.getByText('Buy');
+      touch('touchStart', target, [[100, 300]]);
+      expect(touch('touchMove', target, [[100, 303]]).defaultPrevented).toBe(true);
+      // Canceled, so the browser adds no click of its own
+      expect(touch('touchEnd', target, []).defaultPrevented).toBe(true);
+      expect(onClick).toHaveBeenCalledTimes(1);
+
+      // A field needs the browser's own tap
+      const field = screen.getByLabelText('Amount');
+      touch('touchStart', field, [[100, 300]]);
+      expect(touch('touchMove', field, [[100, 303]]).defaultPrevented).toBe(false);
+      expect(touch('touchEnd', field, []).defaultPrevented).toBe(false);
+      vi.runAllTimers();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    test('does nothing while the page is zoomed in', () => {
+      vi.stubGlobal('visualViewport', { scale: 2 });
+      const onClose = vi.fn();
+      expect(swipe(renderSwipeable(onClose).body, { by: 200 }).defaultPrevented).toBe(false);
+      vi.runAllTimers();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    test('still follows and finishes when the touched element is removed mid-swipe', () => {
+      const onClose = vi.fn();
+      const { content, body } = renderSwipeable(onClose);
       touch('touchStart', body, [[100, 300]]);
-      expect(touch('touchMove', body, [[100, 303]]).defaultPrevented).toBe(false);
-      expect(touch('touchEnd', body, []).defaultPrevented).toBe(false);
-      expect(content).not.toHaveClass('sheet--dismissing');
+      touch('touchMove', body, [[100, 350]]);
+      body.remove();
+      touch('touchMove', body, [[100, 500]]);
+      expect(content.style.getPropertyValue('--sheet-drag-y')).toBe('200px');
+      touch('touchEnd', body, []);
+      expect(content).not.toHaveClass('sheet--dragging');
+      vi.runAllTimers();
+      expect(onClose).toHaveBeenCalledTimes(1);
+      content.append(body); // Back where React expects it, for unmounting
+    });
+
+    test('flicking back up keeps the sheet open, even past the closing distance', () => {
+      const onClose = vi.fn();
+      const { content, body } = renderSwipeable(onClose);
+      const at = (type: 'touchStart' | 'touchMove' | 'touchEnd', y: number, time: number) => {
+        const point = { clientX: 100, clientY: y };
+        const event = createEvent[type](body, { touches: type === 'touchEnd' ? [] : [point], changedTouches: [point] });
+        Object.defineProperty(event, 'timeStamp', { value: time });
+        fireEvent(body, event);
+      };
+      at('touchStart', 300, 0);
+      at('touchMove', 600, 500);
+      at('touchMove', 540, 540);
+      at('touchMove', 480, 580);
+      at('touchEnd', 480, 580);
+      vi.runAllTimers();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(content).not.toHaveClass('sheet--dragging');
     });
 
     test('a touch the browser is already scrolling with is left to it', () => {
