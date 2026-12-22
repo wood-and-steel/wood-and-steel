@@ -5,8 +5,8 @@
  * loan costs and only the repayments the rules allow; Buy track refuses more than the cash.
  */
 import React from 'react';
-import { describe, expect, test, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { cleanup, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { moneyValue, type Contract } from '../Contract';
 import { newPlayerProps } from '../stores/playerDefaults';
 import type { PlayerProps } from '../stores/gameStore';
@@ -627,6 +627,84 @@ describe('Sheet', () => {
       </>
     );
   }
+
+  /** Drags a finger down the sheet, one move per 20px and `msPerMove`, and lets go. */
+  const swipe = (target: Element, { by, x = 0, msPerMove = 50 }: { by: number; x?: number; msPerMove?: number }) => {
+    const steps = Math.max(1, Math.round(Math.abs(by) / 20));
+    const at = (i: number) => ({ clientX: 100 + (x * i) / steps, clientY: 300 + (by * i) / steps });
+    const fire = (type: 'touchStart' | 'touchMove' | 'touchEnd', i: number, time: number) => {
+      const point = at(i);
+      const event = createEvent[type](target, { touches: type === 'touchEnd' ? [] : [point], changedTouches: [point] });
+      Object.defineProperty(event, 'timeStamp', { value: time });
+      fireEvent(target, event);
+      return event;
+    };
+    fire('touchStart', 0, 0);
+    let move: Event | undefined;
+    for (let i = 1; i <= steps; i++) move = fire('touchMove', i, i * msPerMove);
+    fire('touchEnd', steps, steps * msPerMove);
+    return move!;
+  };
+
+  const renderSwipeable = (onClose?: () => void) => {
+    render(<Sheet title="Test" onClose={onClose}><p>Body</p></Sheet>);
+    const content = screen.getByRole('dialog').firstElementChild as HTMLElement;
+    Object.defineProperty(content, 'offsetHeight', { value: 400 });
+    return { content, body: screen.getByText('Body') };
+  };
+
+  describe('swiping down', () => {
+    beforeEach(() => { vi.useFakeTimers(); });
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    });
+
+    test('a long swipe closes the sheet once it has slid away', () => {
+      const onClose = vi.fn();
+      const { body } = renderSwipeable(onClose);
+      expect(swipe(body, { by: 200 }).defaultPrevented).toBe(true);
+      expect(onClose).not.toHaveBeenCalled();
+      vi.runAllTimers();
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    test('a short flick closes it; the same distance slowly springs back', () => {
+      const onClose = vi.fn();
+      const { content, body } = renderSwipeable(onClose);
+      swipe(body, { by: 60 });
+      vi.runAllTimers();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(content).not.toHaveClass('sheet--dragging');
+      swipe(body, { by: 60, msPerMove: 16 });
+      vi.runAllTimers();
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    test('swiping up, sideways, or while scrolled down is left to the browser', () => {
+      const onClose = vi.fn();
+      const { content, body } = renderSwipeable(onClose);
+      expect(swipe(body, { by: -200 }).defaultPrevented).toBe(false);
+      expect(swipe(body, { by: 100, x: 200 }).defaultPrevented).toBe(false);
+      content.scrollTop = 50;
+      expect(swipe(body, { by: 200 }).defaultPrevented).toBe(false);
+      vi.runAllTimers();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    test('does nothing on a sheet with no onClose, or one floating mid-screen', () => {
+      const { content, body } = renderSwipeable();
+      expect(swipe(body, { by: 200 }).defaultPrevented).toBe(false);
+      expect(content).not.toHaveClass('sheet--dismissing');
+      cleanup();
+
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('min-width') }));
+      const onClose = vi.fn();
+      swipe(renderSwipeable(onClose).body, { by: 200 });
+      vi.runAllTimers();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+  });
 
   test('Escape on a sheet over another dialog closes only the sheet', () => {
     const onDialogEscape = vi.fn();

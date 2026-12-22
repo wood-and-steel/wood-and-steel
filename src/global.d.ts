@@ -22,6 +22,7 @@ declare module 'react/jsx-runtime' {
 
 /* Shim so TS resolves 'react-dom' and 'react-dom/client' when @types resolution fails (e.g. with types array). */
 declare module 'react-dom' {
+  export function flushSync<R>(fn: () => R): R;
   import type { ReactNode } from 'react';
   export function createPortal(
     children: ReactNode,
