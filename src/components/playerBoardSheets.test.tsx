@@ -5,8 +5,8 @@
  * loan costs and only the repayments the rules allow; Buy track refuses more than the cash.
  */
 import React from 'react';
-import { describe, expect, test, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { cleanup, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { moneyValue, type Contract } from '../Contract';
 import { newPlayerProps } from '../stores/playerDefaults';
 import type { PlayerProps } from '../stores/gameStore';
@@ -627,6 +627,185 @@ describe('Sheet', () => {
       </>
     );
   }
+
+  /** Drags a finger down the sheet, one move per 20px and `msPerMove`, and lets go. */
+  const swipe = (target: Element, { by, x = 0, msPerMove = 50 }: { by: number; x?: number; msPerMove?: number }) => {
+    const steps = Math.max(1, Math.round(Math.abs(by) / 20));
+    const at = (i: number) => ({ clientX: 100 + (x * i) / steps, clientY: 300 + (by * i) / steps });
+    const fire = (type: 'touchStart' | 'touchMove' | 'touchEnd', i: number, time: number) => {
+      const point = at(i);
+      const event = createEvent[type](target, { touches: type === 'touchEnd' ? [] : [point], changedTouches: [point] });
+      Object.defineProperty(event, 'timeStamp', { value: time });
+      fireEvent(target, event);
+      return event;
+    };
+    fire('touchStart', 0, 0);
+    let move: Event | undefined;
+    for (let i = 1; i <= steps; i++) move = fire('touchMove', i, i * msPerMove);
+    fire('touchEnd', steps, steps * msPerMove);
+    return move!;
+  };
+
+  const renderSwipeable = (onClose?: () => void) => {
+    render(<Sheet title="Test" onClose={onClose}><p>Body</p></Sheet>);
+    const content = screen.getByRole('dialog').firstElementChild as HTMLElement;
+    Object.defineProperty(content, 'offsetHeight', { value: 400 });
+    return { content, body: screen.getByText('Body') };
+  };
+
+  describe('swiping down', () => {
+    beforeEach(() => { vi.useFakeTimers(); });
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    });
+
+    test('a long swipe closes the sheet once it has slid away', () => {
+      const onClose = vi.fn();
+      const { body } = renderSwipeable(onClose);
+      expect(swipe(body, { by: 200 }).defaultPrevented).toBe(true);
+      expect(onClose).not.toHaveBeenCalled();
+      vi.runAllTimers();
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    test('a short flick closes it; the same distance slowly springs back', () => {
+      const onClose = vi.fn();
+      const { content, body } = renderSwipeable(onClose);
+      swipe(body, { by: 60 });
+      vi.runAllTimers();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(content).not.toHaveClass('sheet--dragging');
+      swipe(body, { by: 60, msPerMove: 16 });
+      vi.runAllTimers();
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    test('swiping up, sideways, or while scrolled down is left to the browser', () => {
+      const onClose = vi.fn();
+      const { content, body } = renderSwipeable(onClose);
+      expect(swipe(body, { by: -200 }).defaultPrevented).toBe(false);
+      expect(swipe(body, { by: 100, x: 200 }).defaultPrevented).toBe(false);
+      content.scrollTop = 50;
+      expect(swipe(body, { by: 200 }).defaultPrevented).toBe(false);
+      vi.runAllTimers();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    /** One touch event with these fingers down, each at [x, y]. */
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', target: Element, fingers: [number, number][], init = {}) => {
+      const points = fingers.map(([clientX, clientY]) => ({ clientX, clientY }));
+      const event = createEvent[type](target, { touches: points, changedTouches: [{ clientX: 100, clientY: 500 }], ...init });
+      fireEvent(target, event);
+      return event;
+    };
+
+    test('a shaky tap clicks exactly once, though its move kept the browser from scrolling', () => {
+      const onClose = vi.fn();
+      const onClick = vi.fn();
+      render(<Sheet title="Test" onClose={onClose}><button onClick={onClick}><span>Buy</span></button><input aria-label="Amount" /></Sheet>);
+      const target = screen.getByText('Buy');
+      touch('touchStart', target, [[100, 300]]);
+      expect(touch('touchMove', target, [[100, 303]]).defaultPrevented).toBe(true);
+      // Canceled, so the browser adds no click of its own
+      expect(touch('touchEnd', target, []).defaultPrevented).toBe(true);
+      expect(onClick).toHaveBeenCalledTimes(1);
+
+      // A field needs the browser's own tap
+      const field = screen.getByLabelText('Amount');
+      touch('touchStart', field, [[100, 300]]);
+      expect(touch('touchMove', field, [[100, 303]]).defaultPrevented).toBe(false);
+      expect(touch('touchEnd', field, []).defaultPrevented).toBe(false);
+      vi.runAllTimers();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    test('does nothing while the page is zoomed in', () => {
+      vi.stubGlobal('visualViewport', { scale: 2 });
+      const onClose = vi.fn();
+      expect(swipe(renderSwipeable(onClose).body, { by: 200 }).defaultPrevented).toBe(false);
+      vi.runAllTimers();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    test('still follows and finishes when the touched element is removed mid-swipe', () => {
+      const onClose = vi.fn();
+      const { content, body } = renderSwipeable(onClose);
+      touch('touchStart', body, [[100, 300]]);
+      touch('touchMove', body, [[100, 350]]);
+      body.remove();
+      touch('touchMove', body, [[100, 500]]);
+      expect(content.style.getPropertyValue('--sheet-drag-y')).toBe('200px');
+      touch('touchEnd', body, []);
+      expect(content).not.toHaveClass('sheet--dragging');
+      vi.runAllTimers();
+      expect(onClose).toHaveBeenCalledTimes(1);
+      content.append(body); // Back where React expects it, for unmounting
+    });
+
+    test('flicking back up keeps the sheet open, even past the closing distance', () => {
+      const onClose = vi.fn();
+      const { content, body } = renderSwipeable(onClose);
+      const at = (type: 'touchStart' | 'touchMove' | 'touchEnd', y: number, time: number) => {
+        const point = { clientX: 100, clientY: y };
+        const event = createEvent[type](body, { touches: type === 'touchEnd' ? [] : [point], changedTouches: [point] });
+        Object.defineProperty(event, 'timeStamp', { value: time });
+        fireEvent(body, event);
+      };
+      at('touchStart', 300, 0);
+      at('touchMove', 600, 500);
+      at('touchMove', 540, 540);
+      at('touchMove', 480, 580);
+      at('touchEnd', 480, 580);
+      vi.runAllTimers();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(content).not.toHaveClass('sheet--dragging');
+    });
+
+    test('a touch the browser is already scrolling with is left to it', () => {
+      const onClose = vi.fn();
+      const { content, body } = renderSwipeable(onClose);
+      touch('touchStart', body, [[100, 300]]);
+      touch('touchMove', body, [[100, 350]], { cancelable: false });
+      touch('touchMove', body, [[100, 500]]);
+      expect(content).not.toHaveClass('sheet--dragging');
+      touch('touchEnd', body, []);
+      vi.runAllTimers();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    test('a second finger ends the swipe, even one that landed off the sheet', () => {
+      const onClose = vi.fn();
+      const { content, body } = renderSwipeable(onClose);
+      // Seen on a move
+      touch('touchStart', body, [[100, 300]]);
+      touch('touchMove', body, [[100, 400]]);
+      expect(content).toHaveClass('sheet--dragging');
+      touch('touchMove', body, [[100, 500], [50, 50]]);
+      expect(content).not.toHaveClass('sheet--dragging');
+      touch('touchEnd', body, []);
+      // Seen only when the first finger lifts
+      touch('touchStart', body, [[100, 300]]);
+      touch('touchMove', body, [[100, 500]]);
+      touch('touchEnd', body, [[50, 50]]);
+      vi.runAllTimers();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(content).not.toHaveClass('sheet--dragging');
+    });
+
+    test('does nothing on a sheet with no onClose, or one floating mid-screen', () => {
+      const { content, body } = renderSwipeable();
+      expect(swipe(body, { by: 200 }).defaultPrevented).toBe(false);
+      expect(content).not.toHaveClass('sheet--dismissing');
+      cleanup();
+
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('min-width') }));
+      const onClose = vi.fn();
+      swipe(renderSwipeable(onClose).body, { by: 200 });
+      vi.runAllTimers();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+  });
 
   test('Escape on a sheet over another dialog closes only the sheet', () => {
     const onDialogEscape = vi.fn();

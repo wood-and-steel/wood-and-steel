@@ -1,13 +1,14 @@
 import React from "react";
 import ReactDOM from "react-dom";
 import { formatMoney } from "../utils/money";
+import { useSwipeDownToClose } from "./useSwipeDownToClose";
 
 export interface SheetProps {
   title: React.ReactNode;
   /**
-   * Closes the sheet on the Close button, a backdrop click, or Escape. Omit it for a sheet that
-   * closes only by answering it (who reached the West Coast first): no Close button, and neither
-   * the backdrop nor Escape closes it.
+   * Closes the sheet on the Close button, a backdrop click, Escape, or (on phones) a swipe down.
+   * Omit it for a sheet that closes only by answering it (who reached the West Coast first): no
+   * Close button, and none of the others closes it.
    */
   onClose?: () => void;
   /** Shown left of the title, e.g. a Back button inside a multi-step sheet. */
@@ -74,7 +75,7 @@ let opener: HTMLElement | null = null;
 
 /**
  * A dialog over the game for one task (loans, actions, a delivery). Closes on the Close
- * button, a backdrop click, or Escape, unless it has no onClose. Rendered into document.body: the game page is one big
+ * button, a backdrop click, Escape, or a swipe down on phones, unless it has no onClose. Rendered into document.body: the game page is one big
  * form, and pressing Enter in a field inside it would submit the form with its first submit
  * button (+M or End Turn). Focus moves into the sheet when it opens, Tab stays inside it (plus
  * the money strip's Loans button), everything else behind it is inert, and focus returns to
@@ -90,6 +91,7 @@ export function Sheet({ title, onClose, onBack, children }: SheetProps): React.R
   const self = React.useRef<OpenSheet>({ dialog: null, content: null, lastFocus: null });
   const onCloseRef = React.useRef(onClose);
   onCloseRef.current = onClose;
+  useSwipeDownToClose(contentRef, onClose);
 
   React.useEffect(() => {
     // On the document, so Tab works from the money strip's Loans button too. Capture phase, and
