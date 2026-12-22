@@ -692,6 +692,53 @@ describe('Sheet', () => {
       expect(onClose).not.toHaveBeenCalled();
     });
 
+    /** One touch event with these fingers down, each at [x, y]. */
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', target: Element, fingers: [number, number][], init = {}) => {
+      const points = fingers.map(([clientX, clientY]) => ({ clientX, clientY }));
+      const event = createEvent[type](target, { touches: points, changedTouches: [{ clientX: 100, clientY: 500 }], ...init });
+      fireEvent(target, event);
+      return event;
+    };
+
+    test('a shaky tap is not canceled, so it still clicks', () => {
+      const { content, body } = renderSwipeable(vi.fn());
+      touch('touchStart', body, [[100, 300]]);
+      expect(touch('touchMove', body, [[100, 303]]).defaultPrevented).toBe(false);
+      expect(touch('touchEnd', body, []).defaultPrevented).toBe(false);
+      expect(content).not.toHaveClass('sheet--dismissing');
+    });
+
+    test('a touch the browser is already scrolling with is left to it', () => {
+      const onClose = vi.fn();
+      const { content, body } = renderSwipeable(onClose);
+      touch('touchStart', body, [[100, 300]]);
+      touch('touchMove', body, [[100, 350]], { cancelable: false });
+      touch('touchMove', body, [[100, 500]]);
+      expect(content).not.toHaveClass('sheet--dragging');
+      touch('touchEnd', body, []);
+      vi.runAllTimers();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    test('a second finger ends the swipe, even one that landed off the sheet', () => {
+      const onClose = vi.fn();
+      const { content, body } = renderSwipeable(onClose);
+      // Seen on a move
+      touch('touchStart', body, [[100, 300]]);
+      touch('touchMove', body, [[100, 400]]);
+      expect(content).toHaveClass('sheet--dragging');
+      touch('touchMove', body, [[100, 500], [50, 50]]);
+      expect(content).not.toHaveClass('sheet--dragging');
+      touch('touchEnd', body, []);
+      // Seen only when the first finger lifts
+      touch('touchStart', body, [[100, 300]]);
+      touch('touchMove', body, [[100, 500]]);
+      touch('touchEnd', body, [[50, 50]]);
+      vi.runAllTimers();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(content).not.toHaveClass('sheet--dragging');
+    });
+
     test('does nothing on a sheet with no onClose, or one floating mid-screen', () => {
       const { content, body } = renderSwipeable();
       expect(swipe(body, { by: 200 }).defaultPrevented).toBe(false);

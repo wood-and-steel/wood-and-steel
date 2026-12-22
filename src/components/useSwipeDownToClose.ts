@@ -67,6 +67,8 @@ export function useSwipeDownToClose(sheetRef: React.RefObject<HTMLElement>, onCl
 
     const onTouchMove = (event: TouchEvent) => {
       if (!start) return;
+      // A second finger on the backdrop never reaches this sheet's touchstart
+      if (event.touches.length !== 1) return reset();
       const { clientX: x, clientY: y } = event.touches[0];
       const down = y - start.y;
       if (!dragging) {
@@ -75,9 +77,13 @@ export function useSwipeDownToClose(sheetRef: React.RefObject<HTMLElement>, onCl
           if (Math.hypot(x - start.x, down) >= SLOP) start = null;
           return;
         }
-        // Claim it from the first move: once the browser starts scrolling it can't be stopped
-        if (event.cancelable) event.preventDefault();
+        // Not canceled yet: that would cost a slightly shaky tap its click
         if (down < SLOP) return;
+        // The browser is already scrolling with this touch, and can't be stopped
+        if (!event.cancelable) {
+          start = null;
+          return;
+        }
         dragging = true;
         sheet.classList.add("sheet--dragging");
       }
@@ -87,10 +93,7 @@ export function useSwipeDownToClose(sheetRef: React.RefObject<HTMLElement>, onCl
     };
 
     const onTouchEnd = (event: TouchEvent) => {
-      if (!start || !dragging) {
-        start = null;
-        return;
-      }
+      if (!start || !dragging || event.touches.length > 0) return reset();
       if (event.cancelable) event.preventDefault(); // No click on whatever the swipe began on
       const y = event.changedTouches[0].clientY;
       const distance = y - start.y;
