@@ -91,7 +91,7 @@ The fingerprint covers the rulebook (`docs/rulebook/Wood and Steel Rulebook.md`)
    - New or changed mechanics: update the engine module that owns them (table above) and its tests. Add narration for any new action.
    - Map data changes (routes, cities, commodities) usually need nothing beyond the tests passing.
    - Wording-only changes: no bot change.
-3. **Rerun the tests and, once it exists (M7), the tournament**, and compare strategy results with the last run.
+3. **Rerun the tests and, if the user agrees, the tournament** (always ask before running one), and compare strategy results with the last run.
 4. **Acknowledge:** `npm run bots:ack-rules` rewrites `src/bots/rules/rulesFingerprint.ts`. Commit it with the bot changes, or on its own with a note that the change has no bot impact. Never run it just to silence the test.
 
 ## Rules defaults

@@ -53,6 +53,10 @@ This file is the entrypoint for AI agents to find project conventions and avoid 
 - Do not introduce new state libraries (e.g. Redux, Jotai) for app or game state; the codebase uses Zustand only.
 - Do not over-abstract components (e.g. unnecessary wrappers, a generic “game state context” beyond the existing GameProvider); follow existing patterns in `Board.tsx`, `GameProvider`, and the agent guides.
 
+## Bot tournaments
+
+- Ask the user before running a bot tournament (`npm run bots:tournament`), whatever its size, including the solo benchmark. This holds even where a guide lists a tournament as a step, or a plan includes one: ask when you reach it, and say how many games and players you'd run and why.
+
 ## Deploying
 
 - Every update to `main` deploys the playtest build automatically through GitHub Actions (`.github/workflows/deploy.yml`). Merging to main is the deploy; don't run another one by hand afterwards. See [docs/BUILD_AND_RUN.md](docs/BUILD_AND_RUN.md).
