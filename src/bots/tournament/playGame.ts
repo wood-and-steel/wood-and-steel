@@ -11,6 +11,7 @@ import { useGameStore, type GameState } from '../../stores/gameStore';
 import { getPlayerAvatarColorForIndex } from '../../utils/playerAvatar';
 import { newPlayerProps } from '../../stores/playerDefaults';
 import { cities } from '../../data';
+import { applyAction } from '../engine/actions';
 import { routeCities } from '../engine/network';
 import { GAME_END_TIES, WEST_COAST_END_TIES } from '../engine/rulesData';
 import { tieBreakdown } from '../engine/scoring';
@@ -181,8 +182,14 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets, poli
       if (action.type === 'buyEngine' && action.city !== undefined && secondEngine[world.playerID] === undefined) {
         secondEngine[world.playerID] = world.round;
       }
-      if (action.type === 'buildTrack' && action.routes.some((key) => routeCities(key).some((city) => cities.get(city)?.westCoast))) {
-        westCoastFirst ??= world.playerID;
+      // Only a build that goes through: the runner ends the turn instead of making a rejected one.
+      if (
+        westCoastFirst === null &&
+        action.type === 'buildTrack' &&
+        action.routes.some((key) => routeCities(key).some((city) => cities.get(city)?.westCoast)) &&
+        applyAction(world, action).ok
+      ) {
+        westCoastFirst = world.playerID;
       }
       if (type !== 'endTurn') acted = true;
       return decision;

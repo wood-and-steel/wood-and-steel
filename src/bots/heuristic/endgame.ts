@@ -14,9 +14,9 @@ import { cities } from '../../data';
 import { applyAction, type Action } from '../engine/actions';
 import { buildLimit, enginePurchases, indiePurchases, trackCost, upgradePurchases } from '../engine/costs';
 import { roundhouseOptions, runOptions, runnableSlots, type EngineRun } from '../engine/movement';
-import { canBuildRoute, networkCities, routeCities } from '../engine/network';
+import { buildableRoutes, canBuildRoute, networkCities, routeCities } from '../engine/network';
 import { ENGINE_TYPES } from '../../board/playerBoardData';
-import { CHALLENGER_END_TIES, ENGINE_PRICES, GAME_END_TIES, WEST_COAST_END_TIES, tradeInValue } from '../engine/rulesData';
+import { CHALLENGER_END_TIES, ENGINE_PRICES, GAME_END_TIES, HUB_ENGINE_SKIP_SURCHARGE, WEST_COAST_END_TIES, tradeInValue } from '../engine/rulesData';
 import { borrowOptions } from '../engine/finance';
 import { gameEndTies, tieBreakdown } from '../engine/scoring';
 import { actionsLeft, bestEngineLevel, engineLevel, engineTypes, playerProps, type BotWorld } from '../engine/world';
@@ -48,14 +48,29 @@ export function cashWorth(world: BotWorld): number {
   return Math.min(1, (turnsLeft(world) - 1) / PUSH_TURNS);
 }
 
-/** No player's track reaches a West Coast city yet. (The app asks who was first only after the game.) */
+const reachesCoast = (route: string) => routeCities(route).some((city) => WEST_COAST.includes(city));
+
+/**
+ * No player has built to a West Coast city yet, judging by the board. (The app asks who was first
+ * only after the game.) Track that came with an independent railroad wasn't built, so it doesn't count.
+ */
 export function westCoastOpen(world: BotWorld): boolean {
-  return !Object.entries(world.board.track).some(
-    ([route, owners]) => owners.length > 0 && routeCities(route).some((city) => WEST_COAST.includes(city))
+  const { track, acquiredTrack = {} } = world.board;
+  return !Object.entries(track).some(
+    ([route, owners]) => reachesCoast(route) && owners.some((id) => !acquiredTrack[route]?.includes(id))
   );
 }
 
-const reachesCoast = (route: string) => routeCities(route).some((city) => WEST_COAST.includes(city));
+/** The cheapest track to build for the West Coast bonus, in order, or null if there's no way there. */
+function coastTrack(world: BotWorld): { toBuild: string[]; buildCost: number } | null {
+  const network = networkCities(world);
+  if (!WEST_COAST.some((city) => network.has(city))) return cheapestPath(world, network, WEST_COAST);
+  // Already there on acquired track: any one segment built to a coast city earns it.
+  const [route] = buildableRoutes(world, network)
+    .filter(reachesCoast)
+    .sort((a, b) => trackCost(world, a) - trackCost(world, b));
+  return route ? { toBuild: [route], buildCost: trackCost(world, route) } : null;
+}
 
 /** Ties a purchase or a build adds to the final score by itself. */
 export function endTiesOf(world: BotWorld, action: Action): number {
@@ -78,6 +93,7 @@ function stepsToChallenger(world: BotWorld, engine: Parameters<typeof engineLeve
   while (level < top) {
     const next = Math.min(top, level + stride);
     cost += ENGINE_PRICES[ENGINE_TYPES[next].id] - tradeInValue(ENGINE_TYPES[level].id);
+    if (next === level + 2) cost += HUB_ENGINE_SKIP_SURCHARGE;
     level = next;
     steps += 1;
   }
@@ -107,7 +123,7 @@ export function tieInvestments(world: BotWorld, p: Params, funds: number): Inves
   }
 
   if (!used.has('buildTrack') && westCoastOpen(world)) {
-    const path = cheapestPath(world, networkCities(world), WEST_COAST);
+    const path = coastTrack(world);
     if (path && path.toBuild.length > 0 && Math.ceil(path.toBuild.length / buildLimit(world)) <= turns && path.buildCost <= funds) {
       const now = path.toBuild.slice(0, buildLimit(world));
       const cost = now.reduce((sum, route) => sum + trackCost(world, route), 0);
@@ -119,8 +135,13 @@ export function tieInvestments(world: BotWorld, p: Params, funds: number): Inves
 
 // --- The final turn --------------------------------------------------------------------
 
-/** A run (or pair, or relay) for each set of contracts the engines could deliver now. */
+/**
+ * A run (or pair, or relay) for each set of contracts the engines could deliver now. Money isn't
+ * checked here: in a pair, the first delivery's payment can cover the second's debt service, and
+ * which goes first can change what's due, so pairs come in both orders for the search to check.
+ */
 function deliveries(world: BotWorld): Action[] {
+  const rich: BotWorld = { ...world, bot: { ...world.bot, cash: Infinity } };
   const slots = runnableSlots(world);
   const bySlot = slots.map((slot) => {
     const best = new Map<string, EngineRun>();
@@ -128,24 +149,33 @@ function deliveries(world: BotWorld): Action[] {
       const ids = run.events.flatMap((e) => (e.kind === 'deliver' ? [e.contractId] : []));
       if (ids.length === 0) continue;
       const key = ids.sort().join('|');
-      if (!best.has(key) && applyAction(world, { type: 'runTrains', runs: [run] }).ok) best.set(key, run);
+      if (!best.has(key) && applyAction(rich, { type: 'runTrains', runs: [run] }).ok) best.set(key, run);
     }
     return [...best.values()];
   });
   const actions: Action[] = bySlot.flat().map((run) => ({ type: 'runTrains', runs: [run] }));
-  if (bySlot.length === 2) for (const a of bySlot[0]) for (const b of bySlot[1]) actions.push({ type: 'runTrains', runs: [a, b] });
+  if (bySlot.length === 2) {
+    for (const a of bySlot[0]) for (const b of bySlot[1]) actions.push({ type: 'runTrains', runs: [a, b] }, { type: 'runTrains', runs: [b, a] });
+  }
   for (const option of roundhouseOptions(world)) actions.push({ type: 'runTrains', ...option });
   return actions;
 }
 
-/** Everything that could add ties, or make room for something that does, as one action. */
-function finalOptions(world: BotWorld, extra: Action[]): Action[] {
+/** With `left` actions: everything that could add ties, or set up an action that does. */
+function finalOptions(world: BotWorld, extra: Action[], left: number): Action[] {
   const used = new Set(world.turnState.actions);
   const options: Action[] = [];
   if (!used.has('runTrains')) options.push(...deliveries(world));
   if (!used.has('acquireRailroad')) for (const { name } of indiePurchases(world)) options.push({ type: 'acquireRailroad', name });
   if (!used.has('buyUpgrade')) {
+    // A Hub lets the bot skip the engine between its best one and the Challenger. Any city will do.
+    const hubReachesChallenger = left > 1 && !used.has('buyEngine') && bestEngineLevel(world) === ENGINE_TYPES.length - 3;
+    let hubListed = false;
     for (const u of upgradePurchases(world)) {
+      if (u.upgrade === 'hub' && hubReachesChallenger && !hubListed) {
+        options.push({ type: 'buyUpgrade', upgrade: u.upgrade, city: u.city });
+        hubListed = true;
+      }
       if (u.upgrade === 'regional-office') options.push({ type: 'buyUpgrade', upgrade: u.upgrade, region: u.region });
       if (u.upgrade === 'commodities-exchange') options.push({ type: 'buyUpgrade', upgrade: u.upgrade, commodity: u.commodity });
     }
@@ -154,11 +184,13 @@ function finalOptions(world: BotWorld, extra: Action[]): Action[] {
     const city = [...networkCities(world)].sort()[0];
     for (const e of enginePurchases(world)) {
       if (e.engine === 'challenger') options.push({ type: 'buyEngine', engine: e.engine, slot: e.slot, ...(e.tradeIn ? {} : { city }) });
+      // A better engine may reach a delivery the old one can't.
+      else if (e.tradeIn && left > 1 && !used.has('runTrains')) options.push({ type: 'buyEngine', engine: e.engine, slot: e.slot });
     }
   }
   if (!used.has('buildTrack')) {
     if (westCoastOpen(world)) {
-      const toBuild = cheapestPath(world, networkCities(world), WEST_COAST)?.toBuild ?? [];
+      const toBuild = coastTrack(world)?.toBuild ?? [];
       if (toBuild.length > 0 && toBuild.length <= buildLimit(world) && canBuildRoute(world, toBuild[0], networkCities(world))) {
         options.push({ type: 'buildTrack', routes: toBuild });
       }
@@ -179,7 +211,7 @@ export function finalTurnAction(world: BotWorld, builds: Action[] = []): Action 
     if (left <= 0) return best;
     const before = tieBreakdown(at).total;
     const loans: Action[] = left > 1 && !at.turnState.actions.includes('borrow') ? borrowOptions().map((amount) => ({ type: 'borrow', amount })) : [];
-    for (const action of [...finalOptions(at, builds), ...loans]) {
+    for (const action of [...finalOptions(at, builds, left), ...loans]) {
       const result = applyAction(at, action);
       if (!result.ok) continue;
       const coast = action.type === 'buildTrack' && westCoastOpen(at) && action.routes.some(reachesCoast) ? WEST_COAST_END_TIES : 0;
