@@ -6,7 +6,7 @@
  *  3. A delivery that can happen right now, with the other engine moving along its plan in the same action.
  *  4. With both actions left: a purchase worth more than an action spent on the plans, or the track they lack.
  *  5. Run Trains (once a turn): both engines along their plans in one action.
- *  6. A purchase, or the track the plans lack (borrowing for it if an engine is stuck without it).
+ *  6. A purchase, or the track the plans lack, or a loan for that track if the bot can't afford it.
  *  7. Otherwise: redraw a hopeless private contract, repay debt, go first next round, or end the turn.
  *
  * Choices among near-equal options are random within the bot's variability band, using its
@@ -146,7 +146,17 @@ function trackDistances(world: BotWorld, target: string): Map<string, number> {
   return bfs(target, trackAdjacency(world)).dist;
 }
 
-/** The run that moves a plan along: deliver it, pick it up on the way, or get closer. Null if none helps. */
+/** The city where a plan's path first leaves the bot's own track, or null if no track is missing. */
+function trackEnd(plan: DeliveryPlan): string | null {
+  const missing = plan.path.routes.findIndex((route) => plan.path.toBuild.includes(route));
+  return missing === -1 ? null : plan.path.cities[missing];
+}
+
+/**
+ * The run that moves a plan along: deliver it, pick it up on the way, or get closer. While the
+ * target is off the bot's network, closer means toward the end of the track that leads there, so
+ * the engine is in place when the missing track is built. Null if none helps.
+ */
 export function planRun(world: BotWorld, plan: DeliveryPlan): EngineRun | null {
   const slot = plan.slot;
   if (!runnableSlots(world).includes(slot)) return null;
@@ -168,11 +178,14 @@ export function planRun(world: BotWorld, plan: DeliveryPlan): EngineRun | null {
     const pickup = pickups.find(single);
     if (pickup) return pickup;
   }
-  // Otherwise move closer to the target along own track.
-  const here = toTarget.get(engineCities(world)[slot]!) ?? Infinity;
+  // Otherwise move closer to the target along own track, or to where that track ends.
+  const at = engineCities(world)[slot]!;
+  const stop = trackEnd(plan);
+  const toGoal = toTarget.has(at) || stop === null ? toTarget : trackDistances(world, stop);
+  const here = toGoal.get(at) ?? Infinity;
   const closer = runs
-    .filter((r) => r.events.length === 0 && (toTarget.get(end(r)) ?? Infinity) < here)
-    .sort((m, n) => (toTarget.get(end(m)) ?? 99) - (toTarget.get(end(n)) ?? 99));
+    .filter((r) => r.events.length === 0 && (toGoal.get(end(r)) ?? Infinity) < here)
+    .sort((m, n) => (toGoal.get(end(m)) ?? 99) - (toGoal.get(end(n)) ?? 99));
   return closer.find(single) ?? null;
 }
 
@@ -301,11 +314,22 @@ function runPlans(world: BotWorld, assigned: DeliveryPlan[]): PolicyDecision | n
 
 // --- Building, buying, borrowing ----------------------------------------------------
 
-/** Cash the bot wants to keep after a purchase: the best plan's next track, and a cushion. */
+/** Most the bot sets aside for a plan's next track, unless its very next route alone costs more. */
+const TRACK_RESERVE = 8000;
+
+/**
+ * Cash the bot wants to keep after a purchase: the best plan's next track in full (without it the
+ * plan waits for a loan, which takes an action), or a small cushion if that's more. Only the
+ * cushion shrinks with the bot's tolerance for debt.
+ */
 function reserve(world: BotWorld, best: DeliveryPlan | null): number {
-  const next = best?.path.toBuild.slice(0, buildLimit(world)) ?? [];
-  const cost = next.reduce((sum, r) => sum + trackCost(world, r), 0);
-  return Math.max(Math.min(cost, 8000), 3000) * (1 - world.bot.weights.debtTolerance);
+  let track = 0;
+  for (const route of best?.path.toBuild.slice(0, buildLimit(world)) ?? []) {
+    const cost = trackCost(world, route);
+    if (track > 0 && track + cost > TRACK_RESERVE) break;
+    track += cost;
+  }
+  return Math.max(track, 3000 * (1 - world.bot.weights.debtTolerance));
 }
 
 /** Borrow enough for `cost`, if the bot's tolerance (plus any `extra` room) and this turn's actions allow it. */
@@ -369,10 +393,9 @@ function invest(
 
 /**
  * Build the next missing routes of the plans, best plan first, in order from the network, as far
- * as the build limit and cash allow. With `borrow`, and nothing affordable, borrow for the best
- * plan's next route when its engine can't move without it (or carries its cargo, which can't be dropped).
+ * as the build limit and cash allow.
  */
-function buildFor(world: BotWorld, p: Params, plans: DeliveryPlan[], borrow: boolean): PolicyDecision | null {
+function buildFor(world: BotWorld, plans: DeliveryPlan[]): PolicyDecision | null {
   if (world.turnState.actions.includes('buildTrack') || plans.length === 0) return null;
   const connected = new Set(networkCities(world));
   const chosen: string[] = [];
@@ -390,18 +413,33 @@ function buildFor(world: BotWorld, p: Params, plans: DeliveryPlan[], borrow: boo
       routeCities(route).forEach((c) => connected.add(c));
     }
   }
-  if (chosen.length > 0) {
-    const action: Action = { type: 'buildTrack', routes: chosen };
-    if (valid(world, action)) return { action, plan: toRecord(owner!) };
-  }
-  if (!borrow) return null;
+  if (chosen.length === 0) return null;
+  const action: Action = { type: 'buildTrack', routes: chosen };
+  return valid(world, action) ? { action, plan: toRecord(owner!) } : null;
+}
+
+/**
+ * Borrow for track the bot can't afford: the best plan whose very next route costs more than its
+ * cash. A loan takes an action whatever its size, so it covers all the track the plan still
+ * needs, or as much of that as the bot's debt limit allows. It takes one action, so a spare one
+ * at the end of a turn sets up a build and a run for the next turn.
+ */
+function borrowForTrack(world: BotWorld, p: Params, plans: DeliveryPlan[]): PolicyDecision | null {
   for (const plan of plans) {
-    const first = plan.path.toBuild[0];
-    if (!first || !canBuildRoute(world, first, networkCities(world))) continue;
-    // Cargo already aboard can't be dropped, so borrow past the usual limit to deliver it.
-    const aboard = cargo(world)[plan.slot] === plan.commodity;
-    const loan = borrowFor(world, p, trackCost(world, first), aboard ? EMERGENCY_DEBT : 0);
-    if (loan) return { ...loan, plan: toRecord(plan) };
+    const [first] = plan.path.toBuild;
+    if (!first || trackCost(world, first) <= world.bot.cash || !canBuildRoute(world, first, networkCities(world))) continue;
+    // What it costs to build the first 1, 2, ... routes; borrow for the most the limit allows.
+    let total = 0;
+    const totals = plan.path.toBuild.map((route) => (total += trackCost(world, route))).reverse();
+    for (const cost of totals) {
+      const loan = borrowFor(world, p, cost, 0, 1);
+      if (loan) return { ...loan, plan: toRecord(plan) };
+    }
+    // Cargo already aboard can't be dropped, so borrow past the usual limit to deliver it, but only for the next route.
+    if (cargo(world)[plan.slot] === plan.commodity) {
+      const loan = borrowFor(world, p, trackCost(world, first), EMERGENCY_DEBT, 1);
+      if (loan) return { ...loan, plan: toRecord(plan) };
+    }
   }
   return null;
 }
@@ -410,7 +448,7 @@ function buildFor(world: BotWorld, p: Params, plans: DeliveryPlan[], borrow: boo
 export function advance(world: BotWorld, p: Params, plan: DeliveryPlan): PolicyDecision | null {
   const run = planRun(world, plan);
   if (run) return { action: { type: 'runTrains', runs: [run] }, plan: toRecord(plan) };
-  return buildFor(world, p, [plan], true);
+  return buildFor(world, [plan]) ?? borrowForTrack(world, p, [plan]);
 }
 
 // --- The policy ------------------------------------------------------------------------
@@ -449,7 +487,7 @@ export const heuristicPolicy: Policy = (world, rng) => {
   if (runFirst) {
     const purchase = invest(world, p, best, spare, rng, turnWorth);
     if (purchase) return purchase;
-    const build = buildFor(world, p, assigned, false);
+    const build = buildFor(world, assigned);
     if (build) return build;
   }
   const run = runPlans(world, assigned);
@@ -459,7 +497,7 @@ export const heuristicPolicy: Policy = (world, rng) => {
     const purchase = invest(world, p, best, spare, rng, best ? best.rate / 2 : 0);
     if (purchase) return purchase;
   }
-  const build = buildFor(world, p, assigned, true);
+  const build = buildFor(world, assigned) ?? borrowForTrack(world, p, assigned);
   if (build) return build;
 
   // A private contract the bot can't realistically deliver: draw new ones, unless an engine
