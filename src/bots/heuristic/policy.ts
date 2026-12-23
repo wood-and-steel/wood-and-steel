@@ -10,6 +10,9 @@
  *  7. Otherwise: redraw a hopeless private contract, repay debt, move idle engines into place, go
  *     first next round, or end the turn.
  *
+ * Near the end of the game, cash loses its worth and ties are bought with it, on credit if need
+ * be, and the final turn is searched for the most ties (endgame.ts).
+ *
  * An empty engine with no plan it can pay for moves into place whenever the other engine runs.
  *
  * Choices among near-equal options are random within the bot's variability band, using its
@@ -34,7 +37,8 @@ import {
 import type { Policy, PolicyDecision } from '../policy';
 import type { Rng } from '../rng';
 import type { BotPlan } from '../state/botStates';
-import { incomeEstimate, investments, roundsLeft, worthwhile } from './invest';
+import { PUSH_DEBT, PUSH_TIE_DOLLARS, cashWorth, endTiesOf, finalTurnAction, isFinalTurn, tieInvestments, turnsLeft } from './endgame';
+import { incomeEstimate, investments, roundsLeft, worthwhile, type Investment } from './invest';
 import { chooseWithinBand, params, type Params } from './params';
 import { planForOffer, plansBySlot, rankPlans, type DeliveryPlan } from './plans';
 
@@ -420,6 +424,54 @@ function loanCost(world: BotWorld, p: Params, best: DeliveryPlan | null, amount:
 }
 
 /**
+ * Purchases worth making (`forTies`: those made for ties), what a dollar is worth, and how far past the usual limit to borrow for
+ * them. Before the end-of-game push, that's `worthwhile`'s purchases at face value. During it, a
+ * purchase that adds ties needn't pay back, and only has to be worth its price in dollars that
+ * are losing their worth; the others only have the turns left to pay off.
+ */
+function purchases(
+  world: BotWorld,
+  p: Params,
+  best: DeliveryPlan | null,
+  spare: DeliveryPlan | null
+): { options: Investment[]; forTies: Investment[]; worth: number; extra: number } {
+  const worth = cashWorth(world);
+  if (worth >= 1) return { options: worthwhile(investments(world, p, best, spare), p, world.bot.cash), forTies: [], worth, extra: 0 };
+  const late = { ...p, tieDollars: Math.max(p.tieDollars, PUSH_TIE_DOLLARS), horizon: Math.min(p.horizon, Math.ceil(turnsLeft(world))) };
+  const list = investments(world, late, best, spare);
+  const scoring = list
+    .map((i) => ({ i, ties: endTiesOf(world, i.action) }))
+    .filter(({ ties }) => ties > 0)
+    // Its ties are worth their full price whatever the bot's tastes.
+    .map(({ i, ties }) => ({ ...i, value: Math.max(i.value, ties * late.tieDollars) }));
+  const tied = new Set(scoring.map((i) => i.action));
+  const others = worthwhile(list.filter((i) => !tied.has(i.action)), late, world.bot.cash);
+  const funds = world.bot.cash + Math.max(0, p.maxDebt + PUSH_DEBT - world.bot.debt);
+  const forTies = [...scoring, ...tieInvestments(world, late, funds)].filter((i) => i.value > i.cost * worth);
+  return { options: [...forTies, ...others], forTies, worth, extra: PUSH_DEBT };
+}
+
+/**
+ * With a spare action during the push: borrow for the best purchase that adds ties and costs more
+ * than the bot has, to buy it next turn without giving up a run.
+ */
+function borrowForTies(world: BotWorld, p: Params, best: DeliveryPlan | null): PolicyDecision | null {
+  // A loan taken on the final turn couldn't be spent.
+  if (isFinalTurn(world)) return null;
+  const { forTies, worth, extra } = purchases(world, p, best, null);
+  const wanted = forTies
+    .filter((i) => i.cost > world.bot.cash)
+    .map((i) => ({ ...i, score: i.value - (i.cost + loanCost(world, p, best, i.cost - world.bot.cash)) * worth }))
+    .filter((i) => i.score > 0)
+    .sort((a, b) => b.score - a.score);
+  for (const { cost } of wanted) {
+    const loan = borrowFor(world, p, cost, extra, 1);
+    if (loan) return loan;
+  }
+  return null;
+}
+
+/**
  * A worthwhile purchase, or a loan for one. A purchase takes one action, so it must be worth more
  * than an action spent on the plans. Borrowing for it takes the other action too, so a purchase
  * that needs a loan must be worth more than the whole turn's runs, after the loan's debt service.
@@ -432,14 +484,14 @@ function invest(
   rng: Rng,
   turnWorth: number
 ): PolicyDecision | null {
-  const options = worthwhile(investments(world, p, best, spare), p, world.bot.cash);
+  const { options, worth, extra } = purchases(world, p, best, spare);
   if (options.length === 0) return null;
   const actionWorth = best ? best.rate / 2 : 0;
-  const keep = reserve(world, best);
+  const keep = best && best.turns > turnsLeft(world) ? 0 : reserve(world, best);
   const scored = options
     .map((i) => {
       const loan = Math.max(0, i.cost + keep - world.bot.cash);
-      return { ...i, loan, score: i.value - i.cost - loanCost(world, p, best, loan) };
+      return { ...i, loan, score: i.value - (i.cost + loanCost(world, p, best, loan)) * worth };
     })
     .filter((i) => i.score > (i.loan > 0 ? turnWorth : actionWorth));
   const choice = chooseWithinBand(scored, p.band, () => rng.next());
@@ -448,7 +500,7 @@ function invest(
   const ordered = [choice, ...scored.filter((i) => i !== choice).sort((a, b) => b.score - a.score)];
   for (const option of ordered) {
     if (option.loan === 0 && valid(world, option.action)) return { action: option.action };
-    const borrow = borrowFor(world, p, option.cost + keep);
+    const borrow = borrowFor(world, p, option.cost + keep, extra);
     if (borrow) return borrow;
   }
   return null;
@@ -544,6 +596,12 @@ export const heuristicPolicy: Policy = (world, rng) => {
   if (pickup) return pickup;
   if (actionsLeft(world) <= 0) return { ...endTurn, plan: record };
 
+  if (isFinalTurn(world)) {
+    const build = buildFor(world, assigned);
+    const action = finalTurnAction(world, build ? [build.action] : []);
+    if (action) return { action, plan: record };
+  }
+
   const idle = idleRuns(world, assigned, bySlot);
   const delivery = deliverNow(world, assigned, idle) ?? borrowToDeliver(world, p, assigned, idle);
   if (delivery) return delivery;
@@ -567,6 +625,9 @@ export const heuristicPolicy: Policy = (world, rng) => {
   const build = buildFor(world, assigned) ?? borrowForTrack(world, p, assigned, rescue !== null);
   if (build) return build;
 
+  const tieLoan = borrowForTies(world, p, best);
+  if (tieLoan) return { ...tieLoan, plan: record };
+
   // A private contract the bot can't realistically deliver: draw new ones, unless an engine
   // already carries its commodity (there's no way to drop a load).
   const contract = openPrivateContracts(world)[0];
@@ -582,7 +643,7 @@ export const heuristicPolicy: Policy = (world, rng) => {
   // saves $1,000 a delivery, which pays whenever more than five deliveries remain.
   const deliveriesLeft = incomeEstimate(world, p, best).deliveriesPerTurn * roundsLeft(world);
   const servicePays = world.bot.westernDeliveryMade && deliveriesLeft * DEBT_SERVICE_PER_STEP > BORROW_STEP;
-  if (!world.turnState.actions.includes('repay') && (world.bot.weights.debtTolerance < 0.5 || servicePays)) {
+  if (!world.turnState.actions.includes('repay') && cashWorth(world) >= 1 && (world.bot.weights.debtTolerance < 0.5 || servicePays)) {
     const amounts = repayOptions(world.bot).filter((a) => world.bot.cash - a >= Math.max(8000, reserve(world, best)));
     if (amounts.length > 0) return { action: { type: 'repay', amount: Math.max(...amounts) } };
   }

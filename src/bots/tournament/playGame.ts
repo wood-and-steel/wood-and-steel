@@ -10,7 +10,9 @@ import { openMarketContracts } from '../../stores/marketExpiration';
 import { useGameStore, type GameState } from '../../stores/gameStore';
 import { getPlayerAvatarColorForIndex } from '../../utils/playerAvatar';
 import { newPlayerProps } from '../../stores/playerDefaults';
-import { GAME_END_TIES } from '../engine/rulesData';
+import { cities } from '../../data';
+import { routeCities } from '../engine/network';
+import { GAME_END_TIES, WEST_COAST_END_TIES } from '../engine/rulesData';
 import { tieBreakdown } from '../engine/scoring';
 import { buildWorld, engineLevel, type BotWorld } from '../engine/world';
 import { heuristicPolicy } from '../heuristic/policy';
@@ -50,7 +52,7 @@ export interface SeatResult {
   /** The starting contract, as "commodity to city", and the round it was fulfilled (null: never). */
   startingContract: string;
   startingContractRound: number | null;
-  /** Final ties including end-of-game bonuses. */
+  /** Final ties including end-of-game bonuses, the West Coast's too. */
   ties: number;
   fulfillmentTies: number;
   deliveries: number;
@@ -66,6 +68,8 @@ export interface SeatResult {
   railyard: boolean;
   regionalOffice: boolean;
   exchange: boolean;
+  /** First to build track to a West Coast city. */
+  westCoast: boolean;
   routes: number;
   acquisitions: number;
   borrows: number;
@@ -159,6 +163,7 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets, poli
     const idle: Record<string, number> = {};
     let acted = false;
     const secondEngine: Record<string, number> = {};
+    let westCoastFirst: string | null = null;
     const counting: Policy = (world, rng) => {
       let decision = policy(world, rng);
       if (startingPairs && decision.action.type === 'chooseStartingCities') {
@@ -175,6 +180,9 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets, poli
       }
       if (action.type === 'buyEngine' && action.city !== undefined && secondEngine[world.playerID] === undefined) {
         secondEngine[world.playerID] = world.round;
+      }
+      if (action.type === 'buildTrack' && action.routes.some((key) => routeCities(key).some((city) => cities.get(city)?.westCoast))) {
+        westCoastFirst ??= world.playerID;
       }
       if (type !== 'endTurn') acted = true;
       return decision;
@@ -283,7 +291,7 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets, poli
         startingContractTies: startingTies[id] ?? null,
         startingContract: startingContract[id]?.label ?? '',
         startingContractRound: startingContractRound[id] ?? null,
-        ties: tieBreakdown(world).total,
+        ties: tieBreakdown(world).total + (westCoastFirst === id ? WEST_COAST_END_TIES : 0),
         fulfillmentTies: fulfillmentTiesOf(G, id),
         deliveries: G.contracts.filter((c) => c.playerID === id && c.fulfilled).length,
         marketDeliveries: G.contracts.filter((c) => c.playerID === id && c.fulfilled && c.type === 'market').length,
@@ -296,6 +304,7 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets, poli
         railyard: !!board?.railyards[id],
         regionalOffice: props.regionalOffice !== null,
         exchange: props.exchangeCommodity !== null,
+        westCoast: westCoastFirst === id,
         routes: Object.values(board?.track ?? {}).filter((o) => o.includes(id)).length,
         acquisitions: tally[id].acquireRailroad ?? 0,
         borrows: tally[id].borrow ?? 0,
