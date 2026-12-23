@@ -5,11 +5,11 @@ import { createRng } from '../rng';
 import { createBotRecord } from '../state/botStates';
 import { TYPICAL_GAME_ROUNDS, incomeEstimate, investments, roundsLeft, worthwhile } from './invest';
 import { chooseWithinBand, params, paramsFromWeights } from './params';
-import { cheapestPath, estimateTurns, planDelivery, planForContract, rankPlans } from './plans';
+import { cheapestPath, estimateTurns, planDelivery, planForContract, plansBySlot, rankPlans } from './plans';
 import { deliveryPayment } from '../engine/finance';
 import { engineTypes } from '../engine/world';
-import { EMERGENCY_DEBT, advance, assignEngines, heuristicPolicy, planRun, strandsCargo } from './policy';
-import { runOptions } from '../engine/movement';
+import { EMERGENCY_DEBT, advance, assignEngines, heuristicPolicy, idleRuns, planRun, strandsCargo } from './policy';
+import { runOptions, suppliedAt } from '../engine/movement';
 import { applyAction } from '../engine/actions';
 import type { EngineTypePair } from '../../rules/playerBoard';
 import { affinity, type StrategyId } from './strategies';
@@ -408,6 +408,58 @@ describe('avoiding stalls', () => {
     // The loaded engine needs the $5,000 route; trading an engine up to a Mogul would leave $3,000.
     const world = stalled({ cash: 8000, types: ['american', 'mogul'], engines: ['Pittsburgh', 'Milwaukee'], turnState: { actions: ['runTrains'], enginesRun: [0, 1] } });
     expect(decide(world).action).toEqual({ type: 'buildTrack', routes: ['Duluth-Milwaukee'] });
+  });
+});
+
+describe('idle engines', () => {
+  // The light engine carries machinery to Philadelphia; the dark one is empty in New York.
+  const world = (contracts: WorldSpec['contracts'] = [], turnState: WorldSpec['turnState'] = {}) =>
+    makeWorld({
+      board: {
+        track: { 'Boston-New York': ['0'], 'New York-Philadelphia': ['0'], 'Boston-Portland ME': ['0'] },
+        engineTypes: { '0': ['american', 'mogul'] },
+        engines: { '0': ['Portland ME', 'New York'] },
+        cargo: { '0': ['machinery', null] },
+      },
+      contracts: [{ id: 'k1', commodity: 'machinery', destinationKey: 'Philadelphia' }, ...contracts],
+      bot: { cash: 0, debt: 60000, weights: lowVariability() },
+      turnState,
+    });
+  const idle = (w: ReturnType<typeof world>) => {
+    const p = params(w);
+    const bySlot = plansBySlot(w, p);
+    return { bySlot, runs: idleRuns(w, assignEngines(w, p, createRng(1), bySlot), bySlot) };
+  };
+  const end = (path: string[]) => path[path.length - 1];
+
+  test('an engine saving for a plan heads for its pickup, but doesn’t load', () => {
+    const w = world([{ id: 'far', commodity: 'wood', destinationKey: 'Denver', type: 'market', playerID: null }]);
+    const { bySlot, runs } = idle(w);
+    const far = bySlot[1].find((plan) => plan.contractId === 'far')!;
+    expect(far).toMatchObject({ affordable: false, pickup: 'Portland ME' });
+    expect(runs).toHaveLength(1);
+    expect(runs[0]).toMatchObject({ slot: 1, events: [] });
+    expect(end(runs[0].path)).toBe('Portland ME');
+    // It moves in the same Run Trains as the delivery.
+    const { action } = decide(w);
+    expect(action.type).toBe('runTrains');
+    expect((action as Extract<Action, { type: 'runTrains' }>).runs.map((r) => r.slot).sort()).toEqual([0, 1]);
+  });
+
+  test('an engine with no contract heads for the best-supplied city on its network, then stays', () => {
+    const w = world();
+    const supplies = (city: string) => suppliedAt(w, city).size;
+    const [run] = idle({ ...w, board: { ...w.board, engines: { ...w.board.engines, '0': ['Portland ME', 'Boston'] } } }).runs;
+    expect(run.slot).toBe(1);
+    const most = Math.max(...['Boston', 'New York', 'Philadelphia', 'Portland ME'].map(supplies));
+    expect(supplies(end(run.path))).toBe(most);
+    const there = { ...w, board: { ...w.board, engines: { ...w.board.engines, '0': ['Portland ME', end(run.path)] as [string, string] } } };
+    expect(idle(there).runs).toEqual([]);
+  });
+
+  test('leaves loaded engines and engines that already ran alone', () => {
+    expect(idle(world()).runs.every((run) => run.slot === 1)).toBe(true);
+    expect(idle(world([], { actions: ['runTrains'], enginesRun: [0] })).runs).toEqual([]);
   });
 });
 
