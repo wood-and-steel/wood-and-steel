@@ -136,13 +136,14 @@ export function assignEngines(world: BotWorld, p: Params, rng: Rng, bySlot = pla
 /**
  * A way out for a bot that's stuck: nothing aboard and no plan it can pay for within its usual
  * debt limit, so it earns nothing and stays stuck. The best plan it could pay for with the
- * emergency room on top, as long as the delivery still pays for its own debt service.
+ * emergency room on top, as long as the delivery still pays for its own debt service. Pass every
+ * engine's plans: a slower one may be the one paid enough.
  */
-function rescuePlan(world: BotWorld, p: Params, ranked: DeliveryPlan[]): DeliveryPlan | null {
+function rescuePlan(world: BotWorld, p: Params, plans: DeliveryPlan[]): DeliveryPlan | null {
   const { cash, debt } = world.bot;
   const room = Math.max(0, p.maxDebt + EMERGENCY_DEBT - debt);
   return (
-    ranked.find((plan) => {
+    [...plans].sort((a, b) => b.rate - a.rate).find((plan) => {
       const loan = Math.ceil(Math.max(0, plan.path.buildCost - cash) / BORROW_STEP) * BORROW_STEP;
       const { service } = debtServiceForDelivery({ ...world.bot, debt: debt + loan }, plan.destination);
       return plan.rate > 0 && loan <= Math.min(room, LOAN_ACTION_MAX) && service <= plan.payment;
@@ -533,7 +534,7 @@ export const heuristicPolicy: Policy = (world, rng) => {
   const affordable = assignEngines(world, p, rng, bySlot);
   // Every contract's best plan (either engine), for purchases and for judging the private contract.
   const ranked = bestPerContract([...bySlot[0], ...bySlot[1]]);
-  const rescue = affordable.length === 0 && cargo(world).every((load) => load === null) ? rescuePlan(world, p, ranked) : null;
+  const rescue = affordable.length === 0 && cargo(world).every((load) => load === null) ? rescuePlan(world, p, [...bySlot[0], ...bySlot[1]]) : null;
   const assigned = rescue ? [rescue] : affordable;
   const best = assigned[0] ?? ranked[0] ?? null;
   const taken = new Set(assigned.map((plan) => plan.contractId));

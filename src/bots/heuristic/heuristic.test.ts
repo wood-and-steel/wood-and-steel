@@ -440,6 +440,22 @@ describe('a bot stuck with no cash', () => {
     expect(world.bot.debt).toBeLessThanOrEqual(limit + EMERGENCY_DEBT);
   });
 
+  test('considers a slower engine whose bigger payment covers the debt service', () => {
+    // The Prairie is at the pickup but is paid $9,000 for this delivery; the Mountain, a run away,
+    // is paid $12,000, enough for the $10,000 of debt service once it borrows for the track.
+    const world = makeWorld({
+      board: { engineTypes: { '0': ['prairie', 'mountain'] }, engines: { '0': ['Boston', 'Philadelphia'] } },
+      contracts: [{ id: 'k1', commodity: 'machinery', destinationKey: 'Washington' }],
+      bot: { cash: 0, debt: 45000, westernDeliveryMade: true, weights: { ...lowVariability(), debtTolerance: 1, tiesOverMoney: 1 } },
+    });
+    const bySlot = plansBySlot(world, params(world));
+    expect([bySlot[0][0].payment, bySlot[1][0].payment]).toEqual([9000, 12000]);
+    expect(bySlot[0][0].rate).toBeGreaterThan(bySlot[1][0].rate);
+    const decision = decide(world);
+    expect(decision.action.type).not.toBe('redrawPrivateContract');
+    expect(decision.plan).toMatchObject({ contractId: 'k1', slot: 1 });
+  });
+
   test('redraws instead when even the emergency room can’t pay for it', () => {
     expect(decide(stuck(limit + EMERGENCY_DEBT)).action.type).toBe('redrawPrivateContract');
   });
