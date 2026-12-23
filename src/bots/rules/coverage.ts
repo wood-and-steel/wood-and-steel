@@ -58,7 +58,7 @@ export const MOVE_COVERAGE: Record<string, Coverage> = {
   goFirstNextRound: { status: 'used', where: 'engine/actions.ts goFirstNextRound' },
   setWestCoastFirst: {
     status: 'ignored',
-    reason: 'Players answer it at game end, after bots stop playing; bots never score the West Coast bonus.',
+    reason: 'Players answer it at game end, after bots stop playing; bots judge from the board whether the West Coast is still open (heuristic/endgame.ts).',
   },
   setPlayerBoard: {
     status: 'ignored',

@@ -232,3 +232,19 @@ describe('normalizeBoardState', () => {
     expect(() => normalizeBoardState({ version: BOARD_STATE_VERSION + 1 })).toThrow(/newer/);
   });
 });
+
+describe('acquired track', () => {
+  const ERIE = ['Chicago-Cleveland', 'Chicago-Detroit'];
+  const start = { ...emptyBoardState(), track: { 'Chicago-Detroit': ['1'] }, seenIndependentRailroads: { Erie: ERIE } };
+  const acquired = applyBoardOp(start, { type: 'reconcileIndependentRailroads', railroads: {}, acquirers: { Erie: '1' } });
+
+  it('remembers the routes that came with a railroad, not ones already built, and survives a save', () => {
+    expect(acquired.acquiredTrack).toEqual({ 'Chicago-Cleveland': ['1'] });
+    expect(normalizeBoardState(JSON.parse(JSON.stringify(acquired)))).toEqual(acquired);
+  });
+
+  it('forgets a route once its track is taken off', () => {
+    const off = applyBoardOp(acquired, { type: 'unclaimRoute', routeKey: 'Chicago-Cleveland' });
+    expect(off.acquiredTrack).toEqual({});
+  });
+});

@@ -199,6 +199,7 @@ const CSV_HEADER = [
   'redraws', 'idle_turns', 'errors', 'market_deliveries', 'market_access', 'market_access_gap',
   'ties_per_round', 'round_to_20', 'round_to_40', 'second_engine_round', 'run_actions', 'run_both', 'relays',
   'starting_pair', 'turn_position', 'starting_contract_ties', 'starting_contract', 'starting_contract_round',
+  'west_coast',
 ];
 
 export function csvReport(games: GameResult[]): string {
@@ -211,6 +212,7 @@ export function csvReport(games: GameResult[]): string {
         g.marketAccessGap.toFixed(2),
         s.tiesPerRound.toFixed(2), s.roundTo20 ?? '', s.roundTo40 ?? '', s.secondEngineRound ?? '', s.runActions, s.runBoth,
         s.relays, s.startingPair, s.turnPosition, s.startingContractTies ?? '', s.startingContract, s.startingContractRound ?? '',
+        s.westCoast,
       ].join(',')
     )
   );

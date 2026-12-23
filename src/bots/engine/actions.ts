@@ -8,7 +8,7 @@
 import { routes } from '../../data';
 import { STARTING_CITY_PAIRS } from '../../data/startingRoutes';
 import type { Contract, PrivateContractSpec } from '../../Contract';
-import type { BoardOp, EngineSlot } from '../../board/boardOps';
+import { claimAcquiredRoute, type BoardOp, type EngineSlot } from '../../board/boardOps';
 import type { EngineTypeId } from '../../board/playerBoardData';
 import type { RegionCode } from '../../stores/gameStore';
 import {
@@ -505,7 +505,7 @@ function checkAndApply(world: BotWorld, action: Action): ApplyResult {
       });
       delete next.independentRailroads[action.name];
       for (const key of purchase.routes) {
-        claimRouteIn(next, key);
+        next.board = claimAcquiredRoute(next.board, key, world.playerID);
         routeCities(key).forEach((c) => addActiveCity(next, c));
       }
       move({ name: 'acquireIndependentRailroad', args: [action.name] });

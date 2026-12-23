@@ -1,0 +1,266 @@
+import { describe, expect, test } from 'vitest';
+import { applyAction, type Action } from '../engine/actions';
+import { trackCost } from '../engine/costs';
+import { makeWorld, type WorldSpec } from '../engine/world.testHelper';
+import { tieBreakdown } from '../engine/scoring';
+import type { BotWorld } from '../engine/world';
+import { createRng } from '../rng';
+import { PUSH_DEBT, cashWorth, endTiesOf, finalTurnAction, isFinalTurn, tieInvestments, turnsLeft, westCoastOpen } from './endgame';
+import { params } from './params';
+import { EMERGENCY_DEBT, emergencyDebt, heuristicPolicy } from './policy';
+import { defaultWeights } from './weights';
+
+/** `count` fulfilled 4-tie contracts for a player: machinery from the Northeast to the far West. */
+const delivered = (playerID: string, count: number): WorldSpec['contracts'] =>
+  Array.from({ length: count }, (_, i) => ({ id: `done-${playerID}-${i}`, playerID, commodity: 'imports', destinationKey: 'San Diego', fulfilled: true }));
+
+const railroad = (key: string) => ({ name: key, routes: [{ key, addedInRound: 0 }] });
+const RAILROADS = { 'The Short Line': railroad('Boston-Syracuse') } as BotWorld['independentRailroads'];
+const weights = { ...defaultWeights('builder'), variability: 0 };
+
+/** A game where the rival has `rivalDone` of those deliveries. */
+function late(rivalDone: number, spec: WorldSpec = {}): BotWorld {
+  const world = makeWorld({
+    independentRailroads: RAILROADS,
+    ...spec,
+    bot: { cash: 0, debt: 0, weights, ...spec.bot },
+    contracts: [...(delivered('1', rivalDone) ?? []), ...(spec.contracts ?? [])],
+  });
+  return { ...world, round: 28, turn: 28 };
+}
+
+function playTurn(start: BotWorld): { actions: Action[]; world: BotWorld } {
+  let world = start;
+  const actions: Action[] = [];
+  for (let i = 0; i < 10; i++) {
+    const { action } = heuristicPolicy(world, createRng(1));
+    actions.push(action);
+    if (action.type === 'endTurn') break;
+    const result = applyAction(world, action);
+    if (!result.ok) throw new Error(result.error);
+    world = { ...result.world, turnState: { ...result.world.turnState, awaitingOffers: false } };
+  }
+  return { actions, world };
+}
+
+const perContract = tieBreakdown(late(1), '1').fulfillment;
+const enough = Math.ceil(40 / perContract);
+
+describe('what cash is worth', () => {
+  test('full value until the push, then less each turn, and nothing on the final turn', () => {
+    expect(cashWorth(late(1))).toBe(1);
+    const push = late(enough - 1);
+    expect(isFinalTurn(push)).toBe(false);
+    expect(cashWorth(push)).toBeGreaterThan(0);
+    expect(cashWorth(push)).toBeLessThan(0.5);
+    const final = late(enough);
+    expect(isFinalTurn(final)).toBe(true);
+    expect(turnsLeft(final)).toBe(1);
+    expect(cashWorth(final)).toBe(0);
+  });
+});
+
+describe('the final turn', () => {
+  test('borrows for ties, only as much as they cost, and takes the most there are', () => {
+    const { actions, world } = playTurn(late(enough));
+    expect(actions.slice(0, 2)).toEqual([{ type: 'borrow', amount: 5000 }, { type: 'acquireRailroad', name: 'The Short Line' }]);
+    expect(tieBreakdown(world).acquisitions).toBe(1);
+  });
+
+  test('a delivery and a purchase beat a loan and a purchase', () => {
+    const start = late(enough, {
+      board: { engineTypes: { '0': ['american', null] }, cargo: { '0': ['machinery', null] } },
+      contracts: [{ id: 'k1', commodity: 'machinery', destinationKey: 'Philadelphia' }],
+      bot: { cash: 4000 },
+    });
+    const { actions, world } = playTurn(start);
+    expect(actions.map((a) => a.type)).toEqual(expect.arrayContaining(['runTrains', 'acquireRailroad']));
+    expect(tieBreakdown(world).total - tieBreakdown(start).total).toBe(2);
+  });
+
+  test('trades up to a Challenger on any amount of debt', () => {
+    const start = late(enough, {
+      independentRailroads: {},
+      board: { engineTypes: { '0': ['mountain', null] } },
+      bot: { cash: 0, debt: 60000 },
+    });
+    const { actions } = playTurn(start);
+    expect(actions.slice(0, 2)).toEqual([{ type: 'borrow', amount: 20000 }, { type: 'buyEngine', engine: 'challenger', slot: 0 }]);
+  });
+
+  const LINE = { 'Boston-New York': ['0'], 'New York-Philadelphia': ['0'], 'Philadelphia-Washington': ['0'] };
+
+  test('buys a faster engine to reach a delivery', () => {
+    const start = late(enough, {
+      independentRailroads: {},
+      board: { track: LINE, engineTypes: { '0': ['american', null] }, cargo: { '0': ['machinery', null] } },
+      contracts: [{ id: 'k1', commodity: 'machinery', destinationKey: 'Washington' }],
+      bot: { cash: 10000 },
+    });
+    const { actions } = playTurn(start);
+    expect(actions.slice(0, 2)).toMatchObject([{ type: 'buyEngine', engine: 'mogul', slot: 0 }, { type: 'runTrains' }]);
+  });
+
+  test('buys a Hub to skip to a Challenger', () => {
+    const start = late(enough, {
+      independentRailroads: {},
+      board: { engineTypes: { '0': ['mikado', null] } },
+      bot: { cash: 39000 },
+    });
+    const { actions } = playTurn(start);
+    expect(actions.slice(0, 2)).toMatchObject([{ type: 'buyUpgrade', upgrade: 'hub' }, { type: 'buyEngine', engine: 'challenger', slot: 0 }]);
+  });
+
+  test('makes both deliveries when the first pays for the second one’s debt service', () => {
+    // Debt service is $7,000 a delivery. Washington pays $12,000; Philadelphia pays $6,000, so it must go second.
+    const start = late(enough, {
+      independentRailroads: {},
+      board: {
+        track: LINE,
+        engineTypes: { '0': ['pacific', 'pacific'] },
+        engines: { '0': ['Boston', 'Boston'] },
+        cargo: { '0': ['machinery', 'aluminum'] },
+      },
+      contracts: [
+        { id: 'near', commodity: 'machinery', destinationKey: 'Philadelphia' },
+        { id: 'far', commodity: 'aluminum', destinationKey: 'Washington' },
+      ],
+      bot: { cash: 0, debt: 35000, westernDeliveryMade: true },
+    });
+    for (const id of ['near', 'far']) {
+      const alone = { ...start, contracts: start.contracts.filter((c) => c.fulfilled || c.id === id) };
+      expect(finalTurnAction({ ...alone, turnState: { ...alone.turnState, actions: ['borrow'] } })?.type).toBe(id === 'far' ? 'runTrains' : undefined);
+    }
+    const action = finalTurnAction({ ...start, turnState: { ...start.turnState, actions: ['borrow'] } });
+    expect(action?.type === 'runTrains' && action.runs.flatMap((r) => r.events.map((e) => e.kind === 'deliver' && e.contractId))).toEqual(['far', 'near']);
+  });
+
+  test('builds the track one loaded engine needs, even if a better plan needs track too', () => {
+    const start = late(enough, {
+      independentRailroads: {},
+      board: {
+        track: { 'Boston-New York': ['0'], 'New York-Philadelphia': ['0'] },
+        engineTypes: { '0': ['pacific', 'pacific'] },
+        engines: { '0': ['Philadelphia', 'Philadelphia'] },
+        cargo: { '0': ['wine', 'coal'] },
+      },
+      contracts: [
+        { id: 'long', commodity: 'wine', destinationKey: 'Chicago' },
+        { id: 'short', commodity: 'coal', destinationKey: 'Washington' },
+      ],
+      bot: { cash: 12000 },
+    });
+    const { actions, world } = playTurn(start);
+    expect(actions.slice(0, 2)).toEqual([{ type: 'buildTrack', routes: ['Philadelphia-Washington'] }, expect.objectContaining({ type: 'runTrains' })]);
+    expect(world.contracts.find((c) => c.id === 'short')?.fulfilled).toBe(true);
+  });
+
+  test('has nothing to do when no ties are for sale', () => {
+    expect(finalTurnAction(late(enough, { independentRailroads: {} }))).toBeNull();
+  });
+});
+
+describe('the push', () => {
+  const push = (spec: WorldSpec = {}) => late(enough - 1, spec);
+
+  test('with a spare action, borrows for ties to buy next turn', () => {
+    const world = push({ turnState: { actions: ['runTrains'], enginesRun: [0] } });
+    const { action } = heuristicPolicy(world, createRng(1));
+    expect(action.type).toBe('borrow');
+  });
+
+  test('spends cash on ties it would have held on to earlier', () => {
+    const cash = { bot: { cash: 30000 } };
+    const spent = playTurn(push(cash)).actions;
+    expect(spent).toContainEqual({ type: 'acquireRailroad', name: 'The Short Line' });
+  });
+
+  test('counts the way to a Challenger only when there are turns and money for it', () => {
+    const at = (engine: 'prairie' | 'mikado', funds: number) => {
+      const world = push({ board: { engineTypes: { '0': [engine, null] } } });
+      return tieInvestments(world, params(world), funds).filter((i) => i.action.type === 'buyEngine');
+    };
+    expect(at('prairie', 90000)).toEqual([]); // four purchases, and only about three turns are left
+    const world = late(enough - 3, { board: { engineTypes: { '0': ['mikado', null] } } });
+    const steps = tieInvestments(world, params(world), 60000).filter((i) => i.action.type === 'buyEngine');
+    expect(steps.map((i) => i.action)).toEqual([{ type: 'buyEngine', engine: 'mountain', slot: 0 }]);
+    expect(tieInvestments(world, params(world), 20000).filter((i) => i.action.type === 'buyEngine')).toEqual([]);
+  });
+
+  test('a Hub’s surcharge counts in the way to a Challenger', () => {
+    const player = { name: 'Avery', activeCities: ['Boston'], hubCity: 'Boston' };
+    const world = late(enough - 3, {
+      players: { '0': player, '1': { name: 'Ben', activeCities: ['Norfolk'] } },
+      board: { engineTypes: { '0': ['pacific', null] } },
+    });
+    // Mikado for $13,000, then a Challenger for $24,000: $19,000 and $5,000 to skip the Mountain.
+    const toMikado = (funds: number) =>
+      tieInvestments(world, params(world), funds).filter((i) => i.action.type === 'buyEngine' && i.action.engine === 'mikado');
+    expect(toMikado(36000)).toEqual([]);
+    expect(toMikado(37000)).toHaveLength(1);
+  });
+
+  test('a loan for ties covers the track money that buying them must leave', () => {
+    // The railroad costs $4,000, which the bot has, but not on top of its next track.
+    const world = push({
+      turnState: { actions: ['buildTrack'] },
+      board: { engineTypes: { '0': ['pacific', null] }, engines: { '0': ['Philadelphia', null] }, cargo: { '0': ['machinery', null] } },
+      contracts: [{ id: 'k1', commodity: 'machinery', destinationKey: 'Washington' }],
+      bot: { cash: 5000 },
+    });
+    const { action } = heuristicPolicy(world, createRng(1));
+    expect(action.type).toBe('borrow');
+    const loan = action.type === 'borrow' ? action.amount : 0;
+    expect(world.bot.cash + loan).toBeGreaterThanOrEqual(4000 + trackCost(world, 'Philadelphia-Washington'));
+  });
+
+  test('a loan for ties never leaves a load aboard undeliverable, and leaves room to rescue one', () => {
+    const at = (debt: number) =>
+      push({
+        turnState: { actions: ['runTrains'], enginesRun: [0] },
+        board: { engineTypes: { '0': ['american', null] }, cargo: { '0': ['machinery', null] } },
+        contracts: [{ id: 'k1', commodity: 'machinery', destinationKey: 'Philadelphia' }],
+        bot: { cash: 0, debt, westernDeliveryMade: true },
+      });
+    expect(heuristicPolicy(at(30000), createRng(1)).action.type).toBe('borrow');
+    // Philadelphia pays $6,000, and a $5,000 loan leaves $1,000 after the railroad: enough for the
+    // $7,000 of debt service on $35,000, but not the $8,000 on $40,000.
+    expect(40000).toBeLessThanOrEqual(params(at(0)).maxDebt + PUSH_DEBT);
+    expect(heuristicPolicy(at(35000), createRng(1)).action.type).not.toBe('borrow');
+    expect(emergencyDebt(at(0))).toBe(PUSH_DEBT + EMERGENCY_DEBT);
+    expect(emergencyDebt(late(1))).toBe(EMERGENCY_DEBT);
+  });
+
+  test('borrows past the usual limit only for ties', () => {
+    // At the limit with nothing for ties in reach: other purchases don't get the push's room.
+    const world = push({ independentRailroads: {}, board: { engineTypes: { '0': ['american', null] } } });
+    const limit = params(world).maxDebt;
+    const { world: after } = playTurn({ ...world, bot: { ...world.bot, debt: limit } });
+    expect(after.bot.debt).toBeLessThanOrEqual(limit);
+  });
+
+  test('track from an acquired railroad doesn’t claim the West Coast', () => {
+    const railroads = { Coastal: railroad('Phoenix-San Diego') } as BotWorld['independentRailroads'];
+    const start = push({ independentRailroads: railroads, board: { track: { 'Phoenix-Santa Fe': ['0'] } }, bot: { cash: 60000 } });
+    const result = applyAction(start, { type: 'acquireRailroad', name: 'Coastal' });
+    if (!result.ok) throw new Error(result.error);
+    expect(westCoastOpen(result.world)).toBe(true);
+    // Already in San Diego, so one more segment to any coast city earns it.
+    const [coast] = tieInvestments(result.world, params(result.world), 60000).filter((i) => i.action.type === 'buildTrack');
+    expect(coast.action.type === 'buildTrack' && coast.action.routes).toHaveLength(1);
+    expect(endTiesOf(result.world, coast.action)).toBe(3);
+  });
+
+  test('builds for the West Coast bonus only while no one has reached it', () => {
+    const track = { 'Phoenix-San Diego': [] as string[], 'Phoenix-Santa Fe': ['0'] };
+    const world = push({ board: { track } });
+    expect(westCoastOpen(world)).toBe(true);
+    const [coast] = tieInvestments(world, params(world), 60000).filter((i) => i.action.type === 'buildTrack');
+    expect(coast).toBeDefined();
+    expect(endTiesOf(world, { type: 'buildTrack', routes: ['Phoenix-San Diego'] })).toBe(3);
+    const claimed = push({ board: { track: { ...track, 'Phoenix-San Diego': ['1'] } } });
+    expect(westCoastOpen(claimed)).toBe(false);
+    expect(tieInvestments(claimed, params(claimed), 60000).filter((i) => i.action.type === 'buildTrack')).toEqual([]);
+    expect(endTiesOf(claimed, { type: 'buildTrack', routes: ['Phoenix-San Diego'] })).toBe(0);
+  });
+});
