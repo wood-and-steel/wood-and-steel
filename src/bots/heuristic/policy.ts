@@ -17,7 +17,7 @@
  */
 import { applyAction, availableStartingPairs, type Action } from '../engine/actions';
 import { buildLimit, unplacedEngineSlots } from '../engine/costs';
-import { repayOptions } from '../engine/finance';
+import { debtServiceForDelivery, repayOptions } from '../engine/finance';
 import { roundhouseOptions, runOptions, runnableSlots, suppliedAt, type EngineRun } from '../engine/movement';
 import type { EngineSlot } from '../../board/boardOps';
 import { bfs, canBuildRoute, networkCities, routeCities, trackAdjacency } from '../engine/network';
@@ -131,6 +131,23 @@ export function assignEngines(world: BotWorld, p: Params, rng: Rng, bySlot = pla
   // (Both loaded with one contract between them: one of them has to wait.)
   const keeps = pairs.filter(({ plans }) => (!mustA || plans.some((x) => x.slot === 0)) && (!mustB || plans.some((x) => x.slot === 1)));
   return chooseWithinBand(keeps.length > 0 ? keeps : pairs, p.band, () => rng.next())?.plans ?? [];
+}
+
+/**
+ * A way out for a bot that's stuck: nothing aboard and no plan it can pay for within its usual
+ * debt limit, so it earns nothing and stays stuck. The best plan it could pay for with the
+ * emergency room on top, as long as the delivery still pays for its own debt service.
+ */
+function rescuePlan(world: BotWorld, p: Params, ranked: DeliveryPlan[]): DeliveryPlan | null {
+  const { cash, debt } = world.bot;
+  const room = Math.max(0, p.maxDebt + EMERGENCY_DEBT - debt);
+  return (
+    ranked.find((plan) => {
+      const loan = Math.ceil(Math.max(0, plan.path.buildCost - cash) / BORROW_STEP) * BORROW_STEP;
+      const { service } = debtServiceForDelivery({ ...world.bot, debt: debt + loan }, plan.destination);
+      return plan.rate > 0 && loan <= Math.min(room, LOAN_ACTION_MAX) && service <= plan.payment;
+    }) ?? null
+  );
 }
 
 /** Free pickup: an engine with a plan, empty and sitting in a city that supplies the plan's commodity. */
@@ -468,9 +485,10 @@ function buildFor(world: BotWorld, plans: DeliveryPlan[]): PolicyDecision | null
  * Borrow for track the bot can't afford: the best plan whose very next route costs more than its
  * cash. A loan takes an action whatever its size, so it covers all the track the plan still
  * needs, or as much of that as the bot's debt limit allows. It takes one action, so a spare one
- * at the end of a turn sets up a build and a run for the next turn.
+ * at the end of a turn sets up a build and a run for the next turn. A bot that's `stuck` (see
+ * rescuePlan) borrows past the limit for the whole plan.
  */
-function borrowForTrack(world: BotWorld, p: Params, plans: DeliveryPlan[]): PolicyDecision | null {
+function borrowForTrack(world: BotWorld, p: Params, plans: DeliveryPlan[], stuck = false): PolicyDecision | null {
   for (const plan of plans) {
     const [first] = plan.path.toBuild;
     if (!first || trackCost(world, first) <= world.bot.cash || !canBuildRoute(world, first, networkCities(world))) continue;
@@ -478,7 +496,7 @@ function borrowForTrack(world: BotWorld, p: Params, plans: DeliveryPlan[]): Poli
     let total = 0;
     const totals = plan.path.toBuild.map((route) => (total += trackCost(world, route))).reverse();
     for (const cost of totals) {
-      const loan = borrowFor(world, p, cost, 0, 1);
+      const loan = borrowFor(world, p, cost, stuck ? EMERGENCY_DEBT : 0, 1);
       if (loan) return { ...loan, plan: toRecord(plan) };
     }
     // Cargo already aboard can't be dropped, so borrow past the usual limit to deliver it, but only for the next route.
@@ -512,9 +530,11 @@ export const heuristicPolicy: Policy = (world, rng) => {
   if (placement) return placement;
 
   const bySlot = plansBySlot(world, p);
-  const assigned = assignEngines(world, p, rng, bySlot);
+  const affordable = assignEngines(world, p, rng, bySlot);
   // Every contract's best plan (either engine), for purchases and for judging the private contract.
   const ranked = bestPerContract([...bySlot[0], ...bySlot[1]]);
+  const rescue = affordable.length === 0 && cargo(world).every((load) => load === null) ? rescuePlan(world, p, ranked) : null;
+  const assigned = rescue ? [rescue] : affordable;
   const best = assigned[0] ?? ranked[0] ?? null;
   const taken = new Set(assigned.map((plan) => plan.contractId));
   const spare = ranked.find((plan) => !taken.has(plan.contractId)) ?? null;
@@ -544,7 +564,7 @@ export const heuristicPolicy: Policy = (world, rng) => {
     const purchase = invest(world, p, best, spare, rng, best ? best.rate / 2 : 0);
     if (purchase) return purchase;
   }
-  const build = buildFor(world, assigned) ?? borrowForTrack(world, p, assigned);
+  const build = buildFor(world, assigned) ?? borrowForTrack(world, p, assigned, rescue !== null);
   if (build) return build;
 
   // A private contract the bot can't realistically deliver: draw new ones, unless an engine

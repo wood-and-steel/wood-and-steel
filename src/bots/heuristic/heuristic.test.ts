@@ -411,6 +411,40 @@ describe('avoiding stalls', () => {
   });
 });
 
+describe('a bot stuck with no cash', () => {
+  // Nothing aboard, at its debt limit, and its contract needs one $3,000 route from Boston.
+  const weights = { ...lowVariability(), debtTolerance: 0.5 };
+  const stuck = (debt: number, destinationKey = 'Syracuse') =>
+    makeWorld({ contracts: [{ id: 'k1', commodity: 'machinery', destinationKey }], bot: { cash: 1000, debt, weights } });
+  const limit = params(stuck(0)).maxDebt;
+
+  test('borrows past its limit for a contract that pays, rather than redrawing for ever', () => {
+    let world = stuck(limit);
+    expect(rankPlans(world, params(world)).every((plan) => !plan.affordable)).toBe(true);
+    const types: string[] = [];
+    for (let turn = 0; turn < 5 && !world.contracts[0].fulfilled; turn++) {
+      for (let i = 0; i < 10; i++) {
+        const { action } = decide(world);
+        types.push(action.type);
+        if (action.type === 'endTurn') break;
+        const result = applyAction(world, action);
+        if (!result.ok) throw new Error(result.error);
+        world = result.world;
+        if (world.contracts[0].fulfilled) break;
+      }
+      world = { ...world, turnState: { ...world.turnState, actions: [], enginesRun: [] } };
+    }
+    expect(types).toContain('borrow');
+    expect(types).not.toContain('redrawPrivateContract');
+    expect(world.contracts[0].fulfilled).toBe(true);
+    expect(world.bot.debt).toBeLessThanOrEqual(limit + EMERGENCY_DEBT);
+  });
+
+  test('redraws instead when even the emergency room can’t pay for it', () => {
+    expect(decide(stuck(limit + EMERGENCY_DEBT)).action.type).toBe('redrawPrivateContract');
+  });
+});
+
 describe('idle engines', () => {
   // The light engine carries machinery to Philadelphia; the dark one is empty in New York.
   const world = (contracts: WorldSpec['contracts'] = [], turnState: WorldSpec['turnState'] = {}) =>
