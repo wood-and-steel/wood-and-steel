@@ -7,6 +7,8 @@
  */
 
 .boardApp {
+  /* UI text. Classes that keep the game's serif set var(--font-body) themselves. */
+  --board-font-ui: system-ui, sans-serif;
   --board-token-outline: #ffffff;
   --board-track-casing: rgba(255, 255, 255, 0.75);
   --board-engine-stroke: #000;
@@ -20,6 +22,14 @@
   min-width: 1000px;
   background: var(--color-bg-light);
   color: var(--color-text);
+  font-family: var(--board-font-ui);
+}
+
+/* Shared buttons and headings set a serif of their own */
+.boardApp .button,
+.boardApp h1,
+.boardApp h2 {
+  font-family: inherit;
 }
 
 /* Top bar */
@@ -33,11 +43,11 @@
   padding: 0 var(--spacing-md);
   background: var(--color-bg-primary);
   border-bottom: var(--border-width-md) solid var(--color-border-light);
+  font-size: var(--font-size-sm);
   white-space: nowrap;
 }
 
 .boardTopBar__code {
-  font-family: var(--font-heading);
   font-size: var(--font-size-h2);
   font-weight: 700;
   color: inherit;
@@ -56,15 +66,14 @@
 }
 
 .boardTopBar__label {
-  font-size: var(--font-size-xs);
   text-transform: uppercase;
   letter-spacing: var(--letter-spacing-caps);
   color: var(--color-text-muted);
+  font-size: 90%;
 }
 
 .boardTopBar__sync {
   margin-left: auto;
-  font-size: 0.875rem;
   color: var(--color-text-muted);
 }
 
@@ -78,7 +87,6 @@
 }
 
 .boardTopBar__boardStatus {
-  font-size: 0.875rem;
   color: var(--color-text-muted);
 }
 
@@ -104,8 +112,6 @@
 .boardTopBar__zoom .button {
   min-width: 2rem;
   justify-content: center;
-  /* Judson's + and − glyphs are tiny */
-  font-family: system-ui, sans-serif;
 }
 
 .boardTopBar__zoomLevel {
@@ -224,10 +230,12 @@
 }
 
 .routePopover__title {
+  font-family: var(--font-body);
   font-weight: 700;
 }
 
 .routePopover__meta {
+  font-family: var(--font-body);
   font-size: 0.875rem;
   color: var(--color-text-muted);
 }
@@ -237,6 +245,7 @@
   padding: 0 var(--spacing-xs);
   border: none;
   background: none;
+  font-family: inherit;
   font-size: 1.25rem;
   line-height: 1;
   color: var(--color-text-muted);
@@ -275,7 +284,6 @@
 }
 
 .routePopover__swatch text {
-  font-family: system-ui, sans-serif;
   font-size: 0.6875rem;
   font-weight: 700;
 }
@@ -305,9 +313,20 @@
   justify-content: flex-end;
 }
 
+/* Fits both labels, so the button stays put under the pointer when it asks to confirm */
+.routePopover__remove {
+  min-width: 9.5rem;
+}
+
+.routePopover__remove--confirming {
+  color: var(--color-danger);
+}
+
 /* Player trays */
 
 .boardTrays {
+  /* Contains the visually hidden text in its cards, which would otherwise make the page scroll */
+  position: relative;
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
@@ -325,8 +344,8 @@
   flex-shrink: 0;
   gap: var(--spacing-xs);
   padding: var(--spacing-xs) var(--spacing-sm);
-  border: var(--border-width-lg) solid transparent;
-  border-radius: var(--radius-md);
+  border: var(--border-width-md) solid transparent;
+  border-top-color: var(--color-border-light);
 }
 
 .boardTray--current {
@@ -348,18 +367,21 @@
   display: inline-flex;
   align-items: center;
   gap: 0.125rem;
+  font-size: var(--font-size-sm);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 
 .boardTray__separator {
   color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
   font-weight: 400;
 }
 
 .boardTray__money {
   overflow: hidden;
   color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
   font-weight: 400;
   text-overflow: ellipsis;
 }
@@ -442,18 +464,6 @@
   flex-shrink: 0;
 }
 
-.boardContracts__type {
-  font-size: 0.75rem;
-}
-
-.boardContracts__type--private {
-  color: var(--color-contract-private);
-}
-
-.boardContracts__type--market {
-  color: var(--color-contract-market);
-}
-
 .boardContracts__none {
   margin: 0;
   color: var(--color-text-muted);
@@ -484,6 +494,7 @@
 
 
 .boardEngine__type {
+  font-family: var(--font-body);
   font-weight: 600;
 }
 
@@ -501,6 +512,9 @@
 }
 
 .boardEngine__stats {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
   margin: 0;
   font-size: 0.8125rem;
   line-height: 1.25;
@@ -518,6 +532,7 @@
 }
 
 .boardUpgrades__tag {
+  font-family: var(--font-body);
   padding: 0.125rem var(--spacing-sm);
   border-radius: var(--radius-sm);
   background-color: var(--color-bg-active);
@@ -552,7 +567,7 @@
 
 /* Railyard token: a bold sans-serif R whose baseline sits at the bottom of its box */
 .boardRailyard {
-  font-family: system-ui, sans-serif;
+  font-family: var(--board-font-ui);
   font-weight: 700;
   text-anchor: middle;
   paint-order: stroke;
@@ -721,7 +736,6 @@
   background: var(--color-bg-primary);
   border: 1px solid var(--color-border-light);
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
-  font-family: var(--font-body);
   font-size: 14px;
   color: var(--color-text);
   pointer-events: none;
@@ -729,7 +743,6 @@
 
 .trackPurchase__title {
   margin: 0 0 10px;
-  font-family: var(--font-body);
   font-size: 14px;
   font-weight: 400;
 }

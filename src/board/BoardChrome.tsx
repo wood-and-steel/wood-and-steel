@@ -1,11 +1,11 @@
 /**
- * Board chrome: the slim top bar (game, phase, round, current player, sync, zoom).
+ * Board chrome: the slim top bar (game, phase, round, sync, zoom).
  */
 import React from 'react';
 import { Link } from 'react-router-dom';
 import type { GameContext } from '../stores/gameStore';
 import { displayRound } from '../utils/rounds';
-import { formatPhase, type BoardPlayer } from './boardPlayers';
+import { formatPhase } from './boardPlayers';
 import type { BoardStateStatus } from './boardStore';
 import type { BoardSyncStatus } from './useBoardGameSync';
 import type { ZoomPan } from './useZoomPan';
@@ -36,7 +36,6 @@ export function Swatch({ color }: { color: string }): React.ReactElement {
 interface BoardTopBarProps {
   code: string;
   ctx: GameContext;
-  players: BoardPlayer[];
   status: BoardSyncStatus;
   boardStatus: BoardStateStatus;
   /** Board ops not yet saved */
@@ -47,13 +46,11 @@ interface BoardTopBarProps {
 export function BoardTopBar({
   code,
   ctx,
-  players,
   status,
   boardStatus,
   pendingCount,
   zoomPan,
 }: BoardTopBarProps): React.ReactElement {
-  const current = players.find((p) => p.id === ctx.currentPlayer);
   return (
     <header className="boardTopBar">
       <Link className="boardTopBar__code" to="/board" title="Choose another game">
@@ -64,16 +61,6 @@ export function BoardTopBar({
       </span>
       <span className="boardTopBar__item">
         <span className="boardTopBar__label">Round</span> {ctx.round !== undefined ? displayRound(ctx.round) : '—'}
-      </span>
-      <span className="boardTopBar__item">
-        <span className="boardTopBar__label">Current</span>{' '}
-        {current ? (
-          <>
-            <Swatch color={current.color} /> {current.name}
-          </>
-        ) : (
-          '—'
-        )}
       </span>
       <span className={`boardTopBar__sync boardTopBar__sync--${status}`}>{SYNC_LABELS[status]}</span>
       <span className={`boardTopBar__boardStatus boardTopBar__boardStatus--${boardStatus}`}>
