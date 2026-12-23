@@ -1,6 +1,7 @@
 /**
- * Edit a route's owners (docs/archived/BOARD_APP_PLAN.md, Interactions): set the primary owner,
- * toggle parallel owners, or unclaim. Every click applies at once; there is no confirm.
+ * Edit a route's owners: set the owner of an unclaimed route, toggle parallel owners, or
+ * remove all tracks (a second click confirms). A claimed route's owner is locked, so
+ * changing it means removing all tracks first.
  * Positioned with CSS custom properties set from a ref (no inline style objects).
  */
 import React from 'react';
@@ -75,8 +76,13 @@ export function RoutePopover({
   const full = owners.length >= MAX_ROUTE_OWNERS;
   const suggestParallel = currentPlayer !== null && primary !== null && !owners.includes(currentPlayer) && !full;
 
+  // Any change to the owners, here or on another screen, cancels a pending confirm.
+  const ownersKey = owners.join();
+  const [confirming, setConfirming] = React.useState(false);
+  React.useEffect(() => setConfirming(false), [ownersKey]);
+
   const setPrimary = (id: string) => {
-    if (id !== primary) onChange([id, ...parallel.filter((o) => o !== id)]);
+    if (primary === null) onChange([id]);
   };
   const toggleParallel = (id: string) => {
     onChange(parallel.includes(id) ? owners.filter((o) => o !== id) : [...owners, id]);
@@ -109,6 +115,7 @@ export function RoutePopover({
             key={player.id}
             player={player}
             pressed={player.id === primary}
+            disabled={primary !== null && player.id !== primary}
             autoFocus={!suggestParallel && player.id === (primary ?? currentPlayer)}
             onClick={() => setPrimary(player.id)}
           />
@@ -139,14 +146,18 @@ export function RoutePopover({
       <div className="routePopover__actions">
         <button
           type="button"
-          className="button"
+          className={`button routePopover__remove${confirming ? ' routePopover__remove--confirming' : ''}`}
           disabled={owners.length === 0}
           onClick={() => {
+            if (!confirming) {
+              setConfirming(true);
+              return;
+            }
             onChange([]);
             onClose();
           }}
         >
-          Unclaim
+          {confirming ? 'Confirm?' : 'Remove all tracks'}
         </button>
       </div>
     </div>

@@ -125,7 +125,6 @@ function BoardView({ rawCode }: { rawCode: string }): React.ReactElement {
         <BoardTopBar
           code={code}
           ctx={ctx}
-          players={players}
           status={status}
           boardStatus={boardStatus}
           pendingCount={pendingCount}
@@ -174,6 +173,7 @@ function BoardView({ rawCode }: { rawCode: string }): React.ReactElement {
       </div>
       {popover && board && (
         <RoutePopover
+          key={popover.routeKey}
           routeKey={popover.routeKey}
           owners={board.track[popover.routeKey] ?? []}
           players={players}

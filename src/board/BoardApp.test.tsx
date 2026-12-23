@@ -198,8 +198,8 @@ describe('BoardApp (/board)', () => {
     const ada = within(await screen.findByRole('region', { name: "Ada's contracts" }));
     const items = ada.getAllByRole('listitem');
     expect(items.map((li) => li.textContent)).toEqual([
-      `Cotton to Chicago$${moneyValue(contracts[1]) / 1000}KPrivate`,
-      `Coal to Boston$${moneyValue(contracts[0]) / 1000}KMarket`,
+      `Cotton to Chicago$${moneyValue(contracts[1]) / 1000}K`,
+      `Coal to Boston (M)$${moneyValue(contracts[0]) / 1000}K`,
     ]);
     expect(
       items.map((li) => li.querySelector('.boardContracts__ties')?.getAttribute('alt'))
@@ -266,7 +266,7 @@ describe('BoardApp (/board)', () => {
       await waitFor(() => expect(boardAdapter.rows.get('BCDFG')?.state).toMatchObject({ track: { 'Atlanta-Birmingham': ['1'] } }));
     });
 
-    it('opens the popover on a claimed route to add a parallel owner, change the owner, and unclaim', async () => {
+    it('opens the popover on a claimed route to toggle a parallel owner and remove all tracks, with the owner locked', async () => {
       const { hit, strokes } = await openReadyBoard();
       fireEvent.click(hit('Charleston-Savannah'));
       const dialog = screen.getByRole('dialog', { name: 'Route Charleston-Savannah' });
@@ -278,12 +278,46 @@ describe('BoardApp (/board)', () => {
       fireEvent.click(ben);
       expect(strokes('Charleston-Savannah')).toEqual(['0', '1']);
 
-      fireEvent.click(within(within(dialog).getByRole('group', { name: 'Owner' })).getByRole('button', { name: 'Ben' }));
-      expect(strokes('Charleston-Savannah')).toEqual(['1']);
+      const owner = within(dialog).getByRole('group', { name: 'Owner' });
+      expect(within(owner).getByRole('button', { name: 'Ada' })).toBeEnabled();
+      expect(within(owner).getByRole('button', { name: 'Ben' })).toBeDisabled();
 
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Unclaim' }));
+      // The first click only asks; changing the owners cancels it.
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Remove all tracks' }));
+      expect(within(dialog).getByRole('button', { name: 'Confirm?' })).toBeInTheDocument();
+      expect(strokes('Charleston-Savannah')).toEqual(['0', '1']);
+      fireEvent.click(ben);
+      expect(strokes('Charleston-Savannah')).toEqual(['0']);
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Remove all tracks' }));
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm?' }));
       expect(strokes('Charleston-Savannah')).toEqual([]);
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it("sets an unclaimed route's owner from the popover, then locks it", async () => {
+      const { hit, strokes } = await openReadyBoard();
+      fireEvent.click(hit('Atlanta-Birmingham'), { shiftKey: true });
+      const dialog = screen.getByRole('dialog');
+      expect(within(dialog).getByRole('button', { name: 'Remove all tracks' })).toBeDisabled();
+      const owner = within(dialog).getByRole('group', { name: 'Owner' });
+      fireEvent.click(within(owner).getByRole('button', { name: 'Ada' }));
+      expect(strokes('Atlanta-Birmingham')).toEqual(['0']);
+      expect(within(owner).getByRole('button', { name: 'Ben' })).toBeDisabled();
+    });
+
+    it("toggles a bot's parallel track like anyone else's", async () => {
+      const bot = createBotRecord({ name: 'Ben', strategy: 'builder' }, 1);
+      botAdapter.write('BCDFG', { version: 1, bots: { '1': bot } });
+      const { hit, strokes } = await openReadyBoard();
+      await screen.findByRole('region', { name: "Ben's narration" }, { timeout: 3000 });
+      fireEvent.click(hit('Charleston-Savannah'));
+      const parallel = within(screen.getByRole('dialog')).getByRole('group', { name: 'Parallel' });
+      const ben = within(parallel).getByRole('button', { name: 'Ben' });
+      fireEvent.click(ben);
+      expect(strokes('Charleston-Savannah')).toEqual(['0', '1']);
+      fireEvent.click(ben);
+      expect(strokes('Charleston-Savannah')).toEqual(['0']);
     });
 
     it('shift-click opens the popover on an unclaimed route; Escape closes it', async () => {
@@ -335,7 +369,8 @@ describe('BoardApp (/board)', () => {
       fireEvent.click(within(within(dialog).getByRole('group', { name: 'Parallel' })).getByRole('button', { name: 'Ben' }));
       fireEvent.keyDown(window, { key: 'Escape' });
       fireEvent.click(hit('Atlanta-Birmingham'));
-      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Unclaim' }));
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove all tracks' }));
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirm?' }));
       expect(popup()).not.toBeInTheDocument();
     });
 
@@ -476,24 +511,27 @@ describe('BoardApp (/board)', () => {
       await waitFor(() => expect(screen.getByText('Board saved')).toBeInTheDocument());
     }
     const row = (name: string) => within(screen.getByRole('group', { name }));
+    // The inlined segments picture has whitespace of its own.
+    const stats = (name: string) =>
+      screen.getByRole('group', { name }).querySelector('.boardEngine__stats')?.textContent?.replace(/\s+/g, ' ');
     const upgradeTags = (player: string) => screen.queryByRole('list', { name: `${player}'s upgrades` });
 
     it('shows a John Bull on the light token and no engine on the dark one for a game saved before money was tracked', async () => {
       await openWith();
       const light = row("Ben's Light engine");
       expect(light.getByText('2-4-0 John Bull')).toBeInTheDocument();
-      expect(light.getByText('Travels 1 segment')).toBeInTheDocument();
-      expect(light.getByLabelText('Cargo: No commodity')).toBeInTheDocument();
+      expect(stats("Ben's Light engine")).toBe('1 segment');
+      expect(light.getByLabelText('Cargo: none')).toHaveTextContent('(none)');
       const dark = row("Ben's Dark engine");
       expect(dark.getByText('No engine')).toBeInTheDocument();
-      expect(dark.queryByText(/Travels/)).toBeNull();
+      expect(stats("Ben's Dark engine")).toBeUndefined();
       expect(dark.queryByLabelText(/Cargo:/)).toBeNull();
     });
 
     it("shows each player's engines and recorded cargo, with no controls to change them", async () => {
       await openWith({ ben: { engines: ['mogul', 'american'], cargo: [null, 'cotton'] } });
       expect(row("Ben's Light engine").getByText('2-6-0 Mogul')).toBeInTheDocument();
-      expect(row("Ben's Light engine").getByLabelText('Cargo: No commodity')).toBeInTheDocument();
+      expect(row("Ben's Light engine").getByLabelText('Cargo: none')).toBeInTheDocument();
       const dark = row("Ben's Dark engine");
       expect(dark.getByText('4-4-0 American')).toBeInTheDocument();
       const cargo = dark.getByLabelText('Cargo: Cotton');
@@ -540,22 +578,22 @@ describe('BoardApp (/board)', () => {
         { ada: { engines: ['consolidation', null] }, ben: { engines: ['consolidation', 'mogul'], upgrades: ['service-yard'] } },
         { engines: { '1': ['Atlanta', null] } }
       );
-      expect(row("Ben's Light engine").getByText('Travels 5 segments (4 +1 Service Yard) · on Atlanta')).toBeInTheDocument();
-      expect(row("Ben's Dark engine").getByText('Travels 3 segments')).toBeInTheDocument();
-      expect(row("Ada's Light engine").getByText('Travels 4 segments')).toBeInTheDocument();
+      expect(stats("Ben's Light engine")).toBe('5 segments (Service Yard)·Atlanta');
+      expect(stats("Ben's Dark engine")).toBe('3 segments');
+      expect(stats("Ada's Light engine")).toBe('4 segments');
     });
 
     it('keeps a placed token on its row and shows its city', async () => {
       await openWith({}, { engines: { '1': ['Atlanta', null] } });
       const light = screen.getByRole('group', { name: "Ben's Light engine" });
-      expect(within(light).getByText('Travels 1 segment · on Atlanta')).toBeInTheDocument();
+      expect(stats("Ben's Light engine")).toBe('1 segment·Atlanta');
       expect(light.querySelector('.boardToken')).toBeInTheDocument();
       expect(document.querySelector('.boardTrays [data-token="engine-1-0"]')).toBeNull();
     });
 
     it('shows the city alone for a placed token with no engine type', async () => {
       await openWith({}, { engines: { '1': [null, 'Denver'] } });
-      expect(row("Ben's Dark engine").getByText('on Denver')).toBeInTheDocument();
+      expect(stats("Ben's Dark engine")).toBe('Denver');
     });
 
     it('follows G as it changes', async () => {

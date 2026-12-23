@@ -12,6 +12,7 @@ import { contractTies } from '../utils/ties';
 import { contractTieIcons } from '../shared/assets/icons';
 import { useGameStore, type PlayerProps } from '../stores/gameStore';
 import { commodityIcons } from '../shared/assets/icons';
+import { EngineSegments } from '../components/EngineIcon';
 import { Swatch } from './BoardChrome';
 import type { BoardPlayer } from './boardPlayers';
 import type { BoardState } from './boardOps';
@@ -19,7 +20,6 @@ import { upgradeLabels } from '../rules/upgradeLabels';
 import {
   engineDistance,
   formatCommodity,
-  formatSegments,
   getEngineType,
   isUpgradeId,
   type EngineTypeId,
@@ -76,13 +76,6 @@ function TrayTokenButton({ token, player, dragging, onTokenPointerDown }: TrayTo
   );
 }
 
-/** The distance is shown for reading only; the board does not limit how far a token moves. */
-function travelText(engineType: EngineTypeId, hasServiceYard: boolean): string {
-  const { base, bonus, total } = engineDistance(engineType, hasServiceYard);
-  const breakdown = bonus > 0 ? ` (${base} +${bonus} Service Yard)` : '';
-  return `Travels ${formatSegments(total)}${breakdown}`;
-}
-
 interface EngineRowProps {
   player: BoardPlayer;
   token: TokenRef;
@@ -106,8 +99,8 @@ function EngineRow({
 }: EngineRowProps): React.ReactElement {
   const engine = engineType ? getEngineType(engineType) : null;
   const label = tokenLabel(token);
-  const cargoName = cargo ? formatCommodity(cargo) : 'No commodity';
-  const stats = [engine && travelText(engine.id, hasServiceYard), city && `on ${city}`].filter(Boolean).join(' · ');
+  // For reading only; the board does not limit how far a token moves.
+  const distance = engine ? engineDistance(engine.id, hasServiceYard) : null;
   return (
     <div className="boardEngine" role="group" aria-label={`${player.name}'s ${label}`}>
       {city === null ? (
@@ -125,14 +118,25 @@ function EngineRow({
           {engine && (
             <span
               className={`boardEngine__cargo${cargo ? '' : ' boardEngine__cargo--none'}`}
-              aria-label={`Cargo: ${cargoName}`}
+              aria-label={`Cargo: ${cargo ? formatCommodity(cargo) : 'none'}`}
             >
               {cargo && <CommodityIcon commodity={cargo} />}
-              <span>{cargoName}</span>
+              <span>{cargo ? formatCommodity(cargo) : '(none)'}</span>
             </span>
           )}
         </div>
-        {stats && <p className="boardEngine__stats">{stats}</p>}
+        {(distance || city) && (
+          <p className="boardEngine__stats">
+            {distance && (
+              <span>
+                <EngineSegments count={distance.total} />
+                {distance.bonus > 0 ? ' (Service Yard)' : ''}
+              </span>
+            )}
+            {distance && city && <span aria-hidden="true">·</span>}
+            {city && <span>{city}</span>}
+          </p>
+        )}
       </div>
     </div>
   );
@@ -192,12 +196,10 @@ function ContractList({ player, contracts }: { player: BoardPlayer; contracts: C
               <CommodityIcon commodity={contract.commodity} />
               <span className="boardContracts__route">
                 {formatCommodity(contract.commodity)} to {contract.destinationKey}
+                {contract.type === 'market' && ' (M)'}
               </span>
               <span className="boardContracts__value">${moneyValue(contract) / 1000}K</span>
               <ContractTies ties={railroadTieValue(contract)} />
-              <span className={`boardContracts__type boardContracts__type--${contract.type}`}>
-                {contract.type === 'private' ? 'Private' : 'Market'}
-              </span>
             </li>
           ))}
         </ul>
