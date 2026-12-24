@@ -346,20 +346,30 @@ describe('PlayerToolbar', () => {
 });
 
 describe('MoneyStrip', () => {
-  test('shows cash and debt, even with no debt, and opens Loans', () => {
-    const onOpenLoans = vi.fn();
-    render(<MoneyStrip player={player({ cash: 14000 })} playerID="0" isCurrentTurn={false} showMoney onOpenLoans={onOpenLoans} />);
+  test('shows cash and debt, even with no debt, and the whole strip opens and closes Loans', () => {
+    const onToggleLoans = vi.fn();
+    const strip = (isLoansOpen: boolean) => (
+      <MoneyStrip player={player({ cash: 14000 })} playerID="0" isCurrentTurn={false} showMoney isLoansOpen={isLoansOpen} onToggleLoans={onToggleLoans} />
+    );
+    const { rerender } = render(strip(false));
     const money = screen.getByRole('group', { name: 'Your money' });
     expect(money).toHaveTextContent('Cash $14K');
     expect(money).toHaveTextContent('$0K debt');
-    fireEvent.click(within(money).getByRole('button', { name: 'Loans' }));
-    expect(onOpenLoans).toHaveBeenCalled();
+    const button = within(money).getByRole('button', { name: 'Loans $0K debt Cash $14K' });
+    expect(money.children).toHaveLength(1);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(within(button).getByText('$14K'));
+    expect(onToggleLoans).toHaveBeenCalledTimes(1);
+    rerender(strip(true));
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(button);
+    expect(onToggleLoans).toHaveBeenCalledTimes(2);
   });
 
   test("in setup, shows the player's name instead of money", () => {
-    render(<MoneyStrip player={player()} playerID="0" isCurrentTurn showMoney={false} onOpenLoans={() => {}} />);
+    render(<MoneyStrip player={player()} playerID="0" isCurrentTurn showMoney={false} isLoansOpen={false} onToggleLoans={() => {}} />);
     expect(within(screen.getByRole('group', { name: 'Your money' })).getByText('Ada')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Loans' })).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });
 

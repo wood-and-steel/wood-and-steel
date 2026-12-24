@@ -52,7 +52,7 @@ export function WoodAndSteelState({
   // Loans opens from the money strip over whatever sheet is open,
   // so it has its own state and the sheet underneath keeps its place.
   const [isLoansOpen, setIsLoansOpen] = React.useState(false);
-  const openLoans = React.useCallback(() => setIsLoansOpen(true), []);
+  const toggleLoans = React.useCallback(() => setIsLoansOpen((open: boolean) => !open), []);
   const [receiptContractId, setReceiptContractId] = React.useState<string | null>(null);
   const [claimContractId, setClaimContractId] = React.useState<string | null>(null);
   const [viewPlayerId, setViewPlayerId] = React.useState<string | null>(null);
@@ -216,7 +216,8 @@ export function WoodAndSteelState({
               playerID={playerID}
               isCurrentTurn={isMyTurn}
               showMoney={currentPhase === 'play'}
-              onOpenLoans={openLoans}
+              isLoansOpen={isLoansOpen}
+              onToggleLoans={toggleLoans}
             />
           )}
           <GameAnnouncer G={G} ctx={ctx} playerID={playerID} />

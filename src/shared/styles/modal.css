@@ -56,7 +56,17 @@
   transition: transform 0.2s ease-out;
 }
 
-/* Swiping a sheet down (useSwipeDownToClose): it follows the finger, then either slides away or
+/* A sheet from the top (Loans): it slides out from under the money strip and hangs below it. */
+.modal--sheetTop {
+  align-items: flex-start;
+}
+
+.modal--sheetTop > .modal__content {
+  padding-bottom: var(--spacing-xl);
+  animation-name: modal-slide-down;
+}
+
+/* Swiping a sheet back to its edge (useSwipeToClose): it follows the finger, then either slides away or
    springs back. --sheet-drag-y is set from script. */
 .modal--sheet > .sheet--dragging {
   transform: translateY(var(--sheet-drag-y));
@@ -65,6 +75,10 @@
 
 .modal--sheet > .sheet--dismissing {
   transform: translateY(100%);
+}
+
+.modal--sheetTop > .sheet--dismissing {
+  transform: translateY(-100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -88,6 +102,15 @@
     padding: var(--spacing-xl);
     border-radius: var(--radius-xs);
     animation: none;
+  }
+}
+
+@keyframes modal-slide-down {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(0);
   }
 }
 

@@ -98,7 +98,7 @@ function LoanSummary({ player, change }: { player: PlayerProps; change: number }
   );
 }
 
-/** Borrow or repay in $5,000 steps, as far as the rules allow. Reached from the Loans button on every screen. */
+/** Borrow or repay in $5,000 steps, as far as the rules allow. Opened and closed by tapping the money strip. */
 export function LoansSheet({ player, isMyTurn, onBorrow, onRepay, onClose }: LoansSheetProps): React.ReactElement {
   const [tab, setTab] = React.useState<Tab>("borrow");
   const panelId = React.useId();
@@ -140,7 +140,7 @@ export function LoansSheet({ player, isMyTurn, onBorrow, onRepay, onClose }: Loa
   };
 
   return (
-    <Sheet title="Loans" onClose={onClose}>
+    <Sheet title="Loans" edge="top" onClose={onClose}>
       {/* Tabs as a screen reader expects them: one Tab stop, the arrow keys (and Home, End) move between them. */}
       <div className="sheet__tabs" role="tablist" aria-label="Borrow or repay" onKeyDown={onTabKeyDown}>
         {TABS.map((t) => (
