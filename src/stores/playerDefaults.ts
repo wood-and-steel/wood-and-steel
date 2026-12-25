@@ -5,6 +5,9 @@
 import { DEFAULT_ENGINE_TYPES, isEngineTypeId, isPlayerUpgradeId } from '../rules/playerBoard';
 import { BORROW_STEP, STARTING_CASH } from '../rules/rulesData';
 import { commodities } from '../data/commodities';
+import { routes } from '../data/routes';
+import { STARTING_CITY_PAIRS } from '../data/startingRoutes';
+import { segmentBetween } from '../rules/network';
 import type { PlayerBoardFields, PlayerProps, RegionCode } from './gameStore';
 
 const REGION_CODES: readonly RegionCode[] = ['NW', 'NC', 'NE', 'SW', 'SC', 'SE'];
@@ -32,6 +35,7 @@ export function newPlayerProps(name: string, avatarColor?: string): PlayerProps 
     hubCity: null,
     regionalOffice: null,
     ...(avatarColor !== undefined && { avatarColor }),
+    track: [],
     ...startingPlayerBoard(),
   };
 }
@@ -55,22 +59,38 @@ function pairOf<T>(value: unknown, item: (v: unknown) => T, fallback: [T, T]): [
 }
 
 /**
+ * Saved track without unknown or repeated Segments. A player with cities always has at least their
+ * starting Segment, so if there's none (an app open since before track was recorded chose their
+ * cities), it's worked out from the starting pair among their cities.
+ */
+function savedTrack(track: unknown[], activeCities: readonly string[]): string[] {
+  const known = [...new Set(track.filter((key): key is string => typeof key === 'string' && routes.has(key)))];
+  if (known.length > 0) return known;
+  const pair = STARTING_CITY_PAIRS.find((cities) => cities.every((city) => activeCities.includes(city)));
+  const segment = pair && segmentBetween(...pair);
+  return segment ? [segment] : [];
+}
+
+/**
  * A player as saved, with any missing or invalid field set to its start value. Players saved
  * before money and engines were tracked load with $10,000, no debt, a John Bull and no upgrades;
- * the playtest edit dialog can correct them.
+ * the playtest edit dialog can correct them. Players saved before track was recorded stay without
+ * `track`, which marks their game as one that doesn't record it.
  */
 export function normalizePlayerProps(raw: unknown): PlayerProps {
-  const p = isRecord(raw) ? raw : {};
+  const { track, ...p } = isRecord(raw) ? raw : {};
   const start = startingPlayerBoard();
+  const activeCities = Array.isArray(p.activeCities) ? p.activeCities.filter((c): c is string => typeof c === 'string') : [];
   const upgrades = Array.isArray(p.upgrades) ? [...new Set(p.upgrades.filter(isPlayerUpgradeId))] : start.upgrades;
   return {
     // Keep any field this module doesn't know about rather than silently dropping it on load.
     ...(p as Partial<PlayerProps>),
     name: typeof p.name === 'string' ? p.name : '',
-    activeCities: Array.isArray(p.activeCities) ? p.activeCities.filter((c): c is string => typeof c === 'string') : [],
+    activeCities,
     hubCity: typeof p.hubCity === 'string' ? p.hubCity : null,
     regionalOffice: REGION_CODES.includes(p.regionalOffice as RegionCode) ? (p.regionalOffice as RegionCode) : null,
     ...(typeof p.avatarColor === 'string' && { avatarColor: p.avatarColor }),
+    ...(Array.isArray(track) && { track: savedTrack(track, activeCities) }),
     cash: dollars(p.cash, MONEY_UNIT, start.cash),
     // Debt comes only in borrowing steps; anything else would understate debt service.
     debt: dollars(p.debt, BORROW_STEP, start.debt),

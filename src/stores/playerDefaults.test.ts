@@ -33,6 +33,7 @@ describe('newPlayerProps', () => {
       hubCity: null,
       regionalOffice: null,
       avatarColor: '#123456',
+      track: [],
       ...startingPlayerBoard(),
     });
   });
@@ -46,6 +47,26 @@ describe('normalizePlayerProps', () => {
   it('gives a player saved before the app tracked money the starting board, keeping what was saved', () => {
     const old = { name: 'Ada', activeCities: ['Boston', 'Portland ME'], hubCity: 'Boston', regionalOffice: 'NE', avatarColor: '#abc' };
     expect(normalizePlayerProps(old)).toEqual({ ...old, ...startingPlayerBoard() });
+  });
+
+  it('leaves out track for a player saved before it was recorded, and cleans up saved track', () => {
+    expect(normalizePlayerProps({ name: 'Ada' })).not.toHaveProperty('track');
+    expect(normalizePlayerProps({ name: 'Ada', track: 'Boston-New York' })).not.toHaveProperty('track');
+    expect(normalizePlayerProps({ name: 'Ada', track: [] }).track).toEqual([]);
+    expect(
+      normalizePlayerProps({ name: 'Ada', track: ['Boston-New York', 'Boston-Seattle', 7, 'Boston-New York'] }).track
+    ).toEqual(['Boston-New York']);
+  });
+
+  it('fills in the starting segment of a player whose cities were chosen without recording it', () => {
+    const withCities = (activeCities: string[], track?: string[]) =>
+      normalizePlayerProps({ ...newPlayerProps('Ada'), activeCities, track }).track;
+    expect(withCities(['Portland ME', 'Boston'], [])).toEqual(['Boston-Portland ME']);
+    // Deliveries and acquired railroads reorder and add to active cities.
+    expect(withCities(['New York', 'Chicago', 'Philadelphia'], [])).toEqual(['New York-Philadelphia']);
+    expect(withCities([], [])).toEqual([]);
+    expect(withCities(['Boston', 'Portland ME'], ['Boston-New York'])).toEqual(['Boston-New York']);
+    expect(withCities(['Boston', 'Portland ME'])).toBeUndefined();
   });
 
   it('keeps valid saved values', () => {

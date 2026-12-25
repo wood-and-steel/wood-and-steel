@@ -2,7 +2,8 @@
 /**
  * The Stage 2 sheets (docs/PLAYER_APP_REDESIGN_PLAN.md): the delivery receipt shows only the
  * lines that apply and blocks a delivery that would bankrupt the player; Loans shows what a
- * loan costs and only the repayments the rules allow; Buy track refuses more than the cash.
+ * loan costs and only the repayments the rules allow; Buy track in a game that doesn't record track
+ * (see buyTrackSheet.test.tsx for one that does) refuses more than the cash.
  */
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -22,6 +23,7 @@ import { ENGINE_TYPES } from '../rules/playerBoard';
 import { UPGRADE_KEYS, UPGRADE_NAMES, UPGRADE_PRICES } from '../rules/rulesData';
 
 const player = (props: Partial<PlayerProps> = {}): PlayerProps => ({ ...newPlayerProps('Ada'), ...props });
+const noPlan = { segments: [], setSegments: () => {} };
 
 const contract = (props: Partial<Contract> = {}): Contract => ({
   id: 'k1',
@@ -205,12 +207,14 @@ describe('LoansSheet', () => {
 });
 
 describe('ActionsSheet', () => {
-  const G = { contracts: [], players: [['0', player()]], independentRailroads: {} } as never;
+  // Started before the app recorded track, so Buy track takes a typed amount.
+  const G = { contracts: [], players: [['0', player({ track: undefined })]], independentRailroads: {} } as never;
 
   test('Buy track focuses the amount, takes thousands, and refuses more than the cash', () => {
     const payForTrack = vi.fn(() => true);
     render(
       <ActionsSheet
+        trackPlan={noPlan}
         G={G}
         playerID="0"
         player={player()}
@@ -240,6 +244,7 @@ describe('ActionsSheet', () => {
   test('refusing more than the cash, and Pay comes back once Loans has added enough', () => {
     const sheet = (cash: number) => (
       <ActionsSheet
+        trackPlan={noPlan}
         G={G}
         playerID="0"
         player={player({ cash })}
@@ -261,6 +266,7 @@ describe('ActionsSheet', () => {
   test("an engine the player is short for shows the shortfall, and Buy is disabled", () => {
     render(
       <ActionsSheet
+        trackPlan={noPlan}
         G={G}
         playerID="0"
         player={player({ cash: 0 })}
@@ -281,6 +287,7 @@ describe('ActionsSheet', () => {
     const buyEngine = vi.fn(() => true);
     render(
       <ActionsSheet
+        trackPlan={noPlan}
         G={G}
         playerID="0"
         player={player({ engines: ['american', null], cash: 20000 })}
@@ -310,6 +317,7 @@ describe('ActionsSheet', () => {
           +M
         </button>
         <ActionsSheet
+          trackPlan={noPlan}
           G={G}
           playerID="0"
           player={player()}
@@ -333,6 +341,7 @@ describe('ActionsSheet', () => {
     const onClose = vi.fn();
     render(
       <ActionsSheet
+        trackPlan={noPlan}
         G={G}
         playerID="0"
         player={player({ engines: ['american', null], cash: 20000 })}
@@ -369,6 +378,7 @@ describe('ActionsSheet', () => {
   test('Buy engine from the menu has Back to the Actions menu', () => {
     render(
       <ActionsSheet
+        trackPlan={noPlan}
         G={G}
         playerID="0"
         player={player()}
@@ -388,6 +398,7 @@ describe('ActionsSheet', () => {
   test('Upgrades lists the cheapest first, with Back to the Actions menu', () => {
     render(
       <ActionsSheet
+        trackPlan={noPlan}
         G={G}
         playerID="0"
         player={player()}
@@ -692,6 +703,22 @@ describe('Sheet', () => {
       expect(onClose).not.toHaveBeenCalled();
     });
 
+    test('swiping inside a scroll area in the sheet never closes it, even at its top', () => {
+      const onClose = vi.fn();
+      const { body } = renderSwipeable(onClose);
+      body.style.overflowY = 'auto';
+      Object.defineProperty(body, 'clientHeight', { value: 200 });
+      Object.defineProperty(body, 'scrollHeight', { value: 500, configurable: true });
+      expect(swipe(body, { by: 200 }).defaultPrevented).toBe(false);
+      vi.runAllTimers();
+      expect(onClose).not.toHaveBeenCalled();
+      // With nothing to scroll, it's like the rest of the sheet
+      Object.defineProperty(body, 'scrollHeight', { value: 200 });
+      swipe(body, { by: 200 });
+      vi.runAllTimers();
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
     test('a sheet from the top closes on a swipe up instead, unless there is more to scroll to', () => {
       const onClose = vi.fn();
       const { content, body } = renderSwipeable(onClose, 'top');
@@ -913,6 +940,7 @@ describe('Buy upgrade', () => {
     const G = { contracts: [], players: [['0', player({ cash: 100000 })]], independentRailroads: {} } as never;
     render(
       <ActionsSheet
+        trackPlan={noPlan}
         G={G}
         playerID="0"
         player={player({ cash: 100000 })}
@@ -948,6 +976,7 @@ describe('Buy railroad', () => {
     const onClose = vi.fn();
     render(
       <ActionsSheet
+        trackPlan={noPlan}
         G={G}
         playerID="0"
         player={player({ cash: 10000 })}
@@ -974,6 +1003,7 @@ describe('Buy railroad', () => {
   test('Back returns to the Actions menu', () => {
     render(
       <ActionsSheet
+        trackPlan={noPlan}
         G={G}
         playerID="0"
         player={player()}

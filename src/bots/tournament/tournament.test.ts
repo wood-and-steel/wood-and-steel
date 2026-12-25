@@ -31,6 +31,16 @@ describe('headless games', () => {
     expect(a.seats.filter((s) => s.won).length).toBeGreaterThanOrEqual(1);
   }, 60000);
 
+  test('every segment a bot builds or acquires is recorded in the game, as on the board', async () => {
+    const { useGameStore } = await import('../../stores/gameStore');
+    // Long enough for bots to acquire railroads that have grown.
+    const game = await playGame({ strategies: ['builder', 'builder', 'builder'], seed: 5, maxRounds: 80 });
+    const recorded = new Map(useGameStore.getState().G.players.map(([id, p]) => [id, p.track?.length]));
+    for (const seat of game.seats) expect(recorded.get(seat.playerID)).toBe(seat.routes);
+    expect(game.seats.every((s) => s.routes > 3)).toBe(true);
+    expect(game.seats.some((s) => s.acquisitions > 0)).toBe(true);
+  }, 60000);
+
   test('a solo game counts the rounds played, and the round a bot reached 40 ties is the last one', async () => {
     const solo = await playGame({ strategies: ['express'], seed: 2, maxRounds: 80 });
     expect(solo.finished).toBe(true);

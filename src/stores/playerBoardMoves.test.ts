@@ -9,8 +9,10 @@ import {
   acquireIndependentRailroad,
   borrow,
   buyEngine,
+  buyTrack,
   buyUpgrade,
   claimMarketContract,
+  generateStartingContract,
   independentRailroadPrice,
   payForTrack,
   repay,
@@ -100,6 +102,91 @@ describe('paying for track', () => {
     expect(payForTrack(1500)).toBe(false);
     expect(me().cash).toBe(3000);
     expect(ledger()?.entries).toEqual([{ label: 'Paid for track', amount: -7000 }]);
+  });
+});
+
+describe('buying track', () => {
+  const start = ['Boston-Portland ME'];
+
+  test('charges for the segments, records them in the order built, and logs one line', () => {
+    setUp({ track: start, cash: 20000 }, { track: ['Boston-New York'] });
+    // Boston – New York is parallel to the other player's: $3,000 + $1,000.
+    expect(buyTrack(['New York-Philadelphia', 'Boston-New York'])).toBe(true);
+    expect(me().track).toEqual(['Boston-Portland ME', 'Boston-New York', 'New York-Philadelphia']);
+    expect(me().cash).toBe(14000);
+    expect(ledger()?.entries).toEqual([{ label: 'Paid for track', amount: -6000 }]);
+    expect(them().track).toEqual(['Boston-New York']);
+  });
+
+  test("doesn't add active cities", () => {
+    setUp({ track: start });
+    expect(buyTrack(['Boston-New York'])).toBe(true);
+    expect(me().activeCities).toEqual(['Boston', 'Portland ME']);
+  });
+
+  test('refuses what it costs more than the cash, or the rules refuse, changing nothing', () => {
+    setUp({ track: start, cash: 2000 });
+    expect(buyTrack(['Boston-New York'])).toBe(false);
+    setUp({ track: start, cash: 50000 });
+    expect(buyTrack([])).toBe(false);
+    expect(buyTrack(['New York-Philadelphia'])).toBe(false);
+    expect(buyTrack(['Boston-New York', 'Boston-Syracuse', 'Portland ME-Quebec City'])).toBe(false);
+    expect(me()).toMatchObject({ cash: 50000, track: start });
+    expect(ledger()).toBeUndefined();
+  });
+
+  test('builds 3 with an Employment Office, and again in the same turn', () => {
+    setUp({ track: start, cash: 50000, upgrades: ['employment-office'] });
+    expect(buyTrack(['Boston-New York', 'Boston-Syracuse', 'Portland ME-Quebec City'])).toBe(true);
+    expect(buyTrack(['New York-Philadelphia'])).toBe(true);
+    expect(me().track).toHaveLength(5);
+  });
+
+  test("refuses an independent railroad's segment until the player acquires it", () => {
+    setUp({ track: start, cash: 50000 });
+    useGameStore.setState((s) => ({
+      G: {
+        ...s.G,
+        independentRailroads: {
+          'Test Line': {
+            name: 'Test Line',
+            routes: ['Boston-New York', 'New York-Philadelphia'].map((key) => ({ key, addedInRound: 0 })),
+          },
+        },
+      },
+    }));
+    expect(buyTrack(['Boston-New York'])).toBe(false);
+    expect(acquireIndependentRailroad('Test Line')).toBe(true);
+    expect(me().track).toEqual([...start, 'Boston-New York', 'New York-Philadelphia']);
+    expect(buyTrack(['Philadelphia-Washington'])).toBe(true);
+  });
+
+  test('Undo gives back the money and the track', () => {
+    setUp({ track: start });
+    expect(buyTrack(['Boston-New York'])).toBe(true);
+    useGameStore.getState().undoCurrentTurn();
+    expect(me()).toMatchObject({ cash: 10000, track: start });
+  });
+
+  test('games started before track was recorded refuse it, and stay unrecorded', () => {
+    setUp({ track: undefined, cash: 50000 }, { track: undefined });
+    expect(buyTrack(['Boston-New York'])).toBe(false);
+    expect(setPlayerBoard('0', { track: start })).toBe(false);
+    expect(payForTrack(3000)).toBe(true);
+    expect(me().track).toBeUndefined();
+  });
+
+  test('the playtest fix-up can correct it', () => {
+    setUp({ track: start });
+    expect(setPlayerBoard('1', { track: ['Norfolk-Raleigh', 'nowhere'] })).toBe(true);
+    expect(them().track).toEqual(['Norfolk-Raleigh']);
+  });
+
+  test('choosing starting cities records the starting segment', () => {
+    useGameStore.getState().resetState(2);
+    generateStartingContract(['New York', 'Philadelphia'], '0');
+    expect(me()).toMatchObject({ activeCities: ['New York', 'Philadelphia'], track: ['New York-Philadelphia'] });
+    expect(them().track).toEqual([]);
   });
 });
 

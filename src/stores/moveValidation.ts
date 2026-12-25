@@ -27,6 +27,7 @@ const MOVES_BY_PHASE: Record<PhaseName, readonly string[]> = {
     'borrow',
     'repay',
     'payForTrack',
+    'buyTrack',
     'buyEngine',
     'buyUpgrade',
     'setCargo',

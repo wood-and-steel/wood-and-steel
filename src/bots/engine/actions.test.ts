@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { moneyValue } from '../../Contract';
+import { applyBoardOp } from '../../board/boardOps';
 import { applyAction, listActions, setOffers, type Action, type Effect } from './actions';
 import type { BotWorld } from './world';
 import { makeWorld } from './world.testHelper';
@@ -119,6 +120,17 @@ describe('build track', () => {
     expect(lines(effects)).toEqual(['→ Built Boston–Syracuse & Syracuse–Toronto for $5,000']);
   });
 
+  test('buys the segments themselves in a game that records track, and pays an amount in one that does not', () => {
+    const build: Action = { type: 'buildTrack', routes: ['Boston-Syracuse', 'Syracuse-Toronto'] };
+    expect(moves(apply(makeWorld(), build).effects)).toEqual([{ name: 'payForTrack', args: [5000] }]);
+
+    const track = ['Boston-Portland ME', 'Boston-New York', 'New York-Philadelphia'];
+    const recorded = makeWorld({ players: { '0': { activeCities: ['Boston', 'Portland ME'], track }, '1': { track: ['Norfolk-Raleigh'] } } });
+    const { world, effects } = apply(recorded, build);
+    expect(moves(effects)).toEqual([{ name: 'buyTrack', args: [['Boston-Syracuse', 'Syracuse-Toronto']] }]);
+    expect(world.players[0][1].track).toEqual([...track, 'Boston-Syracuse', 'Syracuse-Toronto']);
+  });
+
   test('refuses unconnected track, too many routes, and too little cash', () => {
     const world = makeWorld();
     expect(applyAction(world, { type: 'buildTrack', routes: ['Cleveland-Pittsburgh'] }).ok).toBe(false);
@@ -233,7 +245,13 @@ describe('independent railroads', () => {
     });
     const { world: next, effects } = apply(world, { type: 'acquireRailroad', name: 'Erie' });
     expect(moves(effects)).toEqual([{ name: 'acquireIndependentRailroad', args: ['Erie'] }]);
-    expect(ops(effects)).toEqual([{ type: 'reconcileIndependentRailroads', railroads: {}, acquirers: { Erie: '0' } }]);
+    // The first brings the board's copy of the railroads up to date, in case Erie grew.
+    expect(ops(effects)).toEqual([
+      { type: 'reconcileIndependentRailroads', railroads: { Erie: ['Boston-Syracuse'] }, acquirers: {} },
+      { type: 'reconcileIndependentRailroads', railroads: {}, acquirers: { Erie: '0' } },
+    ]);
+    const stale = { ...world.board, seenIndependentRailroads: { Erie: [] } };
+    expect(ops(effects).reduce(applyBoardOp, stale).track['Boston-Syracuse']).toEqual(['0']);
     expect(next.board.track['Boston-Syracuse']).toEqual(['0']);
     expect(next.bot.cash).toBe(7000);
     expect(next.players.find(([id]) => id === '0')![1].railroadsAcquired).toBe(1);

@@ -18,6 +18,7 @@ import {
   borrow,
   repay,
   payForTrack,
+  buyTrack,
   buyEngine,
   buyUpgrade,
   setCargo,
@@ -51,6 +52,7 @@ export interface Moves {
   borrow: (amount: number) => boolean;
   repay: (amount: number) => boolean;
   payForTrack: (amount: number) => boolean;
+  buyTrack: (segments: string[]) => boolean;
   buyEngine: (slot: EngineSlot, engineType: EngineTypeId) => boolean;
   buyUpgrade: (upgrade: UpgradeKey, choice?: string) => boolean;
   setCargo: (slot: EngineSlot, commodity: string | null) => boolean;
@@ -58,7 +60,7 @@ export interface Moves {
   setWestCoastFirst: (playerID: string | null) => boolean;
   setPlayerBoard: (
     playerID: string,
-    board: Partial<Pick<PlayerProps, 'cash' | 'debt' | 'engines' | 'cargo' | 'upgrades' | 'exchangeCommodity'>>
+    board: Partial<Pick<PlayerProps, 'cash' | 'debt' | 'engines' | 'cargo' | 'upgrades' | 'exchangeCommodity' | 'track'>>
   ) => boolean;
 }
 
@@ -109,6 +111,8 @@ export function createMoves(
     repay: (amount) => repay(amount),
 
     payForTrack: (amount) => payForTrack(amount),
+
+    buyTrack: (segments) => buyTrack(segments),
 
     buyEngine: (slot, engineType) => buyEngine(slot, engineType),
 

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { GameContext, GameState } from '../../stores/gameStore';
 import { createBotRecord } from '../state/botStates';
+import { ownedRoutes } from './network';
 import { buildWorld } from './world';
 import { startingPlayerBoard } from '../../stores/playerDefaults';
 
@@ -30,6 +31,42 @@ describe('buildWorld', () => {
     world.players[0][1].activeCities.push('Chicago');
     expect(board.track['Boston-New York']).toEqual(['0']);
     expect((G.players[0][1] as { activeCities: string[] }).activeCities).toEqual(['Boston', 'Portland ME']);
+  });
+
+  test('takes track from G, not from the board, in games that record it', () => {
+    const recorded = {
+      ...G,
+      players: [
+        ['0', { ...G.players[0][1], track: ['Boston-Portland ME', 'Boston-New York'] }],
+        ['1', { ...G.players[1][1], track: ['Norfolk-Raleigh', 'Boston-New York'] }],
+      ],
+    } as GameState;
+    // The board has a line the bot never bought, and none of the other player's.
+    const board = {
+      version: 2,
+      seeded: true,
+      track: { 'Boston-Portland ME': ['0'], 'Boston-Syracuse': ['0'], 'Boston-New York': ['0'] },
+    };
+    const world = buildWorld({ G: recorded, ctx, board, bot, playerID: '0' });
+    expect(world.board.track).toEqual({
+      'Boston-Portland ME': ['0'],
+      'Boston-New York': ['0', '1'],
+      'Norfolk-Raleigh': ['1'],
+    });
+    expect(ownedRoutes(world)).toEqual(['Boston-New York', 'Boston-Portland ME']);
+    // Without recorded track, the board is all there is to go by.
+    expect(buildWorld({ G, ctx, board, bot, playerID: '0' }).board.track).toEqual(board.track);
+  });
+
+  test('knows which track came with a railroad the board has not caught up with', () => {
+    const recorded = {
+      ...G,
+      players: [G.players[0], ['1', { ...G.players[1][1], track: ['Norfolk-Raleigh', 'Phoenix-San Diego'] }]],
+    } as GameState;
+    const board = { version: 2, seeded: true, seenIndependentRailroads: { Coastal: ['Phoenix-San Diego'] } };
+    const world = buildWorld({ G: recorded, ctx, board, bot, playerID: '0' });
+    expect(world.board.track['Phoenix-San Diego']).toEqual(['1']);
+    expect(world.board.acquiredTrack).toEqual({ 'Phoenix-San Diego': ['1'] });
   });
 
   test('takes money, engines, cargo and upgrades from G, not from the board or the bot record', () => {

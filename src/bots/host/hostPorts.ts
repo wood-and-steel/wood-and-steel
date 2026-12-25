@@ -151,6 +151,9 @@ export function callMove(move: GameMove): void {
     case 'repay':
       gameActions.repay(move.args[0]);
       return;
+    case 'buyTrack':
+      gameActions.buyTrack(move.args[0]);
+      return;
     case 'payForTrack':
       gameActions.payForTrack(move.args[0]);
       return;
