@@ -115,6 +115,7 @@
 }
 
 .moneyStrip__name {
+  grid-column: 1 / -1; /* Alone in the strip, so it gets the whole row */
   font-weight: bold;
 }
 

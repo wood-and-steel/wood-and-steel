@@ -91,6 +91,11 @@ export function WoodAndSteelState({
   // In setup the start-of-game report opens on every device, before the starting cities sheet.
   const report = currentPhase === 'setup' ? setupReport(G) : currentPhase === 'play' ? G.roundReport : undefined;
   const roundReport = useRoundReport(report, gameManager?.currentGameCode ?? '');
+  // The report opens over Loans by itself. Close Loans then, or the money strip would close it out
+  // of sight. Opening Loans over an open report still works.
+  React.useEffect(() => {
+    if (roundReport.isOpen) setIsLoansOpen(false);
+  }, [roundReport.isOpen]);
   // Nobody has a turn once the game has ended.
   const isMyTurn = !isGameEnd && playerID === ctx.currentPlayer;
   // The tab says whose turn it is, for a player who switched away to wait.
