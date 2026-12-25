@@ -303,6 +303,11 @@
   text-align: right;
 }
 
+/* What a planned segment cost when it was added, if the board has changed since */
+.buyTrack__was {
+  color: var(--color-text-muted);
+}
+
 .buyTrack__link {
   align-self: flex-start;
   padding: var(--spacing-xs) 0;

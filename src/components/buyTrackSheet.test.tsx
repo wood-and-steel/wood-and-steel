@@ -1,11 +1,12 @@
 /// <reference types="@testing-library/jest-dom" />
 /**
  * Buy track in a game that records track (docs/TRACK_BUYING_PLAN.md): choose a destination,
- * choose a route, review the plan and buy it. Prices are the rulebook's Build Track example.
+ * choose a route, review the plan and buy it. Prices are the rulebook's Build Track example. The
+ * saved plan across turns and reloads is in trackPlan.test.tsx.
  */
 import React from 'react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { Contract } from '../Contract';
 import { useTrackPlan } from '../hooks/useTrackPlan';
 import type { GameState, PlayerProps } from '../stores/gameStore';
@@ -37,20 +38,30 @@ const game = ({ me = {}, other = {}, contracts = [], railroad = [] }: Setup): Ga
 const buyTrack = vi.fn((_segments: string[]) => true);
 const onClose = vi.fn();
 beforeEach(() => {
+  window.localStorage.clear();
   buyTrack.mockClear();
   onClose.mockClear();
 });
 
 /** Actions over a plan that outlives it, as on the game page. */
 function Page({ setup, open = true }: { setup: Setup; open?: boolean }) {
-  const plan = useTrackPlan('GAME', '0');
-  const G = game(setup);
+  const [bought, setBought] = React.useState<string[]>([]);
+  const mine = [...(setup.me?.track ?? [START]), ...bought];
+  const G = game({ ...setup, me: { ...setup.me, track: mine } });
+  const plan = useTrackPlan('GAME', '0', mine, '1:0');
+  const moves = {
+    buyTrack: (segments: string[]) => {
+      const done = buyTrack(segments);
+      if (done) setBought(segments);
+      return done;
+    },
+  } as unknown as Moves;
   return open ? (
     <ActionsSheet
       G={G}
       playerID="0"
       player={G.players[0][1]}
-      moves={{ buyTrack } as unknown as Moves}
+      moves={moves}
       trackPlan={plan}
       onNewPrivateContract={() => {}}
       onClose={onClose}
@@ -229,20 +240,70 @@ describe('the plan', () => {
     expect(screen.getByRole('dialog', { name: 'Where to?' })).toBeInTheDocument();
   });
 
-  test("can't be bought once a railroad takes a segment, and doesn't change by itself", () => {
+  test('crosses out the old price when another player builds on a planned segment', () => {
     const { rerender } = openTrack();
     planCleveland();
-    rerender(<Page setup={{ railroad: [CLEVELAND] }} />);
-    expect(screen.getByText(/belongs to an independent railroad/)).toBeInTheDocument();
-    expect(button(/^Buy 2 segments/)).toBeDisabled();
-    expect(plan()).toHaveTextContent('Pittsburgh to Cleveland');
+    expect(document.querySelector('s')).toBeNull();
+    rerender(<Page setup={{ other: { track: [CLEVELAND] } }} />);
+    expect(plan()).toHaveTextContent('Parallel to Ben');
+    expect(document.querySelectorAll('s')).toHaveLength(1);
+    expect(plan()).toHaveTextContent('Was $2K $3K');
+    expect(button('Buy 2 segments for $9K')).toBeEnabled();
   });
-});
 
-test("a plan belongs to one game and player", () => {
-  const { result, rerender } = renderHook(({ code, id }) => useTrackPlan(code, id), { initialProps: { code: 'A', id: '0' } });
-  act(() => result.current.setSegments([PITTSBURGH]));
-  expect(result.current.segments).toEqual([PITTSBURGH]);
-  rerender({ code: 'B', id: '0' });
-  expect(result.current.segments).toEqual([]);
+  test("says when a railroad has taken a segment, and what it cut off, without changing", () => {
+    const { rerender } = openTrack();
+    planCleveland();
+    rerender(<Page setup={{ railroad: [PITTSBURGH] }} />);
+    expect(plan()).toHaveTextContent('Philadelphia to PittsburghNow part of Erie');
+    expect(plan()).toHaveTextContent('Pittsburgh to ClevelandNo longer connects to your track');
+    expect(plan()).toHaveTextContent('Total$2K');
+    expect(button('Buy track')).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Add another destination' })).toBeNull();
+    // Only the Segments that can still be built are drawn as planned.
+    expect([...document.querySelectorAll('[data-planned]')].map((el) => el.getAttribute('data-planned'))).toEqual([CLEVELAND]);
+    // One route, so one link.
+    expect(screen.getAllByRole('button', { name: /^Other routes/ })).toHaveLength(1);
+  });
+
+  test('offers other routes to the same city, which replace the broken one only when added', () => {
+    const { rerender } = openTrack();
+    planCleveland();
+    rerender(<Page setup={{ railroad: [PITTSBURGH] }} />);
+    click('Other routes to Cleveland');
+    expect(screen.getByRole('dialog', { name: 'Routes to Cleveland' })).toBeInTheDocument();
+    click('Back');
+    expect(plan()).toHaveTextContent('Now part of Erie');
+    click('Other routes to Cleveland');
+    fireEvent.click(screen.getByRole('radio', { name: /From New York \$10K/ }));
+    click('Add to plan');
+    expect(plan()).not.toHaveTextContent('Erie');
+    expect(plan()).not.toHaveTextContent('Pittsburgh');
+    expect(button('Buy 1 segment for $10K')).toBeEnabled();
+  });
+
+  test('replacing one broken route keeps the rest of the plan that fits', () => {
+    const { rerender } = openTrack({ me: { upgrades: ['employment-office'] } });
+    click(/^Washington/);
+    click('Add to plan');
+    click('Add another destination');
+    click(/^Pittsburgh/);
+    fireEvent.click(screen.getByRole('radio', { name: /^From Philadelphia \$6K/ }));
+    click('Add to plan');
+    rerender(<Page setup={{ me: { upgrades: ['employment-office'] }, railroad: [PITTSBURGH] }} />);
+    expect(plan()).toHaveTextContent('Now part of Erie');
+    click('Other routes to Pittsburgh');
+    click('Add to plan');
+    expect(plan()).toHaveTextContent('Philadelphia to Washington');
+    expect(plan()).not.toHaveTextContent('Erie');
+    expect(button(/^Buy \d segments/)).toBeEnabled();
+  });
+
+  test('Actions says when the plan needs a change', () => {
+    const { rerender } = openTrack();
+    planCleveland();
+    rerender(<Page setup={{}} open={false} />);
+    rerender(<Page setup={{ railroad: [PITTSBURGH] }} />);
+    expect(button(/^Buy track/)).toHaveTextContent('Your plan needs a change');
+  });
 });

@@ -1,7 +1,7 @@
 import React from "react";
 import type { GameState, PlayerProps } from "../stores/gameStore";
 import type { Moves } from "../stores/moves";
-import type { TrackPlan } from "../hooks/useTrackPlan";
+import type { PlannedSegment, TrackPlan } from "../hooks/useTrackPlan";
 import type { Contract } from "../Contract";
 import { cities, routes } from "../data";
 import {
@@ -27,7 +27,22 @@ const ROUTES_SHOWN = 5;
 export const segmentCount = (count: number): string => `${count} ${count === 1 ? "segment" : "segments"}`;
 const routeCount = (count: number): string => `${count} ${count === 1 ? "route" : "routes"}`;
 const cityName = (city: string): string => cities.get(city)?.label ?? city;
-const keysOf = (route: RouteOption): string[] => route.segments.map((s) => s.key);
+const keysOf = (segments: readonly { key: string }[]): string[] => segments.map((s) => s.key);
+
+interface CheckedPlan {
+  /** Segments that can be built, in an order they can be. */
+  ordered: string[];
+  /** Segments an independent railroad has taken since. */
+  taken: string[];
+  /** Segments that no longer connect to the player's track. */
+  stranded: string[];
+}
+
+/** Compares planned Segments with the board, which others change while the plan waits. */
+function checkPlan(state: BuildState, planned: readonly string[]): CheckedPlan {
+  const taken = planned.filter((key) => state.railroadTrack.has(key));
+  return { taken, ...buildOrder(state, planned.filter((key) => !taken.includes(key))) };
+}
 
 export interface BuyTrackSheetProps {
   G: GameState;
@@ -37,16 +52,22 @@ export interface BuyTrackSheetProps {
   state: BuildState;
   moves: Moves;
   plan: TrackPlan;
+  /** Whether it's the player's turn. Off turn they can plan, but not buy. */
+  canAct: boolean;
   onBack?: () => void;
   onClose: () => void;
 }
 
-type Step = { name: "destination" } | { name: "route"; city: string } | { name: "plan" };
+type Step =
+  | { name: "destination" }
+  /** `replacing`: the route takes the place of what's planned to that city, which no longer works. */
+  | { name: "route"; city: string; replacing?: boolean }
+  | { name: "plan" };
 
 /**
  * Buy track, destination first (docs/TRACK_BUYING_PLAN.md): choose a city, choose a route to it,
  * then review the plan and buy it. The plan outlives the sheet; it opens on the plan if there is
- * one.
+ * one. When others' moves break a plan, it says so and offers other routes; it never changes itself.
  */
 export function BuyTrackSheet({
   G,
@@ -55,42 +76,55 @@ export function BuyTrackSheet({
   state,
   moves,
   plan,
+  canAct,
   onBack,
   onClose,
 }: BuyTrackSheetProps): React.ReactElement {
-  const planned = plan.segments;
+  const planned = React.useMemo(() => keysOf(plan.segments), [plan.segments]);
   const [step, setStep] = React.useState<Step>({ name: planned.length > 0 ? "plan" : "destination" });
   const [zoomedOut, setZoomedOut] = React.useState(false);
   const contracts = G.contracts.filter((c) => c.playerID === playerID && !c.fulfilled);
-  const plannedCost = planned.reduce((sum, key) => sum + priceSegment(state, key).cost, 0);
+  const cashAfter = (keys: readonly string[]) =>
+    player.cash - keys.reduce((sum, key) => sum + priceSegment(state, key).cost, 0);
 
-  const addRoute = (route: RouteOption) => {
-    plan.setSegments([...planned, ...keysOf(route)]);
+  /** Adds a route to `kept`, then whatever else was planned that there's still room for. */
+  const addRoute = (city: string, route: RouteOption, kept: readonly string[]) => {
+    const added = route.segments.map((s): PlannedSegment => ({ key: s.key, price: s.cost, destination: city }));
+    const others = plan.segments.filter((s) => s.destination !== city && !keysOf(added).includes(s.key));
+    const before = plan.segments.filter((s) => kept.includes(s.key));
+    plan.setSegments([...before, ...added, ...others.filter((s) => !before.includes(s))].slice(0, state.limit));
     setStep({ name: "plan" });
   };
-  const map = (extra: readonly string[]) => (
+  const map = (kept: readonly string[], extra: readonly string[]) => (
     <TrackMap
       G={G}
       playerID={playerID}
-      planned={[...planned, ...extra]}
-      focus={extra.length > 0 ? extra : planned}
+      planned={[...kept.filter((key) => !state.railroadTrack.has(key)), ...extra]}
+      focus={extra.length > 0 ? extra : kept}
       contracts={contracts}
       zoomedOut={zoomedOut}
       onToggleZoom={() => setZoomedOut((out: boolean) => !out)}
     />
   );
-  const shared = { state, planned, cash: player.cash - plannedCost, onClose };
 
   // Each step has its own key, so it opens as a new sheet and takes focus.
   if (step.name === "route") {
+    const { city, replacing } = step;
+    // Another route is worked out from the rest of the plan that can still be built.
+    const kept = replacing
+      ? checkPlan(state, keysOf(plan.segments.filter((s) => s.destination !== city))).ordered
+      : planned;
     return (
       <RouteStep
-        key={`route-${step.city}`}
-        {...shared}
-        city={step.city}
-        map={map}
-        onAdd={addRoute}
-        onBack={() => setStep({ name: "destination" })}
+        key={`route-${city}`}
+        state={state}
+        planned={kept}
+        cash={cashAfter(kept)}
+        city={city}
+        map={(route) => map(kept, route)}
+        onAdd={(route) => addRoute(city, route, kept)}
+        onBack={() => setStep({ name: replacing ? "plan" : "destination" })}
+        onClose={onClose}
       />
     );
   }
@@ -104,8 +138,10 @@ export function BuyTrackSheet({
         state={state}
         moves={moves}
         plan={plan}
-        map={map([])}
+        canAct={canAct}
+        map={map(planned, [])}
         onAddDestination={() => setStep({ name: "destination" })}
+        onOtherRoutes={(city) => setStep({ name: "route", city, replacing: true })}
         onBack={onBack}
         onClose={onClose}
       />
@@ -114,15 +150,18 @@ export function BuyTrackSheet({
   return (
     <DestinationStep
       key="destination"
-      {...shared}
+      state={state}
+      planned={planned}
+      cash={cashAfter(planned)}
       contracts={contracts}
       onChoose={(city) => {
         const options = routesTo(state, city, planned);
         // One way there: nothing to choose.
-        if (options.length === 1) addRoute(options[0]);
+        if (options.length === 1) addRoute(city, options[0], planned);
         else setStep({ name: "route", city });
       }}
       onBack={planned.length > 0 ? () => setStep({ name: "plan" }) : onBack}
+      onClose={onClose}
     />
   );
 }
@@ -214,7 +253,7 @@ function RouteStep({
   const options: RouteOption[] = React.useMemo(() => routesTo(state, city, planned), [state, city, planned]);
   const [chosenKey, setChosenKey] = React.useState<string | null>(null);
   const [showAll, setShowAll] = React.useState(false);
-  const idOf = (route: RouteOption) => keysOf(route).join("|");
+  const idOf = (route: RouteOption) => keysOf(route.segments).join("|");
   // By its Segments, not its place in the list, which can change while others play.
   const chosen = options.find((o) => idOf(o) === chosenKey) ?? options[0];
   const shown = showAll ? options : options.filter((o, i) => i < ROUTES_SHOWN || o === chosen);
@@ -226,7 +265,7 @@ function RouteStep({
         <p className="sheet__note">There’s no longer a route you can build to {cityName(city)}.</p>
       ) : (
         <>
-          {map(keysOf(chosen))}
+          {map(keysOf(chosen.segments))}
           <div className="sheet__options" role="radiogroup" aria-label={`Route to ${cityName(city)}`}>
             {shown.map((o) => (
               <RadioOption key={idOf(o)} name="buyTrackRoute" checked={o === chosen} onSelect={() => setChosenKey(idOf(o))}>
@@ -266,21 +305,27 @@ function PlanStep({
   state,
   moves,
   plan,
+  canAct,
   map,
   onAddDestination,
+  onOtherRoutes,
   onBack,
   onClose,
-}: Omit<BuyTrackSheetProps, "onBack"> & {
+}: BuyTrackSheetProps & {
   map: React.ReactElement;
   onAddDestination: () => void;
-  onBack?: () => void;
+  onOtherRoutes: (city: string) => void;
 }): React.ReactElement {
   const boxRef = React.useRef<HTMLDivElement>(null);
-  const planned = plan.segments;
-  const { ordered, stranded } = buildOrder(state, planned);
+  const planned = keysOf(plan.segments);
+  const { ordered, taken, stranded } = checkPlan(state, planned);
+  const broken = taken.length + stranded.length > 0;
   const purchase = trackPurchase(state, planned);
-  const lines = [...ordered, ...stranded].map((key) => priceSegment(state, key));
-  const total = lines.reduce((sum, line) => sum + line.cost, 0);
+  const lines = [...ordered, ...taken, ...stranded].map((key) => ({
+    ...plan.segments.find((s) => s.key === key)!,
+    ...priceSegment(state, key),
+  }));
+  const total = lines.reduce((sum, line) => sum + (taken.includes(line.key) ? 0 : line.cost), 0);
   const short = total > player.cash;
 
   // Name each Segment outward from the network, the way it's built.
@@ -290,20 +335,29 @@ function PlanStep({
     const [from, to] = reached.has(a) || !reached.has(b) ? [a, b] : [b, a];
     reached.add(a).add(b);
     const neighbors = G.players.filter(([id, p]) => id !== playerID && p.track?.includes(line.key)).map(([, p]) => p.name);
+    const railroad = Object.values(G.independentRailroads).find((r) => r.routes.some(({ key }) => key === line.key));
+    const problem = railroad
+      ? `Now part of ${railroad.name}`
+      : stranded.includes(line.key)
+        ? "No longer connects to your track"
+        : null;
     const notes = [
       routes.get(line.key)?.mountainous && "Mountain",
       line.parallel && `Parallel to ${neighbors.join(" and ")}`,
       line.hub && `Hub, ${formatMoney(HUB_DISCOUNT)} off`,
     ].filter(Boolean);
-    return { ...line, name: `${cityName(from)} to ${cityName(to)}`, notes: notes.join(" · ") };
+    return { ...line, name: `${cityName(from)} to ${cityName(to)}`, notes: notes.join(" · "), problem };
   });
+  // Two Segments of one broken route share a link to the others.
+  const offersRoutes = (line: (typeof named)[number]) =>
+    line.problem !== null && named.find((other) => other.problem && other.destination === line.destination) === line;
 
   /** Takes a Segment out, along with any that only connected through it. */
   const remove = (key: string) => {
     boxRef.current?.focus(); // The button pressed is about to go
-    const rest = planned.filter((k) => k !== key);
-    const cutOff = buildOrder(state, rest).stranded.filter((k) => !stranded.includes(k));
-    plan.setSegments(rest.filter((k) => !cutOff.includes(k)));
+    const rest = plan.segments.filter((s) => s.key !== key);
+    const cutOff = checkPlan(state, keysOf(rest)).stranded.filter((k) => !stranded.includes(k));
+    plan.setSegments(rest.filter((s) => !cutOff.includes(s.key)));
   };
 
   return (
@@ -314,9 +368,23 @@ function PlanStep({
           <div key={line.key} className="buyTrack__line">
             <span className="buyTrack__segment">
               {line.name}
-              {line.notes && <span className="sheet__label">{line.notes}</span>}
+              {line.notes && !line.problem && <span className="sheet__label">{line.notes}</span>}
+              {line.problem && <span className="sheet__warning">{line.problem}</span>}
+              {offersRoutes(line) && (
+                <button type="button" className="plainButton buyTrack__link" onClick={() => onOtherRoutes(line.destination)}>
+                  Other routes to {cityName(line.destination)}
+                </button>
+              )}
             </span>
-            <span>{formatMoney(line.cost)}</span>
+            <span className="buyTrack__price">
+              {(taken.includes(line.key) || line.cost > line.price) && (
+                <s className="buyTrack__was">
+                  <span className="visuallyHidden">Was </span>
+                  {formatMoney(line.price)}
+                </s>
+              )}{" "}
+              {!taken.includes(line.key) && formatMoney(line.cost)}
+            </span>
             <button
               type="button"
               className="plainButton sheet__iconButton buyTrack__remove"
@@ -344,22 +412,24 @@ function PlanStep({
           Add another destination
         </button>
       )}
-      {!purchase.ok ? (
-        <p className="sheet__warning">{purchase.reason}.</p>
-      ) : (
-        short && <ShortOfCash>{formatMoney(total - player.cash)} short. Your plan will wait while you get a loan.</ShortOfCash>
+      {/* Broken Segments say so on their own lines. */}
+      {!purchase.ok && (!broken || planned.length > state.limit) && <p className="sheet__warning">{purchase.reason}.</p>}
+      {purchase.ok && short && (
+        <ShortOfCash>
+          {formatMoney(total - player.cash)} short.{canAct && " Your plan will wait while you get a loan."}
+        </ShortOfCash>
       )}
+      {!canAct && <p className="sheet__note">Your plan will wait until your turn.</p>}
       <button
         type="button"
         className="button sheet__primary"
-        disabled={!purchase.ok || short}
+        disabled={!canAct || !purchase.ok || short}
         onClick={() => {
-          if (!moves.buyTrack([...planned])) return;
-          plan.setSegments([]);
-          onClose();
+          // Once they're the player's, the Segments leave the plan by themselves (useTrackPlan).
+          if (moves.buyTrack(planned)) onClose();
         }}
       >
-        Buy {segmentCount(planned.length)} for {formatMoney(total)}
+        {purchase.ok ? `Buy ${segmentCount(planned.length)} for ${formatMoney(total)}` : "Buy track"}
       </button>
       <button type="button" className="plainButton buyTrack__link" onClick={() => plan.setSegments([])}>
         Discard plan

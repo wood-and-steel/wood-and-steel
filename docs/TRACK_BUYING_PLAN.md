@@ -69,8 +69,6 @@ Adding a move makes two bot tests fail on purpose. `buyTrack` needs a line in `s
 
 ## The saved plan: `src/hooks/useTrackPlan.ts` (new)
 
-Stage 2 added this hook holding the plan in memory, in `Board.tsx`. Until stage 3, reloading loses the plan, Undo doesn't bring back a bought one, and a plan the board has changed under shows one reason it can't be bought instead of the messages below.
-
 Saved in `localStorage` per game and player, following `useRoundReport.ts`, and working without storage. It can't go in `G`: a player planning off turn would overwrite the current player's moves, and Undo would wipe the plan.
 
 It stores the segments, the price of each when added, and the destination each was for. Each time `G` changes, the plan is compared with the board:
@@ -78,11 +76,13 @@ It stores the segments, the price of each when added, and the destination each w
 | What changed | What the plan shows |
 |---|---|
 | Another player built on a planned segment | The old price crossed out, and the new one |
-| A railroad took a planned segment | That the segment is gone, with a link to other routes to the same city |
+| A railroad took a planned segment | That it's now part of that railroad, with a link to other routes to the same city |
 | The player already has the segment (they acquired a railroad) | Nothing; the segment leaves the plan |
 | A planned segment no longer connects | That it no longer connects, with the same link |
 
-After a purchase, the hook remembers the segments until the turn ends. If the player presses Undo and has no newer plan, they come back as the plan.
+Other routes replace what was planned to that city only when the player adds one. The rest of the plan stays, as far as the purchase has room.
+
+Segments the player owns are hidden from the plan rather than deleted. So a plan disappears when it's bought, and comes back if the player presses Undo and has no newer plan. When the turn ends, the hook forgets them.
 
 ## Screens
 
@@ -105,7 +105,7 @@ Each stage leaves the app working and its tests passing.
    - Test: every refusal in `buyTrack`; prices for parallel, mountain and Hub segments; Undo; saves with and without `track`; railroads never growing onto a player's segment.
 2. **Buy track sheet.** *(Built 2026-12-25 on the same branch.)* The three steps and the map, with the plan held in memory.
    - Test: each step; short of cash; joining two of your own cities; older games still get the typed amount.
-3. **Saved plan.** `useTrackPlan`, the changed-board messages, and Plan track off turn.
+3. **Saved plan.** *(Built 2026-12-25 on the same branch.)* `useTrackPlan`, the changed-board messages, and Plan track off turn.
    - Test: reload, loan, Undo, End Turn, two games on one device, blocked storage, and each row of the table above.
 4. **Playtest corrections.** Add or remove a player's segments in the playtest edit dialog.
 

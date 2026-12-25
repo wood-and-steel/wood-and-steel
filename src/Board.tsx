@@ -49,7 +49,7 @@ export function WoodAndSteelState({
     React.useState(false);
   // Opened from Actions' "Discard and draw new contract": picking an offer replaces the private contract.
   const [replacePrivateContract, setReplacePrivateContract] = React.useState(false);
-  const [openSheet, setOpenSheet] = React.useState<'actions' | 'buyEngine' | 'discard' | null>(null);
+  const [openSheet, setOpenSheet] = React.useState<'actions' | 'buyEngine' | 'planTrack' | 'discard' | null>(null);
   // Loans opens from the money strip over whatever sheet is open,
   // so it has its own state and the sheet underneath keeps its place.
   const [isLoansOpen, setIsLoansOpen] = React.useState(false);
@@ -92,7 +92,10 @@ export function WoodAndSteelState({
   // In setup the start-of-game report opens on every device, before the starting cities sheet.
   const report = currentPhase === 'setup' ? setupReport(G) : currentPhase === 'play' ? G.roundReport : undefined;
   const roundReport = useRoundReport(report, gameManager?.currentGameCode ?? '');
-  const trackPlan = useTrackPlan(gameManager?.currentGameCode ?? '', playerID ?? '');
+  // Identifies a turn, by play-order position too: a player who goes first next round after
+  // ending the round has two turns in a row and stays the current player.
+  const turnKey = `${ctx.turn}:${ctx.playOrderPos}`;
+  const trackPlan = useTrackPlan(gameManager?.currentGameCode ?? '', playerID ?? '', myProps?.track, turnKey);
   // The report opens over Loans by itself. Close Loans then, or the money strip would close it out
   // of sight. Opening Loans over an open report still works.
   React.useEffect(() => {
@@ -117,12 +120,10 @@ export function WoodAndSteelState({
   // Turn sheets belong to this turn: when it ends (here or on another device), forget them so
   // they don't reappear on the player's next turn. A contract's sheet (delivery receipt, claim)
   // can be open off turn too, so it stays open across turns; its button follows the turn. So does
-  // Buy engine opened from an engine's name.
-  // A turn is identified by turn and play-order position too: a player who goes first next round
-  // after ending the round has two turns in a row and stays the current player.
-  const turnKey = `${ctx.turn}:${ctx.playOrderPos}`;
+  // Buy engine opened from an engine's name, and Buy track opened from Plan track, so a plan in
+  // progress isn't interrupted when the player's turn starts.
   React.useEffect(() => {
-    setOpenSheet((sheet: typeof openSheet) => (sheet === 'buyEngine' ? sheet : null));
+    setOpenSheet((sheet: typeof openSheet) => (sheet === 'buyEngine' || sheet === 'planTrack' ? sheet : null));
     // New contracts go to the current player, so offers from a finished turn must not be picked.
     setIsPrivateContractModalOpen(false);
     setReplacePrivateContract(false);
@@ -233,6 +234,7 @@ export function WoodAndSteelState({
             startingContractExists={startingContractExists}
             currentPhase={currentPhase}
             onOpenActions={() => setOpenSheet('actions')}
+            onPlanTrack={myProps?.track ? () => setOpenSheet('planTrack') : undefined}
             onOpenPlayer={setViewPlayerId}
             onOpenRoundReport={G.roundReport ? roundReport.open : undefined}
             roundReportUnseen={roundReport.unseen}
@@ -293,11 +295,13 @@ export function WoodAndSteelState({
               onClose={() => setClaimContractId(null)}
             />
           )}
-          {/* Buy engine also opens off turn, to look; its Buy button is disabled until the player's turn. */}
-          {((openSheet === 'actions' && isMyTurn) || (openSheet === 'buyEngine' && currentPhase === 'play')) &&
+          {/* Buy engine and Buy track also open off turn, to look and to plan; their Buy buttons are
+              disabled until the player's turn. */}
+          {((openSheet === 'actions' && isMyTurn) ||
+            ((openSheet === 'buyEngine' || openSheet === 'planTrack') && currentPhase === 'play')) &&
             myProps && playerID && (
             <ActionsSheet
-              initialView={openSheet === 'buyEngine' ? 'engine' : 'menu'}
+              initialView={openSheet === 'buyEngine' ? 'engine' : openSheet === 'planTrack' ? 'track' : 'menu'}
               canAct={isMyTurn}
               G={G}
               playerID={playerID}

@@ -5,7 +5,7 @@ import type { TrackPlan } from "../hooks/useTrackPlan";
 import { upgradeRefusal } from "../stores/gameActions";
 import { enginePurchaseOptions, monopolizableCommodities } from "../rules/engines";
 import { formatCommodity, getEngineType, type EngineSlot } from "../rules/playerBoard";
-import { buildStateFor, priceSegment } from "../rules/network";
+import { buildStateFor, trackPurchase } from "../rules/network";
 import { indiePricePerRoute } from "../rules/railroads";
 import { MONOPOLY_TIES, UPGRADE_KEYS, UPGRADE_NAMES, UPGRADE_PRICES, type UpgradeKey } from "../rules/rulesData";
 import { cities, commodities } from "../data";
@@ -56,7 +56,8 @@ export interface ActionsSheetProps {
   initialView?: ActionsView;
   /**
    * Whether it's the player's turn. Off turn only Buy engine opens (from an engine's name), to be
-   * looked at with its Buy button disabled, as with a contract off turn. True by default.
+   * looked at, and Buy track (from Plan track), to plan. Their Buy buttons are disabled, as with a
+   * contract off turn. True by default.
    */
   canAct?: boolean;
   onClose: () => void;
@@ -86,6 +87,9 @@ export function ActionsSheet({
     [G.players, G.independentRailroads, playerID]
   );
 
+  const planned = trackPlan.segments.map((s) => s.key);
+  const plannedPurchase = buildState && planned.length > 0 ? trackPurchase(buildState, planned) : null;
+
   if (view === "engine") {
     // Opened straight from an engine's name, it's its own sheet, with no Actions menu to go back to.
     const onBack = initialView === "engine" ? undefined : back;
@@ -109,6 +113,8 @@ export function ActionsSheet({
     );
   }
   if (view === "track") {
+    // Plan track opens it straight, off turn.
+    const onBack = initialView === "track" ? undefined : back;
     if (!buildState) return <PayForTrackView player={player} moves={moves} onBack={back} onClose={onClose} />;
     return (
       <BuyTrackSheet
@@ -118,7 +124,8 @@ export function ActionsSheet({
         state={buildState}
         moves={moves}
         plan={trackPlan}
-        onBack={back}
+        canAct={canAct}
+        onBack={onBack}
         onClose={onClose}
       />
     );
@@ -148,11 +155,11 @@ export function ActionsSheet({
           <span className="sheet__label">
             {!buildState
               ? "Enter what you spent"
-              : trackPlan.segments.length > 0
-                ? `Your plan: ${segmentCount(trackPlan.segments.length)}, ${formatMoney(
-                    trackPlan.segments.reduce((sum, key) => sum + priceSegment(buildState, key).cost, 0)
-                  )}`
-                : `Up to ${segmentCount(buildState.limit)}`}
+              : !plannedPurchase
+                ? `Up to ${segmentCount(buildState.limit)}`
+                : plannedPurchase.ok
+                  ? `Your plan: ${segmentCount(planned.length)}, ${formatMoney(plannedPurchase.total)}`
+                  : "Your plan needs a change"}
           </span>
         </ListRow>
         <ListRow title="Buy upgrade" onSelect={() => setView("upgrade")}>
