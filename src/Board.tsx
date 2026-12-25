@@ -52,7 +52,7 @@ export function WoodAndSteelState({
   // Loans opens from the money strip over whatever sheet is open,
   // so it has its own state and the sheet underneath keeps its place.
   const [isLoansOpen, setIsLoansOpen] = React.useState(false);
-  const openLoans = React.useCallback(() => setIsLoansOpen(true), []);
+  const toggleLoans = React.useCallback(() => setIsLoansOpen((open: boolean) => !open), []);
   const [receiptContractId, setReceiptContractId] = React.useState<string | null>(null);
   const [claimContractId, setClaimContractId] = React.useState<string | null>(null);
   const [viewPlayerId, setViewPlayerId] = React.useState<string | null>(null);
@@ -91,6 +91,11 @@ export function WoodAndSteelState({
   // In setup the start-of-game report opens on every device, before the starting cities sheet.
   const report = currentPhase === 'setup' ? setupReport(G) : currentPhase === 'play' ? G.roundReport : undefined;
   const roundReport = useRoundReport(report, gameManager?.currentGameCode ?? '');
+  // The report opens over Loans by itself. Close Loans then, or the money strip would close it out
+  // of sight. Opening Loans over an open report still works.
+  React.useEffect(() => {
+    if (roundReport.isOpen) setIsLoansOpen(false);
+  }, [roundReport.isOpen]);
   // Nobody has a turn once the game has ended.
   const isMyTurn = !isGameEnd && playerID === ctx.currentPlayer;
   // The tab says whose turn it is, for a player who switched away to wait.
@@ -210,13 +215,12 @@ export function WoodAndSteelState({
               }}
             />
           )}
-          {myProps && playerID && (
+          {myProps && (
             <MoneyStrip
               player={myProps}
-              playerID={playerID}
-              isCurrentTurn={isMyTurn}
               showMoney={currentPhase === 'play'}
-              onOpenLoans={openLoans}
+              isLoansOpen={isLoansOpen}
+              onToggleLoans={toggleLoans}
             />
           )}
           <GameAnnouncer G={G} ctx={ctx} playerID={playerID} />

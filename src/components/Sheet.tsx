@@ -1,18 +1,21 @@
 import React from "react";
 import ReactDOM from "react-dom";
 import { formatMoney } from "../utils/money";
-import { useSwipeDownToClose } from "./useSwipeDownToClose";
+import { useSwipeToClose, type SheetEdge } from "./useSwipeToClose";
 
 export interface SheetProps {
   title: React.ReactNode;
   /**
-   * Closes the sheet on the Close button, a backdrop click, Escape, or (on phones) a swipe down.
+   * Closes the sheet on the Close button, a backdrop click, Escape, or (on phones) a swipe
+   * toward the edge it opened from.
    * Omit it for a sheet that closes only by answering it (who reached the West Coast first): no
    * Close button, and none of the others closes it.
    */
   onClose?: () => void;
   /** Shown left of the title, e.g. a Back button inside a multi-step sheet. */
   onBack?: () => void;
+  /** The screen edge it slides in from on phones. From the top, it opens just under the money strip. */
+  edge?: SheetEdge;
   children: React.ReactNode;
 }
 
@@ -75,26 +78,26 @@ let opener: HTMLElement | null = null;
 
 /**
  * A dialog over the game for one task (loans, actions, a delivery). Closes on the Close
- * button, a backdrop click, Escape, or a swipe down on phones, unless it has no onClose. Rendered into document.body: the game page is one big
+ * button, a backdrop click, Escape, or a swipe back to its edge on phones, unless it has no onClose. Rendered into document.body: the game page is one big
  * form, and pressing Enter in a field inside it would submit the form with its first submit
  * button (+M or End Turn). Focus moves into the sheet when it opens, Tab stays inside it (plus
- * the money strip's Loans button), everything else behind it is inert, and focus returns to
+ * the money strip, which opens Loans), everything else behind it is inert, and focus returns to
  * whatever opened it when it closes, so the game behind can't be changed while it's open.
  *
  * Sheets stack: one opened over another (Loans, from the money strip) covers it, Escape closes
  * only the top one, and closing it puts focus back where it was in the sheet underneath.
  */
-export function Sheet({ title, onClose, onBack, children }: SheetProps): React.ReactElement {
+export function Sheet({ title, onClose, onBack, edge = "bottom", children }: SheetProps): React.ReactElement {
   const titleId = React.useId();
   const dialogRef = React.useRef<HTMLDivElement>(null);
   const contentRef = React.useRef<HTMLDivElement>(null);
   const self = React.useRef<OpenSheet>({ dialog: null, content: null, lastFocus: null });
   const onCloseRef = React.useRef(onClose);
   onCloseRef.current = onClose;
-  useSwipeDownToClose(contentRef, onClose);
+  useSwipeToClose(contentRef, onClose, edge);
 
   React.useEffect(() => {
-    // On the document, so Tab works from the money strip's Loans button too. Capture phase, and
+    // On the document, so Tab works from the money strip too. Capture phase, and
     // stop there, so Escape closes only the top sheet and not a dialog underneath.
     const onKeyDown = (event: KeyboardEvent) => {
       if (openSheets[openSheets.length - 1] !== self.current) return;
@@ -143,7 +146,7 @@ export function Sheet({ title, onClose, onBack, children }: SheetProps): React.R
 
   return ReactDOM.createPortal(
     <div
-      className="modal modal--sheet"
+      className={`modal modal--sheet${edge === "top" ? " modal--sheetTop" : ""}`}
       ref={dialogRef}
       role="dialog"
       aria-labelledby={titleId}
@@ -187,7 +190,7 @@ export function Sheet({ title, onClose, onBack, children }: SheetProps): React.R
 
 /**
  * Tab and Shift+Tab cycle through the sheet's own controls, then the controls in the regions
- * outside it that stay reachable (the money strip's Loans button), then back to the sheet's
+ * outside it that stay reachable (the money strip), then back to the sheet's
  * first control. A radio group is one stop, as natively: its focused, checked or first option;
  * arrow keys move within it. Controls hidden with `visibility: hidden` (the Exchange picker's
  * map icons until their commodity is selected, hovered or focused) can't take focus, so they
