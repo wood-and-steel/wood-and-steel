@@ -56,11 +56,6 @@
   transition: transform 0.2s ease-out;
 }
 
-/* Pulling down on a sheet that doesn't scroll reaches the page: keep it from refreshing the app */
-:root:has(.modal--sheet) {
-  overscroll-behavior-y: contain;
-}
-
 /* A sheet from the top (Loans): it slides out from under the money strip and hangs below it. */
 .modal--sheetTop {
   align-items: flex-start;
