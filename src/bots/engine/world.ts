@@ -62,7 +62,7 @@ export interface BotWorld {
   contracts: Contract[];
   players: [string, PlayerProps][];
   independentRailroads: GameState['independentRailroads'];
-  /** Whole board (every player), so costs and competition can be judged. */
+  /** Whole board (every player), so costs and competition can be judged. Its track comes from G. */
   board: BoardState;
   bot: BotView;
   turnState: TurnState;
@@ -82,9 +82,41 @@ export interface BuildWorldInput {
   turnState?: TurnState;
 }
 
+/**
+ * Put each player's track from G on the bot's copy of the board, so bots see the same network and
+ * pay the same prices as the buyTrack move, whatever has been drawn on the board. Players in games
+ * that don't record track keep what the board shows.
+ */
+function applyRecordedTrack(board: BoardState, G: GameState): void {
+  // Railroads acquired since the board last looked: their track came with them and wasn't built.
+  const acquired = new Set(
+    Object.entries(board.seenIndependentRailroads)
+      .filter(([name]) => !(name in (G.independentRailroads ?? {})))
+      .flatMap(([, keys]) => keys)
+  );
+  for (const [id, { track }] of G.players ?? []) {
+    if (!track) continue;
+    for (const [key, owners] of Object.entries(board.track)) {
+      if (!owners.includes(id) || track.includes(key)) continue;
+      const others = owners.filter((owner) => owner !== id);
+      if (others.length > 0) board.track[key] = others;
+      else delete board.track[key];
+    }
+    for (const key of track) {
+      const owners = board.track[key] ?? [];
+      if (owners.includes(id)) continue;
+      board.track[key] = [...owners, id];
+      if (acquired.has(key)) {
+        board.acquiredTrack = { ...board.acquiredTrack, [key]: [...(board.acquiredTrack?.[key] ?? []), id] };
+      }
+    }
+  }
+}
+
 export function buildWorld({ G, ctx, board, bot, playerID, turnState }: BuildWorldInput): BotWorld {
   const boardState = board == null ? seedBoardState(G, { ...ctx, phase: 'play' }) : normalizeBoardState(board);
-  // Engine types, cargo and upgrades live in G; the board keeps only positions and track.
+  // Track, engine types, cargo and upgrades live in G; the board keeps only positions.
+  applyRecordedTrack(boardState, G);
   for (const [id, p] of G.players ?? []) {
     boardState.engineTypes[id] = [p.engines[0], p.engines[1]];
     boardState.cargo[id] = [p.cargo[0], p.cargo[1]];

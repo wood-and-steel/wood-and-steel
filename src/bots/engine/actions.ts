@@ -104,6 +104,8 @@ export type GameMove =
   | { name: 'endTurn'; args: [] }
   | { name: 'borrow'; args: [number] }
   | { name: 'repay'; args: [number] }
+  | { name: 'buyTrack'; args: [string[]] }
+  /** Instead of buyTrack, in games started before the app recorded track. */
   | { name: 'payForTrack'; args: [number] }
   | { name: 'buyEngine'; args: [EngineSlot, EngineTypeId] }
   | { name: 'buyUpgrade'; args: [UpgradeKey] | [UpgradeKey, string] }
@@ -166,6 +168,13 @@ function setCargoIn(world: BotWorld, slot: EngineSlot, commodity: string | null)
   const pair: [string | null, string | null] = [...cargo(world)];
   pair[slot] = commodity;
   world.board.cargo[world.playerID] = pair;
+}
+
+/** Add Segments to the bot's recorded track, in games that record it. */
+function recordTrack(world: BotWorld, routeKeys: string[]): void {
+  setPlayer(world, (p) => {
+    if (p.track) p.track = [...new Set([...p.track, ...routeKeys])];
+  });
 }
 
 function claimRouteIn(world: BotWorld, routeKey: string): void {
@@ -463,7 +472,12 @@ function checkAndApply(world: BotWorld, action: Action): ApplyResult {
       }
       if (total > world.bot.cash) return fail('not enough cash');
       next.bot.cash -= total;
-      move({ name: 'payForTrack', args: [total] });
+      recordTrack(next, action.routes);
+      move(
+        playerProps(world)?.track
+          ? { name: 'buyTrack', args: [[...action.routes]] }
+          : { name: 'payForTrack', args: [total] }
+      );
       narrate(`built ${list(action.routes.map(routeLabel))} for ${money(total)}`);
       return { ok: true, world: next, effects };
     }
@@ -508,11 +522,18 @@ function checkAndApply(world: BotWorld, action: Action): ApplyResult {
         next.board = claimAcquiredRoute(next.board, key, world.playerID);
         routeCities(key).forEach((c) => addActiveCity(next, c));
       }
+      recordTrack(next, purchase.routes);
       move({ name: 'acquireIndependentRailroad', args: [action.name] });
-      const remaining = Object.fromEntries(
-        Object.entries(next.independentRailroads).map(([n, r]) => [n, r.routes.map((x) => x.key)])
-      );
-      boardOp({ type: 'reconcileIndependentRailroads', railroads: remaining, acquirers: { [action.name]: world.playerID } });
+      const routesByName = (railroads: BotWorld['independentRailroads']) =>
+        Object.fromEntries(Object.entries(railroads).map(([n, r]) => [n, r.routes.map((x) => x.key)]));
+      // The board turns its own copy of the railroad into track, so bring that up to date first:
+      // the railroad may have grown since a board screen was last open.
+      boardOp({ type: 'reconcileIndependentRailroads', railroads: routesByName(world.independentRailroads), acquirers: {} });
+      boardOp({
+        type: 'reconcileIndependentRailroads',
+        railroads: routesByName(next.independentRailroads),
+        acquirers: { [action.name]: world.playerID },
+      });
       narrate(`acquired ${action.name} for ${money(purchase.cost)}`);
       return { ok: true, world: next, effects };
     }

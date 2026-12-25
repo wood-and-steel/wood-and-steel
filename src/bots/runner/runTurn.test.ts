@@ -3,6 +3,7 @@ import { moneyValue, type Contract } from '../../Contract';
 import { normalizeBoardState } from '../../board/boardOps';
 import { useGameStore } from '../../stores/gameStore';
 import { normalizeBotStates } from '../state/botStates';
+import type { Policy } from '../policy';
 import { runBotTurn } from './runTurn';
 import { simplePolicy } from './simplePolicy.testHelper';
 import { setUpHostGame, type HostGame } from './hostGame.testHelper';
@@ -163,6 +164,34 @@ describe('runBotTurn', () => {
     const game = await setUpHostGame({ phase: 'play', contracts: [contract({})], board: { track } });
     await runBotTurn({ playerID: '0', ports: game.ports, policy: simplePolicy, paceMs: 0 });
     expect(last(botRecord(game).log).lines[0]).toMatch(/^Placed 2-4-0 John Bull in /);
+  });
+
+  test('buys track with the move players use, at the parallel price beside another player', async () => {
+    const start = ['Boston-Portland ME'];
+    const game = await setUpHostGame({
+      phase: 'play',
+      contracts: [contract({})],
+      players: {
+        '0': { activeCities: ['Boston', 'Portland ME'], track: start },
+        '1': { activeCities: ['Norfolk', 'Raleigh'], track: ['Norfolk-Raleigh', 'Boston-New York'] },
+      },
+      // Nobody has drawn the other player's Boston – New York on the board.
+      board: { track: { 'Boston-Portland ME': ['0'], 'Norfolk-Raleigh': ['1'] }, engines: { '0': ['Boston', null], '1': [null, null] } },
+    });
+    let built = false;
+    const buildOnce: Policy = () => {
+      if (built) return { action: { type: 'endTurn' } };
+      built = true;
+      return { action: { type: 'buildTrack', routes: ['Boston-New York', 'New York-Philadelphia'] } };
+    };
+    expect(await runBotTurn({ playerID: '0', ports: game.ports, policy: buildOnce, paceMs: 0 })).toBe('done');
+
+    const me = useGameStore.getState().G.players.find(([id]) => id === '0')![1];
+    expect(me.track).toEqual([...start, 'Boston-New York', 'New York-Philadelphia']);
+    // $3,000 + $1,000 parallel, then $2,000.
+    expect(me.cash).toBe(10000 - 6000);
+    expect(last(botRecord(game).log).lines[0]).toMatch(/for \$6,000$/);
+    expect(normalizeBoardState(game.boardAdapter.rows.get(game.code)!.state).track['Boston-New York']).toEqual(['0']);
   });
 
   test('resumes an interrupted action without repeating moves G already shows', async () => {

@@ -59,7 +59,7 @@ The sheet and the move both use `trackPurchase`, so the price shown is the price
 | `generateStartingContract` | Also records the starting segment. |
 | `acquireIndependentRailroad` | Also adds the railroad's segments, skipping any the player already has. |
 | `setPlayerBoard` | Also accepts `track`, for playtest corrections. |
-| `payForTrack` | Unchanged. Older games and bots still use it. |
+| `payForTrack` | Unchanged. Only older games use it, for players and bots. |
 
 Adding a move makes two bot tests fail on purpose. `buyTrack` needs a line in `src/bots/rules/coverage.ts`, then `npm run bots:ack-rules`. Neither changes how bots play.
 
@@ -111,9 +111,9 @@ Each stage leaves the app working and its tests passing.
 
 ## Release
 
-Merging to `main` deploys, so this stays on a branch until bots record their track. A bot's starting segment and railroads would be recorded, because those moves are shared, but not what it builds. Next to a bot's track, players would be charged the normal price instead of the parallel one.
+Merging to `main` deploys, so this waited on a branch until bots recorded their track. Without that, players would be charged the normal price beside a bot's track instead of the parallel one.
 
-The bot change is to call `buyTrack` instead of `payForTrack`, and to read other players' track from `G`. Bots now read it from the board app's copy; if the two differ, a bot could work out a different price from the one the app charges.
+*(Built 2026-12-25 on the same branch.)* Bots buy with `buyTrack` and read everyone's track from `G`, so they work out the price the app charges, whatever has been drawn on the board. In older games they still use `payForTrack` and the board's track. Railroads now also skip what bots have built, so tournament results from before this aren't exactly comparable.
 
 ## Afterward
 
