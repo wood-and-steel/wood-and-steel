@@ -18,6 +18,7 @@ import { StartingCitiesSheet } from './components/StartingCitiesSheet';
 import { GameAnnouncer } from './components/GameAnnouncer';
 import { useRoundReport } from './hooks/useRoundReport';
 import { usePageTitle } from './hooks/usePageTitle';
+import { useTrackPlan } from './hooks/useTrackPlan';
 import { setupReport } from './stores/roundReport';
 import type { Contract } from './Contract';
 import { contractTies } from './utils/ties';
@@ -91,6 +92,7 @@ export function WoodAndSteelState({
   // In setup the start-of-game report opens on every device, before the starting cities sheet.
   const report = currentPhase === 'setup' ? setupReport(G) : currentPhase === 'play' ? G.roundReport : undefined;
   const roundReport = useRoundReport(report, gameManager?.currentGameCode ?? '');
+  const trackPlan = useTrackPlan(gameManager?.currentGameCode ?? '', playerID ?? '');
   // The report opens over Loans by itself. Close Loans then, or the money strip would close it out
   // of sight. Opening Loans over an open report still works.
   React.useEffect(() => {
@@ -301,6 +303,7 @@ export function WoodAndSteelState({
               playerID={playerID}
               player={myProps}
               moves={moves}
+              trackPlan={trackPlan}
               onNewPrivateContract={() => {
                 setReplacePrivateContract(true);
                 setIsPrivateContractModalOpen(true);

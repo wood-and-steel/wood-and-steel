@@ -69,11 +69,29 @@ export interface PricedSegment extends TrackPrice {
   key: string;
 }
 
-function priced(state: BuildState, key: string): PricedSegment {
+/** What one Segment would cost the player now. */
+export function priceSegment(state: BuildState, key: string): PricedSegment {
   return { key, ...trackPrice(key, { parallel: state.othersTrack.has(key), hubCity: state.hubCity }) };
 }
 
 const totalCost = (segments: readonly PricedSegment[]): number => segments.reduce((sum, s) => sum + s.cost, 0);
+
+/**
+ * Puts Segments in an order they can be built, each touching the network or one before it.
+ * `stranded` are those that don't connect however they're ordered.
+ */
+export function buildOrder(state: BuildState, keys: readonly string[]): { ordered: string[]; stranded: string[] } {
+  const connected = networkCities(state.track);
+  const ordered: string[] = [];
+  let stranded = [...keys];
+  for (;;) {
+    const next = stranded.find((key) => routes.get(key)?.cities.some((city) => connected.has(city)));
+    if (next === undefined) return { ordered, stranded };
+    ordered.push(next);
+    stranded = stranded.filter((key) => key !== next);
+    routes.get(next)?.cities.forEach((city) => connected.add(city));
+  }
+}
 
 export type TrackPurchaseResult =
   | {
@@ -96,17 +114,9 @@ export function trackPurchase(state: BuildState, keys: readonly string[]): Track
     if (state.railroadTrack.has(key)) return refuse(`${key} belongs to an independent railroad`);
   }
 
-  const connected = networkCities(state.track);
-  const ordered: string[] = [];
-  let waiting = [...keys];
-  while (waiting.length > 0) {
-    const next = waiting.find((key) => routes.get(key)!.cities.some((city) => connected.has(city)));
-    if (next === undefined) return refuse(`${waiting[0]} doesn't connect to your track`);
-    ordered.push(next);
-    waiting = waiting.filter((key) => key !== next);
-    routes.get(next)!.cities.forEach((city) => connected.add(city));
-  }
-  const segments = ordered.map((key) => priced(state, key));
+  const { ordered, stranded } = buildOrder(state, keys);
+  if (stranded.length > 0) return refuse(`${stranded[0]} doesn't connect to your track`);
+  const segments = ordered.map((key) => priceSegment(state, key));
   return { ok: true, segments, total: totalCost(segments) };
 }
 
@@ -139,7 +149,7 @@ export function routesTo(state: BuildState, city: string, planned: readonly stri
       if (taken.has(key) || state.railroadTrack.has(key)) continue;
       const next = routes.get(key)?.cities.find((c) => c !== at);
       if (next === undefined || visited.includes(next)) continue;
-      const segments = [priced(state, key), ...path];
+      const segments = [priceSegment(state, key), ...path];
       if (network.has(next)) found.push({ from: next, via: visited.slice(0, -1), segments, cost: totalCost(segments) });
       else search(next, segments, [next, ...visited], left - 1);
     }

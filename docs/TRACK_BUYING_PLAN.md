@@ -46,6 +46,7 @@ Pure functions, with no stores or React, next to `trackPrice` in `track.ts`:
 - `buildLimit(upgrades)`: 2 or 3, from the constants in `rulesData.ts`.
 - `routesTo(city, …)`: every way to reach a city within the segments left, with prices. Segments can't be the player's own, already planned, or an independent railroad's. A route stops at the first network city it meets. Cheapest first; for a city already in the network, direct segments come before detours.
 - `destinations(…)`: the reachable cities, with distance, lowest price and number of routes.
+- `buildOrder(…)`: puts segments in an order they can be built, and says which don't connect.
 - `trackPurchase(…)`: checks a set of segments and prices it. Returns the segments in an order they can be built, each one's price, and the total, or the reason it's refused.
 
 The sheet and the move both use `trackPurchase`, so the price shown is the price charged.
@@ -67,6 +68,8 @@ Adding a move makes two bot tests fail on purpose. `buyTrack` needs a line in `s
 `growIndependentRailroads` (`src/independentRailroads.ts`) leaves every player's `track` out of the segments it passes to `growthCandidates`. The occupancy figures that set how much railroads grow still use the unfiltered set, so the growth odds don't change.
 
 ## The saved plan: `src/hooks/useTrackPlan.ts` (new)
+
+Stage 2 added this hook holding the plan in memory, in `Board.tsx`. Until stage 3, reloading loses the plan, Undo doesn't bring back a bought one, and a plan the board has changed under shows one reason it can't be bought instead of the messages below.
 
 Saved in `localStorage` per game and player, following `useRoundReport.ts`, and working without storage. It can't go in `G`: a player planning off turn would overwrite the current player's moves, and Undo would wipe the plan.
 
@@ -92,7 +95,7 @@ After a purchase, the hook remembers the segments until the turn ends. If the pl
 - It opens on step 3 when there's a plan, otherwise step 1.
 - The Buy track row in Actions shows the plan's size and price.
 - Off turn, a **Plan track** button beside "[Name]'s turn" opens the same sheet with Buy disabled. `Board.tsx` closes turn sheets when the turn changes; this one stays open, as Buy engine does, so a plan in progress isn't interrupted when the player's turn starts.
-- `TrackMap.tsx` (new) is the map preview: scrollable, with two zoom levels. It draws through `src/map/`, which gains player and planned track.
+- `TrackMap.tsx` (new) is the map preview: scrollable, with two zoom levels. It draws through `src/map/`, where `MapTrack.tsx` (new) draws player and planned track.
 
 ## Stages
 
@@ -100,7 +103,7 @@ Each stage leaves the app working and its tests passing.
 
 1. **Record the network.** *(Built 2026-12-25 on `claude/record-player-track`.)* The `track` field, `network.ts`, the move changes, and the railroad growth filter. Nothing visible changes.
    - Test: every refusal in `buyTrack`; prices for parallel, mountain and Hub segments; Undo; saves with and without `track`; railroads never growing onto a player's segment.
-2. **Buy track sheet.** The three steps and the map, with the plan held in memory.
+2. **Buy track sheet.** *(Built 2026-12-25 on the same branch.)* The three steps and the map, with the plan held in memory.
    - Test: each step; short of cash; joining two of your own cities; older games still get the typed amount.
 3. **Saved plan.** `useTrackPlan`, the changed-board messages, and Plan track off turn.
    - Test: reload, loan, Undo, End Turn, two games on one device, blocked storage, and each row of the table above.

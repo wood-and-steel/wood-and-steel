@@ -279,6 +279,36 @@
   border-color: var(--color-highlight);
 }
 
+/* Buy track: the plan's lines, each with its price and a Remove button */
+.buyTrack__line {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.buyTrack__segment {
+  display: flex;
+  flex-direction: column;
+}
+
+/* A little more to tap than the icon's own padding */
+.buyTrack__remove {
+  padding: var(--spacing-sm);
+  margin: 0 calc(-1 * var(--spacing-sm)) 0 0;
+}
+
+.buyTrack__price {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.buyTrack__link {
+  align-self: flex-start;
+  padding: var(--spacing-xs) 0;
+  text-decoration: underline;
+}
+
 /* Delivery receipt */
 .receipt__charge {
   color: var(--color-danger);

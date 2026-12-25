@@ -22,6 +22,8 @@ import { LABEL_SIZE, MARKER_CLEARANCE } from './CommodityMap';
 import { DeliveryReceipt } from './DeliveryReceipt';
 import { PrivateContractOfferSheet } from './PrivateContractOfferSheet';
 
+const noPlan = { segments: [], setSegments: () => {} };
+
 const offers = vi.hoisted(() => ({
   list: [
     { commodity: 'coal', destinationKey: 'Boston' },
@@ -83,6 +85,7 @@ describe('commodity map', () => {
     const G = { contracts: [], players: [['0', player()]], independentRailroads: {} } as never;
     render(
       <ActionsSheet
+        trackPlan={noPlan}
         G={G}
         playerID="0"
         player={{ ...player(), cash: 100000 }}
