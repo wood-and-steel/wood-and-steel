@@ -58,6 +58,17 @@ describe('normalizePlayerProps', () => {
     ).toEqual(['Boston-New York']);
   });
 
+  it('fills in the starting segment of a player whose cities were chosen without recording it', () => {
+    const withCities = (activeCities: string[], track?: string[]) =>
+      normalizePlayerProps({ ...newPlayerProps('Ada'), activeCities, track }).track;
+    expect(withCities(['Portland ME', 'Boston'], [])).toEqual(['Boston-Portland ME']);
+    // Deliveries and acquired railroads reorder and add to active cities.
+    expect(withCities(['New York', 'Chicago', 'Philadelphia'], [])).toEqual(['New York-Philadelphia']);
+    expect(withCities([], [])).toEqual([]);
+    expect(withCities(['Boston', 'Portland ME'], ['Boston-New York'])).toEqual(['Boston-New York']);
+    expect(withCities(['Boston', 'Portland ME'])).toBeUndefined();
+  });
+
   it('keeps valid saved values', () => {
     const saved = {
       ...newPlayerProps('Ada'),
