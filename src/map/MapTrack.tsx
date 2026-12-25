@@ -45,13 +45,14 @@ export function MapTrack({ mine, others, planned, scale }: MapTrackProps): React
   return (
     <g className="mapTrack">
       {[...ownersByKey].flatMap(([key, owners]) => {
-        // This player's own line keeps the center, so everyone else's sits beside it.
+        // This player's own line keeps the center, so everyone else's sits beside it. The gap grows
+        // with the widths, or the casing under the player's line would cover theirs.
         const slots = ownerSlots(owners.length + (isOwn.has(key) ? 1 : 0), false).slice(isOwn.has(key) ? 1 : 0);
         return owners.map((owner, i) => (
           <path
             key={`${owner.id}|${key}`}
             className="mapTrack__line"
-            d={trackPathD(key, slots[i]) ?? undefined}
+            d={trackPathD(key, slots[i] * scale) ?? undefined}
             stroke={owner.color}
             strokeWidth={OTHER_WIDTH * scale}
             data-owner={owner.id}
