@@ -159,7 +159,7 @@ The core release. Everything the player board tracked moves into the app, inside
 
 The player bar is a money strip and a two-strip toolbar, each one line at phone width, so nothing moves when debt appears or the turn passes:
 
-- **Money** (`MoneyStrip`): the player's avatar and "Loans" with a chevron on the left, debt (shown even at $0K) and cash on the right, cash at the edge. The whole strip is one button that opens Loans, or closes it. The player's name shows here only in setup, before there's money. It's always in view: fixed to the top on phones and tablets, at the right end of the nav row on desktop. It sits above sheet scrims, and sheets and the page start below it (`--money-strip-height`), so cash and debt stay visible while a sheet changes them.
+- **Money** (`MoneyStrip`): cash on the left, "Loans" with a chevron in the middle, debt (shown even at $0K) on the right. The whole strip is one button that opens Loans, or closes it. The player's name shows here only in setup, before there's money. It's always in view: fixed to the top on phones and tablets, at the right end of the nav row on desktop. It sits above sheet scrims, and sheets and the page start below it (`--money-strip-height`), so cash and debt stay visible while a sheet changes them.
 - **Players:** everyone in play order, the viewer included, with their ties; the current player's avatar pulses. Pressing another player opens their card. The round label sits at the end.
 - **Turn:** Undo, Actions and End Turn on the player's turn in play; otherwise whose turn it is, at the same height.
 

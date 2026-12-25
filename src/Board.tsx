@@ -210,11 +210,9 @@ export function WoodAndSteelState({
               }}
             />
           )}
-          {myProps && playerID && (
+          {myProps && (
             <MoneyStrip
               player={myProps}
-              playerID={playerID}
-              isCurrentTurn={isMyTurn}
               showMoney={currentPhase === 'play'}
               isLoansOpen={isLoansOpen}
               onToggleLoans={toggleLoans}

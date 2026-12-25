@@ -349,13 +349,13 @@ describe('MoneyStrip', () => {
   test('shows cash and debt, even with no debt, and the whole strip opens and closes Loans', () => {
     const onToggleLoans = vi.fn();
     const strip = (isLoansOpen: boolean) => (
-      <MoneyStrip player={player({ cash: 14000 })} playerID="0" isCurrentTurn={false} showMoney isLoansOpen={isLoansOpen} onToggleLoans={onToggleLoans} />
+      <MoneyStrip player={player({ cash: 14000 })} showMoney isLoansOpen={isLoansOpen} onToggleLoans={onToggleLoans} />
     );
     const { rerender } = render(strip(false));
     const money = screen.getByRole('group', { name: 'Your money' });
     expect(money).toHaveTextContent('Cash $14K');
     expect(money).toHaveTextContent('$0K debt');
-    const button = within(money).getByRole('button', { name: 'Loans $0K debt Cash $14K' });
+    const button = within(money).getByRole('button', { name: 'Cash $14K Loans $0K debt' });
     expect(money.children).toHaveLength(1);
     expect(button).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(within(button).getByText('$14K'));
@@ -367,7 +367,7 @@ describe('MoneyStrip', () => {
   });
 
   test("in setup, shows the player's name instead of money", () => {
-    render(<MoneyStrip player={player()} playerID="0" isCurrentTurn showMoney={false} isLoansOpen={false} onToggleLoans={() => {}} />);
+    render(<MoneyStrip player={player()} showMoney={false} isLoansOpen={false} onToggleLoans={() => {}} />);
     expect(within(screen.getByRole('group', { name: 'Your money' })).getByText('Ada')).toBeInTheDocument();
     expect(screen.queryByRole('button')).toBeNull();
   });
