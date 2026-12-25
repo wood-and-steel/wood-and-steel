@@ -52,6 +52,10 @@ export const MOVE_COVERAGE: Record<string, Coverage> = {
   borrow: { status: 'used', where: 'engine/actions.ts borrow' },
   repay: { status: 'used', where: 'engine/actions.ts repay' },
   payForTrack: { status: 'used', where: 'engine/actions.ts buildTrack (pays the total)' },
+  buyTrack: {
+    status: 'ignored',
+    reason: 'Bots still pay with payForTrack, so their track is not recorded in G yet (docs/TRACK_BUYING_PLAN.md, Release).',
+  },
   buyEngine: { status: 'used', where: 'engine/actions.ts buyEngine' },
   buyUpgrade: { status: 'used', where: 'engine/actions.ts buyUpgrade' },
   setCargo: { status: 'used', where: 'engine/actions.ts pickUp, runOne (final load), Roundhouse hand-over' },

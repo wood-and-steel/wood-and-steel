@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buying track: destination first</title>
+<meta name="claude:search" content="Clickable phone prototypes for buying rail track in the Wood and Steel board game app: pick a destination city, choose a route, then buy the plan. Also shows track between cities already connected, being short of cash, and planning between turns.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Judson:wght@400;700&family=Playfair+Display:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#0c0e10);--ink:light-dark(#2d3436,#edf6fa);--subtle:light-dark(#4f5a5e,#a3b0b5);--water:light-dark(#b4d0cb,#1c3331);
+--line:light-dark(#d5dadc,#343c40);--line2:light-dark(#a3abaf,#5a6468);--light:light-dark(#eef1f2,#1b2126);--active:light-dark(#e3e1f3,#2b2a3c);--hover:light-dark(#f6f1e6,#2a3034);
+--danger:light-dark(#c42534,#ff8175);--commit:light-dark(#5a666c,#8d999f);--commitfg:light-dark(#fff,#0c0e10);--mine:light-dark(#1c19c4,#a9a8ff);
+--head:'Playfair Display',Georgia,serif;--body:Judson,Georgia,serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 var(--body);overflow-x:clip}
+h1,h2,h3{font-family:var(--head);line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,46px)}h2{font-size:clamp(25px,3.4vw,32px)}h3{font-size:21px}
+p{margin:0;max-width:66ch}button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--mine);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:36px 16px;display:grid;gap:14px}
+.band{background:var(--water)}.band .wrap{padding-block:32px 40px;gap:26px}
+.set{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:center}
+.set fieldset{border:0;margin:0;padding:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.set legend{float:left;padding:0}
+.seg{display:flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:none;min-height:44px;padding:0 14px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.row3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px 24px;justify-items:center}
+.col{display:grid;grid-row:span 3;grid-template-rows:subgrid;width:100%;max-width:380px}
+.cap{display:grid;gap:4px;align-content:start}
+.reset{border:0;background:none;text-decoration:underline;min-height:44px;justify-self:start;padding:0}
+.good{font-weight:700}
+/* phone */
+.phone{height:740px;border-radius:26px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;box-shadow:0 10px 30px rgba(0,0,0,.22);font-size:16px;line-height:1.3;position:relative}
+.strip{display:flex;align-items:center;gap:8px;background:var(--active);padding:9px 14px;flex:none}
+.av{width:40px;height:28px;border-radius:6px;display:grid;place-items:center;color:#fff;background:#1c19c4;font:600 14px Arial,sans-serif;flex:none}
+.cash{font-size:20px;font-weight:700}.debt{color:var(--danger)}.loans{margin-left:auto}
+.btn{border:1px solid var(--line2);border-radius:4px;background:var(--light);min-height:36px;padding:0 12px}
+.btn:hover{background:var(--hover)}.btn:disabled{color:var(--subtle);background:var(--bg);border-color:var(--line);cursor:default}
+.scrim{height:14px;background:rgba(0,0,0,.45);flex:none}
+.sheet{flex:1;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line2) transparent;padding:16px 18px 22px;display:flex;flex-direction:column;gap:12px}.sheet>*{flex:none}
+.hd{display:flex;align-items:center;gap:8px}.hd h4{margin:0;flex:1;font:700 18px/1.2 var(--head)}
+.ic{border:0;background:none;width:36px;height:36px;display:grid;place-items:center;margin:-6px}.ic svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
+.s{color:var(--subtle)}.warn{color:var(--danger)}
+.r{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.li{border:0;background:none;text-align:left;width:100%;padding:9px 4px;border-bottom:1px solid var(--line);display:grid;gap:1px;min-height:48px;align-content:center}
+button.li:hover{background:var(--hover)}.li.on{background:var(--active)}
+.gh{margin:6px 0 -8px;font-weight:700;color:var(--subtle);font-size:14px}
+.box{border:1px solid var(--line);border-radius:4px;padding:8px 12px;display:grid;gap:6px}
+.ln{display:grid;grid-template-columns:1fr auto 30px;gap:8px;align-items:center}.ln .ic{margin:-4px -8px -4px 0;width:36px;height:34px}.ln .ic svg{width:11px;height:11px}
+.ln small{font-size:14px;color:var(--subtle);display:block}.ln s{color:var(--subtle)}
+.tot{border-top:1px solid var(--line);padding-top:6px;font-weight:700}
+.go{width:100%;min-height:44px;font-weight:700}.go:not(:disabled){background:var(--commit);color:var(--commitfg);border-color:transparent}
+.link{border:0;background:none;text-decoration:underline;min-height:36px;padding:0;text-align:left}
+.links{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.toast{background:var(--active);border-radius:4px;padding:9px 12px}
+.tb{display:flex;gap:8px;background:var(--light);padding:10px 14px;flex:none}.tb .end{background:var(--commit);color:var(--commitfg);border-color:transparent}.tb :first-child{margin-right:auto;align-self:center}
+/* map */
+.mapbox{position:relative;margin:0 -18px}
+.map{overflow:auto;height:var(--h);background:#efe9da;overscroll-behavior:contain;scrollbar-width:none}.map::-webkit-scrollbar{display:none}
+.in{position:relative}.in svg{display:block;position:absolute;inset:0;width:100%;height:100%}
+.in text{fill:#2d3436;font-family:var(--body);font-weight:700;paint-order:stroke;stroke:rgba(255,255,255,.88);stroke-width:.3em;stroke-linejoin:round}
+.flag{position:absolute;transform:translate(-50%,16px);background:#2d3436;color:#fff;font-size:13px;line-height:1;padding:4px 6px;border-radius:3px;white-space:nowrap;pointer-events:none;z-index:1}
+.zoom{position:absolute;right:8px;bottom:8px;border:1px solid #a3abaf;background:#fff;color:#2d3436;border-radius:4px;min-height:36px;padding:0 10px;z-index:3}
+</style>
+</head>
+<body>
+<header class="wrap">
+<h1>Buying track: destination first</h1>
+<p>Pick a city, pick a route, buy. Every phone works and starts at a different step. The map, segments and prices are the game's own; the players and their track are made up.</p>
+</header>
+<section class="band"><div class="wrap">
+<div class="set">
+<fieldset><legend>Your network</legend><div class="seg" data-set="scn"><button data-v="mid" aria-pressed="true">Mid-game</button><button data-v="start" aria-pressed="false">First turn</button></div></fieldset>
+<fieldset><legend>Segments per action</legend><div class="seg" data-set="limit"><button data-v="2" aria-pressed="true">2</button><button data-v="3" aria-pressed="false">3, Employment Office</button></div></fieldset>
+</div>
+<div class="row3" id="main"></div>
+</div></section>
+<section class="band"><div class="wrap">
+<h2>Less common moments</h2>
+<div class="row3" id="moments"></div>
+</div></section>
+<script src="data.js"></script>
+<script>
+{
+const W=6660,H=4173,K=n=>'$'+n+'K',X={};
+const city=Object.fromEntries(CITIES.map(c=>[c[0],{x:c[1],y:c[2],r:c[3],lx:c[4],ly:c[5],a:c[6]}]));
+const sg=SEGMENTS.map(([a,b,p,pp,mt,c])=>({a,b,p,pp,mt,pts:c.reduce((o,v,i)=>(i%2?o[o.length-1].push(v):o.push([v]),o),[])}));
+const adj={};sg.forEach((s,i)=>{(adj[s.a]??=[]).push([i,s.b]);(adj[s.b]??=[]).push([i,s.a])});
+const id=t=>{const [a,b]=t.split('/');const i=sg.findIndex(s=>(s.a===a&&s.b===b)||(s.a===b&&s.b===a));if(i<0)throw Error(t);return i};
+const ids=l=>l.map(id);
+const P={Ana:'#C43232',Ravi:'#039e5b'};
+const SCN={
+mid:{cash:16,debt:15,mine:['New York/Philadelphia','Philadelphia/Pittsburgh','Cleveland/Pittsburgh','Chicago/Cleveland','Boston/New York','Cincinnati/Cleveland'],
+ Ana:['Charleston/Savannah','Atlanta/Savannah','Atlanta/Cincinnati','Cincinnati/Saint Louis'],Ravi:['Montreal/Quebec City','Montreal/Syracuse','Syracuse/Toronto','Detroit/Toronto','Chicago/Detroit'],
+ ind:{'Iowa Coal':['Des Moines/Omaha','Des Moines/Minneapolis'],'Gulf Sulphur':['Houston/New Orleans']},
+ con:[['Machinery','Kansas City','Private'],['Coal','Toronto','Market']]},
+start:{cash:10,debt:0,mine:['New York/Philadelphia'],Ana:['Charleston/Savannah'],Ravi:['Montreal/Quebec City'],
+ ind:{'Iowa Coal':['Des Moines/Omaha'],'Gulf Sulphur':['Houston/New Orleans']},con:[['Machinery','Washington','Private']]}};
+function fresh(scn,limit,extra={}){const q=SCN[scn],riv={},ind={};
+ for(const n in P)ids(q[n]).forEach(i=>(riv[i]??=[]).push(n));
+ for(const n in q.ind)ids(q.ind[n]).forEach(i=>ind[i]=n);
+ const S={cash:q.cash,debt:q.debt,mine:ids(q.mine),riv,ind,con:q.con,limit,plan:[],first:null,turn:null,scale:6,focus:true,lost:[],was:{},...extra};
+ S.snap={cash:S.cash,debt:S.debt,mine:[...S.mine]};return S}
+// rules
+const price=(S,i)=>S.riv[i]?sg[i].pp:sg[i].p;
+const sum=(S,l)=>l.reduce((t,i)=>t+price(S,i),0);
+const net=(S,plan=S.plan)=>new Set([...S.mine,...plan].flatMap(i=>[sg[i].a,sg[i].b]));
+const open=(S,i)=>!S.ind[i]&&!S.mine.includes(i)&&!S.plan.includes(i);
+const left=S=>Math.max(0,S.limit-S.plan.length);
+// Keep only planned segments that still connect, in an order they can be built
+function connect(S,plan){const at=net(S,[]),out=[];let rest=[...new Set(plan)].filter(i=>!S.ind[i]&&!S.mine.includes(i)),go=true;
+ while(go){go=false;for(const i of rest){const s=sg[i];if(at.has(s.a)||at.has(s.b)){out.push(i);at.add(s.a);at.add(s.b);rest=rest.filter(j=>j!==i);go=true;break}}}return out}
+function hops(S){const d={};let f=[...net(S)];f.forEach(c=>d[c]=0);for(let n=1;f.length;n++){const g=[];for(const c of f)for(const [i,o] of adj[c])if(open(S,i)&&d[o]===undefined){d[o]=n;g.push(o)}f=g}return d}
+// Every way to reach a city from the network in at most max segments, cheapest first.
+// Into a city already in the network, direct segments come before detours.
+function ways(S,to,max){const N=net(S),out=[];const go=(c,p,seen)=>{for(const [i,o] of adj[c]){if(!open(S,i)||seen.has(o))continue;const q=[i,...p];if(N.has(o))out.push({segs:q,from:o,via:[...seen].slice(1).reverse(),cost:sum(S,q)});else if(q.length<max)go(o,q,new Set([...seen,o]))}};
+ go(to,[],new Set([to]));const own=N.has(to);return out.sort((x,y)=>(own&&x.segs.length-y.segs.length)||x.cost-y.cost||x.segs.length-y.segs.length)}
+const wayName=w=>`from ${w.from}${w.via.length?' via '+w.via.join(', '):''}`;
+// drawing
+function line(pts,off=0){return pts.map((p,i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return (i?'L':'M')+(p[0]-dy/l*off).toFixed()+' '+(p[1]+dx/l*off).toFixed()}).join('')}
+const ico={x:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13"/></svg>',b:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5 5 8l5.5 5.5"/></svg>'};
+function map(S,{h=300,show=S.plan}={}){const z=S.scale,k=z/6;
+ const pa=(i,c,w,o=0,x='')=>`<path d="${line(sg[i].pts,o)}" fill="none" stroke="${c}" stroke-width="${w*k}" stroke-linecap="round" ${x}/>`;
+ let v='';for(const i in S.ind)v+=pa(i,'#222',17);
+ for(const i in S.riv)S.riv[i].forEach(n=>v+=pa(i,P[n],19,S.mine.includes(+i)||show.includes(+i)?26*k:0));
+ S.mine.forEach(i=>v+=pa(i,'#fff',42)+pa(i,'#1c19c4',28));
+ show.forEach(i=>v+=pa(i,'#fff',50)+pa(i,'#1c19c4',30,0,`stroke-dasharray="${30*k} ${42*k}"`));
+ const N=net(S,show);
+ for(const c of N){const p=city[c];v+=`<circle cx="${p.x}" cy="${p.y}" r="${p.r+8*k}" fill="#1c19c4" stroke="#fff" stroke-width="${12*k}"/>`}
+ for(const c in city){const p=city[c];v+=`<text x="${p.lx}" y="${p.ly}" text-anchor="${p.a}" font-size="${82*k}">${c}</text>`}
+ const t=S.con.map(([g,c])=>`<span class="flag" style="left:${city[c].x/z}px;top:${city[c].y/z}px">Deliver ${g.toLowerCase()}</span>`).join('');
+ return `<div class="mapbox"><div class="map" tabindex="0" role="group" aria-label="Map, scroll to move" style="--h:${h}px"><div class="in" style="width:${W/z}px;height:${H/z}px"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><image href="map.webp" width="${W}" height="${H}" preserveAspectRatio="none"/>${v}</svg>${t}</div></div><button class="zoom" data-do="zoom">${z===6?'Zoom out':'Zoom in'}</button></div>`}
+// pieces
+const n_=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+const seg=i=>`${sg[i].a} to ${sg[i].b}`;
+// A price, and how far short the player is once the plan so far is paid for
+const cost=(S,c,from)=>{const d=c+sum(S,S.plan)-S.cash;return `<span class="${d>0?'warn':''}">${from?'from ':''}${K(c)}${d>0?` · ${K(d)} short`:''}</span>`};
+function lines(S){const at=net(S,[]);return S.plan.map(i=>{const s=sg[i],[a,b]=at.has(s.a)?[s.a,s.b]:[s.b,s.a];at.add(a);at.add(b);
+  const nt=[s.mt&&'Mountain',S.riv[i]&&`Parallel to ${S.riv[i].join(' and ')}`].filter(Boolean).join(' · ');
+  return `<div class="ln"><span>${a} to ${b}${nt?`<small>${nt}</small>`:''}</span><span>${S.was[i]?`<s>${K(S.was[i])}</s> `:''}${K(price(S,i))}</span><button class="ic" data-do="rm" data-v="${i}" aria-label="Remove ${a} to ${b}">${ico.x}</button></div>`}).join('')}
+function plan(S){const c=sum(S,S.plan),short=c-S.cash,n=S.plan.length;let o='';
+ S.lost.forEach((x,i)=>o+=`<div class="box"><p class="warn">${seg(x.seg)} is gone: ${x.by} built it.</p><button class="btn" data-do="fix" data-v="${i}">See routes to ${x.to}</button></div>`);
+ if(!n)return o;
+ o+=`<div class="box">${lines(S)}<div class="r tot"><span>Total</span><span>${K(c)}</span></div><div class="r"><span class="s">Cash</span><span>${K(S.cash)}${short>0?'':` → <b>${K(S.cash-c)}</b>`}</span></div></div>`;
+ if(left(S))o+=`<button class="btn" data-do="dest">Add another destination</button>`;
+ if(S.turn)o+=`<button class="btn go" disabled>Buy on your turn</button>`;
+ else{if(short>0)o+=`<p class="warn">${K(short)} short. Loans is at the top; your plan will wait.</p>`;
+  o+=`<button class="btn go" data-do="buy" ${short>0?'disabled':''}>Buy ${n_(n,'segment')} for ${K(c)}</button>`}
+ return o+`<button class="link" data-do="discard">Discard plan</button>`}
+const head=(t,back)=>`<div class="hd">${back?`<button class="ic" data-do="${back}" aria-label="Back">${ico.b}</button>`:''}<h4>${t}</h4><button class="ic" data-do="close" aria-label="Close">${ico.x}</button></div>`;
+function dests(S){const max=left(S),d=hops(S),N=net(S);
+ const row=c=>{const w=ways(S,c,max);if(!w.length)return'';const con=S.con.find(x=>x[1]===c&&!N.has(c));
+  return `<button class="li" data-do="dest" data-v="${c}"><span class="r"><span>${c}</span>${cost(S,Math.min(...w.map(x=>x.cost)),w.length>1)}</span><span class="s">${con?`${con[0]} contract · ${n_(d[c],'segment')} away · `:''}${n_(w.length,'route')}</span></button>`};
+ const all=Object.keys(d).filter(c=>d[c]&&d[c]<=max).sort(),con=all.filter(c=>S.con.some(x=>x[1]===c));
+ const grp=(t,l)=>{const h=l.map(row).join('');return h?`<p class="gh">${t}</p><div>${h}</div>`:''};
+ return grp('Your contracts',con)+Array.from({length:max},(_,n)=>grp(n_(n+1,'segment')+' away',all.filter(c=>d[c]===n+1&&!con.includes(c)))).join('')+grp('Already in your network',[...N].sort())}
+const SHOW=5;
+function view(S){const v=S.view,n=S.plan.length;
+ if(v==='home')return (S.turn?`<div class="tb"><span>${S.turn}'s turn</span><button class="btn" data-do="track">Plan track</button></div>`:`<div class="tb"><button class="btn" data-do="undo" ${S.cash===S.snap.cash&&S.debt===S.snap.debt?'disabled':''}>Undo</button><button class="btn" data-do="actions">Actions</button><button class="btn end" data-do="end">End Turn</button></div>`)+`<div class="sheet">${S.msg?`<p class="toast" role="status">${S.msg}</p>`:''}<p class="gh">Contracts</p><div>${S.con.map(c=>`<div class="li"><span>${c[0]} to ${c[1]}</span><span class="s">${c[2]}</span></div>`).join('')}</div>${map(S,{h:330})}</div>`;
+ const sh=x=>`<div class="scrim"></div><div class="sheet">${x}</div>`,back=S.turn?'':'actions';
+ if(v==='actions')return sh(head('Actions')+`<div><div class="li"><span class="s">Buy engine</span></div><button class="li" data-do="track"><span>Buy track</span><span class="s">${n?`Your plan: ${n_(n,'segment')}, ${K(sum(S,S.plan))}`:`Up to ${S.limit} segments`}</span></button><div class="li"><span class="s">Buy upgrade</span></div><div class="li"><span class="s">Buy railroad</span></div></div>`);
+ if(v==='dest')return sh(head(n?'Add another destination':'Where to?',n?'track':back)+(n?`<p class="s">${n_(left(S),'segment')} left in this purchase.</p>`:'')+dests(S));
+ if(v==='route'){const w=S.w[S.k],l=S.all?S.w:S.w.slice(0,SHOW);
+  return sh(head(`${net(S).has(S.to)?'New routes':'Routes'} to ${S.to}`,'dest')+map(S,{h:200,show:[...S.plan,...w.segs]})+`<div>${l.map((x,i)=>`<button class="li ${i===S.k?'on':''}" data-do="way" data-v="${i}" aria-pressed="${i===S.k}"><span class="r"><span>From ${x.from}${x.via.length?', via '+x.via.join(' and '):''}</span>${cost(S,x.cost)}</span><span class="s">${x.segs.length>1?x.segs.map(i=>K(price(S,i))).join(' + '):'1 segment'}</span></button>`).join('')}</div>${S.w.length>l.length?`<button class="link" data-do="all">Show all ${S.w.length} routes</button>`:''}<button class="btn go" data-do="add">Add to plan</button>`)}
+ return sh(head(S.turn?'Plan track':'Buy track',back)+map(S,{h:200})+plan(S))}
+const add=(S,l)=>{S.plan=connect(S,[...S.plan,...l]);S.view='plan';S.focus=true};
+const act={
+ loans:S=>{S.cash+=5;S.debt+=5},close:S=>{S.view='home';S.focus=true;S.msg=S.plan.length?`Your track plan is saved. ${S.turn?'Plan track':'Actions, then Buy track,'} brings it back.`:''},
+ actions:S=>{S.view='actions'},track:S=>{S.view=S.plan.length||S.lost.length?'plan':'dest';S.focus=true},
+ dest:(S,v)=>{if(v===undefined){S.view='dest';return}S.to=v;S.k=0;S.all=false;S.w=ways(S,v,left(S));S.focus=true;if(S.w.length===1)add(S,S.w[0].segs);else S.view='route'},
+ way:(S,v)=>{S.k=+v;S.focus=true},all:S=>{S.all=true},add:S=>add(S,S.w[S.k].segs),
+ rm:(S,v)=>{S.plan=connect(S,S.plan.filter(i=>i!==+v));act.track(S)},discard:S=>{S.plan=[];S.lost=[];S.view='dest'},
+ zoom:S=>{S.scale=S.scale===6?11:6;S.focus=true},
+ // A lost segment: start again on the way to the same city
+ fix:(S,v)=>{const x=S.lost.splice(+v,1)[0];S.plan=[];act.dest(S,x.to)},
+ buy:S=>{const l=S.plan,c=sum(S,l);S.cash-=c;S.first??=l;S.done=l;S.mine.push(...l);S.plan=[];S.view='home';S.focus=true;S.msg=`Built ${n_(l.length,'segment')} for ${K(c)}.`},
+ // Undo the whole turn. The turn's first purchase becomes the plan again, unless there's a newer one that still connects
+ undo:S=>{const p=S.plan;Object.assign(S,{cash:S.snap.cash,debt:S.snap.debt,mine:[...S.snap.mine],done:null});S.plan=connect(S,p);if(!S.plan.length&&S.first)S.plan=connect(S,S.first);S.first=null;S.focus=true;S.msg='Turn undone.'+(S.plan.length?' Your track plan is back.':'')},
+ end:S=>{S.first=S.done=null;S.snap={cash:S.cash,debt:S.debt,mine:[...S.mine]};S.msg='Everyone has played. Your turn again.'+(S.plan.length?' Your track plan is waiting.':'')}};
+function mount(host,title,text,make){const col=document.createElement('article');col.className='col';col.innerHTML=`<div class="cap"><h3>${title}</h3><p>${text}</p></div><div class="phone"></div><button class="reset">Start this phone over</button>`;host.append(col);
+ const el=col.querySelector('.phone');let S;
+ const paint=()=>{const old=el.querySelector('.map'),pos=old&&[old.scrollLeft,old.scrollTop],osh=el.querySelector('.sheet')?.scrollTop,ov=el.dataset.v;
+  el.innerHTML=`<div class="strip"><span class="av" aria-hidden="true">JP</span><span class="cash">${K(S.cash)}</span><span class="${S.debt?'debt':'s'}">${K(S.debt)} debt</span><button class="btn loans" data-do="loans" title="Borrows $5K here">Loans +$5K</button></div>`+view(S);
+  el.dataset.v=S.view;if(ov===S.view&&osh)el.querySelector('.sheet').scrollTop=osh;
+  const m=el.querySelector('.map');if(m){if(S.focus||!pos){let cs;{const sh=S.view==='route'?S.w[S.k].segs:S.plan.length?S.plan:S.done||S.mine;cs=[...new Set(sh.flatMap(i=>[sg[i].a,sg[i].b]))]}
+    const xs=cs.map(c=>city[c].x),ys=cs.map(c=>city[c].y),z=S.scale;m.scrollLeft=(Math.min(...xs)+Math.max(...xs))/2/z-m.clientWidth/2;m.scrollTop=(Math.min(...ys)+Math.max(...ys))/2/z-m.clientHeight/2;S.focus=false}
+   else{m.scrollLeft=pos[0];m.scrollTop=pos[1]}}};
+ const reset=()=>{S=make();if(!S.view)act.track(S);paint()};
+ el.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(!b||b.disabled)return;const {do:d,v}=b.dataset;act[d](S,v);paint();
+  const again=v!==undefined&&el.querySelector(`[data-do="${d}"][data-v="${CSS.escape(v)}"]`);(again||el.querySelector('.hd .ic,.btn'))?.focus({preventScroll:true})});
+ col.querySelector('.reset').onclick=reset;reset();return reset}
+const opt={scn:'mid',limit:'2'},main=document.getElementById('main'),mom=document.getElementById('moments'),f=x=>fresh(opt.scn,+opt.limit,x);
+const start=to=>{const S=f();act.dest(S,to);return S};
+const resets=[
+mount(main,'1. Pick a destination','Cities on your contracts come first, then the rest by distance. Your own cities are at the end.',()=>f()),
+mount(main,'2. Pick a route','Cheapest first, and the map shows the one you picked. With a single route, this step is skipped.',()=>start(opt.scn==='mid'?'Kansas City':'Washington')),
+mount(main,'3. Buy the plan','Room for another segment? Add a second destination, or buy what you have.',()=>f({plan:[opt.scn==='mid'?id('Cleveland/Detroit'):id('Philadelphia/Washington')]}))];
+document.querySelectorAll('[data-set]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;opt[g.dataset.set]=b.dataset.v;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));resets.forEach(r=>r())}));
+const kc=ids(['Chicago/Saint Louis','Kansas City/Saint Louis']);
+mount(mom,'A city you already have','Picking one of your own cities shows the new ways into it, direct ones first: here, a shortcut from New York.',()=>{const S=fresh('mid',2);act.dest(S,'Cleveland');return S});
+mount(mom,'Short of cash','The plan stays while you borrow. Remove a segment to buy just the other.',()=>fresh('mid',2,{cash:5,plan:[...kc]}));
+mount(mom,'Between turns','You can plan while others play. Here Ana built beside one planned segment, and Iowa Coal took the other.',()=>{const S=fresh('mid',2,{turn:'Ana',plan:[kc[0]],lost:[{seg:kc[1],by:'Iowa Coal',to:'Kansas City'}],was:{[kc[0]]:4}});S.riv[kc[0]]=['Ana'];S.ind[kc[1]]='Iowa Coal';return S});
+}
+</script>
+</body>
+</html>

@@ -37,6 +37,12 @@ export interface PlayerProps extends PlayerBoardFields {
   hubCity: string | null;
   regionalOffice: RegionCode | null;
   avatarColor?: string;
+  /**
+   * The Segments in the player's network, as route keys in the order gained: their starting one,
+   * those they bought (buyTrack), and those of railroads they acquired. Absent in games started
+   * before the app recorded track; never default it, since that's how those games are recognized.
+   */
+  track?: string[];
 }
 
 /** One change to a player's cash or debt this turn, for the money log. */

@@ -42,6 +42,7 @@ import {
   monopolizableCommodities,
   serviceYardOpen,
 } from '../rules/engines';
+import { buildStateFor, segmentBetween, trackPurchase } from '../rules/network';
 import { indiePricePerRoute } from '../rules/railroads';
 import { normalizePlayerProps } from './playerDefaults';
 
@@ -143,6 +144,7 @@ export function generateStartingContract(
 
   // The pair sets the player's starting cash, depending on the number of players.
   const cash = startingCash(activeCitiesTuple, ctx.numPlayers);
+  const startingSegment = segmentBetween(...activeCitiesTuple);
 
   useGameStore.setState((state) => ({
     G: {
@@ -151,7 +153,16 @@ export function generateStartingContract(
       contracts: [contract, ...state.G.contracts],
       players: state.G.players.map(([id, props]) =>
         id === ctx.currentPlayer
-          ? [id, { ...props, activeCities: [...activeCitiesTuple], cash }]
+          ? [
+              id,
+              {
+                ...props,
+                activeCities: [...activeCitiesTuple],
+                cash,
+                // Only games that record track have it (see PlayerProps.track)
+                ...(props.track && startingSegment && { track: [startingSegment] }),
+              },
+            ]
           : [id, props]
       ),
     },
@@ -588,8 +599,8 @@ export function replacePrivateContract(playerID: string, commodity: string, dest
 
 /**
  * Acquire an independent railroad: $3,000 per route ($4,000 once anyone has delivered to the
- * West), refused if the player can't pay. Its cities join the player's active cities, and the
- * player's railroadsAcquired goes up (worth ACQUISITION_TIES each at the end of the game).
+ * West), refused if the player can't pay. Its cities join the player's active cities, its
+ * Segments join their track, and the player's railroadsAcquired goes up (worth ACQUISITION_TIES each at the end of the game).
  */
 export function acquireIndependentRailroad(railroadName: string): boolean {
   const { G, ctx } = useGameStore.getState();
@@ -641,6 +652,9 @@ export function acquireIndependentRailroad(railroadName: string): boolean {
           activeCities: withCitiesActive(player.activeCities, citiesInRailroad),
           cash: player.cash - price,
           railroadsAcquired: player.railroadsAcquired + 1,
+          ...(player.track && {
+            track: [...new Set([...player.track, ...railroad.routes.map((route) => route.key)])],
+          }),
         },
         [{ label: `Acquired ${railroad.name}`, amount: -price }]
       ),
@@ -962,6 +976,56 @@ export function payForTrack(amount: number): boolean {
 }
 
 /**
+ * Build Track: buy Segments, given as route keys in any order. Refused unless they can all be
+ * built in one action (see trackPurchase) and the player can pay. Doesn't stop a second purchase
+ * in the same turn; the table enforces that. Only for games that record track; older ones use
+ * payForTrack.
+ */
+export function buyTrack(segments: string[]): boolean {
+  const { G, ctx } = useGameStore.getState();
+  if (!isMoveAllowed('buyTrack', ctx)) {
+    console.warn('[buyTrack] Move not allowed in current phase');
+    return false;
+  }
+  if (!Array.isArray(segments)) {
+    console.error('[buyTrack] segments must be an array of route keys');
+    return false;
+  }
+  const player = currentPlayerProps(G, ctx, 'buyTrack');
+  if (!player) return false;
+  const state = buildStateFor(G.players, G.independentRailroads, ctx.currentPlayer);
+  if (!state) {
+    console.warn("[buyTrack] This game doesn't record track");
+    return false;
+  }
+
+  const purchase = trackPurchase(state, segments);
+  if (!purchase.ok) {
+    console.warn(`[buyTrack] ${purchase.reason}`);
+    return false;
+  }
+  if (purchase.total > player.cash) {
+    console.warn(`[buyTrack] The track costs $${purchase.total}; the player has $${player.cash}`);
+    return false;
+  }
+
+  useGameStore.setState({
+    G: withPlayer(
+      G,
+      ctx.currentPlayer,
+      {
+        ...player,
+        cash: player.cash - purchase.total,
+        track: [...state.track, ...purchase.segments.map((segment) => segment.key)],
+      },
+      [{ label: LEDGER_LABELS.paidForTrack, amount: -purchase.total }]
+    ),
+  });
+  finishMove();
+  return true;
+}
+
+/**
  * Buy `engineType` for the token in `slot`: at most one level above the player's best engine, or
  * two with a Hub for $5,000 more, and better than the engine it replaces (on an empty token, any
  * engine but the John Bull; see `enginePurchaseOptions`). An engine already on that token is traded in for half its price
@@ -1122,11 +1186,12 @@ export function setCargo(slot: EngineSlot, commodity: string | null): boolean {
 
 /**
  * Playtest fix-up: set any player's money, engines, cargo and upgrades directly, for games
- * started before the app tracked them. Invalid values fall back to the start values.
+ * started before the app tracked them, and their track in games that record it. Invalid values
+ * fall back to the start values; unknown and repeated Segments are dropped.
  */
 export function setPlayerBoard(
   playerID: string,
-  board: Partial<Pick<PlayerProps, 'cash' | 'debt' | 'engines' | 'cargo' | 'upgrades' | 'exchangeCommodity'>>
+  board: Partial<Pick<PlayerProps, 'cash' | 'debt' | 'engines' | 'cargo' | 'upgrades' | 'exchangeCommodity' | 'track'>>
 ): boolean {
   const { G, ctx } = useGameStore.getState();
   if (!isMoveAllowed('setPlayerBoard', ctx)) {
@@ -1136,6 +1201,11 @@ export function setPlayerBoard(
   const entry = G.players.find(([id]) => id === playerID);
   if (!entry) {
     console.error(`[setPlayerBoard] Player "${playerID}" not found`);
+    return false;
+  }
+
+  if (board.track && !entry[1].track) {
+    console.warn("[setPlayerBoard] This game doesn't record track");
     return false;
   }
 
