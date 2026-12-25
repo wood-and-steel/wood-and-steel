@@ -11,6 +11,9 @@ import { formatMoney } from '../utils/money';
 import { newPlayerProps } from '../stores/playerDefaults';
 import type { GameContext, GameState, RoundReport } from '../stores/gameStore';
 import { useRoundReport } from '../hooks/useRoundReport';
+import { WoodAndSteelState } from '../Board';
+import { GameProvider } from '../providers/GameProvider';
+import { useGameStore } from '../stores/gameStore';
 import { PlayerToolbar } from './PlayerToolbar';
 import { RoundReportSheet } from './RoundReportSheet';
 
@@ -154,6 +157,26 @@ describe('useRoundReport', () => {
     act(() => result.current.close());
     rerender({ r: report() });
     expect(result.current.isOpen).toBe(false);
+  });
+
+  test('opening by itself closes Loans, so the money strip can open Loans over the report', () => {
+    useGameStore.getState().resetState(2);
+    useGameStore.setState((s) => ({ ctx: { ...s.ctx, phase: 'play', currentPlayer: '1', playOrder: ['0', '1'], playOrderPos: 1 } }));
+    render(
+      <GameProvider playerID="0">
+        <WoodAndSteelState gameManager={{ currentGameCode: 'ABCDE' }} />
+      </GameProvider>
+    );
+    const strip = within(screen.getByRole('group', { name: 'Your money' })).getByRole('button');
+    fireEvent.click(strip);
+    expect(screen.getByRole('dialog', { name: 'Loans' })).toBeInTheDocument();
+    act(() => useGameStore.setState((s) => ({ G: { ...s.G, roundReport: report() } })));
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(screen.queryByRole('dialog', { name: 'Loans' })).toBeNull();
+    expect(strip).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(strip);
+    expect(screen.getByRole('dialog', { name: 'Loans' })).toBeInTheDocument();
+    expect(screen.getAllByRole('dialog')).toHaveLength(2);
   });
 
   test('with the switch off, leaves a new report unseen until it is opened', () => {

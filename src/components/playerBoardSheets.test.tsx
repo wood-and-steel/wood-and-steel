@@ -646,14 +646,14 @@ describe('Sheet', () => {
     return move!;
   };
 
-  const renderSwipeable = (onClose?: () => void) => {
-    render(<Sheet title="Test" onClose={onClose}><p>Body</p></Sheet>);
+  const renderSwipeable = (onClose?: () => void, edge?: 'bottom' | 'top') => {
+    render(<Sheet title="Test" onClose={onClose} edge={edge}><p>Body</p></Sheet>);
     const content = screen.getByRole('dialog').firstElementChild as HTMLElement;
     Object.defineProperty(content, 'offsetHeight', { value: 400 });
     return { content, body: screen.getByText('Body') };
   };
 
-  describe('swiping down', () => {
+  describe('swiping to close', () => {
     beforeEach(() => { vi.useFakeTimers(); });
     afterEach(() => {
       vi.useRealTimers();
@@ -690,6 +690,25 @@ describe('Sheet', () => {
       expect(swipe(body, { by: 200 }).defaultPrevented).toBe(false);
       vi.runAllTimers();
       expect(onClose).not.toHaveBeenCalled();
+    });
+
+    test('a sheet from the top closes on a swipe up instead, unless there is more to scroll to', () => {
+      const onClose = vi.fn();
+      const { content, body } = renderSwipeable(onClose, 'top');
+      expect(swipe(body, { by: 200 }).defaultPrevented).toBe(false);
+      // More below: the swipe scrolls
+      content.style.overflowY = 'auto';
+      Object.defineProperty(content, 'clientHeight', { value: 400 });
+      Object.defineProperty(content, 'scrollHeight', { value: 500 });
+      expect(swipe(body, { by: -200 }).defaultPrevented).toBe(false);
+      vi.runAllTimers();
+      expect(onClose).not.toHaveBeenCalled();
+      // Scrolled to the end: it closes
+      content.scrollTop = 100;
+      expect(swipe(body, { by: -200 }).defaultPrevented).toBe(true);
+      expect(content.style.getPropertyValue('--sheet-drag-y')).toBe('-200px');
+      vi.runAllTimers();
+      expect(onClose).toHaveBeenCalledTimes(1);
     });
 
     /** One touch event with these fingers down, each at [x, y]. */
