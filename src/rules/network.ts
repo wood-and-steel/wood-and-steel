@@ -53,13 +53,9 @@ export function buildStateFor(
   };
 }
 
-/** Each city's Segments, from `routes`: the lists in `cities` have drifted from it. */
-const segmentsByCity = new Map<string, string[]>([...cities.keys()].map((city) => [city, []]));
-routes.forEach((route, key) => route.cities.forEach((city) => segmentsByCity.get(city)?.push(key)));
-
 /** The key of the Segment joining two neighboring cities, if there is one. */
 export function segmentBetween(a: string, b: string): string | undefined {
-  return segmentsByCity.get(a)?.find((key) => routes.get(key)?.cities.includes(b));
+  return cities.get(a)?.routes.find((key) => routes.get(key)?.cities.includes(b));
 }
 
 /** Every city the given Segments touch. */
@@ -139,7 +135,7 @@ export function routesTo(state: BuildState, city: string, planned: readonly stri
   // Works back from the destination: `path` and `visited` run from the network end to it.
   const search = (at: string, path: PricedSegment[], visited: string[], left: number): void => {
     if (left === 0) return;
-    for (const key of segmentsByCity.get(at) ?? []) {
+    for (const key of cities.get(at)?.routes ?? []) {
       if (taken.has(key) || state.railroadTrack.has(key)) continue;
       const next = routes.get(key)?.cities.find((c) => c !== at);
       if (next === undefined || visited.includes(next)) continue;

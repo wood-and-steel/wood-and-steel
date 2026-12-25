@@ -48,8 +48,6 @@ Pure functions, with no stores or React, next to `trackPrice` in `track.ts`:
 - `destinations(…)`: the reachable cities, with distance, lowest price and number of routes.
 - `trackPurchase(…)`: checks a set of segments and prices it. Returns the segments in an order they can be built, each one's price, and the total, or the reason it's refused.
 
-These work from `routes.ts`, not the segment lists in `cities.ts`, which are out of date: Boise and Spokane lack Boise-Spokane, and Flagstaff and Phoenix still list the deleted Flagstaff-Phoenix.
-
 The sheet and the move both use `trackPurchase`, so the price shown is the price charged.
 
 ## Moves

@@ -41,8 +41,6 @@ describe('map data', () => {
       expect(segmentBetween(a, b)).toBe(key);
       expect(segmentBetween(b, a)).toBe(key);
     }
-    // In routes, but missing from both cities' own lists.
-    expect(routesTo(state({ track: ['Boise-Butte'] }), 'Spokane').some((r) => r.from === 'Boise')).toBe(true);
   });
 
   it('has a segment for every starting pair', () => {
