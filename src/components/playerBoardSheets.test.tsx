@@ -703,6 +703,22 @@ describe('Sheet', () => {
       expect(onClose).not.toHaveBeenCalled();
     });
 
+    test('swiping inside a scroll area in the sheet never closes it, even at its top', () => {
+      const onClose = vi.fn();
+      const { body } = renderSwipeable(onClose);
+      body.style.overflowY = 'auto';
+      Object.defineProperty(body, 'clientHeight', { value: 200 });
+      Object.defineProperty(body, 'scrollHeight', { value: 500, configurable: true });
+      expect(swipe(body, { by: 200 }).defaultPrevented).toBe(false);
+      vi.runAllTimers();
+      expect(onClose).not.toHaveBeenCalled();
+      // With nothing to scroll, it's like the rest of the sheet
+      Object.defineProperty(body, 'scrollHeight', { value: 200 });
+      swipe(body, { by: 200 });
+      vi.runAllTimers();
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
     test('a sheet from the top closes on a swipe up instead, unless there is more to scroll to', () => {
       const onClose = vi.fn();
       const { content, body } = renderSwipeable(onClose, 'top');
