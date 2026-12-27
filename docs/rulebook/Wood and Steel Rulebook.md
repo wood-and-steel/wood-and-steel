@@ -288,7 +288,7 @@ Your first delivery to a Western Region, and every delivery after it, anywhere |
 
 - Each new Segment must touch your Network, or the other Segment you build in the same Action.
 - You may not build on a Segment that belongs to an Independent Railroad.
-- **Parallel track:** You may build a Segment that other players have already built. It costs $1,000 more ($2,000 more on a Mountain Segment), however many players are already on it. Draw your line beside theirs.
+- **Parallel track:** You may build a Segment that is already in another player's Network, whether they built it or acquired it with an Independent Railroad. It costs $1,000 more ($2,000 more on a Mountain Segment), however many players are already on it. Draw your line beside theirs.
 - With an [Employment Office](#employment-office), you may build 3 Segments instead of 2.
 - With the [Hub](#hub) Upgrade, Segments near your Hub city cost $1,000 less.
 
@@ -625,7 +625,7 @@ Term | Meaning | See |
 **Monopoly** | Exclusive ownership of a Commodity, from the Commodities Exchange. | [Commodities Exchange](#commodities-exchange) |
 **Mountain Segment** | A Segment with a mountain symbol; its price is doubled. | [Cities and Segments](#cities-and-segments) |
 **Network** | Your track plus your acquired Independent Railroads. | [Your Network](#your-network) |
-**Parallel track** | A Segment you build that another player has already built. | [Build Track](#build-track) |
+**Parallel track** | A Segment you build that is already in another player's Network. | [Build Track](#build-track) |
 **Private Contract** | A Contract only you may fulfill. Everyone can see it. You always have one. | [Contracts](#contracts) |
 **Railroad Ties** | Victory points. | [Railroad Ties](#railroad-ties) |
 **Range** | How many Segments an Engine moves when it runs. | [Engines](#engines) |
