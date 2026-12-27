@@ -177,6 +177,14 @@ function recordTrack(world: BotWorld, routeKeys: string[]): void {
   });
 }
 
+/** Who acquired each railroad the board still has but the game doesn't, by recorded track; null if unknown. */
+function acquirersOfGone(world: BotWorld): Record<string, string | null> {
+  const gone = Object.entries(world.board.seenIndependentRailroads).filter(([name]) => !(name in world.independentRailroads));
+  const ownerOf = (keys: string[]) =>
+    world.players.find(([, p]) => keys.every((key) => p.acquiredTrack?.includes(key)))?.[0] ?? null;
+  return Object.fromEntries(gone.map(([name, keys]) => [name, ownerOf(keys)]));
+}
+
 function claimRouteIn(world: BotWorld, routeKey: string): void {
   const owners = world.board.track[routeKey] ?? [];
   if (!owners.includes(world.playerID)) world.board.track[routeKey] = [...owners, world.playerID];
@@ -522,13 +530,23 @@ function checkAndApply(world: BotWorld, action: Action): ApplyResult {
         next.board = claimAcquiredRoute(next.board, key, world.playerID);
         routeCities(key).forEach((c) => addActiveCity(next, c));
       }
-      recordTrack(next, purchase.routes);
+      setPlayer(next, (p) => {
+        if (!p.track) return;
+        const gained = purchase.routes.filter((key) => !p.track!.includes(key));
+        p.track = [...p.track, ...gained];
+        p.acquiredTrack = [...(p.acquiredTrack ?? []), ...gained];
+      });
       move({ name: 'acquireIndependentRailroad', args: [action.name] });
       const routesByName = (railroads: BotWorld['independentRailroads']) =>
         Object.fromEntries(Object.entries(railroads).map(([n, r]) => [n, r.routes.map((x) => x.key)]));
       // The board turns its own copy of the railroad into track, so bring that up to date first:
-      // the railroad may have grown since a board screen was last open.
-      boardOp({ type: 'reconcileIndependentRailroads', railroads: routesByName(world.independentRailroads), acquirers: {} });
+      // the railroad may have grown since a board screen was last open, and other players may have
+      // acquired railroads the board still has.
+      boardOp({
+        type: 'reconcileIndependentRailroads',
+        railroads: routesByName(world.independentRailroads),
+        acquirers: acquirersOfGone(world),
+      });
       boardOp({
         type: 'reconcileIndependentRailroads',
         railroads: routesByName(next.independentRailroads),

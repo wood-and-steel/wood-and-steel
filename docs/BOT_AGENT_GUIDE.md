@@ -20,7 +20,7 @@
 | File | Role |
 |---|---|
 | `rulesData.ts` | Re-exports `src/rules/rulesData.ts`: costs, prices, debt service, limits, bonuses, shared with the player app. Rules defaults are marked `DEFAULT`. |
-| `world.ts` | `BotWorld` (one bot's view: `G`/`ctx` slice, whole board, its `bot_states` record plus its money from `G` as `BotView`, turn bookkeeping) and `buildWorld`, which fills the board's track, engine types, cargo, and upgrades from `G`. Bots never read another player's lines off the board in a game that records track, so they pay the same prices as the `buyTrack` move. |
+| `world.ts` | `BotWorld` (one bot's view: `G`/`ctx` slice, whole board, its `bot_states` record plus its money from `G` as `BotView`, turn bookkeeping) and `buildWorld`, which fills the board's track (and which of it came with an acquired railroad), engine types, cargo, and upgrades from `G`. Bots never read another player's lines off the board in a game that records track, so they pay the same prices as the `buyTrack` move. |
 | `network.ts` | Map and own-track graphs: BFS, paths, network cities, buildable routes. |
 | `costs.ts` | Track cost, engine purchases and trade-ins, independent railroad prices, upgrade availability. Engine purchase options, the Service Yard gate and monopolizable commodities come from `src/rules/engines.ts`. |
 | `finance.ts` | Re-exports `src/rules/finance.ts`: delivery payment, debt service, borrow and repay options. |

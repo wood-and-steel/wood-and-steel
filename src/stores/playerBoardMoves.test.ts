@@ -159,6 +159,12 @@ describe('buying track', () => {
     expect(acquireIndependentRailroad('Test Line')).toBe(true);
     expect(me().track).toEqual([...start, 'Boston-New York', 'New York-Philadelphia']);
     expect(buyTrack(['Philadelphia-Washington'])).toBe(true);
+    // Remembered apart from what was built
+    expect(me().acquiredTrack).toEqual(['Boston-New York', 'New York-Philadelphia']);
+    expect(setPlayerBoard('0', { track: [...start, 'New York-Philadelphia'] })).toBe(true);
+    expect(me().acquiredTrack).toEqual(['New York-Philadelphia']);
+    useGameStore.getState().undoCurrentTurn();
+    expect(me().acquiredTrack).toBeUndefined();
   });
 
   test('Undo gives back the money and the track', () => {

@@ -630,6 +630,10 @@ export function acquireIndependentRailroad(railroadName: string): boolean {
     return false;
   }
 
+  // Only games that record track have it (see PlayerProps.track)
+  const { track } = player;
+  const gained = track && railroad.routes.map((route) => route.key).filter((key) => !track.includes(key));
+
   // Collect all cities in this railroad from its routes
   const citiesInRailroad = new Set<string>();
   railroad.routes.forEach((routeEntry) => {
@@ -652,8 +656,9 @@ export function acquireIndependentRailroad(railroadName: string): boolean {
           activeCities: withCitiesActive(player.activeCities, citiesInRailroad),
           cash: player.cash - price,
           railroadsAcquired: player.railroadsAcquired + 1,
-          ...(player.track && {
-            track: [...new Set([...player.track, ...railroad.routes.map((route) => route.key)])],
+          ...(track && gained && {
+            track: [...track, ...gained],
+            acquiredTrack: [...(player.acquiredTrack ?? []), ...gained],
           }),
         },
         [{ label: `Acquired ${railroad.name}`, amount: -price }]

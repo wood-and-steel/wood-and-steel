@@ -27,13 +27,14 @@ Assumed, not yet confirmed:
 
 ## Data
 
-One new field on `PlayerProps` (`src/stores/gameStore.ts`):
+Two new fields on `PlayerProps` (`src/stores/gameStore.ts`):
 
 | Field | Type | Notes |
 |---|---|---|
 | `track` | `string[]`, optional | Route keys from `src/data/routes.ts`, in the order gained. Includes the starting segment and acquired railroads' segments. Absent in games started before this. |
+| `acquiredTrack` | `string[]`, optional | The segments in `track` that came with an acquired railroad. Bots use it to tell whether anyone has *built* to the West Coast. Absent when there are none. |
 
-- `newPlayerProps` starts it at `[]`. `normalizePlayerProps` drops unknown and repeated keys, and leaves it absent when the save has none. That absence is how the app recognizes an older game, so it must not be defaulted to `[]`.
+- `newPlayerProps` starts `track` at `[]`. `normalizePlayerProps` drops unknown and repeated keys, and leaves it absent when the save has none. That absence is how the app recognizes an older game, so it must not be defaulted to `[]`.
 - Undo needs no work: it restores all of `G`.
 - Network cities, parallel track and prices are worked out from `track` when needed, never stored.
 
@@ -57,7 +58,7 @@ The sheet and the move both use `trackPurchase`, so the price shown is the price
 |---|---|
 | `buyTrack(segments)` (new) | Refuses unknown, repeated or already owned segments, more than the limit, a railroad's segment, segments that don't connect, or a total over the player's cash. Otherwise takes the money, adds to `track`, and logs one line under the existing `LEDGER_LABELS.paidForTrack`. |
 | `generateStartingContract` | Also records the starting segment. |
-| `acquireIndependentRailroad` | Also adds the railroad's segments, skipping any the player already has. |
+| `acquireIndependentRailroad` | Also adds the railroad's segments to `track` and `acquiredTrack`, skipping any the player already has. |
 | `setPlayerBoard` | Also accepts `track`, for playtest corrections. |
 | `payForTrack` | Unchanged. Only older games use it, for players and bots. |
 

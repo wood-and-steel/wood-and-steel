@@ -84,33 +84,29 @@ export interface BuildWorldInput {
 
 /**
  * Put each player's track from G on the bot's copy of the board, so bots see the same network and
- * pay the same prices as the buyTrack move, whatever has been drawn on the board. Players in games
- * that don't record track keep what the board shows.
+ * pay the same prices as the buyTrack move, whatever has been drawn on the board. Which of it came
+ * with an acquired railroad is from G too: the board only knows about railroads it saw in time.
+ * Players in games that don't record track keep what the board shows.
  */
 function applyRecordedTrack(board: BoardState, G: GameState): void {
-  // Railroads acquired since the board last looked: their track came with them and wasn't built.
-  const acquired = new Set(
-    Object.entries(board.seenIndependentRailroads)
-      .filter(([name]) => !(name in (G.independentRailroads ?? {})))
-      .flatMap(([, keys]) => keys)
-  );
-  for (const [id, { track }] of G.players ?? []) {
+  for (const [id, { track, acquiredTrack = [] }] of G.players ?? []) {
     if (!track) continue;
-    for (const [key, owners] of Object.entries(board.track)) {
-      if (!owners.includes(id) || track.includes(key)) continue;
-      const others = owners.filter((owner) => owner !== id);
-      if (others.length > 0) board.track[key] = others;
-      else delete board.track[key];
-    }
-    for (const key of track) {
-      const owners = board.track[key] ?? [];
-      if (owners.includes(id)) continue;
-      board.track[key] = [...owners, id];
-      if (acquired.has(key)) {
-        board.acquiredTrack = { ...board.acquiredTrack, [key]: [...(board.acquiredTrack?.[key] ?? []), id] };
-      }
-    }
+    board.track = withOwner(board.track, id, track);
+    board.acquiredTrack = withOwner(board.acquiredTrack ?? {}, id, acquiredTrack);
   }
+}
+
+/** Route owners with `id` on exactly the routes in `keys`, keeping their place where they already were. */
+function withOwner(owners: Record<string, string[]>, id: string, keys: readonly string[]): Record<string, string[]> {
+  const next: Record<string, string[]> = {};
+  for (const [key, ids] of Object.entries(owners)) {
+    const kept = keys.includes(key) ? ids : ids.filter((owner) => owner !== id);
+    if (kept.length > 0) next[key] = kept;
+  }
+  for (const key of keys) {
+    if (!next[key]?.includes(id)) next[key] = [...(next[key] ?? []), id];
+  }
+  return next;
 }
 
 export function buildWorld({ G, ctx, board, bot, playerID, turnState }: BuildWorldInput): BotWorld {

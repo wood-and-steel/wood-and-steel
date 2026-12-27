@@ -78,9 +78,12 @@ function savedTrack(track: unknown[], activeCities: readonly string[]): string[]
  * `track`, which marks their game as one that doesn't record it.
  */
 export function normalizePlayerProps(raw: unknown): PlayerProps {
-  const { track, ...p } = isRecord(raw) ? raw : {};
+  const { track: rawTrack, acquiredTrack: rawAcquired, ...p } = isRecord(raw) ? raw : {};
   const start = startingPlayerBoard();
   const activeCities = Array.isArray(p.activeCities) ? p.activeCities.filter((c): c is string => typeof c === 'string') : [];
+  const track = Array.isArray(rawTrack) ? savedTrack(rawTrack, activeCities) : undefined;
+  // In the player's track, so a Segment taken off it in the playtest edit dialog goes from both.
+  const acquiredTrack = Array.isArray(rawAcquired) ? track?.filter((key) => rawAcquired.includes(key)) : undefined;
   const upgrades = Array.isArray(p.upgrades) ? [...new Set(p.upgrades.filter(isPlayerUpgradeId))] : start.upgrades;
   return {
     // Keep any field this module doesn't know about rather than silently dropping it on load.
@@ -90,7 +93,8 @@ export function normalizePlayerProps(raw: unknown): PlayerProps {
     hubCity: typeof p.hubCity === 'string' ? p.hubCity : null,
     regionalOffice: REGION_CODES.includes(p.regionalOffice as RegionCode) ? (p.regionalOffice as RegionCode) : null,
     ...(typeof p.avatarColor === 'string' && { avatarColor: p.avatarColor }),
-    ...(Array.isArray(track) && { track: savedTrack(track, activeCities) }),
+    ...(track && { track }),
+    ...(acquiredTrack && acquiredTrack.length > 0 && { acquiredTrack }),
     cash: dollars(p.cash, MONEY_UNIT, start.cash),
     // Debt comes only in borrowing steps; anything else would understate debt service.
     debt: dollars(p.debt, BORROW_STEP, start.debt),

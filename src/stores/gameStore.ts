@@ -43,6 +43,11 @@ export interface PlayerProps extends PlayerBoardFields {
    * before the app recorded track; never default it, since that's how those games are recognized.
    */
   track?: string[];
+  /**
+   * The Segments in `track` that came with a railroad the player acquired. They weren't built, so
+   * they don't count toward the West Coast bonus. Absent when there are none.
+   */
+  acquiredTrack?: string[];
 }
 
 /** One change to a player's cash or debt this turn, for the money log. */

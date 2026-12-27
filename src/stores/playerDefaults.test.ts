@@ -69,6 +69,15 @@ describe('normalizePlayerProps', () => {
     expect(withCities(['Boston', 'Portland ME'])).toBeUndefined();
   });
 
+  it('keeps acquired track only for Segments in the player\'s track', () => {
+    const acquired = (track: unknown, acquiredTrack: unknown) =>
+      normalizePlayerProps({ ...newPlayerProps('Ada'), track, acquiredTrack }).acquiredTrack;
+    expect(acquired(['Boston-New York', 'Boston-Syracuse'], ['Boston-Syracuse', 'nowhere', 7])).toEqual(['Boston-Syracuse']);
+    expect(acquired(['Boston-New York'], ['Boston-Syracuse'])).toBeUndefined();
+    expect(acquired(['Boston-New York'], 'junk')).toBeUndefined();
+    expect(acquired(undefined, ['Boston-New York'])).toBeUndefined();
+  });
+
   it('keeps valid saved values', () => {
     const saved = {
       ...newPlayerProps('Ada'),
