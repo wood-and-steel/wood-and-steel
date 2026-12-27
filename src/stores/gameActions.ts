@@ -42,6 +42,7 @@ import {
   monopolizableCommodities,
   serviceYardOpen,
 } from '../rules/engines';
+import { buildStateFor, segmentBetween, trackPurchase } from '../rules/network';
 import { indiePricePerRoute } from '../rules/railroads';
 import { normalizePlayerProps } from './playerDefaults';
 
@@ -143,6 +144,7 @@ export function generateStartingContract(
 
   // The pair sets the player's starting cash, depending on the number of players.
   const cash = startingCash(activeCitiesTuple, ctx.numPlayers);
+  const startingSegment = segmentBetween(...activeCitiesTuple);
 
   useGameStore.setState((state) => ({
     G: {
@@ -151,7 +153,16 @@ export function generateStartingContract(
       contracts: [contract, ...state.G.contracts],
       players: state.G.players.map(([id, props]) =>
         id === ctx.currentPlayer
-          ? [id, { ...props, activeCities: [...activeCitiesTuple], cash }]
+          ? [
+              id,
+              {
+                ...props,
+                activeCities: [...activeCitiesTuple],
+                cash,
+                // Only games that record track have it (see PlayerProps.track)
+                ...(props.track && startingSegment && { track: [startingSegment] }),
+              },
+            ]
           : [id, props]
       ),
     },
@@ -588,8 +599,8 @@ export function replacePrivateContract(playerID: string, commodity: string, dest
 
 /**
  * Acquire an independent railroad: $3,000 per route ($4,000 once anyone has delivered to the
- * West), refused if the player can't pay. Its cities join the player's active cities, and the
- * player's railroadsAcquired goes up (worth ACQUISITION_TIES each at the end of the game).
+ * West), refused if the player can't pay. Its cities join the player's active cities, its
+ * Segments join their track, and the player's railroadsAcquired goes up (worth ACQUISITION_TIES each at the end of the game).
  */
 export function acquireIndependentRailroad(railroadName: string): boolean {
   const { G, ctx } = useGameStore.getState();
@@ -619,6 +630,10 @@ export function acquireIndependentRailroad(railroadName: string): boolean {
     return false;
   }
 
+  // Only games that record track have it (see PlayerProps.track)
+  const { track } = player;
+  const gained = track && railroad.routes.map((route) => route.key).filter((key) => !track.includes(key));
+
   // Collect all cities in this railroad from its routes
   const citiesInRailroad = new Set<string>();
   railroad.routes.forEach((routeEntry) => {
@@ -641,6 +656,10 @@ export function acquireIndependentRailroad(railroadName: string): boolean {
           activeCities: withCitiesActive(player.activeCities, citiesInRailroad),
           cash: player.cash - price,
           railroadsAcquired: player.railroadsAcquired + 1,
+          ...(track && gained && {
+            track: [...track, ...gained],
+            acquiredTrack: [...(player.acquiredTrack ?? []), ...gained],
+          }),
         },
         [{ label: `Acquired ${railroad.name}`, amount: -price }]
       ),
@@ -784,55 +803,6 @@ export function claimRegionalOffice(regionCode: string): boolean {
   return true;
 }
 
-export function addCityToPlayer(cityKey: string): void {
-  const { G, ctx } = useGameStore.getState();
-
-  if (!isMoveAllowed('addCityToPlayer', ctx)) {
-    console.warn('[addCityToPlayer] Move not allowed in current phase');
-    return;
-  }
-
-  if (typeof cityKey !== 'string' || !cityKey) {
-    console.error('[addCityToPlayer] cityKey must be a non-empty string');
-    return;
-  }
-
-  if (!cities.get(cityKey)) {
-    console.error(`[addCityToPlayer] City "${cityKey}" not found`);
-    return;
-  }
-
-  const currentPlayerEntry = G.players.find(([id]) => id === ctx.currentPlayer);
-  if (!currentPlayerEntry) {
-    console.error(`[addCityToPlayer] Current player "${ctx.currentPlayer}" not found`);
-    return;
-  }
-
-  const [, playerProps] = currentPlayerEntry;
-
-  if (playerProps.activeCities.includes(cityKey)) {
-    console.warn(`[addCityToPlayer] City "${cityKey}" is already in player's active cities`);
-    return;
-  }
-
-  useGameStore.setState((state) => ({
-    G: {
-      ...state.G,
-      players: state.G.players.map(([id, props]) =>
-        id === ctx.currentPlayer
-          ? [id, { ...props, activeCities: [...props.activeCities, cityKey] }]
-          : [id, props]
-      ),
-    },
-  }));
-
-  const updatedState = useGameStore.getState();
-  checkPhaseTransition(updatedState.G, updatedState.ctx);
-
-  markMovedThisTurn();
-  saveCurrentGameState();
-}
-
 export function endTurn(): void {
   const { ctx } = useGameStore.getState();
 
@@ -956,6 +926,56 @@ export function payForTrack(amount: number): boolean {
     G: withPlayer(G, ctx.currentPlayer, { ...player, cash: player.cash - amount }, [
       { label: LEDGER_LABELS.paidForTrack, amount: -amount },
     ]),
+  });
+  finishMove();
+  return true;
+}
+
+/**
+ * Build Track: buy Segments, given as route keys in any order. Refused unless they can all be
+ * built in one action (see trackPurchase) and the player can pay. Doesn't stop a second purchase
+ * in the same turn; the table enforces that. Only for games that record track; older ones use
+ * payForTrack.
+ */
+export function buyTrack(segments: string[]): boolean {
+  const { G, ctx } = useGameStore.getState();
+  if (!isMoveAllowed('buyTrack', ctx)) {
+    console.warn('[buyTrack] Move not allowed in current phase');
+    return false;
+  }
+  if (!Array.isArray(segments)) {
+    console.error('[buyTrack] segments must be an array of route keys');
+    return false;
+  }
+  const player = currentPlayerProps(G, ctx, 'buyTrack');
+  if (!player) return false;
+  const state = buildStateFor(G.players, G.independentRailroads, ctx.currentPlayer);
+  if (!state) {
+    console.warn("[buyTrack] This game doesn't record track");
+    return false;
+  }
+
+  const purchase = trackPurchase(state, segments);
+  if (!purchase.ok) {
+    console.warn(`[buyTrack] ${purchase.reason}`);
+    return false;
+  }
+  if (purchase.total > player.cash) {
+    console.warn(`[buyTrack] The track costs $${purchase.total}; the player has $${player.cash}`);
+    return false;
+  }
+
+  useGameStore.setState({
+    G: withPlayer(
+      G,
+      ctx.currentPlayer,
+      {
+        ...player,
+        cash: player.cash - purchase.total,
+        track: [...state.track, ...purchase.segments.map((segment) => segment.key)],
+      },
+      [{ label: LEDGER_LABELS.paidForTrack, amount: -purchase.total }]
+    ),
   });
   finishMove();
   return true;
@@ -1120,13 +1140,20 @@ export function setCargo(slot: EngineSlot, commodity: string | null): boolean {
   return true;
 }
 
+/** What the playtest edit dialog can correct on a player's board. */
+export type PlayerBoardEdit = Partial<
+  Pick<PlayerProps, 'cash' | 'debt' | 'engines' | 'cargo' | 'upgrades' | 'exchangeCommodity' | 'activeCities' | 'track'>
+>;
+
 /**
  * Playtest fix-up: set any player's money, engines, cargo and upgrades directly, for games
- * started before the app tracked them. Invalid values fall back to the start values.
+ * started before the app tracked them, their active cities, and their track in games that record
+ * it. Invalid values fall back to the start values; unknown and repeated cities and Segments are
+ * dropped. The last active city is the current one, which contracts are measured from.
  */
 export function setPlayerBoard(
   playerID: string,
-  board: Partial<Pick<PlayerProps, 'cash' | 'debt' | 'engines' | 'cargo' | 'upgrades' | 'exchangeCommodity'>>
+  { activeCities, ...board }: PlayerBoardEdit
 ): boolean {
   const { G, ctx } = useGameStore.getState();
   if (!isMoveAllowed('setPlayerBoard', ctx)) {
@@ -1139,7 +1166,19 @@ export function setPlayerBoard(
     return false;
   }
 
-  useGameStore.setState({ G: withPlayer(G, playerID, normalizePlayerProps({ ...entry[1], ...board })) });
+  if (board.track && !entry[1].track) {
+    console.warn("[setPlayerBoard] This game doesn't record track");
+    return false;
+  }
+
+  const known = activeCities && [...new Set(activeCities)].filter((city) => cities.has(city));
+  if (known?.length === 0) {
+    console.warn('[setPlayerBoard] A player needs at least one city');
+    return false;
+  }
+
+  const corrected = { ...entry[1], ...board, ...(known && { activeCities: known }) };
+  useGameStore.setState({ G: withPlayer(G, playerID, normalizePlayerProps(corrected)) });
   finishMove();
   return true;
 }

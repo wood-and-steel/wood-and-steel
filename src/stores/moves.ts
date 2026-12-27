@@ -11,13 +11,13 @@ import {
   deleteContract,
   replacePrivateContract,
   acquireIndependentRailroad,
-  addCityToPlayer,
   claimHubCity,
   claimRegionalOffice,
   endTurn,
   borrow,
   repay,
   payForTrack,
+  buyTrack,
   buyEngine,
   buyUpgrade,
   setCargo,
@@ -27,7 +27,7 @@ import {
 } from './gameActions';
 import type { EngineSlot, EngineTypeId } from '../rules/playerBoard';
 import type { UpgradeKey } from '../rules/rulesData';
-import type { PlayerProps } from './gameStore';
+import type { PlayerBoardEdit } from './gameActions';
 
 /**
  * Moves API object that provides a consistent interface for game moves.
@@ -44,13 +44,13 @@ export interface Moves {
   deleteContract: (contractID: string) => void;
   replacePrivateContract: (playerID: string, commodity: string, destinationKey: string) => boolean;
   acquireIndependentRailroad: (railroadName: string) => boolean;
-  addCityToPlayer: (cityKey: string) => void;
   claimHubCity: (cityKey: string) => boolean;
   claimRegionalOffice: (regionCode: string) => boolean;
   endTurn: () => void;
   borrow: (amount: number) => boolean;
   repay: (amount: number) => boolean;
   payForTrack: (amount: number) => boolean;
+  buyTrack: (segments: string[]) => boolean;
   buyEngine: (slot: EngineSlot, engineType: EngineTypeId) => boolean;
   buyUpgrade: (upgrade: UpgradeKey, choice?: string) => boolean;
   setCargo: (slot: EngineSlot, commodity: string | null) => boolean;
@@ -58,7 +58,7 @@ export interface Moves {
   setWestCoastFirst: (playerID: string | null) => boolean;
   setPlayerBoard: (
     playerID: string,
-    board: Partial<Pick<PlayerProps, 'cash' | 'debt' | 'engines' | 'cargo' | 'upgrades' | 'exchangeCommodity'>>
+    board: PlayerBoardEdit
   ) => boolean;
 }
 
@@ -96,7 +96,6 @@ export function createMoves(
     acquireIndependentRailroad: (railroadName: string) =>
       acquireIndependentRailroad(railroadName),
 
-    addCityToPlayer: (cityKey: string) => addCityToPlayer(cityKey),
 
     claimHubCity: (cityKey: string) => claimHubCity(cityKey),
 
@@ -109,6 +108,8 @@ export function createMoves(
     repay: (amount) => repay(amount),
 
     payForTrack: (amount) => payForTrack(amount),
+
+    buyTrack: (segments) => buyTrack(segments),
 
     buyEngine: (slot, engineType) => buyEngine(slot, engineType),
 

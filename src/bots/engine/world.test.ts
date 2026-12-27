@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import type { GameContext, GameState } from '../../stores/gameStore';
 import { createBotRecord } from '../state/botStates';
+import { applyBoardOp, normalizeBoardState } from '../../board/boardOps';
+import { westCoastOpen } from '../heuristic/endgame';
+import { applyAction } from './actions';
+import { ownedRoutes } from './network';
 import { buildWorld } from './world';
 import { startingPlayerBoard } from '../../stores/playerDefaults';
 
@@ -30,6 +34,80 @@ describe('buildWorld', () => {
     world.players[0][1].activeCities.push('Chicago');
     expect(board.track['Boston-New York']).toEqual(['0']);
     expect((G.players[0][1] as { activeCities: string[] }).activeCities).toEqual(['Boston', 'Portland ME']);
+  });
+
+  test('takes track from G, not from the board, in games that record it', () => {
+    const recorded = {
+      ...G,
+      players: [
+        ['0', { ...G.players[0][1], track: ['Boston-Portland ME', 'Boston-New York'] }],
+        ['1', { ...G.players[1][1], track: ['Norfolk-Raleigh', 'Boston-New York'] }],
+      ],
+    } as GameState;
+    // The board has a line the bot never bought, and none of the other player's.
+    const board = {
+      version: 2,
+      seeded: true,
+      track: { 'Boston-Portland ME': ['0'], 'Boston-Syracuse': ['0'], 'Boston-New York': ['0'] },
+    };
+    const world = buildWorld({ G: recorded, ctx, board, bot, playerID: '0' });
+    expect(world.board.track).toEqual({
+      'Boston-Portland ME': ['0'],
+      'Boston-New York': ['0', '1'],
+      'Norfolk-Raleigh': ['1'],
+    });
+    expect(ownedRoutes(world)).toEqual(['Boston-New York', 'Boston-Portland ME']);
+    // Without recorded track, the board is all there is to go by.
+    expect(buildWorld({ G, ctx, board, bot, playerID: '0' }).board.track).toEqual(board.track);
+  });
+
+  describe('track that came with an acquired railroad', () => {
+    const COAST = 'Phoenix-San Diego';
+    const recorded = (ben: object) =>
+      ({
+        ...G,
+        players: [
+          ['0', { ...G.players[0][1], cash: 50000, track: ['Boston-Portland ME'] }],
+          ['1', { ...G.players[1][1], ...ben }],
+        ],
+      }) as GameState;
+    const acquired = recorded({ track: ['Norfolk-Raleigh', COAST], acquiredTrack: [COAST] });
+    const world = (game: GameState, board: object | null) =>
+      buildWorld({ G: game, ctx, board: board && { version: 2, seeded: true, ...board }, bot, playerID: '0' });
+
+    test.each([
+      ['had not seen the railroad reach the coast', { seenIndependentRailroads: { Coastal: ['Phoenix-Santa Fe'] } }],
+      ['never saw the railroad', {}],
+      ['does not exist yet', null],
+    ])("isn't taken for built track when the board %s", (_, board) => {
+      const { board: seen, ...rest } = world(acquired, board);
+      expect(seen.track[COAST]).toEqual(['1']);
+      expect(seen.acquiredTrack).toEqual({ [COAST]: ['1'] });
+      expect(westCoastOpen({ board: seen, ...rest })).toBe(true);
+    });
+
+    test('is still known after a bot acquires another railroad, and the board learns who has it', () => {
+      const game = { ...acquired, independentRailroads: { Erie: { name: 'Erie', routes: [{ key: 'Boston-Syracuse', addedInRound: 0 }] } } };
+      const before = world(game, { seenIndependentRailroads: { Coastal: [COAST], Erie: ['Boston-Syracuse'] } });
+      const turn = { ...before, board: { ...before.board, engines: { ...before.board.engines, '0': ['Boston', null] as [string, null] } } };
+      const result = applyAction(turn, { type: 'acquireRailroad', name: 'Erie' });
+      if (!result.ok) throw new Error(result.error);
+      const saved = result.effects
+        .flatMap((e) => (e.kind === 'boardOp' ? [e.op] : []))
+        .reduce(applyBoardOp, normalizeBoardState({ version: 2, seeded: true, seenIndependentRailroads: { Coastal: [COAST], Erie: ['Boston-Syracuse'] } }));
+      expect(saved.track).toMatchObject({ [COAST]: ['1'], 'Boston-Syracuse': ['0'] });
+      expect(result.world.players[0][1]).toMatchObject({
+        track: ['Boston-Portland ME', 'Boston-Syracuse'],
+        acquiredTrack: ['Boston-Syracuse'],
+      });
+      expect(westCoastOpen(world(acquired, saved))).toBe(true);
+    });
+
+    test('counts as built if the player builds it after undoing the acquisition', () => {
+      const built = world(recorded({ track: ['Norfolk-Raleigh', COAST] }), { track: { [COAST]: ['1'] }, acquiredTrack: { [COAST]: ['1'] } });
+      expect(built.board.acquiredTrack).toEqual({});
+      expect(westCoastOpen(built)).toBe(false);
+    });
   });
 
   test('takes money, engines, cargo and upgrades from G, not from the board or the bot record', () => {

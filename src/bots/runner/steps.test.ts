@@ -26,7 +26,7 @@ describe('isMoveDone', () => {
       { id: 'k2', type: 'private', playerID: '0', fulfilled: false, commodity: 'wood', destinationKey: 'New York' },
       { id: 'm1', type: 'market', playerID: null, fulfilled: false, commodity: 'imports', destinationKey: 'Boston' },
     ],
-    players: [['0', { name: 'Avery', activeCities: ['Boston'], hubCity: null, regionalOffice: 'NE' }]],
+    players: [['0', { name: 'Avery', activeCities: ['Boston'], hubCity: null, regionalOffice: 'NE', track: ['Boston-New York', 'Boston-Syracuse'] }]],
     independentRailroads: { Erie: { name: 'Erie', routes: [] } },
   } as unknown as GameState;
   const ctx = { phase: 'play', currentPlayer: '0', turn: 3, playOrderPos: 0 } as GameContext;
@@ -42,6 +42,8 @@ describe('isMoveDone', () => {
     expect(done({ name: 'deleteContract', args: ['gone'] })).toBe(true);
     expect(done({ name: 'acquireIndependentRailroad', args: ['Erie'] })).toBe(false);
     expect(done({ name: 'claimHubCity', args: ['Boston'] })).toBe(false);
+    expect(done({ name: 'buyTrack', args: [['Boston-Syracuse', 'Boston-New York']] })).toBe(true);
+    expect(done({ name: 'buyTrack', args: [['Boston-Syracuse', 'Syracuse-Toronto']] })).toBe(false);
     expect(done({ name: 'claimRegionalOffice', args: ['NE'] })).toBe(true);
     expect(done({ name: 'generateStartingContract', args: [['Boston', 'Portland ME'], '0'] })).toBe(true);
     expect(done({ name: 'endTurn', args: [] })).toBe(false);

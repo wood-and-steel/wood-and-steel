@@ -329,6 +329,10 @@ export function growIndependentRailroads(
   const routesNotNearActiveCities = occupiableByIndies(
     routesWithoutTheseCities(activeCitiesPlusOneHop)
   );
+  // Nor onto a segment a player has built, which can be farther from their active cities. Left out
+  // of the candidates only: the odds below still count every available route.
+  const playersTrack = new Set(G.players.flatMap(([, player]) => player.track ?? []));
+  const routesOpenToGrowth = new Set([...routesNotNearActiveCities].filter((key) => !playersTrack.has(key)));
   const startingRouteCount = Object.values(G.independentRailroads).reduce(
     (acc, rr) => acc + rr.routes.length,
     0
@@ -402,7 +406,7 @@ export function growIndependentRailroads(
     const possibleRoutes = growthCandidates(
       randomRailroadName,
       G.independentRailroads,
-      routesNotNearActiveCities
+      routesOpenToGrowth
     );
 
     const routeToAdd = randomArrayItem(possibleRoutes);

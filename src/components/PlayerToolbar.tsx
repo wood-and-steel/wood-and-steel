@@ -15,6 +15,8 @@ export interface PlayerToolbarProps {
   startingContractExists: boolean;
   currentPhase: GamePhase;
   onOpenActions?: () => void;
+  /** Off turn, opens Buy track to plan with; omit it in games that don't record track. */
+  onPlanTrack?: () => void;
   /** Opens another player's card. */
   onOpenPlayer?: (playerID: string) => void;
   /** Opens the latest round report; the round label is disabled without one. */
@@ -35,7 +37,8 @@ const tiesLabel = (ties: number) => `${ties} ${ties === 1 ? "tie" : "ties"}`;
  * - Table: every player in play order with their ties, the current one's avatar pulsing; press
  *   another player for their card. In play, the round label at the end opens the latest round
  *   report, with a dot when there's one this device hasn't seen.
- * - Turn: on the player's turn in play, Undo, Actions and End Turn; otherwise whose turn it is.
+ * - Turn: on the player's turn in play, Undo, Actions and End Turn; otherwise whose turn it is,
+ *   with Plan track in play.
  * At game end nobody is current, the round label reads "Game ended" and reopens the final scores,
  * and the turn strip holds Go to Lobby.
  */
@@ -46,6 +49,7 @@ export function PlayerToolbar({
   startingContractExists,
   currentPhase,
   onOpenActions,
+  onPlanTrack,
   onOpenPlayer,
   onOpenRoundReport,
   roundReportUnseen,
@@ -187,7 +191,20 @@ export function PlayerToolbar({
             </span>
           </>
         ) : (
-          <span className="playerToolbar__whoseTurn">{isMyTurn ? "Your turn" : `${currentName}'s turn`}</span>
+          <>
+            <span className="playerToolbar__whoseTurn">{isMyTurn ? "Your turn" : `${currentName}'s turn`}</span>
+            {isPlay && onPlanTrack && (
+              <span className="playerToolbar__turnButtons">
+                <button
+                  type="button"
+                  className="playerToolbar__turnButton playerToolbar__turnButton--textOnly"
+                  onClick={() => onPlanTrack()}
+                >
+                  Plan track
+                </button>
+              </span>
+            )}
+          </>
         )}
       </div>
     </div>

@@ -508,6 +508,11 @@ label.contractRow--selected:hover {
   transform: none;
 }
 
+/* No icon, so the same space on both sides */
+.playerToolbar__turnButton--textOnly {
+  padding: 0 var(--spacing-md);
+}
+
 .playerToolbar__turnButton--commit {
   padding: 0 0.625rem 0 var(--spacing-md);
   border-color: var(--color-turn-commit-bg);

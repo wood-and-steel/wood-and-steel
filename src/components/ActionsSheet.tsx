@@ -1,9 +1,11 @@
 import React from "react";
 import type { GameState, PlayerProps } from "../stores/gameStore";
 import type { Moves } from "../stores/moves";
+import type { TrackPlan } from "../hooks/useTrackPlan";
 import { upgradeRefusal } from "../stores/gameActions";
 import { enginePurchaseOptions, monopolizableCommodities } from "../rules/engines";
 import { formatCommodity, getEngineType, type EngineSlot } from "../rules/playerBoard";
+import { buildStateFor, trackPurchase } from "../rules/network";
 import { indiePricePerRoute } from "../rules/railroads";
 import { MONOPOLY_TIES, UPGRADE_KEYS, UPGRADE_NAMES, UPGRADE_PRICES, type UpgradeKey } from "../rules/rulesData";
 import { cities, commodities } from "../data";
@@ -14,6 +16,7 @@ import { formatMoney, formatMoneyChange } from "../utils/money";
 import { EngineSegments, EngineSlotIcon } from "./EngineIcon";
 import { BeforeAfter, ListRow, Price, RadioOption, Sheet, ShortOfCash } from "./Sheet";
 import { AcquireRailroadSheet } from "./AcquireRailroadSheet";
+import { BuyTrackSheet, segmentCount } from "./BuyTrackSheet";
 
 export type ActionsView = "menu" | "engine" | "upgrade" | "railroad" | "track";
 
@@ -45,13 +48,16 @@ export interface ActionsSheetProps {
   playerID: string;
   player: PlayerProps;
   moves: Moves;
+  /** The track the player plans to buy. */
+  trackPlan: TrackPlan;
   /** Opens the private contract offers; picking one replaces the player's private contract. */
   onNewPrivateContract: () => void;
   /** The view to open on; the Actions menu by default. */
   initialView?: ActionsView;
   /**
    * Whether it's the player's turn. Off turn only Buy engine opens (from an engine's name), to be
-   * looked at with its Buy button disabled, as with a contract off turn. True by default.
+   * looked at, and Buy track (from Plan track), to plan. Their Buy buttons are disabled, as with a
+   * contract off turn. True by default.
    */
   canAct?: boolean;
   onClose: () => void;
@@ -67,6 +73,7 @@ export function ActionsSheet({
   playerID,
   player,
   moves,
+  trackPlan,
   onNewPrivateContract,
   initialView = "menu",
   canAct = true,
@@ -74,6 +81,14 @@ export function ActionsSheet({
 }: ActionsSheetProps): React.ReactElement {
   const [view, setView] = React.useState<ActionsView>(initialView);
   const back = () => setView("menu");
+  // Null in a game started before the app recorded track: those type what they spent.
+  const buildState = React.useMemo(
+    () => buildStateFor(G.players, G.independentRailroads, playerID),
+    [G.players, G.independentRailroads, playerID]
+  );
+
+  const planned = trackPlan.segments.map((s) => s.key);
+  const plannedPurchase = buildState && planned.length > 0 ? trackPurchase(buildState, planned) : null;
 
   if (view === "engine") {
     // Opened straight from an engine's name, it's its own sheet, with no Actions menu to go back to.
@@ -98,7 +113,22 @@ export function ActionsSheet({
     );
   }
   if (view === "track") {
-    return <PayForTrackView player={player} moves={moves} onBack={back} onClose={onClose} />;
+    // Plan track opens it straight, off turn.
+    const onBack = initialView === "track" ? undefined : back;
+    if (!buildState) return <PayForTrackView player={player} moves={moves} onBack={back} onClose={onClose} />;
+    return (
+      <BuyTrackSheet
+        G={G}
+        playerID={playerID}
+        player={player}
+        state={buildState}
+        moves={moves}
+        plan={trackPlan}
+        canAct={canAct}
+        onBack={onBack}
+        onClose={onClose}
+      />
+    );
   }
 
   const engineOptions = enginePurchaseOptions(player.engines, player.hubCity !== null);
@@ -122,7 +152,15 @@ export function ActionsSheet({
           </span>
         </ListRow>
         <ListRow title="Buy track" onSelect={() => setView("track")}>
-          <span className="sheet__label">Enter what you spent</span>
+          <span className="sheet__label">
+            {!buildState
+              ? "Enter what you spent"
+              : !plannedPurchase
+                ? `Up to ${segmentCount(buildState.limit)}`
+                : plannedPurchase.ok
+                  ? `Your plan: ${segmentCount(planned.length)}, ${formatMoney(plannedPurchase.total)}`
+                  : "Your plan needs a change"}
+          </span>
         </ListRow>
         <ListRow title="Buy upgrade" onSelect={() => setView("upgrade")}>
           <span className="sheet__label">
@@ -486,6 +524,7 @@ function ExchangeCommodityPicker({
   );
 }
 
+/** Buy track in a game that doesn't record track: the player types what it cost. */
 function PayForTrackView({ player, moves, onBack, onClose }: ViewProps): React.ReactElement {
   const [thousands, setThousands] = React.useState("");
   const [amountError, setAmountError] = React.useState(false);

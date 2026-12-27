@@ -140,7 +140,7 @@ export function NavBar({
             <PopupMenuSeparator />
           </>
         )}
-        <PopupMenuItem onClick={() => handleMenuClick("edit")}>Add Contract or City...</PopupMenuItem>
+        <PopupMenuItem onClick={() => handleMenuClick("edit")}>Edit Playtest...</PopupMenuItem>
         {onDiscardContract && (
           <PopupMenuItem
             disabled={!canActFromMenu}

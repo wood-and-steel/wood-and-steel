@@ -36,10 +36,6 @@ export const MOVE_COVERAGE: Record<string, Coverage> = {
     reason: "The player app's Discard and draw; bots redraw with deleteContract then addContract in the same tick.",
   },
   acquireIndependentRailroad: { status: 'used', where: 'engine/actions.ts acquireRailroad' },
-  addCityToPlayer: {
-    status: 'ignored',
-    reason: 'A manual playtest edit; active cities change through the moves bots use.',
-  },
   claimHubCity: {
     status: 'ignored',
     reason: 'A free playtest edit; bots buy the Hub with buyUpgrade, which charges for it.',
@@ -51,7 +47,8 @@ export const MOVE_COVERAGE: Record<string, Coverage> = {
   endTurn: { status: 'used', where: 'engine/actions.ts endTurn' },
   borrow: { status: 'used', where: 'engine/actions.ts borrow' },
   repay: { status: 'used', where: 'engine/actions.ts repay' },
-  payForTrack: { status: 'used', where: 'engine/actions.ts buildTrack (pays the total)' },
+  payForTrack: { status: 'used', where: 'engine/actions.ts buildTrack, in games that do not record track (pays the total)' },
+  buyTrack: { status: 'used', where: 'engine/actions.ts buildTrack' },
   buyEngine: { status: 'used', where: 'engine/actions.ts buyEngine' },
   buyUpgrade: { status: 'used', where: 'engine/actions.ts buyUpgrade' },
   setCargo: { status: 'used', where: 'engine/actions.ts pickUp, runOne (final load), Roundhouse hand-over' },
@@ -62,7 +59,7 @@ export const MOVE_COVERAGE: Record<string, Coverage> = {
   },
   setPlayerBoard: {
     status: 'ignored',
-    reason: 'A playtest fix-up for games started before the app tracked money and engines.',
+    reason: 'A playtest fix-up of what the app has recorded; bots read the corrected board.',
   },
 };
 

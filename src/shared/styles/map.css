@@ -52,3 +52,59 @@
   fill: var(--map-source);
   stroke: var(--map-route-casing);
 }
+
+/* Players' track (MapTrack): colors and widths are SVG attributes, since both vary by player and zoom */
+.mapTrack__line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mapTrack__line--casing {
+  stroke: var(--map-route-casing);
+}
+
+.mapTrack__city {
+  stroke: var(--map-route-casing);
+}
+
+/* Buy track's map: the whole board, scrolled to the route or plan */
+.trackMap {
+  position: relative;
+}
+
+.trackMap__scroll {
+  height: 13rem;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  border-radius: var(--radius-sm);
+  background-color: var(--map-paper);
+}
+
+/* 6 board pixels to one on screen, or 11 zoomed out (FAR_SCALE in TrackMap) */
+.trackMap__board {
+  display: block;
+  width: 69.375rem;
+  height: auto;
+}
+
+.trackMap__board--far {
+  width: 37.8125rem;
+}
+
+/* Stays put over the map while it scrolls, clear of a mouse user's scrollbars */
+.trackMap__zoom {
+  position: absolute;
+  right: var(--spacing-lg);
+  bottom: var(--spacing-lg);
+}
+
+.trackMap__tag {
+  fill: var(--map-label);
+}
+
+.trackMap__tagText {
+  fill: var(--map-paper);
+  font-family: inherit;
+}

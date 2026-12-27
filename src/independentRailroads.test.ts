@@ -111,3 +111,32 @@ describe('starting layouts leave room to grow', () => {
     }
   });
 });
+
+describe('growth and players\' track', () => {
+  const grow = (track: string[]): { taken: string[]; grown: number } => {
+    const G = {
+      players: [['0', { activeCities: ['Boston', 'Portland ME'], track }]],
+      independentRailroads: { Line: { name: 'Line', routes: [{ key: 'Fargo-Winnipeg', addedInRound: 0 }] } },
+    } as unknown as GameState;
+    for (let round = 1; round <= 15; round++) growIndependentRailroads(G, { round } as GameContext);
+    const keys = allIndieRouteKeys(G);
+    return { taken: keys.filter((key) => track.includes(key)), grown: keys.length - 1 };
+  };
+
+  test('railroads never take a segment a player has built, but still grow around it', () => {
+    let grown = 0;
+    for (let game = 0; game < 40; game++) {
+      const result = grow(['Boston-Portland ME', 'Fargo-Minneapolis', 'Duluth-Winnipeg', 'Regina-Winnipeg']);
+      expect(result.taken).toEqual([]);
+      grown += result.grown;
+    }
+    expect(grown).toBeGreaterThan(0);
+  });
+
+  test('a railroad with players on every way out stays as it is', () => {
+    const waysOut = [...routes.entries()]
+      .filter(([key, r]) => key !== 'Fargo-Winnipeg' && r.cities.some((c) => c === 'Fargo' || c === 'Winnipeg'))
+      .map(([key]) => key);
+    for (let game = 0; game < 10; game++) expect(grow(waysOut).grown).toBe(0);
+  });
+});

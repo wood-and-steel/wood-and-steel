@@ -77,6 +77,8 @@ export function isMoveDone(
       return loggedThisTurn(G, playerID, LEDGER_LABELS.borrowed);
     case 'repay':
       return loggedThisTurn(G, playerID, LEDGER_LABELS.repaid);
+    case 'buyTrack':
+      return move.args[0].every((key) => me?.track?.includes(key) ?? false);
     case 'payForTrack':
       return loggedThisTurn(G, playerID, LEDGER_LABELS.paidForTrack);
     case 'buyEngine':

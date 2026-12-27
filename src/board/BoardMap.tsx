@@ -46,10 +46,11 @@ export interface RouteClick {
 interface BoardMapProps {
   G: GameState;
   players: BoardPlayer[];
-  /** routeKey -> [primary, ...parallel] owner IDs (board state) */
+  /** routeKey -> [primary, ...parallel] owner IDs */
   track: Record<string, string[]>;
   zoomPan: ZoomPan;
-  onRouteClick: (click: RouteClick) => void;
+  /** Null in games that record track: it comes from the player app, so routes aren't clickable. */
+  onRouteClick: ((click: RouteClick) => void) | null;
   /** Engines and Railyards on cities */
   tokens: PlacedToken[];
   /** Token being dragged (drawn dimmed in place) */
@@ -94,6 +95,7 @@ export function BoardMap({
   const playerById = new Map(players.map((p) => [p.id, p]));
 
   const handleRouteClick = (event: React.MouseEvent<SVGPathElement>, routeKey: string, contextMenu: boolean) => {
+    if (!onRouteClick) return;
     if (contextMenu) event.preventDefault();
     if (zoomPan.didPan()) return;
     onRouteClick({ routeKey, clientX: event.clientX, clientY: event.clientY, forcePopover: contextMenu || event.shiftKey });
@@ -173,7 +175,7 @@ export function BoardMap({
         {Object.entries(ROUTE_PATHS).map(([key, d]) => (
           <path
             key={key}
-            className="boardMap__routeHit"
+            className={`boardMap__routeHit${onRouteClick ? ' boardMap__routeHit--clickable' : ''}`}
             d={d}
             data-route={key}
             onClick={(event) => handleRouteClick(event, key, false)}

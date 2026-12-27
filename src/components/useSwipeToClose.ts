@@ -27,12 +27,20 @@ const matches = (query: string) => window.matchMedia?.(query).matches ?? false;
 /** The screen edge a sheet docks to on phones, and is swiped back toward to close. */
 export type SheetEdge = "bottom" | "top";
 
+/** Whether an element scrolls up and down and has more than fits. */
+const scrolls = (el: Element): boolean =>
+  // 1px of slack: heights are rounded
+  el.scrollHeight - el.clientHeight > 1 && /auto|scroll/.test(getComputedStyle(el).overflowY);
+
 /**
- * Whether a swipe toward the edge would scroll anything from the touched element up to the sheet:
- * a swipe down scrolls what's scrolled down, a swipe up scrolls what has more below.
+ * Whether a swipe toward the edge belongs to scrolling, from the touched element up to the sheet:
+ * a swipe down scrolls what's scrolled down, a swipe up scrolls what has more below. A scroll area
+ * inside the sheet (Buy track's map) keeps every swipe, even at its end, so moving around it never
+ * drags the sheet.
  */
 function wouldScroll(target: EventTarget | null, sheet: HTMLElement, edge: SheetEdge): boolean {
   for (let el = target instanceof Element ? target : null; el; el = el.parentElement) {
+    if (el !== sheet && scrolls(el)) return true;
     if (edge === "bottom") {
       if (el.scrollTop > 0) return true;
     } else if (
