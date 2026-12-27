@@ -41,6 +41,19 @@ describe('findAcquirer', () => {
     const none = game({ '0': ['Chicago'] }, {});
     expect(findAcquirer(none.G, none.ctx, ERIE)).toBeNull();
   });
+
+  it("goes by recorded track, not cities, in a game that records it", () => {
+    // Both have the cities and it's another player's turn, so cities alone couldn't tell.
+    const all = ['Chicago', 'Cleveland', 'Detroit'];
+    const { G, ctx } = game({ '0': all, '1': all, '2': [] }, {}, '2');
+    G.players[0][1].track = ['Chicago-Cleveland'];
+    G.players[1][1].track = ['Boston-New York', ...ERIE];
+    G.players[2][1].track = [];
+    expect(findAcquirer(G, ctx, ERIE)).toBe('1');
+    // Undone or corrected away: nobody has it.
+    G.players[1][1].track = ['Boston-New York'];
+    expect(findAcquirer(G, ctx, ERIE)).toBeNull();
+  });
 });
 
 describe('reconcileOp', () => {

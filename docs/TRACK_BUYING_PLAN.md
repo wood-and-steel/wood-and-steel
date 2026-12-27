@@ -118,7 +118,7 @@ Merging to `main` deploys, so this waited on a branch until bots recorded their 
 
 ## Afterward
 
-- **Board app:** draw track from `G` instead of having it drawn by hand.
+- **Board app.** *(Built 2026-12-27.)* The board draws track from `G`, so it can't disagree with the game, and there's no drawing by hand: clicking a route does nothing, and the track-buying pop-up is gone, since the player app prices track. Older games keep both. See [BOARD_AGENT_GUIDE.md](BOARD_AGENT_GUIDE.md#track).
 - **Docs:** the rulebook (including that railroads skip players' segments, which closes Q19), quick reference, `RULES_AGENT_GUIDE.md`, `GAME_DATA_SCHEMA.md`, and `AGENTS.md` (the state map, and an exception for the saved plan).
 - **Checks the network makes possible:** railroads you can reach, a Hub city in your network, the Regional Office's 5 cities, the Commodities Exchange's suppliers, the West Coast bonus, and the most-routes tiebreaker.
 - **Contracts on the real network:** compare with active cities in a bot tournament first. Ask before running it.

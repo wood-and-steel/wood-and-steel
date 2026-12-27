@@ -19,6 +19,7 @@ import { BoardTopBar } from './BoardChrome';
 import { PlayerTrays } from './PlayerTrays';
 import { formatPhase, getBoardPlayers, type BoardPlayer } from './boardPlayers';
 import { useBoardStore } from './boardStore';
+import { recordsTrack, shownTrack } from './recordedTrack';
 import { useBoardGameSync } from './useBoardGameSync';
 import { useBoardStateSync } from './useBoardStateSync';
 import { useZoomPan } from './useZoomPan';
@@ -57,6 +58,8 @@ function BoardView({ rawCode }: { rawCode: string }): React.ReactElement {
   const boardStatus = useBoardStore((s) => s.status);
   const boardError = useBoardStore((s) => s.error);
   const board = useBoardStore((s) => s.board);
+  const trackRecorded = recordsTrack(G);
+  const track = React.useMemo(() => shownTrack(board?.track ?? EMPTY_TRACK, G), [board, G]);
   const pendingCount = useBoardStore((s) => s.pending.length);
   const { states: botStates, now } = useBotNarration(code ?? null, status === 'live');
   const bots = React.useMemo(() => botTrayInfo(botStates, ctx, now), [botStates, ctx, now]);
@@ -77,8 +80,9 @@ function BoardView({ rawCode }: { rawCode: string }): React.ReactElement {
     setPopover({ routeKey: click.routeKey, clientX: click.clientX, clientY: click.clientY });
   };
 
-  // Human players only; bots narrate their purchases in their tray card.
-  const buyer = claimant && !bots[claimant] ? players.find((p: BoardPlayer) => p.id === claimant) ?? null : null;
+  // Only where track is drawn by hand: otherwise the player app prices it. Human players only;
+  // bots narrate their purchases in their tray card.
+  const buyer = claimant && !trackRecorded && !bots[claimant] ? players.find((p: BoardPlayer) => p.id === claimant) ?? null : null;
   const purchases = useTrackPurchases(boardStatus === 'ready' ? board : null, ctx, buyer);
 
   const canEditBoard = boardStatus === 'ready' && board !== null;
@@ -145,9 +149,9 @@ function BoardView({ rawCode }: { rawCode: string }): React.ReactElement {
               <BoardMap
                 G={G}
                 players={players}
-                track={board?.track ?? EMPTY_TRACK}
+                track={track}
                 zoomPan={zoomPan}
-                onRouteClick={handleRouteClick}
+                onRouteClick={trackRecorded ? null : handleRouteClick}
                 tokens={placedTokens}
                 dragging={drag?.token ?? null}
                 snapCity={drag?.target.kind === 'city' ? drag.target.city : null}

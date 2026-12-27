@@ -9,6 +9,7 @@ import { setStorageAdapter } from '../utils/storage';
 import { MemoryStorageAdapter } from '../utils/storage/memoryStorageAdapter.testHelper';
 import { commodityIcons } from '../shared/assets/icons';
 import type { SerializedState } from '../utils/stateSerialization';
+import { acquireIndependentRailroad, buyTrack, setPlayerBoard } from '../stores/gameActions';
 import { emptyBoardState } from './boardOps';
 import { setBoardStateAdapter } from './boardStateAdapter';
 import { moneyValue, railroadTieValue } from '../Contract';
@@ -335,6 +336,134 @@ describe('BoardApp (/board)', () => {
       fireEvent.click(hit('Chicago-Detroit'));
       const stroke = container.querySelector('[data-track="Chicago-Detroit"] .boardMap__trackStroke')!;
       expect(stroke.getAttribute('d')).toBe(trackPathD('Chicago-Detroit', 1));
+    });
+  });
+
+  describe('recorded track', () => {
+    // Ada's and Ben's track in G. Ben is the current player.
+    const ADA = ['Charleston-Savannah', 'Boston-New York'];
+    const BEN = ['Boston-Portland ME'];
+
+    /** Opens the board on a game that records track, optionally with a board row already stored. */
+    async function openRecorded(boardState?: object) {
+      const players = (state.G.players as [string, PlayerProps][]).map(([id, p]) => [
+        id,
+        { ...p, cash: 20000, track: id === '0' ? ADA : BEN },
+      ]);
+      await adapter.putGame('BCDFG', { ...state, G: { ...state.G, players } } as SerializedState, { gameMode: 'byod' });
+      if (boardState) boardAdapter.write('BCDFG', { ...emptyBoardState(), seeded: true, ...boardState });
+      const view = await renderAt('/board?game=BCDFG');
+      await waitFor(() => expect(screen.getByText('Live')).toBeInTheDocument());
+      const { G, ctx, setTurnStartSnapshot } = useGameStore.getState();
+      act(() => setTurnStartSnapshot({ G, ctx }));
+      const hit = (key: string) => view.container.querySelector(`[data-route="${key}"]`)!;
+      /** Every drawn Segment and its owners, center line first. */
+      const drawn = () =>
+        Object.fromEntries(
+          [...view.container.querySelectorAll('[data-track]')].map((g) => [
+            g.getAttribute('data-track'),
+            [...g.querySelectorAll('.boardMap__trackStroke')].map((el) => el.getAttribute('data-owner')),
+          ])
+        );
+      return { ...view, hit, drawn };
+    }
+    const saved = () => waitFor(() => expect(screen.getByText('Board saved')).toBeInTheDocument());
+    const START = { 'Charleston-Savannah': ['0'], 'Boston-New York': ['0'], 'Boston-Portland ME': ['1'] };
+
+    it("draws each player's track from the game, whatever is stored on the board", async () => {
+      const { container, drawn } = await openRecorded({
+        track: { 'Boston-New York': ['1'], 'New York-Philadelphia': ['0'], 'Denver-Omaha': ['1', '0'] },
+      });
+      await saved();
+      expect(drawn()).toEqual(START);
+      expect(container.querySelector('[data-track="Boston-New York"] [data-owner="0"]')).toHaveAttribute('stroke', '#f83765');
+    });
+
+    it('follows a purchase, parallel track included, and Undo', async () => {
+      const { drawn, hit, container } = await openRecorded();
+      await saved();
+      expect(drawn()).toEqual(START);
+
+      act(() => {
+        expect(buyTrack(['Boston-New York', 'Boston-Syracuse'])).toBe(true);
+      });
+      expect(drawn()).toEqual({ ...START, 'Boston-New York': ['0', '1'], 'Boston-Syracuse': ['1'] });
+      // Side by side, not on top of each other.
+      const lines = [...container.querySelectorAll('[data-track="Boston-New York"] .boardMap__trackStroke')];
+      expect(lines.map((el) => el.getAttribute('d'))).toEqual([trackPathD('Boston-New York', 0), trackPathD('Boston-New York', 1)]);
+      expect(hit('Boston-New York').querySelector('title')).toHaveTextContent(/Ada · Ben$/);
+
+      act(() => useGameStore.getState().undoCurrentTurn());
+      expect(drawn()).toEqual(START);
+    });
+
+    it("follows playtest corrections to any player's track, removals included", async () => {
+      const { drawn } = await openRecorded();
+      await saved();
+      act(() => {
+        expect(setPlayerBoard('0', { track: ['Charleston-Savannah', 'Denver-Omaha'] })).toBe(true);
+      });
+      expect(drawn()).toEqual({ 'Charleston-Savannah': ['0'], 'Denver-Omaha': ['0'], 'Boston-Portland ME': ['1'] });
+    });
+
+    it('turns an acquired railroad into track once, and back into a railroad on Undo', async () => {
+      const { container, drawn } = await openRecorded();
+      await saved();
+      expect(container.querySelectorAll('.mapRoute--indie')).toHaveLength(2);
+
+      act(() => {
+        expect(acquireIndependentRailroad('Erie')).toBe(true);
+      });
+      const withErie = { ...START, 'Chicago-Cleveland': ['1'], 'Chicago-Detroit': ['1'] };
+      expect(drawn()).toEqual(withErie);
+      expect(container.querySelectorAll('.mapRoute--indie')).toHaveLength(0);
+      // The bots read whose track came with a railroad from the board, so it's still saved there.
+      await waitFor(() =>
+        expect(boardAdapter.rows.get('BCDFG')?.state).toMatchObject({
+          acquiredTrack: { 'Chicago-Cleveland': ['1'], 'Chicago-Detroit': ['1'] },
+          seenIndependentRailroads: {},
+        })
+      );
+      expect(drawn()).toEqual(withErie);
+
+      act(() => useGameStore.getState().undoCurrentTurn());
+      expect(drawn()).toEqual(START);
+      expect(container.querySelectorAll('.mapRoute--indie')).toHaveLength(2);
+      await waitFor(() =>
+        expect(boardAdapter.rows.get('BCDFG')?.state).toMatchObject({
+          seenIndependentRailroads: { Erie: ['Chicago-Cleveland', 'Chicago-Detroit'] },
+        })
+      );
+      expect(drawn()).toEqual(START);
+    });
+
+    it('has nothing to draw by hand: clicking a route does nothing, and no pop-up lists purchases', async () => {
+      const { container, drawn, hit } = await openRecorded();
+      await saved();
+      const saves = boardAdapter.saves;
+      fireEvent.click(hit('Atlanta-Birmingham'));
+      fireEvent.click(hit('Charleston-Savannah'));
+      fireEvent.click(hit('Atlanta-Birmingham'), { shiftKey: true });
+      fireEvent.contextMenu(hit('Charleston-Savannah'));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(drawn()).toEqual(START);
+      expect(container.querySelector('.boardMap__routeHit--clickable')).toBeNull();
+
+      act(() => {
+        buyTrack(['Boston-Syracuse']);
+      });
+      expect(screen.queryByRole('region', { name: 'Buying track' })).not.toBeInTheDocument();
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      expect(boardAdapter.saves).toBe(saves);
+    });
+
+    it('still draws track when the board itself fails to load', async () => {
+      boardAdapter.load = () => Promise.reject(new Error('The board_states table does not exist.'));
+      const { drawn } = await openRecorded();
+      expect(await screen.findByRole('alert')).toBeInTheDocument();
+      expect(drawn()).toEqual(START);
     });
   });
 

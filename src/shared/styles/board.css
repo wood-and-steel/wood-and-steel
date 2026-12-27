@@ -180,11 +180,15 @@
   stroke-width: 40;
   stroke-linecap: round;
   pointer-events: stroke;
+}
+
+/* Only where track is drawn by hand; elsewhere a route just shows its tooltip. */
+.boardMap__routeHit--clickable {
   cursor: pointer;
 }
 
 /* Hover affords claiming a route; not while a token is being dragged over it. */
-.boardApp:not(.boardApp--dragging) .boardMap__routeHit:hover {
+.boardApp:not(.boardApp--dragging) .boardMap__routeHit--clickable:hover {
   stroke: var(--board-route-hover);
 }
 

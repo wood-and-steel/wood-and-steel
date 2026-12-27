@@ -34,7 +34,7 @@ This file is the entrypoint for AI agents to find project conventions and avoid 
 **Game state**
 
 - Do not add a separate state store (Redux, another context, or a new Zustand store) for game state, phase, or current player. Use `gameStore` and `phaseConfig.ts` / `phaseManager.ts` only.
-  - *Exception:* `src/board/boardStore.ts` (playtest board app, see [docs/BOARD_AGENT_GUIDE.md](docs/BOARD_AGENT_GUIDE.md)) holds board-only state (track, engine and Railyard positions) persisted in its own `board_states` table. It holds no `G`/`ctx` data and never writes `G`/`ctx`.
+  - *Exception:* `src/board/boardStore.ts` (playtest board app, see [docs/BOARD_AGENT_GUIDE.md](docs/BOARD_AGENT_GUIDE.md)) holds board-only state (engine and Railyard positions, and hand-drawn track for games that don't record track in `G`) persisted in its own `board_states` table. It holds no `G`/`ctx` data and never writes `G`/`ctx`.
   - *Exception:* playtest bots ([docs/BOT_PLAN.md](docs/BOT_PLAN.md)) keep bot-private state (cash, debt, plans, narration) in their own `bot_states` table via `src/bots/state/`. It holds no `G`/`ctx` data; bots change `G`/`ctx` only through the existing moves.
   - *Exception:* playtest builds append a snapshot of each player at the end of each turn to the `turn_log` table (`src/turnLog/`, [docs/TURN_LOG.md](docs/TURN_LOG.md)), for comparing human games with the bots. It's a write-only record: nothing reads it back into the game.
 - Do not duplicate phase or “current phase” in component state; read `ctx.phase` from the store (or via `useGame()` / GameProvider).
