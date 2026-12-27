@@ -59,12 +59,14 @@ function AmountStepper({
     <div className="loans__stepper">
       <button
         type="button"
-        className="button"
+        className="button button--icon"
         aria-label={`${verb} $5K less`}
         aria-disabled={amount <= BORROW_STEP || undefined}
         onClick={() => step(-BORROW_STEP)}
       >
-        −
+        <svg className="sheet__icon" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3 8h10" />
+        </svg>
       </button>
       {/* Said when − or + changes it. */}
       <output className="loans__amount" aria-live="polite">
@@ -72,12 +74,14 @@ function AmountStepper({
       </output>
       <button
         type="button"
-        className="button"
+        className="button button--icon"
         aria-label={`${verb} $5K more`}
         aria-disabled={amount >= max || undefined}
         onClick={() => step(BORROW_STEP)}
       >
-        +
+        <svg className="sheet__icon" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 3v10M3 8h10" />
+        </svg>
       </button>
     </div>
   );
