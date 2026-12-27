@@ -20,7 +20,6 @@ const MOVES_BY_PHASE: Record<PhaseName, readonly string[]> = {
     'deleteContract',
     'replacePrivateContract',
     'acquireIndependentRailroad',
-    'addCityToPlayer',
     'claimHubCity',
     'claimRegionalOffice',
     'endTurn',

@@ -107,7 +107,8 @@ Each stage leaves the app working and its tests passing.
    - Test: each step; short of cash; joining two of your own cities; older games still get the typed amount.
 3. **Saved plan.** *(Built 2026-12-25 on the same branch.)* `useTrackPlan`, the changed-board messages, and Plan track off turn.
    - Test: reload, loan, Undo, End Turn, two games on one device, blocked storage, and each row of the table above.
-4. **Playtest corrections.** Add or remove a player's segments in the playtest edit dialog.
+4. **Playtest corrections.** *(Built 2026-12-27 on the same branch.)* Add or remove a player's segments in the playtest edit dialog. It doesn't change cash or active cities (corrected separately in the same dialog), and segments needn't connect, so any mismatch with the table can be fixed.
+   - Test: adding, removing, track bought while the dialog is open, and older games not offering it.
 
 ## Release
 

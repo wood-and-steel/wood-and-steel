@@ -70,7 +70,7 @@ Phase transitions are triggered by **`checkPhaseTransition(G, ctx)`** in `src/st
 - **Purpose:** Main game; all normal actions.
 - **Flow:** Turn-based play; after the last player’s turn, `turn.onEnd` ends the round (e.g. `growIndependentRailroads`). If a player then has `GAME_END_TIES` (40) or more ties from contracts (`contractTies`), it sets `G.gameEndReached`, `endIf` becomes true, and `events.endTurn` moves the game to `game-end`.
 - **UI:** “Phase: Play”; full UI including “End Turn”, market contracts, independent railroads, manual contract input.
-- **Moves allowed:** Listed in `MOVES_BY_PHASE.play` in `moveValidation.js` (e.g. `generatePrivateContract`, `generateMarketContract`, `fillMarketTableau`, `addContract`, `toggleContractFulfilled`, `deleteContract`, `acquireIndependentRailroad`, `addCityToPlayer`, `endTurn`).
+- **Moves allowed:** Listed in `MOVES_BY_PHASE.play` in `moveValidation.js` (e.g. `generatePrivateContract`, `generateMarketContract`, `fillMarketTableau`, `addContract`, `toggleContractFulfilled`, `deleteContract`, `acquireIndependentRailroad`, `endTurn`).
 
 ### 4. Game end (`game-end`)
 

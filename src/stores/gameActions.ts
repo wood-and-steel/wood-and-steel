@@ -798,55 +798,6 @@ export function claimRegionalOffice(regionCode: string): boolean {
   return true;
 }
 
-export function addCityToPlayer(cityKey: string): void {
-  const { G, ctx } = useGameStore.getState();
-
-  if (!isMoveAllowed('addCityToPlayer', ctx)) {
-    console.warn('[addCityToPlayer] Move not allowed in current phase');
-    return;
-  }
-
-  if (typeof cityKey !== 'string' || !cityKey) {
-    console.error('[addCityToPlayer] cityKey must be a non-empty string');
-    return;
-  }
-
-  if (!cities.get(cityKey)) {
-    console.error(`[addCityToPlayer] City "${cityKey}" not found`);
-    return;
-  }
-
-  const currentPlayerEntry = G.players.find(([id]) => id === ctx.currentPlayer);
-  if (!currentPlayerEntry) {
-    console.error(`[addCityToPlayer] Current player "${ctx.currentPlayer}" not found`);
-    return;
-  }
-
-  const [, playerProps] = currentPlayerEntry;
-
-  if (playerProps.activeCities.includes(cityKey)) {
-    console.warn(`[addCityToPlayer] City "${cityKey}" is already in player's active cities`);
-    return;
-  }
-
-  useGameStore.setState((state) => ({
-    G: {
-      ...state.G,
-      players: state.G.players.map(([id, props]) =>
-        id === ctx.currentPlayer
-          ? [id, { ...props, activeCities: [...props.activeCities, cityKey] }]
-          : [id, props]
-      ),
-    },
-  }));
-
-  const updatedState = useGameStore.getState();
-  checkPhaseTransition(updatedState.G, updatedState.ctx);
-
-  markMovedThisTurn();
-  saveCurrentGameState();
-}
-
 export function endTurn(): void {
   const { ctx } = useGameStore.getState();
 
@@ -1184,14 +1135,20 @@ export function setCargo(slot: EngineSlot, commodity: string | null): boolean {
   return true;
 }
 
+/** What the playtest edit dialog can correct on a player's board. */
+export type PlayerBoardEdit = Partial<
+  Pick<PlayerProps, 'cash' | 'debt' | 'engines' | 'cargo' | 'upgrades' | 'exchangeCommodity' | 'activeCities' | 'track'>
+>;
+
 /**
  * Playtest fix-up: set any player's money, engines, cargo and upgrades directly, for games
- * started before the app tracked them, and their track in games that record it. Invalid values
- * fall back to the start values; unknown and repeated Segments are dropped.
+ * started before the app tracked them, their active cities, and their track in games that record
+ * it. Invalid values fall back to the start values; unknown and repeated cities and Segments are
+ * dropped. The last active city is the current one, which contracts are measured from.
  */
 export function setPlayerBoard(
   playerID: string,
-  board: Partial<Pick<PlayerProps, 'cash' | 'debt' | 'engines' | 'cargo' | 'upgrades' | 'exchangeCommodity' | 'track'>>
+  { activeCities, ...board }: PlayerBoardEdit
 ): boolean {
   const { G, ctx } = useGameStore.getState();
   if (!isMoveAllowed('setPlayerBoard', ctx)) {
@@ -1209,7 +1166,14 @@ export function setPlayerBoard(
     return false;
   }
 
-  useGameStore.setState({ G: withPlayer(G, playerID, normalizePlayerProps({ ...entry[1], ...board })) });
+  const known = activeCities && [...new Set(activeCities)].filter((city) => cities.has(city));
+  if (known?.length === 0) {
+    console.warn('[setPlayerBoard] A player needs at least one city');
+    return false;
+  }
+
+  const corrected = { ...entry[1], ...board, ...(known && { activeCities: known }) };
+  useGameStore.setState({ G: withPlayer(G, playerID, normalizePlayerProps(corrected)) });
   finishMove();
   return true;
 }

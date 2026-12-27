@@ -54,7 +54,7 @@ Bots play by the same rules, but they have to do the table's job too, so they en
 - every destination the player has delivered to (`toggleContractFulfilled`),
 - every city of an independent railroad they acquired (`acquireIndependentRailroad`),
 - their Hub city (`buyUpgrade('hub', city)`, and the playtest `claimHubCity`),
-- cities added by hand in the playtest edit dialog (`addCityToPlayer`).
+- cities added by hand in the playtest edit dialog (`setPlayerBoard`), which can also remove any.
 
 Contract generation uses it to pick commodities and destinations near the player. It is **not** the player's network: it misses cities the player has built to but not delivered to. Never use it to decide what a player may legally do. Players never see the term.
 
@@ -189,9 +189,8 @@ These moves exist for testing and fixing games, not for players following the ru
 
 | Move | Used by |
 |---|---|
-| `addCityToPlayer` | Playtest edit dialog |
 | `claimHubCity`, `claimRegionalOffice` | Free edits; the real path is `buyUpgrade` |
-| `setPlayerBoard` | Playtest edit dialog: correct cash, debt, engines, cargo, upgrades |
+| `setPlayerBoard` | Playtest edit dialog: correct cash, debt, engines, cargo, upgrades, active cities, track |
 | `fillMarketTableau` | The +M button; the real path is the first Mogul purchase |
 | `generatePrivateContract`, `generateMarketContract` | Developer tools |
 

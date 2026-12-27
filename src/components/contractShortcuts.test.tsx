@@ -121,14 +121,14 @@ describe('menu', () => {
     />
   );
 
-  test('has Discard Contract and Draw Private Contract right below Add Contract or City', () => {
+  test('has Discard Contract and Draw Private Contract right below Edit Playtest', () => {
     const onDiscardContract = vi.fn();
     const onDrawPrivateContract = vi.fn();
     render(navBar({ onDiscardContract, onDrawPrivateContract, canActFromMenu: true }));
     fireEvent.click(screen.getAllByRole('button', { name: 'Menu' })[0]);
     const items = screen.getAllByRole('menuitem', { hidden: true }).map((i) => i.textContent);
-    const add = items.indexOf('Add Contract or City...');
-    expect(items.slice(add, add + 3)).toEqual(['Add Contract or City...', 'Discard Contract...', 'Draw Private Contract']);
+    const edit = items.indexOf('Edit Playtest...');
+    expect(items.slice(edit, edit + 3)).toEqual(['Edit Playtest...', 'Discard Contract...', 'Draw Private Contract']);
     fireEvent.click(menuItem('Draw Private Contract'));
     expect(onDrawPrivateContract).toHaveBeenCalled();
     fireEvent.click(screen.getAllByRole('button', { name: 'Menu' })[0]);

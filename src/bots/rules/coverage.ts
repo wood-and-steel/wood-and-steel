@@ -36,10 +36,6 @@ export const MOVE_COVERAGE: Record<string, Coverage> = {
     reason: "The player app's Discard and draw; bots redraw with deleteContract then addContract in the same tick.",
   },
   acquireIndependentRailroad: { status: 'used', where: 'engine/actions.ts acquireRailroad' },
-  addCityToPlayer: {
-    status: 'ignored',
-    reason: 'A manual playtest edit; active cities change through the moves bots use.',
-  },
   claimHubCity: {
     status: 'ignored',
     reason: 'A free playtest edit; bots buy the Hub with buyUpgrade, which charges for it.',
@@ -63,7 +59,7 @@ export const MOVE_COVERAGE: Record<string, Coverage> = {
   },
   setPlayerBoard: {
     status: 'ignored',
-    reason: 'A playtest fix-up for games started before the app tracked money and engines.',
+    reason: 'A playtest fix-up of what the app has recorded; bots read the corrected board.',
   },
 };
 

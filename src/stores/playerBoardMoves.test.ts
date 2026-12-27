@@ -182,6 +182,14 @@ describe('buying track', () => {
     expect(them().track).toEqual(['Norfolk-Raleigh']);
   });
 
+  test('the playtest fix-up can correct active cities, but not remove them all', () => {
+    setUp({}, { track: start });
+    expect(setPlayerBoard('1', { activeCities: ['Atlanta', 'nowhere', 'Boston', 'Atlanta'] })).toBe(true);
+    expect(them()).toMatchObject({ activeCities: ['Atlanta', 'Boston'], track: start });
+    expect(setPlayerBoard('1', { activeCities: ['nowhere'] })).toBe(false);
+    expect(them().activeCities).toEqual(['Atlanta', 'Boston']);
+  });
+
   test('choosing starting cities records the starting segment', () => {
     useGameStore.getState().resetState(2);
     generateStartingContract(['New York', 'Philadelphia'], '0');
