@@ -174,11 +174,7 @@
   gap: var(--spacing-xs);
 }
 
-/* The player's cities and segments, each with a Remove button */
-.editPlaytestDialog__list:focus {
-  outline: none;
-}
-
+/* One of the player's cities or segments, with its Remove button */
 .editPlaytestDialog__item {
   display: flex;
   align-items: center;
