@@ -83,7 +83,7 @@ It stores the segments, the price of each when added, and the destination each w
 
 Other routes replace what was planned to that city only when the player adds one. The rest of the plan stays, as far as the purchase has room.
 
-Segments the player owns are hidden from the plan rather than deleted. So a plan disappears when it's bought, and comes back if the player presses Undo and has no newer plan. When the turn ends, the hook forgets them.
+Segments the player owns are hidden from the plan rather than deleted. So a plan disappears when it's bought, and comes back if the player presses Undo, together with anything planned since. If that's more than one purchase allows, the plan says so and the player removes some. When the turn ends, the hook forgets them.
 
 ## Screens
 

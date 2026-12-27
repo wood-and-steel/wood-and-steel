@@ -51,8 +51,8 @@ function writePlan(key: string, segments: readonly PlannedSegment[]): void {
  * It lasts until the player buys or discards it.
  *
  * Segments the player already has (`track`) are left out rather than deleted, so a plan
- * disappears when it's bought and comes back if the purchase is undone. Once the turn (`turnKey`)
- * is over nothing can be undone, and they're forgotten.
+ * disappears when it's bought and comes back if the purchase is undone, along with anything planned
+ * since. Once the turn (`turnKey`) is over nothing can be undone, and they're forgotten.
  */
 export function useTrackPlan(
   gameCode: string,
@@ -66,12 +66,18 @@ export function useTrackPlan(
   // Another game's or player's plan isn't this one's.
   const all = edited.owner === owner ? edited.segments : saved;
 
-  const setSegments = React.useCallback(
+  const save = React.useCallback(
     (segments: readonly PlannedSegment[]) => {
       setEdited({ owner, segments });
       writePlan(owner, segments);
     },
     [owner]
+  );
+  // Whoever changes the plan sees only `segments`, so the hidden ones are kept here.
+  const setSegments = React.useCallback(
+    (segments: readonly PlannedSegment[]) =>
+      save([...all.filter((s: PlannedSegment) => track?.includes(s.key)), ...segments]),
+    [all, track, save]
   );
   const segments = React.useMemo(() => all.filter((s: PlannedSegment) => !track?.includes(s.key)), [all, track]);
 
@@ -79,8 +85,8 @@ export function useTrackPlan(
   React.useEffect(() => {
     const last = turn.current;
     turn.current = { owner, turnKey };
-    if (last.owner === owner && last.turnKey !== turnKey && segments.length < all.length) setSegments(segments);
-  }, [owner, turnKey, segments, all, setSegments]);
+    if (last.owner === owner && last.turnKey !== turnKey && segments.length < all.length) save(segments);
+  }, [owner, turnKey, segments, all, save]);
 
   return React.useMemo(() => ({ segments, setSegments }), [segments, setSegments]);
 }

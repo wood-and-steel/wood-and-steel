@@ -109,7 +109,7 @@ describe('the plan on the game page', () => {
     expect(button(/^Buy track/)).toHaveTextContent('Your plan: 2 segments, $8K');
   });
 
-  test('a newer plan is kept instead of the undone one, and says it no longer connects', () => {
+  test('comes back from Undo with what was planned since, over the limit until some is removed', () => {
     startGame({ me: { cash: 40000 } });
     openPage();
     openTrack();
@@ -121,8 +121,29 @@ describe('the plan on the game page', () => {
     click('Add to plan');
     expect(planText()).toHaveTextContent('Cleveland to Detroit');
     act(() => useGameStore.getState().undoCurrentTurn());
-    expect(planText()).toHaveTextContent('No longer connects to your track');
-    expect(planText()).not.toHaveTextContent('Philadelphia to Pittsburgh');
+    expect(planText()).toHaveTextContent('Philadelphia to Pittsburgh');
+    expect(planText()).toHaveTextContent('Pittsburgh to Cleveland');
+    expect(planText()).not.toHaveTextContent('No longer connects to your track');
+    expect(screen.getByText('Only 2 segments can be built at once.')).toBeInTheDocument();
+    expect(button('Buy track')).toBeDisabled();
+    click('Remove Cleveland to Detroit');
+    expect(button('Buy 2 segments for $8K')).toBeEnabled();
+  });
+
+  test('comes back from Undo even if a plan made since was discarded', () => {
+    startGame({ me: { cash: 40000 } });
+    openPage();
+    openTrack();
+    planCleveland();
+    click('Buy 2 segments for $8K');
+    openTrack();
+    click(/^Detroit/);
+    click('Add to plan');
+    click('Discard plan');
+    act(() => useGameStore.getState().undoCurrentTurn());
+    click('Close');
+    openTrack();
+    expect(button('Buy 2 segments for $8K')).toBeEnabled();
   });
 
   test('survives End Turn, and is forgotten after the turn it was bought in', () => {

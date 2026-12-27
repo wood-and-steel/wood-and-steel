@@ -127,6 +127,11 @@ describe('routesTo', () => {
     expect(found[0].segments.map((s) => s.key)).toEqual([PITTSBURGH, CLEVELAND]);
   });
 
+  it('finds none when the plan is at or over the limit, as it can be after Undo', () => {
+    expect(routesTo(state(), 'Chicago', [PITTSBURGH, CLEVELAND])).toEqual([]);
+    expect(routesTo(state(), 'Chicago', [PITTSBURGH, CLEVELAND, 'Cleveland-Detroit'])).toEqual([]);
+  });
+
   it("leaves out railroads' segments and counts parallel prices", () => {
     const blocked = state({ railroadTrack: new Set([CLEVELAND]), othersTrack: new Set(['Cleveland-New York']) });
     expect(routesTo(blocked, 'Cleveland').map((r) => [r.via, r.cost])).toEqual([

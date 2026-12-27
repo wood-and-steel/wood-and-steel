@@ -144,7 +144,7 @@ export function routesTo(state: BuildState, city: string, planned: readonly stri
 
   // Works back from the destination: `path` and `visited` run from the network end to it.
   const search = (at: string, path: PricedSegment[], visited: string[], left: number): void => {
-    if (left === 0) return;
+    if (left <= 0) return; // Below 0 when the plan is over the limit, as it can be after Undo
     for (const key of cities.get(at)?.routes ?? []) {
       if (taken.has(key) || state.railroadTrack.has(key)) continue;
       const next = routes.get(key)?.cities.find((c) => c !== at);
