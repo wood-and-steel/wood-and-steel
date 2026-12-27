@@ -22,9 +22,11 @@ import {
   setPlayerBoard,
   toggleContractFulfilled,
 } from './gameActions';
-import { useGameStore, type PlayerProps } from './gameStore';
+import { undoStateFor, useGameStore, type PlayerProps } from './gameStore';
 import { endTurn } from './events';
 import { hasActionFor } from '../rules/turnActions';
+import { deserializeState, serializeState } from '../utils/stateSerialization';
+import type { GameContext, GameState } from './gameStore';
 
 const me = (): PlayerProps => useGameStore.getState().G.players.find(([id]) => id === '0')![1];
 const them = (): PlayerProps => useGameStore.getState().G.players.find(([id]) => id === '1')![1];
@@ -523,7 +525,8 @@ describe('replacePrivateContract', () => {
 });
 
 describe('counting the turn\'s actions', () => {
-  const taken = () => useGameStore.getState().G.turnActions;
+  const actions = () => useGameStore.getState().G.turnActions;
+  const taken = () => actions()?.map((a) => a.kind);
 
   test('each action counts, refused moves and cargo do not, and Undo and End turn reset the count', () => {
     expect(borrow(5000)).toBe(true);
@@ -557,10 +560,52 @@ describe('counting the turn\'s actions', () => {
     holdContract({ id: 'k2', destinationKey: 'Portland ME' });
     expect(toggleContractFulfilled('k1')).toBe(true);
     borrow(5000);
-    expect(hasActionFor(taken(), 'buyEngine')).toBe(false);
-    expect(hasActionFor(taken(), 'runTrains')).toBe(true);
+    expect(hasActionFor(actions(), 'buyEngine')).toBe(false);
+    expect(hasActionFor(actions(), 'runTrains')).toBe(true);
     expect(toggleContractFulfilled('k2')).toBe(true);
     expect(taken()).toEqual(['runTrains', 'borrow']);
-    expect(hasActionFor(['borrow', 'buyEngine'], 'runTrains')).toBe(false);
+    expect(hasActionFor([{ kind: 'borrow' }, { kind: 'buyEngine' }], 'runTrains')).toBe(false);
+  });
+
+  test('track bought or money borrowed in parts is one action, up to what one action allows', () => {
+    setUp({ cash: 100000, track: ['Boston-New York'] }, { track: ['Norfolk-Raleigh'] });
+    expect(buyTrack(['New York-Philadelphia'])).toBe(true);
+    expect(buyTrack(['Philadelphia-Pittsburgh'])).toBe(true);
+    expect(taken()).toEqual(['buildTrack']);
+    expect(buyTrack(['Cleveland-Pittsburgh'])).toBe(true);
+    expect(taken()).toEqual(['buildTrack', 'buildTrack']);
+
+    setUp();
+    borrow(5000);
+    borrow(20000);
+    expect(taken()).toEqual(['borrow']);
+    borrow(5000);
+    expect(taken()).toEqual(['borrow', 'borrow']);
+
+    setUp({ cash: 100000 });
+    payForTrack(2000);
+    payForTrack(3000);
+    expect(taken()).toEqual(['buildTrack']);
+  });
+
+  test('after a reload, Undo still goes back to the start of the turn and clears the count', () => {
+    borrow(5000);
+    goFirstNextRound();
+    const { G, ctx } = useGameStore.getState();
+    const saved = JSON.parse(JSON.stringify(serializeState({ ...G }, { ...ctx })));
+    const loaded = deserializeState(saved) as unknown as { G: GameState; ctx: GameContext };
+    useGameStore.getState().resetState(2);
+    useGameStore.setState({ ...loaded, ...undoStateFor(loaded.G, loaded.ctx) });
+    expect(useGameStore.getState().hasMovedThisTurn).toBe(true);
+    expect(taken()).toHaveLength(2);
+
+    useGameStore.getState().undoCurrentTurn();
+    expect(me()).toMatchObject({ cash: 10000, debt: 0 });
+    expect(taken()).toBeUndefined();
+    expect(useGameStore.getState().G).not.toHaveProperty('turnStart');
+
+    borrow(5000);
+    endTurn();
+    expect(useGameStore.getState().G).not.toHaveProperty('turnStart');
   });
 });

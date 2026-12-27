@@ -28,6 +28,7 @@ import {
   type EngineTypeId,
 } from '../rules/playerBoard';
 import {
+  LOAN_ACTION_MAX,
   MARKET_CONTRACT_MIN_ENGINE,
   UPGRADE_NAMES,
   UPGRADE_PRICES,
@@ -44,7 +45,7 @@ import {
 } from '../rules/engines';
 import { buildStateFor, segmentBetween, trackPurchase } from '../rules/network';
 import { indiePricePerRoute } from '../rules/railroads';
-import { withTurnAction, type TurnAction } from '../rules/turnActions';
+import { withTurnAction, type TurnActionKind } from '../rules/turnActions';
 import { normalizePlayerProps } from './playerDefaults';
 
 /** Save game state to storage after moves. Fire-and-forget: does not block UI; errors are logged, not thrown. */
@@ -61,9 +62,15 @@ function saveCurrentGameState(): void {
   }
 }
 
-/** Mark that the current player has made a move this turn (enables Undo button). */
+/**
+ * Mark that the current player has made a move this turn (enables Undo button), and keep the start
+ * of the turn in `G` so that Undo still works after a reload. Call it before saving.
+ */
 function markMovedThisTurn(): void {
-  useGameStore.setState({ hasMovedThisTurn: true });
+  useGameStore.setState(({ G, ctx, turnStartSnapshot }) => ({
+    hasMovedThisTurn: true,
+    ...(ctx.phase === 'play' && !G.turnStart && turnStartSnapshot && { G: { ...G, turnStart: turnStartSnapshot } }),
+  }));
 }
 
 // --- Player board helpers --------------------------------------------------------
@@ -84,8 +91,8 @@ function withPlayer(G: GameState, playerID: string, props: PlayerProps, entries:
 }
 
 /** `G` with `action` counted toward the turn's two actions. */
-function withAction(G: GameState, action: TurnAction): GameState {
-  return { ...G, turnActions: withTurnAction(G.turnActions, action) };
+function withAction(G: GameState, kind: TurnActionKind, part?: { used: number; limit: number }): GameState {
+  return { ...G, turnActions: withTurnAction(G.turnActions, kind, part) };
 }
 
 function isSlot(value: unknown): value is EngineSlot {
@@ -509,7 +516,7 @@ export function toggleContractFulfilled(contractID: string, engineSlot?: EngineS
   useGameStore.setState((state) => ({
     G: withPlayer(
       {
-        ...withAction(state.G, 'runTrains'),
+        ...withAction(state.G, 'runTrains', { used: 0, limit: 0 }),
         contracts: state.G.contracts.map((c, idx) =>
           idx === contractIndex ? ({ ...contract, fulfilled: true, fulfilledTime } as Contract) : c
         ),
@@ -879,7 +886,7 @@ export function borrow(amount: number): boolean {
   if (!player) return false;
 
   useGameStore.setState({
-    G: withPlayer(withAction(G, 'borrow'), ctx.currentPlayer, { ...player, cash: player.cash + amount, debt: player.debt + amount }, [
+    G: withPlayer(withAction(G, 'borrow', { used: amount, limit: LOAN_ACTION_MAX }), ctx.currentPlayer, { ...player, cash: player.cash + amount, debt: player.debt + amount }, [
       { label: LEDGER_LABELS.borrowed, amount },
     ]),
   });
@@ -902,7 +909,7 @@ export function repay(amount: number): boolean {
   }
 
   useGameStore.setState({
-    G: withPlayer(withAction(G, 'repay'), ctx.currentPlayer, { ...player, cash: player.cash - amount, debt: player.debt - amount }, [
+    G: withPlayer(withAction(G, 'repay', { used: amount, limit: LOAN_ACTION_MAX }), ctx.currentPlayer, { ...player, cash: player.cash - amount, debt: player.debt - amount }, [
       { label: LEDGER_LABELS.repaid, amount: -amount },
     ]),
   });
@@ -929,7 +936,8 @@ export function payForTrack(amount: number): boolean {
   }
 
   useGameStore.setState({
-    G: withPlayer(withAction(G, 'buildTrack'), ctx.currentPlayer, { ...player, cash: player.cash - amount }, [
+    // The app can't tell how many Segments this paid for, so all of it counts as one Build Track.
+    G: withPlayer(withAction(G, 'buildTrack', { used: 0, limit: 0 }), ctx.currentPlayer, { ...player, cash: player.cash - amount }, [
       { label: LEDGER_LABELS.paidForTrack, amount: -amount },
     ]),
   });
@@ -973,7 +981,7 @@ export function buyTrack(segments: string[]): boolean {
 
   useGameStore.setState({
     G: withPlayer(
-      withAction(G, 'buildTrack'),
+      withAction(G, 'buildTrack', { used: purchase.segments.length, limit: state.limit }),
       ctx.currentPlayer,
       {
         ...player,

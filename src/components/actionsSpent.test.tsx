@@ -10,7 +10,7 @@ import type { Contract } from '../Contract';
 import { newPlayerProps } from '../stores/playerDefaults';
 import type { GameState, PlayerProps } from '../stores/gameStore';
 import type { Moves } from '../stores/moves';
-import type { TurnAction } from '../rules/turnActions';
+import type { TurnActionKind } from '../rules/turnActions';
 import { ActionsSheet } from './ActionsSheet';
 import { DeliveryReceipt } from './DeliveryReceipt';
 import { LoansSheet } from './LoansSheet';
@@ -18,13 +18,13 @@ import { LoansSheet } from './LoansSheet';
 const NOTE = "You've taken two actions this turn.";
 const moves = new Proxy({}, { get: () => () => { throw new Error('a move ran'); } }) as Moves;
 
-function openActions(turnActions: TurnAction[], props: Partial<PlayerProps> = {}, planned: string[] = []) {
+function openActions(actions: TurnActionKind[], props: Partial<PlayerProps> = {}, planned: string[] = []) {
   const player = { ...newPlayerProps('Ada'), cash: 90000, ...props };
   const G = {
     contracts: [],
     players: [['0', player], ['1', newPlayerProps('Ben')]],
     independentRailroads: { Erie: { name: 'Erie', routes: [{ key: 'Buffalo-Cleveland', addedInRound: 0 }] } },
-    turnActions,
+    turnActions: actions.map((kind) => ({ kind })),
   } as unknown as GameState;
   render(
     <ActionsSheet
@@ -39,7 +39,7 @@ function openActions(turnActions: TurnAction[], props: Partial<PlayerProps> = {}
   );
 }
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
-const SPENT: TurnAction[] = ['borrow', 'repay'];
+const SPENT: TurnActionKind[] = ['borrow', 'repay'];
 
 describe('after two actions', () => {
   test('the menu still opens the sheets, but not the rows that act at once', () => {

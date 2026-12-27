@@ -111,6 +111,11 @@ export interface GameState {
    * first one; cleared when the turn ends.
    */
   turnActions?: TurnAction[];
+  /**
+   * The game as this turn started, so Undo works after a reload. Absent until the turn's first
+   * move; cleared when the turn ends or is undone.
+   */
+  turnStart?: TurnStartSnapshot;
   /** What changed at the last round end. Absent until a round ends. */
   roundReport?: RoundReport;
   /** The player who took Go first next round this round. Absent until someone does; cleared at round end. */
@@ -137,6 +142,23 @@ export interface GameContext {
 
 /** Snapshot of game state at the start of the current player's turn (for undo). */
 export type TurnStartSnapshot = { G: GameState; ctx: GameContext };
+
+/**
+ * The Undo fields for a game just loaded, or whose turn just changed on another device: back to
+ * the turn's start if moves have been made, else to the state itself.
+ */
+export function undoStateFor(G: GameState, ctx: GameContext): Pick<GameStoreState, 'turnStartSnapshot' | 'hasMovedThisTurn'> {
+  const { turnStart, ...rest } = G;
+  const isThisTurn =
+    turnStart !== undefined &&
+    turnStart.ctx.currentPlayer === ctx.currentPlayer &&
+    turnStart.ctx.turn === ctx.turn &&
+    turnStart.ctx.playOrderPos === ctx.playOrderPos;
+  return {
+    turnStartSnapshot: structuredClone(isThisTurn ? turnStart : { G: rest, ctx }),
+    hasMovedThisTurn: isThisTurn,
+  };
+}
 
 /** Full store state: G, ctx, and methods. */
 export interface GameStoreState {

@@ -44,8 +44,8 @@ export function endTurn(): void {
   // Update state immutably; set turn-start snapshot for the next player so they can undo their turn
   // Note: If turn.onEnd hook mutated G, we need to update G as well
   useGameStore.setState((currentState) => {
-    // The money log and the action count cover one turn; the next player starts new ones.
-    const { turnLedger: _turnLedger, turnActions: _turnActions, ...restG } = currentState.G;
+    // The money log, action count and Undo's starting point cover one turn; the next player starts new ones.
+    const { turnLedger: _turnLedger, turnActions: _turnActions, turnStart: _turnStart, ...restG } = currentState.G;
     const newG = {
       ...restG,
       independentRailroads: { ...currentState.G.independentRailroads },
