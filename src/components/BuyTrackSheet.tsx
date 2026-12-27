@@ -18,7 +18,7 @@ import {
 import { formatCommodity } from "../rules/playerBoard";
 import { HUB_DISCOUNT } from "../rules/rulesData";
 import { formatMoney } from "../utils/money";
-import { ActionsSpentNote, BeforeAfter, ListRow, Price, RadioOption, Sheet, ShortOfCash } from "./Sheet";
+import { BeforeAfter, ListRow, Price, RadioOption, Sheet, ShortOfCash } from "./Sheet";
 import { TrackMap } from "./TrackMap";
 
 /** Routes listed before "Show all": with an Employment Office a city can have a dozen. */
@@ -54,8 +54,6 @@ export interface BuyTrackSheetProps {
   plan: TrackPlan;
   /** Whether it's the player's turn. Off turn they can plan, but not buy. */
   canAct: boolean;
-  /** The player has taken the turn's two actions: they can still plan, but not buy. */
-  actionsSpent: boolean;
   onBack?: () => void;
   onClose: () => void;
 }
@@ -79,7 +77,6 @@ export function BuyTrackSheet({
   moves,
   plan,
   canAct,
-  actionsSpent,
   onBack,
   onClose,
 }: BuyTrackSheetProps): React.ReactElement {
@@ -142,7 +139,6 @@ export function BuyTrackSheet({
         moves={moves}
         plan={plan}
         canAct={canAct}
-        actionsSpent={actionsSpent}
         map={map(planned, [])}
         onAddDestination={() => setStep({ name: "destination" })}
         onOtherRoutes={(city) => setStep({ name: "route", city, replacing: true })}
@@ -310,7 +306,6 @@ function PlanStep({
   moves,
   plan,
   canAct,
-  actionsSpent,
   map,
   onAddDestination,
   onOtherRoutes,
@@ -421,15 +416,14 @@ function PlanStep({
       {!purchase.ok && (!broken || planned.length > state.limit) && <p className="sheet__warning">{purchase.reason}.</p>}
       {purchase.ok && short && (
         <ShortOfCash>
-          {formatMoney(total - player.cash)} short.{canAct && !actionsSpent && " Your plan will wait while you get a loan."}
+          {formatMoney(total - player.cash)} short.{canAct && " Your plan will wait while you get a loan."}
         </ShortOfCash>
       )}
       {!canAct && <p className="sheet__note">Your plan will wait until your turn.</p>}
-      {actionsSpent && <ActionsSpentNote />}
       <button
         type="button"
         className="button sheet__primary"
-        disabled={!canAct || actionsSpent || !purchase.ok || short}
+        disabled={!canAct || !purchase.ok || short}
         onClick={() => {
           // Once they're the player's, the Segments leave the plan by themselves (useTrackPlan).
           if (moves.buyTrack(planned)) onClose();

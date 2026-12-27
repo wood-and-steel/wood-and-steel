@@ -311,11 +311,6 @@ export function Price({ price, cash }: { price: number; cash: number }): React.R
   );
 }
 
-/** Why a sheet's commit button is disabled once the player has taken the turn's two actions. */
-export function ActionsSpentNote(): React.ReactElement {
-  return <p className="sheet__note">You've taken two actions this turn.</p>;
-}
-
 export interface ShortOfCashProps {
   /** What's short, e.g. "$4K short". */
   children: React.ReactNode;

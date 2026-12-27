@@ -24,8 +24,8 @@ import type { Contract } from './Contract';
 import { contractTies } from './utils/ties';
 import { bestEngineLevel, engineLevel } from './rules/engines';
 import { MARKET_CONTRACT_MIN_ENGINE } from './rules/rulesData';
-import { hasActionFor } from './rules/turnActions';
 import { useGame } from './hooks/useGame';
+import { confirmAction, useConfirmedMoves } from './hooks/useConfirmedMoves';
 import { useLobbyStore } from './stores/lobbyStore';
 
 /** Minimal game manager shape passed from App (currentGameCode for NavBar). */
@@ -41,7 +41,9 @@ export interface WoodAndSteelStateProps {
 export function WoodAndSteelState({
   gameManager,
 }: WoodAndSteelStateProps) {
-  const { G, ctx, moves, playerID } = useGame();
+  const { G, ctx, moves: directMoves, playerID } = useGame();
+  // Asks before a third action in a turn.
+  const moves = useConfirmedMoves(directMoves);
   const { clearSelection, setLobbyMode } = useLobbyStore();
   const [input, setInput] = React.useState('');
   const [isEditPlaytestDialogOpen, setIsEditPlaytestDialogOpen] =
@@ -310,8 +312,11 @@ export function WoodAndSteelState({
               moves={moves}
               trackPlan={trackPlan}
               onNewPrivateContract={() => {
+                // Asked before the offers are drawn: the player must then take one.
+                if (!confirmAction('redrawPrivateContract')) return false;
                 setReplacePrivateContract(true);
                 setIsPrivateContractModalOpen(true);
+                return true;
               }}
               onClose={() => setOpenSheet(null)}
             />
@@ -331,7 +336,6 @@ export function WoodAndSteelState({
               playerID={playerID ?? ''}
               ties={myTies}
               canAct={isMyTurn}
-              actionsSpent={isMyTurn && !hasActionFor(G.turnActions, 'runTrains')}
               onDeliver={(engineSlot) => {
                 const delivered = moves.toggleContractFulfilled(receiptContract.id, engineSlot);
                 if (delivered && receiptContract.type === 'private') setIsPrivateContractModalOpen(true);
@@ -344,7 +348,6 @@ export function WoodAndSteelState({
             <LoansSheet
               player={myProps}
               isMyTurn={isMyTurn}
-              actionsSpent={isMyTurn && !hasActionFor(G.turnActions, 'borrow')}
               onBorrow={moves.borrow}
               onRepay={moves.repay}
               onClose={() => setIsLoansOpen(false)}

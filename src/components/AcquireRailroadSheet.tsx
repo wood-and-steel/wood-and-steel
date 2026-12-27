@@ -3,14 +3,12 @@ import type { GameState, PlayerProps } from "../stores/gameStore";
 import type { Moves } from "../stores/moves";
 import { independentRailroadPrice } from "../stores/gameActions";
 import { routes } from "../data";
-import { ActionsSpentNote, ListRow, Price, Sheet } from "./Sheet";
+import { ListRow, Price, Sheet } from "./Sheet";
 
 export interface AcquireRailroadSheetProps {
   G: GameState;
   player: PlayerProps;
   moves: Moves;
-  /** The player has taken the turn's two actions: the list can be looked at, but not bought from. */
-  actionsSpent: boolean;
   onBack?: () => void;
   onClose: () => void;
 }
@@ -25,12 +23,11 @@ function connectedCities(routeKeys: string[]): string[] {
  * The independent railroads with the cities they connect, reached from Actions' "Acquire a
  * railroad".
  */
-export function AcquireRailroadSheet({ G, player, moves, actionsSpent, onBack, onClose }: AcquireRailroadSheetProps): React.ReactElement {
+export function AcquireRailroadSheet({ G, player, moves, onBack, onClose }: AcquireRailroadSheetProps): React.ReactElement {
   const railroads = Object.values(G.independentRailroads);
 
   return (
     <Sheet title="Buy railroad" onClose={onClose} onBack={onBack}>
-      {actionsSpent && <ActionsSpentNote />}
       {railroads.length === 0 ? (
         <p className="sheet__note">No independent railroads are left.</p>
       ) : (
@@ -43,7 +40,7 @@ export function AcquireRailroadSheet({ G, player, moves, actionsSpent, onBack, o
                 title={<strong>{railroad.name}</strong>}
                 aside={<Price price={price} cash={player.cash} />}
                 onSelect={
-                  actionsSpent || price > player.cash
+                  price > player.cash
                     ? undefined
                     : () => {
                         if (moves.acquireIndependentRailroad(railroad.name)) onClose();

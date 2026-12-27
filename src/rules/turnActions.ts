@@ -38,8 +38,9 @@ export function withTurnAction(
 }
 
 /**
- * Whether the player has an action left for `kind`. After two actions only another delivery is
- * left, and only if one of the two was Run Trains. The app sees Run Trains only when it delivers.
+ * Whether the player seems to have an action left for `kind`; if not, the app asks them to confirm
+ * (useConfirmedMoves). After two actions only another delivery is left, and only if one of the two
+ * was Run Trains. The app sees Run Trains only when it delivers.
  */
 export function hasActionFor(taken: readonly TurnAction[] = [], kind: TurnActionKind): boolean {
   return taken.length < ACTIONS_PER_TURN || (kind === 'runTrains' && taken.some((a) => a.kind === 'runTrains'));

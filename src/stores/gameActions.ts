@@ -948,7 +948,7 @@ export function payForTrack(amount: number): boolean {
 /**
  * Build Track: buy Segments, given as route keys in any order. Refused unless they can all be
  * built in one action (see trackPurchase) and the player can pay. Doesn't stop a second purchase
- * in the same turn; the table enforces that (the app only disables its buttons after two actions). Only for games that record track; older ones use
+ * in the same turn; the table enforces that (the app only asks the player to confirm a third action). Only for games that record track; older ones use
  * payForTrack.
  */
 export function buyTrack(segments: string[]): boolean {
