@@ -28,8 +28,8 @@ The game is split between the physical table and software. Most rules bugs come 
 
 | Lives on | What | Code |
 |---|---|---|
-| The table only | Each player's track, where engine tokens are, Railyard cities, the black independent-railroad lines, which actions a player has taken this turn | none (the board app keeps a playtest copy) |
-| Player app, in `G`/`ctx` | Contracts and the Market; each player's cash, debt, engine types, optional cargo, upgrades, Hub city, Regional Office region, Exchange commodity; active cities; independent railroads; turn, round, play order | `src/stores/` |
+| The table only | Each player's track, where engine tokens are, Railyard cities, the black independent-railroad lines, which Run Trains moves a player has made this turn | none (the board app keeps a playtest copy) |
+| Player app, in `G`/`ctx` | Contracts and the Market; each player's cash, debt, engine types, optional cargo, upgrades, Hub city, Regional Office region, Exchange commodity; active cities; independent railroads; turn, round, play order; the actions the app has seen this turn | `src/stores/` |
 | Board app (playtest only) | A digital copy of the table: track, token positions, Railyard cities | `src/board/`, `board_states` table ([BOARD_AGENT_GUIDE.md](BOARD_AGENT_GUIDE.md)) |
 | Bots (playtest only) | A bot's own track, engine positions and plans | `src/bots/`, `bot_states` table ([BOT_AGENT_GUIDE.md](BOT_AGENT_GUIDE.md)) |
 
@@ -38,7 +38,7 @@ Design principles that follow from this, all decided by the designer:
 - **Nothing is recorded twice.** Players never report track, engine positions or Railyard cities to the player app. Cargo is optional: a contract must be fulfillable with no cargo recorded. Don't build a flow that needs any of these as input.
 - **The player app never knows a player's network.** It can't check that track connects, that an engine can reach a city, or that a player qualifies for a Regional Office or Commodities Exchange. It trusts the player. Don't show network data in the player app.
 - **Cash never goes negative.** A move the player can't afford is refused; the Loans button is the way out. Never combine borrowing with a purchase.
-- **The app doesn't count actions.** It doesn't enforce two actions per turn or once-per-turn limits.
+- **The app asks before a third action.** Each move that takes a rules action adds to `G.turnActions` (`src/rules/turnActions.ts`; cleared at End Turn, restored by Undo). Once it holds two, a button that would take another action asks the player to confirm with the browser's `confirm` (`src/hooks/useConfirmedMoves.ts`), so a wrong count never blocks anyone. Don't disable buttons on the count, and don't refuse a third action in the moves. All deliveries in a turn count as one Run Trains, so the second engine can still deliver after two actions if one was Run Trains. The app can't see Run Trains without a delivery, or anything else done only at the table, so the count can be low. Track bought, or money borrowed or repaid, in several goes is one action while the total fits what one action allows; in games that don't record track, all track paid for in a turn is one Build Track. Once-per-turn limits aren't enforced. Free Actions are never counted, nor are the menu's Discard Contract and Draw Private Contract.
 - **No track cost calculator.** Players type what their track cost (Buy track).
 - **Almost everything is public.** Every player's cash, debt, engines, upgrades and held contracts (Private Contracts included) show to everyone; tapping a player opens them (`PlayerSheet.tsx`). Private means only that player may fulfill it, not that it's secret. The only hidden information is the Private Contract offers a player doesn't take.
 
@@ -77,7 +77,7 @@ Contract generation uses it to pick commodities and destinations near the player
 | Countdown ("3 rounds left") | `roundsLeft` on an open market contract |
 | Debt Service history | `centralDebtServicePaid`, `westernDeliveryMade` on the player |
 | Upgrade | `UpgradeKey` in `rulesData.ts` (`'service-yard'`, `'hub'`, …). Hub and Regional Office are stored as `hubCity` and `regionalOffice`, not in `upgrades`. Commodities Exchange is `'commodities-exchange'` in `upgrades` plus `exchangeCommodity`. |
-| Undo | `undoCurrentTurn()` in `gameStore.ts`; restores `turnStartSnapshot` |
+| Undo | `undoCurrentTurn()` in `gameStore.ts`; restores `turnStartSnapshot`, which is also saved as `G.turnStart` once the turn has a move, so Undo works after a reload |
 | Round | `ctx.round`, starting at 0. Turns are `ctx.turn`. |
 
 ---
