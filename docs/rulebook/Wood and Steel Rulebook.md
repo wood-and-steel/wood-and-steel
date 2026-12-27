@@ -57,7 +57,7 @@ Marker in your color | Drawing your track on the map board |
 
 ## The Map Board and the App
 
-The map board tracks where things are. The app tracks what you own.
+The map board tracks where things are. The app tracks what you own. Your track is in both: you choose and pay for Segments in the app, then draw them on the map.
 
 On the map board, you will draw tracks, move your Engines, and place city-specific Upgrades—the Hub and the Railyard. You will also mark the Independent Railroads on the map as the app manages their growth.
 
@@ -68,6 +68,7 @@ In addition to the components in the box, each player needs a phone, tablet, or 
 For each player, the app tracks:
 
 - Cash and Debt
+- Track: every Segment in their Network
 - Engine types and the commodity each carries
 - Contracts
 - Upgrades
@@ -307,7 +308,13 @@ If you are the first player to build track to one of the west coast cities—Van
 >
 > *With a Hub in Philadelphia:* both Segments get the Hub discount. Philadelphia – Pittsburgh touches the Hub ($6,000 + $2,000 − $1,000 = $7,000), and Pittsburgh is one Segment from the Hub ($2,000 − $1,000 = $1,000). **Total: $8,000.**
 
-> 📲 **Actions → Buy track:** and type what the Segments cost in total. The app takes the money; it doesn't check the prices, so say them out loud.
+> 📲 **Actions → Buy track:**
+>
+> 1. **Choose a city** to build to. The app lists every city you can reach with this Action, including cities already in your Network that you could reach a new way.
+> 2. **Choose a route** to it. If there's only one, the app chooses it for you.
+> 3. **Check your plan, then buy it.** The app works out the price, including parallel track and your Hub discount. If you have Segments left, you may add another destination first. Then draw the Segments on the map.
+>
+> Your plan waits if you close it or need to borrow first. To plan during another player's turn, press **Plan track**; you can buy when your turn comes. If other players or the Independent Railroads change the map in the meantime, your plan shows what changed.
 
 ### Buy an Engine
 
@@ -358,7 +365,7 @@ Level | Engine | Range | Price | Trade-in Value | Notes |
 
 > **EXAMPLE.** Orange's track reaches Duluth. The *Lake Superior & Northern* owns Duluth – Thunder Bay and Thunder Bay – Winnipeg. Orange pays 2 × $3,000 = **$6,000**and will gain 1 Railroad Tie at the end of the game. If any player had already delivered to the West, it would cost 2 × $4,000 = **$8,000**.
 
-> 📲 **Actions → Buy railroad** lists every Independent Railroad with its Segments and the price.
+> 📲 **Actions → Buy railroad** lists every Independent Railroad with its Segments and the price. When you buy one, the app adds its Segments to your Network.
 
 ### Borrow Money
 
@@ -532,7 +539,7 @@ Once you have a monopoly on a commodity, you are more likely to be offered Priva
 After the last player in order ends their turn, the round ends and the app reports changes in the Market and the Independent Railroads.
 
 1. **The Market ages.** Any Market Contracts that have expired leaves the Market, and a new one replaces it. Another unclaimed Market Contract may start expiring, counting down 5 rounds.
-2. **Independent Railroads grow.** From the end of round 2 on, each Independent Railroad has a chance to add new Segments. Draw the new segments on the map using the black market. Independent Railroads will never take a Mountain Segment printed $10,000 or more.
+2. **Independent Railroads grow.** From the end of round 2 on, each Independent Railroad has a chance to add new Segments. Draw the new segments on the map using the black marker. Independent Railroads will never take a Segment in a player's Network, or a Mountain Segment printed $10,000 or more.
 
 ![Fig. 14 — The Round Report](illustrations/fig-xx-round-report.webp)
 
@@ -576,7 +583,7 @@ tie, the player with the most upgrades wins. If they are still tied, they share 
 
 ## Fine Print
 
-**Public and secret.** Everything is public except the Private Contract offers you do not take.
+**Public and secret.** Everything is public except the Private Contract offers you do not take and the track you're planning to buy.
 
 **Words with fixed meanings.** *May* means you choose. *Must* means you have to. *Right away* means before anything else happens.
 
