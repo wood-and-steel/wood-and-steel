@@ -43,6 +43,7 @@ describe('state serialization', () => {
       players: [['0', ada], ['1', newPlayerProps('Ben')]],
       independentRailroads: {},
       turnLedger: { playerID: '0', entries: [{ label: 'Borrowed', amount: 5000 }, { label: 'Paid for track', amount: -4000 }] },
+      turnActions: ['borrow', 'buildTrack'],
       roundReport: {
         round: 6,
         routesAdded: { 'Erie Railroad': ['Buffalo-Cleveland'] },

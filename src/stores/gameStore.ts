@@ -3,6 +3,7 @@ import type { Contract } from '../Contract';
 import { getCurrentGameCode, saveGameState } from '../utils/gameManager';
 import { getPlayerAvatarColorForIndex } from '../utils/playerAvatar';
 import type { CargoPair, EngineTypePair, PlayerUpgradeId } from '../rules/playerBoard';
+import type { TurnAction } from '../rules/turnActions';
 import { newPlayerProps } from './playerDefaults';
 
 export type RegionCode = 'NW' | 'NC' | 'NE' | 'SW' | 'SC' | 'SE';
@@ -105,6 +106,11 @@ export interface GameState {
   marketRoundsWithoutExpirationStart?: number;
   /** Money changes in the current turn. Absent until the first one. */
   turnLedger?: TurnLedger;
+  /**
+   * The actions the current player has taken this turn, as far as the app can see. Absent until the
+   * first one; cleared when the turn ends.
+   */
+  turnActions?: TurnAction[];
   /** What changed at the last round end. Absent until a round ends. */
   roundReport?: RoundReport;
   /** The player who took Go first next round this round. Absent until someone does; cleared at round end. */

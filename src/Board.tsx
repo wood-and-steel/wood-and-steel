@@ -24,6 +24,7 @@ import type { Contract } from './Contract';
 import { contractTies } from './utils/ties';
 import { bestEngineLevel, engineLevel } from './rules/engines';
 import { MARKET_CONTRACT_MIN_ENGINE } from './rules/rulesData';
+import { hasActionFor } from './rules/turnActions';
 import { useGame } from './hooks/useGame';
 import { useLobbyStore } from './stores/lobbyStore';
 
@@ -330,6 +331,7 @@ export function WoodAndSteelState({
               playerID={playerID ?? ''}
               ties={myTies}
               canAct={isMyTurn}
+              actionsSpent={isMyTurn && !hasActionFor(G.turnActions, 'runTrains')}
               onDeliver={(engineSlot) => {
                 const delivered = moves.toggleContractFulfilled(receiptContract.id, engineSlot);
                 if (delivered && receiptContract.type === 'private') setIsPrivateContractModalOpen(true);
@@ -342,6 +344,7 @@ export function WoodAndSteelState({
             <LoansSheet
               player={myProps}
               isMyTurn={isMyTurn}
+              actionsSpent={isMyTurn && !hasActionFor(G.turnActions, 'borrow')}
               onBorrow={moves.borrow}
               onRepay={moves.repay}
               onClose={() => setIsLoansOpen(false)}

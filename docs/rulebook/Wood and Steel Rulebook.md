@@ -206,7 +206,7 @@ Free Actions don't count toward your two Actions. You may take them any time dur
 - **Record Cargo** in the app. This is optional: it's a reminder to help you keep track.
 - **Claim the West Coast token** when the first player builds track to one of the west coast cities.
 
-> **TIP.** The app doesn't count your Actions. It's helpful (and friendly!) to narrate your actions out loud as you take them.
+> **TIP.** The app stops you after two Actions, but it can't see your trains move until you deliver, so keep count yourself. It's helpful (and friendly!) to narrate your actions out loud as you take them.
 
 ---
 

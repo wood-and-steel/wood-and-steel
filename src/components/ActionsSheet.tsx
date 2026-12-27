@@ -7,6 +7,7 @@ import { enginePurchaseOptions, monopolizableCommodities } from "../rules/engine
 import { formatCommodity, getEngineType, type EngineSlot } from "../rules/playerBoard";
 import { buildStateFor, trackPurchase } from "../rules/network";
 import { indiePricePerRoute } from "../rules/railroads";
+import { hasActionFor } from "../rules/turnActions";
 import { MONOPOLY_TIES, UPGRADE_KEYS, UPGRADE_NAMES, UPGRADE_PRICES, type UpgradeKey } from "../rules/rulesData";
 import { cities, commodities } from "../data";
 import { CommodityIcon } from "./CommodityIcon";
@@ -14,7 +15,7 @@ import { CommodityMapButton } from "./CommodityMap";
 import { contractTieIcons } from "../shared/assets/icons";
 import { formatMoney, formatMoneyChange } from "../utils/money";
 import { EngineSegments, EngineSlotIcon } from "./EngineIcon";
-import { BeforeAfter, ListRow, Price, RadioOption, Sheet, ShortOfCash } from "./Sheet";
+import { ActionsSpentNote, BeforeAfter, ListRow, Price, RadioOption, Sheet, ShortOfCash } from "./Sheet";
 import { AcquireRailroadSheet } from "./AcquireRailroadSheet";
 import { BuyTrackSheet, segmentCount } from "./BuyTrackSheet";
 
@@ -81,6 +82,8 @@ export function ActionsSheet({
 }: ActionsSheetProps): React.ReactElement {
   const [view, setView] = React.useState<ActionsView>(initialView);
   const back = () => setView("menu");
+  // Two actions taken: everything can still be looked at, but nothing that takes another commits.
+  const actionsSpent = canAct && !hasActionFor(G.turnActions, "buyEngine");
   // Null in a game started before the app recorded track: those type what they spent.
   const buildState = React.useMemo(
     () => buildStateFor(G.players, G.independentRailroads, playerID),
@@ -99,23 +102,38 @@ export function ActionsSheet({
         player={player}
         moves={moves}
         canAct={canAct}
+        actionsSpent={actionsSpent}
         onBack={onBack}
         onClose={onClose}
       />
     );
   }
   if (view === "upgrade") {
-    return <BuyUpgradeView G={G} playerID={playerID} player={player} moves={moves} onBack={back} onClose={onClose} />;
+    return (
+      <BuyUpgradeView
+        G={G}
+        playerID={playerID}
+        player={player}
+        moves={moves}
+        actionsSpent={actionsSpent}
+        onBack={back}
+        onClose={onClose}
+      />
+    );
   }
   if (view === "railroad") {
     return (
-      <AcquireRailroadSheet G={G} player={player} moves={moves} onBack={back} onClose={onClose} />
+      <AcquireRailroadSheet G={G} player={player} moves={moves} actionsSpent={actionsSpent} onBack={back} onClose={onClose} />
     );
   }
   if (view === "track") {
     // Plan track opens it straight, off turn.
     const onBack = initialView === "track" ? undefined : back;
-    if (!buildState) return <PayForTrackView player={player} moves={moves} onBack={back} onClose={onClose} />;
+    if (!buildState) {
+      return (
+        <PayForTrackView player={player} moves={moves} actionsSpent={actionsSpent} onBack={back} onClose={onClose} />
+      );
+    }
     return (
       <BuyTrackSheet
         G={G}
@@ -125,6 +143,7 @@ export function ActionsSheet({
         moves={moves}
         plan={trackPlan}
         canAct={canAct}
+        actionsSpent={actionsSpent}
         onBack={onBack}
         onClose={onClose}
       />
@@ -143,6 +162,7 @@ export function ActionsSheet({
 
   return (
     <Sheet title="Actions" onClose={onClose}>
+      {actionsSpent && <ActionsSpentNote />}
       <div className="sheet__list">
         <ListRow title="Buy engine" onSelect={() => setView("engine")}>
           <span className="sheet__label">
@@ -172,7 +192,9 @@ export function ActionsSheet({
         </ListRow>
         <ListRow
           title="Discard and draw new contract"
-          onSelect={() => {
+          dimmed={actionsSpent}
+          // Opening the offers already commits: the player must take one.
+          onSelect={actionsSpent ? undefined : () => {
             onNewPrivateContract();
             onClose();
           }}
@@ -181,7 +203,8 @@ export function ActionsSheet({
         </ListRow>
         <ListRow
           title="Go first next round"
-          onSelect={G.goFirstNextRound === undefined ? () => {
+          dimmed={actionsSpent}
+          onSelect={G.goFirstNextRound === undefined && !actionsSpent ? () => {
             if (moves.goFirstNextRound()) onClose();
           } : undefined}
         >
@@ -225,6 +248,8 @@ function isOwnedOrLocked(G: GameState, playerID: string, player: PlayerProps, ke
 interface ViewProps {
   player: PlayerProps;
   moves: Moves;
+  /** The player has taken the turn's two actions: the view can be looked at, but not bought from. */
+  actionsSpent: boolean;
   /** Back to the Actions menu; omit when the sheet was opened on its own. */
   onBack?: () => void;
   onClose: () => void;
@@ -235,6 +260,7 @@ function BuyEngineView({
   player,
   moves,
   canAct,
+  actionsSpent,
   onBack,
   onClose,
 }: ViewProps & { playerID: string; canAct: boolean }): React.ReactElement {
@@ -269,10 +295,11 @@ function BuyEngineView({
               </RadioOption>
             ))}
           </div>
+          {actionsSpent && <ActionsSpentNote />}
           <button
             type="button"
             className="button sheet__primary"
-            disabled={!canAct || chosen === null || chosen.cost > player.cash}
+            disabled={!canAct || actionsSpent || chosen === null || chosen.cost > player.cash}
             onClick={() => {
               if (chosen && moves.buyEngine(chosen.slot, chosen.engine)) onClose();
             }}
@@ -293,6 +320,7 @@ function BuyUpgradeView({
   playerID,
   player,
   moves,
+  actionsSpent,
   onBack,
   onClose,
 }: ViewProps & { G: GameState; playerID: string }): React.ReactElement {
@@ -359,10 +387,11 @@ function BuyUpgradeView({
                 {refusal}.
               </p>
             )}
+            {actionsSpent && <ActionsSpentNote />}
             <button
               type="button"
               className="button sheet__primary"
-              disabled={refusal !== null}
+              disabled={actionsSpent || refusal !== null}
               aria-describedby={refusal !== null ? refusalId : undefined}
               onClick={() => {
                 if (moves.buyUpgrade(key, choice || undefined)) onClose();
@@ -525,7 +554,7 @@ function ExchangeCommodityPicker({
 }
 
 /** Buy track in a game that doesn't record track: the player types what it cost. */
-function PayForTrackView({ player, moves, onBack, onClose }: ViewProps): React.ReactElement {
+function PayForTrackView({ player, moves, actionsSpent, onBack, onClose }: ViewProps): React.ReactElement {
   const [thousands, setThousands] = React.useState("");
   const [amountError, setAmountError] = React.useState(false);
   const fieldId = React.useId();
@@ -534,7 +563,7 @@ function PayForTrackView({ player, moves, onBack, onClose }: ViewProps): React.R
   const overCash = amount > player.cash;
 
   const pay = () => {
-    if (overCash) return;
+    if (actionsSpent || overCash) return;
     if (!/^[0-9]+$/.test(thousands) || amount <= 0) {
       setAmountError(true);
       return;
@@ -596,7 +625,8 @@ function PayForTrackView({ player, moves, onBack, onClose }: ViewProps): React.R
           after={formatMoney(amount > 0 && !overCash ? player.cash - amount : player.cash)}
         />
       </div>
-      <button type="button" className="button sheet__primary" disabled={overCash} onClick={pay}>
+      {actionsSpent && <ActionsSpentNote />}
+      <button type="button" className="button sheet__primary" disabled={actionsSpent || overCash} onClick={pay}>
         Pay {thousands ? formatMoney(amount) : ""}
       </button>
     </Sheet>

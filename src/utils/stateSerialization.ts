@@ -4,6 +4,7 @@
  */
 
 import type { LedgerEntry, ReportedContract, RoundReport, TurnLedger } from '../stores/gameStore';
+import { TURN_ACTIONS, type TurnAction } from '../rules/turnActions';
 import { normalizePlayers } from '../stores/playerDefaults';
 
 /** Serialized state shape: G and ctx as stored (validated by isValidSerializedState). */
@@ -14,6 +15,7 @@ export interface SerializedState {
     independentRailroads: Record<string, unknown>;
     marketRoundsWithoutExpirationStart?: number;
     turnLedger?: unknown;
+    turnActions?: unknown;
     roundReport?: unknown;
     goFirstNextRound?: string;
     gameEndReached?: boolean;
@@ -45,6 +47,7 @@ export function serializeState(
       marketRoundsWithoutExpirationStart: G.marketRoundsWithoutExpirationStart,
     }),
     ...(isRecord(G.turnLedger) && { turnLedger: deepClone(G.turnLedger) }),
+    ...(Array.isArray(G.turnActions) && { turnActions: deepClone(G.turnActions) }),
     ...(isRecord(G.roundReport) && { roundReport: deepClone(G.roundReport) }),
     ...(typeof G.goFirstNextRound === 'string' && { goFirstNextRound: G.goFirstNextRound }),
     ...(G.gameEndReached === true && { gameEndReached: true }),
@@ -107,6 +110,9 @@ export function deserializeState(data: unknown): SerializedState {
       : undefined;
 
   const turnLedger = normalizeTurnLedger(gObj.turnLedger);
+  const turnActions = Array.isArray(gObj.turnActions)
+    ? gObj.turnActions.filter((a): a is TurnAction => (TURN_ACTIONS as readonly unknown[]).includes(a))
+    : undefined;
   const roundReport = normalizeRoundReport(gObj.roundReport);
 
   return {
@@ -117,6 +123,7 @@ export function deserializeState(data: unknown): SerializedState {
       independentRailroads,
       ...(marketRoundsWithoutExpirationStart !== undefined && { marketRoundsWithoutExpirationStart }),
       ...(turnLedger && { turnLedger }),
+      ...(turnActions && { turnActions }),
       ...(roundReport && { roundReport }),
       ...(typeof gObj.goFirstNextRound === 'string' && { goFirstNextRound: gObj.goFirstNextRound }),
       ...(gObj.gameEndReached === true && { gameEndReached: true }),

@@ -13,6 +13,7 @@ import {
   buyUpgrade,
   claimMarketContract,
   generateStartingContract,
+  goFirstNextRound,
   independentRailroadPrice,
   payForTrack,
   repay,
@@ -23,6 +24,7 @@ import {
 } from './gameActions';
 import { useGameStore, type PlayerProps } from './gameStore';
 import { endTurn } from './events';
+import { hasActionFor } from '../rules/turnActions';
 
 const me = (): PlayerProps => useGameStore.getState().G.players.find(([id]) => id === '0')![1];
 const them = (): PlayerProps => useGameStore.getState().G.players.find(([id]) => id === '1')![1];
@@ -517,5 +519,48 @@ describe('replacePrivateContract', () => {
     holdContract({ id: 'old' });
     expect(replacePrivateContract('1', 'wine', 'Boston')).toBe(false);
     expect(contracts().map((c) => c.id)).toContain('old');
+  });
+});
+
+describe('counting the turn\'s actions', () => {
+  const taken = () => useGameStore.getState().G.turnActions;
+
+  test('each action counts, refused moves and cargo do not, and Undo and End turn reset the count', () => {
+    expect(borrow(5000)).toBe(true);
+    expect(repay(5000)).toBe(false);
+    expect(setCargo(0, 'coal')).toBe(true);
+    expect(taken()).toEqual(['borrow']);
+    expect(goFirstNextRound()).toBe(true);
+    expect(taken()).toEqual(['borrow', 'goFirstNextRound']);
+    useGameStore.getState().undoCurrentTurn();
+    expect(taken()).toBeUndefined();
+    borrow(5000);
+    endTurn();
+    expect(taken()).toBeUndefined();
+  });
+
+  test('track, engines, upgrades, railroads and drawing a new contract each count', () => {
+    setUp({ cash: 200000 });
+    useGameStore.setState((s) => ({
+      G: { ...s.G, independentRailroads: { Erie: { name: 'Erie', routes: [{ key: 'Buffalo-Cleveland', addedInRound: 0 }] } } },
+    }));
+    expect(payForTrack(4000)).toBe(true);
+    expect(buyEngine(0, 'american')).toBe(true);
+    expect(buyUpgrade('timetable')).toBe(true);
+    expect(acquireIndependentRailroad('Erie')).toBe(true);
+    expect(replacePrivateContract('0', 'coal', 'Boston')).toBe(true);
+    expect(taken()).toEqual(['buildTrack', 'buyEngine', 'buyUpgrade', 'acquireRailroad', 'redrawPrivateContract']);
+  });
+
+  test('two deliveries are one Run Trains, which stays open after two actions', () => {
+    holdContract({ id: 'k1' });
+    holdContract({ id: 'k2', destinationKey: 'Portland ME' });
+    expect(toggleContractFulfilled('k1')).toBe(true);
+    borrow(5000);
+    expect(hasActionFor(taken(), 'buyEngine')).toBe(false);
+    expect(hasActionFor(taken(), 'runTrains')).toBe(true);
+    expect(toggleContractFulfilled('k2')).toBe(true);
+    expect(taken()).toEqual(['runTrains', 'borrow']);
+    expect(hasActionFor(['borrow', 'buyEngine'], 'runTrains')).toBe(false);
   });
 });

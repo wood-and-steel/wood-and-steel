@@ -3,12 +3,14 @@ import type { PlayerProps } from "../stores/gameStore";
 import { repayOptions, serviceOn } from "../rules/finance";
 import { BORROW_STEP, DEBT_FLOOR, LOAN_ACTION_MAX } from "../rules/rulesData";
 import { formatMoney } from "../utils/money";
-import { BeforeAfter, Sheet } from "./Sheet";
+import { ActionsSpentNote, BeforeAfter, Sheet } from "./Sheet";
 
 export interface LoansSheetProps {
   player: PlayerProps;
   /** Borrowing and repaying are turn actions: only on the player's own turn. */
   isMyTurn: boolean;
+  /** The player has taken the turn's two actions: loans can be looked at, but not taken or repaid. */
+  actionsSpent?: boolean;
   onBorrow: (amount: number) => boolean;
   onRepay: (amount: number) => boolean;
   onClose: () => void;
@@ -103,7 +105,7 @@ function LoanSummary({ player, change }: { player: PlayerProps; change: number }
 }
 
 /** Borrow or repay in $5,000 steps, as far as the rules allow. Opened and closed by tapping the money strip. */
-export function LoansSheet({ player, isMyTurn, onBorrow, onRepay, onClose }: LoansSheetProps): React.ReactElement {
+export function LoansSheet({ player, isMyTurn, actionsSpent = false, onBorrow, onRepay, onClose }: LoansSheetProps): React.ReactElement {
   const [tab, setTab] = React.useState<Tab>("borrow");
   const panelId = React.useId();
   const [amount, setAmount] = React.useState(BORROW_STEP);
@@ -172,9 +174,17 @@ export function LoansSheet({ player, isMyTurn, onBorrow, onRepay, onClose }: Loa
           <LoanSummary player={player} change={amount} />
           <DebtServiceProgress player={player} />
           {isMyTurn ? (
-            <button type="button" className="button sheet__primary" onClick={() => act(onBorrow(amount))}>
-              Borrow {formatMoney(amount)}
-            </button>
+            <>
+              {actionsSpent && <ActionsSpentNote />}
+              <button
+                type="button"
+                className="button sheet__primary"
+                disabled={actionsSpent}
+                onClick={() => act(onBorrow(amount))}
+              >
+                Borrow {formatMoney(amount)}
+              </button>
+            </>
           ) : (
             <p className="sheet__note">You can borrow on your turn.</p>
           )}
@@ -196,9 +206,17 @@ export function LoansSheet({ player, isMyTurn, onBorrow, onRepay, onClose }: Loa
               <LoanSummary player={player} change={-repayAmount} />
               <DebtServiceProgress player={player} />
               {isMyTurn ? (
-                <button type="button" className="button sheet__primary" onClick={() => act(onRepay(repayAmount))}>
-                  Repay {formatMoney(repayAmount)}
-                </button>
+                <>
+                  {actionsSpent && <ActionsSpentNote />}
+                  <button
+                    type="button"
+                    className="button sheet__primary"
+                    disabled={actionsSpent}
+                    onClick={() => act(onRepay(repayAmount))}
+                  >
+                    Repay {formatMoney(repayAmount)}
+                  </button>
+                </>
               ) : (
                 <p className="sheet__note">You can repay on your turn.</p>
               )}
