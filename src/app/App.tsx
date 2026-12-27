@@ -5,7 +5,7 @@ import { StorageProvider, useStorage } from '../providers/StorageProvider';
 import { WoodAndSteelState } from '../Board';
 import { LobbyScreen } from '../components/LobbyScreen';
 import { WaitingForPlayersScreen } from '../components/WaitingForPlayersScreen';
-import { useGameStore } from '../stores/gameStore';
+import { undoStateFor, useGameStore } from '../stores/gameStore';
 import { useLobbyStore } from '../stores/lobbyStore';
 import type { GameState, GameContext } from '../stores/gameStore';
 import {
@@ -180,8 +180,7 @@ const AppContent = (): React.ReactElement => {
           useGameStore.setState({
             G: loadedG,
             ctx: loadedCtx,
-            turnStartSnapshot: structuredClone({ G: loadedG, ctx: loadedCtx }),
-            hasMovedThisTurn: false,
+            ...undoStateFor(loadedG, loadedCtx),
           });
           setSelectedGame(code);
           setLobbyMode(false);
@@ -261,8 +260,7 @@ const AppContent = (): React.ReactElement => {
           return {
             G: newG,
             ctx: newCtx,
-            turnStartSnapshot: turnChanged ? structuredClone({ G: newG, ctx: newCtx }) : current.turnStartSnapshot,
-            hasMovedThisTurn: turnChanged ? false : current.hasMovedThisTurn,
+            ...(turnChanged && undoStateFor(newG, newCtx)),
           };
         });
 
@@ -381,8 +379,7 @@ const AppContent = (): React.ReactElement => {
           useGameStore.setState({
             G: loadedG,
             ctx: loadedCtx,
-            turnStartSnapshot: structuredClone({ G: loadedG, ctx: loadedCtx }),
-            hasMovedThisTurn: false,
+            ...undoStateFor(loadedG, loadedCtx),
           });
           storage.setCurrentGameCode(normalizedCode);
           setSelectedGame(normalizedCode);
@@ -429,8 +426,7 @@ const AppContent = (): React.ReactElement => {
           useGameStore.setState({
             G: loadedG,
             ctx: loadedCtx,
-            turnStartSnapshot: structuredClone({ G: loadedG, ctx: loadedCtx }),
-            hasMovedThisTurn: false,
+            ...undoStateFor(loadedG, loadedCtx),
           });
         }
 

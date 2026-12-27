@@ -28,6 +28,7 @@ import {
   type EngineTypeId,
 } from '../rules/playerBoard';
 import {
+  LOAN_ACTION_MAX,
   MARKET_CONTRACT_MIN_ENGINE,
   UPGRADE_NAMES,
   UPGRADE_PRICES,
@@ -44,6 +45,7 @@ import {
 } from '../rules/engines';
 import { buildStateFor, segmentBetween, trackPurchase } from '../rules/network';
 import { indiePricePerRoute } from '../rules/railroads';
+import { withTurnAction, type TurnActionKind } from '../rules/turnActions';
 import { normalizePlayerProps } from './playerDefaults';
 
 /** Save game state to storage after moves. Fire-and-forget: does not block UI; errors are logged, not thrown. */
@@ -60,9 +62,15 @@ function saveCurrentGameState(): void {
   }
 }
 
-/** Mark that the current player has made a move this turn (enables Undo button). */
+/**
+ * Mark that the current player has made a move this turn (enables Undo button), and keep the start
+ * of the turn in `G` so that Undo still works after a reload. Call it before saving.
+ */
 function markMovedThisTurn(): void {
-  useGameStore.setState({ hasMovedThisTurn: true });
+  useGameStore.setState(({ G, ctx, turnStartSnapshot }) => ({
+    hasMovedThisTurn: true,
+    ...(ctx.phase === 'play' && !G.turnStart && turnStartSnapshot && { G: { ...G, turnStart: turnStartSnapshot } }),
+  }));
 }
 
 // --- Player board helpers --------------------------------------------------------
@@ -80,6 +88,11 @@ function withPlayer(G: GameState, playerID: string, props: PlayerProps, entries:
   if (entries.length === 0) return { ...G, players };
   const earlier = G.turnLedger?.playerID === playerID ? G.turnLedger.entries : [];
   return { ...G, players, turnLedger: { playerID, entries: [...earlier, ...entries] } };
+}
+
+/** `G` with `action` counted toward the turn's two actions. */
+function withAction(G: GameState, kind: TurnActionKind, part?: { used: number; limit: number }): GameState {
+  return { ...G, turnActions: withTurnAction(G.turnActions, kind, part) };
 }
 
 function isSlot(value: unknown): value is EngineSlot {
@@ -503,7 +516,7 @@ export function toggleContractFulfilled(contractID: string, engineSlot?: EngineS
   useGameStore.setState((state) => ({
     G: withPlayer(
       {
-        ...state.G,
+        ...withAction(state.G, 'runTrains', { used: 0, limit: 0 }),
         contracts: state.G.contracts.map((c, idx) =>
           idx === contractIndex ? ({ ...contract, fulfilled: true, fulfilledTime } as Contract) : c
         ),
@@ -581,7 +594,7 @@ export function replacePrivateContract(playerID: string, commodity: string, dest
 
   useGameStore.setState((state) => ({
     G: {
-      ...state.G,
+      ...withAction(state.G, 'redrawPrivateContract'),
       contracts: [
         contract,
         ...state.G.contracts.filter((c) => !(c.playerID === playerID && c.type === 'private' && !c.fulfilled)),
@@ -648,7 +661,7 @@ export function acquireIndependentRailroad(railroadName: string): boolean {
     const { [railroadName]: _removed, ...restRailroads } = state.G.independentRailroads;
     return {
       G: withPlayer(
-        { ...state.G, independentRailroads: restRailroads },
+        { ...withAction(state.G, 'acquireRailroad'), independentRailroads: restRailroads },
         ctx.currentPlayer,
         {
           ...player,
@@ -829,7 +842,7 @@ export function goFirstNextRound(): boolean {
     console.warn(`[goFirstNextRound] Player ${G.goFirstNextRound} already took it this round`);
     return false;
   }
-  useGameStore.setState({ G: { ...G, goFirstNextRound: ctx.currentPlayer } });
+  useGameStore.setState({ G: { ...withAction(G, 'goFirstNextRound'), goFirstNextRound: ctx.currentPlayer } });
   finishMove();
   return true;
 }
@@ -873,7 +886,7 @@ export function borrow(amount: number): boolean {
   if (!player) return false;
 
   useGameStore.setState({
-    G: withPlayer(G, ctx.currentPlayer, { ...player, cash: player.cash + amount, debt: player.debt + amount }, [
+    G: withPlayer(withAction(G, 'borrow', { used: amount, limit: LOAN_ACTION_MAX }), ctx.currentPlayer, { ...player, cash: player.cash + amount, debt: player.debt + amount }, [
       { label: LEDGER_LABELS.borrowed, amount },
     ]),
   });
@@ -896,7 +909,7 @@ export function repay(amount: number): boolean {
   }
 
   useGameStore.setState({
-    G: withPlayer(G, ctx.currentPlayer, { ...player, cash: player.cash - amount, debt: player.debt - amount }, [
+    G: withPlayer(withAction(G, 'repay', { used: amount, limit: LOAN_ACTION_MAX }), ctx.currentPlayer, { ...player, cash: player.cash - amount, debt: player.debt - amount }, [
       { label: LEDGER_LABELS.repaid, amount: -amount },
     ]),
   });
@@ -923,7 +936,8 @@ export function payForTrack(amount: number): boolean {
   }
 
   useGameStore.setState({
-    G: withPlayer(G, ctx.currentPlayer, { ...player, cash: player.cash - amount }, [
+    // The app can't tell how many Segments this paid for, so all of it counts as one Build Track.
+    G: withPlayer(withAction(G, 'buildTrack', { used: 0, limit: 0 }), ctx.currentPlayer, { ...player, cash: player.cash - amount }, [
       { label: LEDGER_LABELS.paidForTrack, amount: -amount },
     ]),
   });
@@ -934,7 +948,7 @@ export function payForTrack(amount: number): boolean {
 /**
  * Build Track: buy Segments, given as route keys in any order. Refused unless they can all be
  * built in one action (see trackPurchase) and the player can pay. Doesn't stop a second purchase
- * in the same turn; the table enforces that. Only for games that record track; older ones use
+ * in the same turn; the table enforces that (the app only asks the player to confirm a third action). Only for games that record track; older ones use
  * payForTrack.
  */
 export function buyTrack(segments: string[]): boolean {
@@ -967,7 +981,7 @@ export function buyTrack(segments: string[]): boolean {
 
   useGameStore.setState({
     G: withPlayer(
-      G,
+      withAction(G, 'buildTrack', { used: purchase.segments.length, limit: state.limit }),
       ctx.currentPlayer,
       {
         ...player,
@@ -1020,7 +1034,7 @@ export function buyEngine(slot: EngineSlot, engineType: EngineTypeId): boolean {
   const engines: PlayerProps['engines'] = slot === 0 ? [engineType, player.engines[1]] : [player.engines[0], engineType];
   const name = getEngineType(engineType).name;
   const label = purchase.tradeIn ? `Bought ${name}, trading in ${getEngineType(purchase.tradeIn).name}` : `Bought ${name}`;
-  let next = withPlayer(G, ctx.currentPlayer, { ...player, engines, cash: player.cash - purchase.cost }, [
+  let next = withPlayer(withAction(G, 'buyEngine'), ctx.currentPlayer, { ...player, engines, cash: player.cash - purchase.cost }, [
     { label, amount: -purchase.cost },
   ]);
   if (opensMarket) next = { ...next, contracts: filledMarketTableau(next) };
@@ -1077,7 +1091,7 @@ export function buyUpgrade(upgrade: UpgradeKey, choice?: string): boolean {
 
   const detail = choice ? ` (${choice})` : '';
   useGameStore.setState({
-    G: withPlayer(G, ctx.currentPlayer, updated, [{ label: `Bought ${UPGRADE_NAMES[upgrade]}${detail}`, amount: -price }]),
+    G: withPlayer(withAction(G, 'buyUpgrade'), ctx.currentPlayer, updated, [{ label: `Bought ${UPGRADE_NAMES[upgrade]}${detail}`, amount: -price }]),
   });
   finishMove();
   return true;

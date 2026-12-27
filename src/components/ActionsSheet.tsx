@@ -50,8 +50,11 @@ export interface ActionsSheetProps {
   moves: Moves;
   /** The track the player plans to buy. */
   trackPlan: TrackPlan;
-  /** Opens the private contract offers; picking one replaces the player's private contract. */
-  onNewPrivateContract: () => void;
+  /**
+   * Opens the private contract offers; picking one replaces the player's private contract. Returns
+   * false if the player decided against it, which leaves the Actions menu open.
+   */
+  onNewPrivateContract: () => boolean | void;
   /** The view to open on; the Actions menu by default. */
   initialView?: ActionsView;
   /**
@@ -173,8 +176,7 @@ export function ActionsSheet({
         <ListRow
           title="Discard and draw new contract"
           onSelect={() => {
-            onNewPrivateContract();
-            onClose();
+            if (onNewPrivateContract() !== false) onClose();
           }}
         >
           <span className="sheet__label">Replace your private contract</span>

@@ -4,6 +4,7 @@
  */
 
 import type { LedgerEntry, ReportedContract, RoundReport, TurnLedger } from '../stores/gameStore';
+import { TURN_ACTIONS, type TurnAction, type TurnActionKind } from '../rules/turnActions';
 import { normalizePlayers } from '../stores/playerDefaults';
 
 /** Serialized state shape: G and ctx as stored (validated by isValidSerializedState). */
@@ -14,6 +15,8 @@ export interface SerializedState {
     independentRailroads: Record<string, unknown>;
     marketRoundsWithoutExpirationStart?: number;
     turnLedger?: unknown;
+    turnActions?: unknown;
+    turnStart?: SerializedState;
     roundReport?: unknown;
     goFirstNextRound?: string;
     gameEndReached?: boolean;
@@ -45,6 +48,8 @@ export function serializeState(
       marketRoundsWithoutExpirationStart: G.marketRoundsWithoutExpirationStart,
     }),
     ...(isRecord(G.turnLedger) && { turnLedger: deepClone(G.turnLedger) }),
+    ...(Array.isArray(G.turnActions) && { turnActions: deepClone(G.turnActions) }),
+    ...(isTurnStart(G.turnStart) && { turnStart: serializeState(withoutTurnStart(G.turnStart.G), G.turnStart.ctx) }),
     ...(isRecord(G.roundReport) && { roundReport: deepClone(G.roundReport) }),
     ...(typeof G.goFirstNextRound === 'string' && { goFirstNextRound: G.goFirstNextRound }),
     ...(G.gameEndReached === true && { gameEndReached: true }),
@@ -107,6 +112,10 @@ export function deserializeState(data: unknown): SerializedState {
       : undefined;
 
   const turnLedger = normalizeTurnLedger(gObj.turnLedger);
+  const turnActions = normalizeTurnActions(gObj.turnActions);
+  const turnStart = isTurnStart(gObj.turnStart)
+    ? deserializeState({ G: withoutTurnStart(gObj.turnStart.G), ctx: gObj.turnStart.ctx })
+    : undefined;
   const roundReport = normalizeRoundReport(gObj.roundReport);
 
   return {
@@ -117,6 +126,8 @@ export function deserializeState(data: unknown): SerializedState {
       independentRailroads,
       ...(marketRoundsWithoutExpirationStart !== undefined && { marketRoundsWithoutExpirationStart }),
       ...(turnLedger && { turnLedger }),
+      ...(turnActions && { turnActions }),
+      ...(turnStart && { turnStart }),
       ...(roundReport && { roundReport }),
       ...(typeof gObj.goFirstNextRound === 'string' && { goFirstNextRound: gObj.goFirstNextRound }),
       ...(gObj.gameEndReached === true && { gameEndReached: true }),
@@ -138,6 +149,23 @@ function normalizeTurnLedger(raw: unknown): TurnLedger | undefined {
       isRecord(e) && typeof e.label === 'string' && typeof e.amount === 'number' && Number.isFinite(e.amount)
   );
   return { playerID: raw.playerID, entries: entries.map((e) => ({ label: e.label, amount: e.amount })) };
+}
+
+/** This turn's actions, or undefined if they're missing or malformed. Unknown ones are dropped. */
+function normalizeTurnActions(raw: unknown): TurnAction[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  return raw
+    .filter((a): a is TurnAction => isRecord(a) && TURN_ACTIONS.includes(a.kind as TurnActionKind))
+    .map(({ kind, used }) => ({ kind, ...(typeof used === 'number' && { used }) }));
+}
+
+function isTurnStart(raw: unknown): raw is { G: Record<string, unknown>; ctx: Record<string, unknown> } {
+  return isRecord(raw) && isRecord(raw.G) && isRecord(raw.ctx);
+}
+
+/** The start of a turn never holds another one inside it. */
+function withoutTurnStart({ turnStart: _turnStart, ...G }: Record<string, unknown>): Record<string, unknown> {
+  return G;
 }
 
 function reportedContracts(raw: unknown): ReportedContract[] {

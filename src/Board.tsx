@@ -25,6 +25,7 @@ import { contractTies } from './utils/ties';
 import { bestEngineLevel, engineLevel } from './rules/engines';
 import { MARKET_CONTRACT_MIN_ENGINE } from './rules/rulesData';
 import { useGame } from './hooks/useGame';
+import { confirmAction, useConfirmedMoves } from './hooks/useConfirmedMoves';
 import { useLobbyStore } from './stores/lobbyStore';
 
 /** Minimal game manager shape passed from App (currentGameCode for NavBar). */
@@ -40,7 +41,7 @@ export interface WoodAndSteelStateProps {
 export function WoodAndSteelState({
   gameManager,
 }: WoodAndSteelStateProps) {
-  const { G, ctx, moves, playerID } = useGame();
+  const { G, ctx, moves: directMoves, playerID } = useGame();
   const { clearSelection, setLobbyMode } = useLobbyStore();
   const [input, setInput] = React.useState('');
   const [isEditPlaytestDialogOpen, setIsEditPlaytestDialogOpen] =
@@ -49,6 +50,8 @@ export function WoodAndSteelState({
     React.useState(false);
   // Opened from Actions' "Discard and draw new contract": picking an offer replaces the private contract.
   const [replacePrivateContract, setReplacePrivateContract] = React.useState(false);
+  // Asks before a third action in a turn. Loans opens over the offers, so count those already.
+  const moves = useConfirmedMoves(directMoves, replacePrivateContract ? 'redrawPrivateContract' : undefined);
   const [openSheet, setOpenSheet] = React.useState<'actions' | 'buyEngine' | 'planTrack' | 'discard' | null>(null);
   // Loans opens from the money strip over whatever sheet is open,
   // so it has its own state and the sheet underneath keeps its place.
@@ -309,8 +312,11 @@ export function WoodAndSteelState({
               moves={moves}
               trackPlan={trackPlan}
               onNewPrivateContract={() => {
+                // Asked before the offers are drawn: the player must then take one.
+                if (!confirmAction('redrawPrivateContract')) return false;
                 setReplacePrivateContract(true);
                 setIsPrivateContractModalOpen(true);
+                return true;
               }}
               onClose={() => setOpenSheet(null)}
             />

@@ -36,6 +36,8 @@ export interface GameState {
   byodGameStarted?: boolean;          // true once host starts the game (waiting_for_players → setup)
   marketRoundsWithoutExpirationStart?: number; // market round-ends in a row with no expiration countdown started; absent until the market opens
   turnLedger?: TurnLedger;            // the current player's money changes this turn; cleared at end of turn
+  turnActions?: TurnAction[];         // actions the app has seen the current player take this turn; cleared at end of turn
+  turnStart?: TurnStartSnapshot;      // G and ctx as this turn started, for Undo after a reload; absent until the turn's first move, cleared at end of turn
   roundReport?: RoundReport;          // what changed at the last round end; replaced at each round end
   gameEndReached?: boolean;           // set at a round end with a player at GAME_END_TIES (play → game-end)
   westCoastFirst?: string | null;     // at game end, who the table says reached the West Coast first; null = nobody; absent until answered
