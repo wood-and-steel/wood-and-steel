@@ -6,6 +6,7 @@ import { routes } from '../data/routes';
 import type { GameContext, GameState } from '../stores/gameStore';
 import type { BoardOp, BoardState } from './boardOps';
 import { independentRailroadKeys } from './boardSeed';
+import { recordsTrack } from './recordedTrack';
 
 function sameRailroads(a: Record<string, string[]>, b: Record<string, string[]>): boolean {
   const names = Object.keys(a);
@@ -22,15 +23,18 @@ function citiesOf(routeKeys: string[]): string[] {
 }
 
 /**
- * Who acquired a railroad: the acquire move adds all of its cities to the acquirer's
- * activeCities. If exactly one player has them all, it's that player; if several do,
- * the current player if among them; otherwise unknown (null).
+ * Who acquired a railroad. The acquire move adds its routes to the acquirer's recorded track, or in
+ * games that don't record track, just its cities to their activeCities. If exactly one player has
+ * them all, it's that player; if several do, the current player if among them; otherwise
+ * unknown (null).
  */
 export function findAcquirer(G: GameState, ctx: GameContext, routeKeys: string[]): string | null {
   const cities = citiesOf(routeKeys);
   if (cities.length === 0) return null;
+  const recorded = recordsTrack(G);
   const candidates = (G.players ?? [])
     .filter(([, props]) => {
+      if (recorded) return routeKeys.every((key) => props.track?.includes(key));
       const active = new Set(props.activeCities ?? []);
       return cities.every((city) => active.has(city));
     })
