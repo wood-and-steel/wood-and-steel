@@ -5,7 +5,7 @@ Notes on the playtest-draft rulebook, written to [RULEBOOK_WRITING_GUIDE.md](../
 | File | What it is |
 |---|---|
 | [Wood and Steel Rulebook.md](Wood%20and%20Steel%20Rulebook.md) | The rulebook |
-| [Quick reference.md](Quick%20reference.md) | One-page player aid |
+| [Quick reference.docx](Quick%20reference.docx) | One-page player aid |
 | [illustrations/](illustrations/) | 15 draft figures (SVG), each stamped `DRAFT · FIG. n` |
 
 **Sources.** `Game rules.md` (since replaced: the rulebook is now the rules source, and [RULES_AGENT_GUIDE.md](../RULES_AGENT_GUIDE.md) covers implementation), [Contract generation.md](../CONTRACT_AGENT_GUIDE.md) (now CONTRACT_AGENT_GUIDE.md), the rules numbers in `src/rules/`, the player app (`src/components/ActionsSheet.tsx` for action labels), and the redesign decisions in [PLAYER_APP_REDESIGN_PLAN.md](../PLAYER_APP_REDESIGN_PLAN.md). Where they disagreed, the book follows the code and the newest decision, and the disagreement is listed below.
