@@ -42,8 +42,6 @@ export function WoodAndSteelState({
   gameManager,
 }: WoodAndSteelStateProps) {
   const { G, ctx, moves: directMoves, playerID } = useGame();
-  // Asks before a third action in a turn.
-  const moves = useConfirmedMoves(directMoves);
   const { clearSelection, setLobbyMode } = useLobbyStore();
   const [input, setInput] = React.useState('');
   const [isEditPlaytestDialogOpen, setIsEditPlaytestDialogOpen] =
@@ -52,6 +50,8 @@ export function WoodAndSteelState({
     React.useState(false);
   // Opened from Actions' "Discard and draw new contract": picking an offer replaces the private contract.
   const [replacePrivateContract, setReplacePrivateContract] = React.useState(false);
+  // Asks before a third action in a turn. Loans opens over the offers, so count those already.
+  const moves = useConfirmedMoves(directMoves, replacePrivateContract ? 'redrawPrivateContract' : undefined);
   const [openSheet, setOpenSheet] = React.useState<'actions' | 'buyEngine' | 'planTrack' | 'discard' | null>(null);
   // Loans opens from the money strip over whatever sheet is open,
   // so it has its own state and the sheet underneath keeps its place.

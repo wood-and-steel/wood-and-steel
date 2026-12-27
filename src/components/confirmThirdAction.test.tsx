@@ -103,6 +103,18 @@ describe('a third action', () => {
     expect(game().contracts.find((c) => c.id === 'a')!.fulfilled).toBe(true);
   });
 
+  test('a loan taken while the new contract offers are open counts them', () => {
+    openPage(['buyUpgrade']);
+    click('Actions');
+    click(/^Discard and draw/);
+    expect(confirm).not.toHaveBeenCalled();
+    confirm.mockReturnValue(false);
+    click(/Loans/);
+    click('Borrow $5K');
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(me().debt).toBe(40000);
+  });
+
   test('planned track asks before it is bought, and the plan waits if declined', () => {
     confirm.mockReturnValue(false);
     openPage(TWO, { track: ['New York-Philadelphia'] });
