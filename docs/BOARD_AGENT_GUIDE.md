@@ -106,7 +106,7 @@ There are two kinds of game. `recordsTrack(G)` tells them apart: any player with
 
 - **Nothing is copied from `G` to the board**, so there's no second copy to fall behind, and removals need no handling. Track shows before the board row is seeded, and when it fails to load.
 - **Parallel owners** are in `G.players` order. `G` doesn't record who built first, and a fixed order puts each line in the same place on every screen. There's no limit of four owners, as there is for hand-drawn track.
-- **`BoardState.track` still changes in games that record track:** seeding adds starting routes, bots dispatch `claimRoute`, and acquisitions are reconciled. It can be wrong or out of date there, and that's harmless. The bots replace it with `G`'s track too (`applyRecordedTrack` in `src/bots/engine/world.ts`). What they do use is `acquiredTrack`, which tells track that came with a railroad from track that was built, so keep reconciling acquisitions.
+- **`BoardState.track` still changes in games that record track:** seeding adds starting routes, bots dispatch `claimRoute`, and acquisitions are reconciled. It can be wrong or out of date there, and that's harmless. The bots replace it with `G`'s track too (`applyRecordedTrack` in `src/bots/engine/world.ts`). Which track came with a railroad rather than being built is in `G` too (`PlayerProps.acquiredTrack`), so `BoardState.acquiredTrack` matters only in older games.
 
 ---
 
