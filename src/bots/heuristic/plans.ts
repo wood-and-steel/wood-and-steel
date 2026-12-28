@@ -5,12 +5,12 @@
  */
 import { commodities } from '../../data';
 import { railroadTieValue, type Contract, type PrivateContractSpec } from '../../Contract';
-import { MAX_ROUTE_OWNERS, type EngineSlot } from '../../board/boardOps';
+import type { EngineSlot } from '../../board/boardOps';
 import { buildLimit, trackCost } from '../engine/costs';
 import { debtServiceForDelivery, deliveryPayment } from '../engine/finance';
 import { canClaimMarket, engineReach, suppliedAt } from '../engine/movement';
 import { citiesWithin, independentRouteKeys, mapAdjacency, networkCities } from '../engine/network';
-import { RAILYARD_RANGE } from '../engine/rulesData';
+import { MAX_TRACKS_PER_ROUTE, RAILYARD_RANGE } from '../engine/rulesData';
 import {
   cargo,
   claimedMarketContracts,
@@ -38,7 +38,7 @@ export interface PathPlan {
 function edgeCost(world: BotWorld, routeKey: string, indies: Set<string>): number {
   const owners = world.board.track[routeKey] ?? [];
   if (owners.includes(world.playerID)) return 0;
-  if (indies.has(routeKey) || owners.length >= MAX_ROUTE_OWNERS) return Infinity;
+  if (indies.has(routeKey) || owners.length >= MAX_TRACKS_PER_ROUTE) return Infinity;
   return trackCost(world, routeKey);
 }
 

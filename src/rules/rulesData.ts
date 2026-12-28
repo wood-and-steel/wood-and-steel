@@ -27,8 +27,16 @@ export const BUILD_LIMIT_EMPLOYMENT_OFFICE = 3;
 export function baseTrackCost(length: number): number {
   return (length + 1) * 1000;
 }
-/** Parallel track (any number of tracks already on the route) costs $1,000 more; mountainous doubles the total. */
-export const PARALLEL_SURCHARGE = 1000;
+/** Tracks a route can hold, one per player. Once it has this many, nobody else can build there. */
+export const MAX_TRACKS_PER_ROUTE = 3;
+/**
+ * What parallel track adds to the base cost, by how many other players' tracks are already on the
+ * route: $1,000 for the second track, $2,000 for the third. Mountainous doubles the total.
+ */
+export function parallelSurcharge(othersTracks: number): number {
+  if (othersTracks <= 0) return 0;
+  return othersTracks === 1 ? 1000 : 2000;
+}
 export const MOUNTAIN_MULTIPLIER = 2;
 /**
  * Hub: $1,000 less per route when one of its cities is the Hub or next to it on the map,

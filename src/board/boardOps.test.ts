@@ -1,6 +1,5 @@
 import {
   BOARD_STATE_VERSION,
-  MAX_ROUTE_OWNERS,
   applyAcquisition,
   applyBoardOp,
   claimRoute,
@@ -30,15 +29,19 @@ describe('track ops', () => {
     expect(s.track[R]).toEqual(['0', '1']);
     expect(claimRoute(s, R, '1')).toBe(s);
     for (const id of ['2', '3', '4']) s = claimRoute(s, R, id);
-    expect(s.track[R]).toHaveLength(MAX_ROUTE_OWNERS);
-    expect(s.track[R]).not.toContain('4');
+    expect(s.track[R]).toEqual(['0', '1', '2']);
   });
 
-  it('sets owners (deduped, capped) and an empty list unclaims', () => {
-    let s = setRouteOwners(emptyBoardState(), R, ['2', '2', '0', '1', '3', '4']);
-    expect(s.track[R]).toEqual(['2', '0', '1', '3']);
+  it('sets owners (deduped) and an empty list unclaims', () => {
+    let s = setRouteOwners(emptyBoardState(), R, ['2', '2', '0', '1']);
+    expect(s.track[R]).toEqual(['2', '0', '1']);
     s = setRouteOwners(s, R, []);
     expect(R in s.track).toBe(false);
+  });
+
+  it('keeps every owner of a route saved when four were allowed', () => {
+    const saved = setRouteOwners(emptyBoardState(), R, ['0', '1', '2', '3']);
+    expect(normalizeBoardState(saved).track[R]).toEqual(['0', '1', '2', '3']);
   });
 
   it('unclaims one owner (next becomes primary) or all', () => {

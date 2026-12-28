@@ -14,7 +14,7 @@ import {
 /** Red's network in the rulebook's Build Track example: New York – Philadelphia. */
 const state = (changes: Partial<BuildState> = {}): BuildState => ({
   track: ['New York-Philadelphia'],
-  othersTrack: new Set(),
+  othersTrack: new Map(),
   railroadTrack: new Set(),
   hubCity: null,
   limit: 2,
@@ -70,7 +70,7 @@ describe('buildStateFor', () => {
     );
     expect(built).toEqual({
       track: ['Boston-New York'],
-      othersTrack: new Set([PITTSBURGH, CLEVELAND]),
+      othersTrack: new Map([[PITTSBURGH, 2], [CLEVELAND, 1]]),
       railroadTrack: new Set(['Des Moines-Omaha']),
       hubCity: 'Boston',
       limit: 3,
@@ -86,10 +86,15 @@ describe('buildStateFor', () => {
 describe('trackPurchase', () => {
   it("matches the rulebook's Build Track example", () => {
     // Blue already has Philadelphia – Pittsburgh, a Mountain Segment.
-    const parallel = state({ othersTrack: new Set([PITTSBURGH]) });
+    const parallel = state({ othersTrack: new Map([[PITTSBURGH, 1]]) });
     expect(total(state(), [PITTSBURGH, CLEVELAND])).toBe(8000);
     expect(total(parallel, [PITTSBURGH, CLEVELAND])).toBe(10000);
     expect(total({ ...parallel, hubCity: 'Philadelphia' }, [PITTSBURGH, CLEVELAND])).toBe(8000);
+  });
+
+  it('charges more for the third track on a segment, and refuses a fourth', () => {
+    expect(total(state({ othersTrack: new Map([[PITTSBURGH, 2]]) }), [PITTSBURGH])).toBe(10000);
+    expect(reason(state({ othersTrack: new Map([[PITTSBURGH, 3]]) }), [PITTSBURGH])).toMatch(/already has 3 tracks/);
   });
 
   it('puts segments in an order they can be built, whatever order they come in', () => {
@@ -133,10 +138,18 @@ describe('routesTo', () => {
   });
 
   it("leaves out railroads' segments and counts parallel prices", () => {
-    const blocked = state({ railroadTrack: new Set([CLEVELAND]), othersTrack: new Set(['Cleveland-New York']) });
+    const blocked = state({ railroadTrack: new Set([CLEVELAND]), othersTrack: new Map([['Cleveland-New York', 1]]) });
     expect(routesTo(blocked, 'Cleveland').map((r) => [r.via, r.cost])).toEqual([
       [['Syracuse'], 9000],
       [[], 12000],
+    ]);
+  });
+
+  it('leaves out segments that already have three tracks', () => {
+    const full = state({ othersTrack: new Map([[PITTSBURGH, 3], ['Cleveland-New York', 2]]) });
+    expect(routesTo(full, 'Cleveland').map((r) => [r.via, r.cost])).toEqual([
+      [['Syracuse'], 9000],
+      [[], 14000],
     ]);
   });
 
@@ -156,7 +169,7 @@ describe('routesTo', () => {
   it('only ever offers routes that can be bought, at the price they are bought for', () => {
     const s = state({
       track: ['New York-Philadelphia', PITTSBURGH, CLEVELAND, 'Chicago-Cleveland'],
-      othersTrack: new Set(['Chicago-Detroit', 'Cincinnati-Saint Louis']),
+      othersTrack: new Map([['Chicago-Detroit', 1], ['Cincinnati-Saint Louis', 2], ['Detroit-Toronto', 3]]),
       railroadTrack: new Set(['Des Moines-Omaha']),
       hubCity: 'Chicago',
       limit: 3,

@@ -23,14 +23,17 @@ interface Setup {
   other?: Partial<PlayerProps>;
   contracts?: Partial<Contract>[];
   railroad?: string[];
+  /** Track of players after Ben, one list each. */
+  more?: string[][];
 }
 
-const game = ({ me = {}, other = {}, contracts = [], railroad = [] }: Setup): GameState =>
+const game = ({ me = {}, other = {}, contracts = [], railroad = [], more = [] }: Setup): GameState =>
   ({
     contracts,
     players: [
       ['0', { ...newPlayerProps('Ada'), track: [START], cash: 20000, ...me }],
       ['1', { ...newPlayerProps('Ben'), track: ['Boston-Portland ME'], ...other }],
+      ...more.map((track, i) => [String(i + 2), { ...newPlayerProps(['Cy', 'Di'][i]), track }]),
     ],
     independentRailroads: { Erie: { name: 'Erie', routes: railroad.map((key) => ({ key, addedInRound: 0 })) } },
   }) as unknown as GameState;
@@ -249,6 +252,19 @@ describe('the plan', () => {
     expect(document.querySelectorAll('s')).toHaveLength(1);
     expect(plan()).toHaveTextContent('Was $2K $3K');
     expect(button('Buy 2 segments for $9K')).toBeEnabled();
+  });
+
+  test('says when other players have filled a planned segment, and offers other routes', () => {
+    const { rerender } = openTrack();
+    planCleveland();
+    rerender(<Page setup={{ other: { track: [CLEVELAND] }, more: [[CLEVELAND]] }} />);
+    expect(plan()).toHaveTextContent('Parallel to Ben and Cy');
+    expect(plan()).toHaveTextContent('Was $2K $4K');
+    rerender(<Page setup={{ other: { track: [CLEVELAND] }, more: [[CLEVELAND], [CLEVELAND]] }} />);
+    expect(plan()).toHaveTextContent('Pittsburgh to ClevelandNow has 3 tracks, the most allowed');
+    expect(plan()).toHaveTextContent('Total$6K');
+    expect(button('Buy track')).toBeDisabled();
+    expect(button('Other routes to Cleveland')).toBeInTheDocument();
   });
 
   test("says when a railroad has taken a segment, and what it cut off, without changing", () => {

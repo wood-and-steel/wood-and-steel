@@ -53,7 +53,7 @@ Bots play by the same rules, but they have to do the table's job too, so they en
 
 - `generateStartingContract` records the starting Segment.
 - `buyTrack` adds the Segments bought.
-- `acquireIndependentRailroad` adds the railroad's Segments, and also lists them in `acquiredTrack`. They weren't built, so they don't count toward the West Coast bonus. For everyone else they're parallel track, like any other Segment in a player's network.
+- `acquireIndependentRailroad` adds the railroad's Segments, and also lists them in `acquiredTrack`. They weren't built, so they don't count toward the West Coast bonus. For everyone else they're parallel track, like any other Segment in a player's network, and count toward the limit of 3 tracks on a Segment (`MAX_TRACKS_PER_ROUTE`).
 - `setPlayerBoard` corrects it in playtests.
 
 Network cities, parallel track, prices and routes to a city are worked out from it in `src/rules/network.ts` and `track.ts`, never stored.
@@ -105,8 +105,8 @@ Every rules action, the app control that records it, the move behind it, and how
 | Rulebook action | Player app | Move(s) | Checks | Trusts the table for |
 |---|---|---|---|---|
 | Run Trains | Press a contract to fulfill it; pickup and cargo are optional | `toggleContractFulfilled`, `setCargo` | The contract is the player's (a market one must be claimed); debt service is payable from payout plus cash | Movement, range, network, taking Run Trains once a turn (so each engine runs at most once), the engine being in the destination with the commodity |
-| Build Track | Actions → Build track (off turn, **Plan track** opens it with Buy disabled) | `buyTrack` | Known Segments, not repeated, not already the player's, not an independent railroad's; the 2- or 3-Segment limit; that they connect; the price (parallel, Mountain, Hub), within cash | Buying track once a turn; drawing it on the map |
-| Build Track, in games that don't record track | Actions → Build track, typing an amount | `payForTrack` | A positive amount, in $1,000s, within cash | Segment prices, parallel and Hub costs, connection, the 2- or 3-Segment limit |
+| Build Track | Actions → Build track (off turn, **Plan track** opens it with Buy disabled) | `buyTrack` | Known Segments, not repeated, not already the player's, not an independent railroad's, not already holding 3 tracks; the 2- or 3-Segment limit; that they connect; the price (parallel, Mountain, Hub), within cash | Buying track once a turn; drawing it on the map |
+| Build Track, in games that don't record track | Actions → Build track, typing an amount | `payForTrack` | A positive amount, in $1,000s, within cash | Segment prices, parallel and Hub costs, the 3-track limit, connection, the 2- or 3-Segment limit |
 | Buy an Engine | Actions → Buy engine | `buyEngine` | At most one level above best (two with a Hub, +$5,000); a trade-in better than the engine it replaces; a second engine on the empty token any engine but the John Bull; trade-in value, at most 2 engines, a John Bull is always the engine traded in, cash. Opens the Market on the first Mogul-or-better anyone buys. | Placing a new token on the player's network |
 | Buy an Upgrade | Actions → Buy upgrade | `buyUpgrade` | Once each; Service Yard only after anyone owns a Consolidation; Hub city not another player's Hub; Regional Office region not another player's; monopoly commodity not taken and monopolizable; cash | Hub/Railyard city in the network; Regional Office's 5 cities; Exchange's connection to every supplier |
 | Acquire an Independent Railroad | Actions → Buy independent railroad | `acquireIndependentRailroad` | Price (`$3,000`/route, `$4,000` after any Western delivery), cash. Counts it in `railroadsAcquired` (its tie comes at the end of the game, so the app doesn't show it), adds its Segments to `track` and `acquiredTrack`, and adds its cities to active cities. | That one of its cities is in the player's network |

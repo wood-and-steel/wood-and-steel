@@ -22,8 +22,8 @@ export function addedRouteKeys(board: BoardState, turn: TurnRef): string[] {
 }
 
 /**
- * Price the player's added routes. A route is parallel when another player had track on it when
- * the turn started; the Hub discount uses the player's Hub city now.
+ * Price the player's added routes. Parallel track is priced by how many other players had
+ * track on the route when the turn started; the Hub discount uses the player's Hub city now.
  */
 export function trackPurchases(
   board: BoardState,
@@ -35,8 +35,8 @@ export function trackPurchases(
   return order
     .filter((key) => routes.has(key))
     .map((routeKey) => {
-      const parallel = (start[routeKey] ?? []).some((id) => id !== turn.playerID);
-      return { routeKey, label: routes.get(routeKey)!.cities.join('–'), ...trackPrice(routeKey, { parallel, hubCity }) };
+      const othersTracks = (start[routeKey] ?? []).filter((id) => id !== turn.playerID).length;
+      return { routeKey, label: routes.get(routeKey)!.cities.join('–'), ...trackPrice(routeKey, { othersTracks, hubCity }) };
     });
 }
 

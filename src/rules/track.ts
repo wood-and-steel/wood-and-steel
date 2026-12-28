@@ -8,8 +8,8 @@ import {
   HUB_DISCOUNT_RANGE,
   MIN_TRACK_COST,
   MOUNTAIN_MULTIPLIER,
-  PARALLEL_SURCHARGE,
   baseTrackCost,
+  parallelSurcharge,
 } from './rulesData';
 
 export interface TrackPrice {
@@ -49,18 +49,19 @@ export function nearHub(routeKey: string, hubCity: string | null | undefined): b
 }
 
 /**
- * Price of one Segment: base by length, +$1,000 if parallel, x2 if mountainous, then -$1,000
- * near the builder's Hub.
+ * Price of one Segment: base by length, plus the parallel surcharge (+$1,000 for the second track,
+ * +$2,000 for the third), x2 if mountainous, then -$1,000 near the builder's Hub. `othersTracks` is
+ * how many other players have track on it. Whether there's room to build isn't checked here.
  */
 export function trackPrice(
   routeKey: string,
-  { parallel, hubCity }: { parallel: boolean; hubCity?: string | null }
+  { othersTracks, hubCity }: { othersTracks: number; hubCity?: string | null }
 ): TrackPrice {
   const route = routes.get(routeKey);
   if (!route) throw new Error(`Unknown route: ${routeKey}`);
-  let cost = baseTrackCost(route.length) + (parallel ? PARALLEL_SURCHARGE : 0);
+  let cost = baseTrackCost(route.length) + parallelSurcharge(othersTracks);
   if (route.mountainous) cost *= MOUNTAIN_MULTIPLIER;
   const hub = nearHub(routeKey, hubCity);
   if (hub) cost = Math.max(MIN_TRACK_COST, cost - HUB_DISCOUNT);
-  return { cost, parallel, hub };
+  return { cost, parallel: othersTracks > 0, hub };
 }
