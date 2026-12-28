@@ -107,8 +107,8 @@ export interface GameState {
   /** Money changes in the current turn. Absent until the first one. */
   turnLedger?: TurnLedger;
   /**
-   * The actions the current player has taken this turn, as far as the app can see. Absent until the
-   * first one; cleared when the turn ends.
+   * The actions the current player has taken this turn, as far as the app can see, and the Free
+   * Actions listed with them. Absent until the first one; cleared when the turn ends.
    */
   turnActions?: TurnAction[];
   /**

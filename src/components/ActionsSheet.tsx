@@ -7,16 +7,18 @@ import { enginePurchaseOptions, monopolizableCommodities } from "../rules/engine
 import { formatCommodity, getEngineType, type EngineSlot } from "../rules/playerBoard";
 import { buildStateFor, trackPurchase } from "../rules/network";
 import { indiePricePerRoute } from "../rules/railroads";
+import { TURN_ACTION_LABELS } from "../rules/turnActions";
 import { MONOPOLY_TIES, UPGRADE_KEYS, UPGRADE_NAMES, UPGRADE_PRICES, type UpgradeKey } from "../rules/rulesData";
 import { cities, commodities } from "../data";
 import { CommodityIcon } from "./CommodityIcon";
 import { CommodityMapButton } from "./CommodityMap";
 import { contractTieIcons } from "../shared/assets/icons";
-import { formatMoney, formatMoneyChange } from "../utils/money";
+import { formatMoney } from "../utils/money";
 import { EngineSegments, EngineSlotIcon } from "./EngineIcon";
 import { BeforeAfter, ListRow, Price, RadioOption, Sheet, ShortOfCash } from "./Sheet";
 import { AcquireRailroadSheet } from "./AcquireRailroadSheet";
 import { BuyTrackSheet, segmentCount } from "./BuyTrackSheet";
+import { TurnActionsList } from "./TurnActionsList";
 
 export type ActionsView = "menu" | "engine" | "upgrade" | "railroad" | "track";
 
@@ -146,12 +148,11 @@ export function ActionsSheet({
   const affordableUpgrades = UPGRADE_KEYS.filter(
     (key) => UPGRADE_PRICES[key] <= player.cash && !isOwnedOrLocked(G, playerID, player, key)
   ).length;
-  const entries = G.turnLedger?.playerID === playerID ? G.turnLedger.entries : [];
 
   return (
     <Sheet title="Actions" onClose={onClose}>
       <div className="sheet__list">
-        <ListRow title="Build track" onSelect={() => setView("track")}>
+        <ListRow title={TURN_ACTION_LABELS.buildTrack} onSelect={() => setView("track")}>
           <span className="sheet__label">
             {!buildState
               ? "Enter what you spent"
@@ -162,23 +163,23 @@ export function ActionsSheet({
                   : "Your plan needs a change"}
           </span>
         </ListRow>
-        <ListRow title="Buy engine" onSelect={() => setView("engine")}>
+        <ListRow title={TURN_ACTION_LABELS.buyEngine} onSelect={() => setView("engine")}>
           <span className="sheet__label">
             {cheapestEngine
               ? `${getEngineType(cheapestEngine.engine).name} from ${formatMoney(cheapestEngine.cost)}`
               : "You have the best engine"}
           </span>
         </ListRow>
-        <ListRow title="Buy upgrade" onSelect={() => setView("upgrade")}>
+        <ListRow title={TURN_ACTION_LABELS.buyUpgrade} onSelect={() => setView("upgrade")}>
           <span className="sheet__label">
             {affordableUpgrades === 1 ? "1 you can afford" : `${affordableUpgrades} you can afford`}
           </span>
         </ListRow>
-        <ListRow title="Buy independent railroad" onSelect={() => setView("railroad")}>
+        <ListRow title={TURN_ACTION_LABELS.acquireRailroad} onSelect={() => setView("railroad")}>
           <span className="sheet__label">{formatMoney(indiePricePerRoute(G.contracts))} for each segment</span>
         </ListRow>
         <ListRow
-          title="Discard and draw new contract"
+          title={TURN_ACTION_LABELS.redrawPrivateContract}
           onSelect={() => {
             if (onNewPrivateContract() !== false) onClose();
           }}
@@ -186,7 +187,7 @@ export function ActionsSheet({
           <span className="sheet__label">Replace your private contract</span>
         </ListRow>
         <ListRow
-          title="Go first next round"
+          title={TURN_ACTION_LABELS.goFirstNextRound}
           onSelect={G.goFirstNextRound === undefined ? () => {
             if (moves.goFirstNextRound()) onClose();
           } : undefined}
@@ -201,18 +202,11 @@ export function ActionsSheet({
         </ListRow>
       </div>
       <div className="sheet__box">
-        <h3 className="sheet__subhead">Money this turn</h3>
-        {entries.length === 0 ? (
-          <p className="sheet__note">No money has changed hands yet.</p>
-        ) : (
-          entries.map((entry, index) => (
-            <div key={index} className="sheet__row">
-              <span>{entry.label}</span>
-              <span>{formatMoneyChange(entry.amount)}</span>
-            </div>
-          ))
-        )}
-        <p className="sheet__note">Undo reverses everything this turn.</p>
+        <h3 className="sheet__subhead">Actions this turn</h3>
+        <TurnActionsList actions={G.turnActions ?? []} />
+        <p className="sheet__note">
+          Undo reverses everything this turn. Running trains without making a delivery is not shown here.
+        </p>
       </div>
     </Sheet>
   );
