@@ -93,7 +93,7 @@ Each round, the app will inform you how Independent Railroads grow and which con
 > Montreal – Quebec City | $10,000 | $13,000 | $14,000 | $15,000 |
 > Boston – Portland ME | $10,000 | $7,000 | $8,000 | $9,000 |
 > New York – Philadelphia | $10,000 | $11,000 | $13,000 | $14,000 |
-> Norfolk – Raleigh | $10,000 | $8,000 | $9,000 | $9,000 |
+> Norfolk – Raleigh | $10,000 | $9,000 | $9,000 | $9,000 |
 > Charleston – Savannah | $10,000 | $13,000 | $14,000 | $14,000 |
 
 6. Draw your Starting Segment on the map with your marker.

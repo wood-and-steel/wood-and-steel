@@ -11,7 +11,7 @@ The game has five starting pairs (Philadelphia–Washington was removed in Decem
 | Montreal – Quebec City | $13,000 | $14,000 | $15,000 |
 | Boston – Portland ME | $7,000 | $8,000 | $9,000 |
 | New York – Philadelphia | $11,000 | $13,000 | $14,000 |
-| Norfolk – Raleigh | $8,000 | $9,000 | $9,000 |
+| Norfolk – Raleigh | $9,000 | $9,000 | $9,000 |
 | Charleston – Savannah | $13,000 | $14,000 | $14,000 |
 
 **Retuned (2026-12-28) for the starting contract floor.** Starting contracts now pay at least their cheapest track cost, which helps Norfolk–Raleigh most: 7 of its 12 possible contracts, about 78% of its draws, used to lose money. With the old cash the pairs were 14, 7 and 14 points apart at 3, 4 and 5 players (`track-floor-*`, seed 3), so starting cash changed, in three steps, to the amounts above. Win rates with those amounts, Builder, 960 games per run (3 and 4 players: `retuned-*`, then `retuned2-*`; 5 players: `retuned3-*`); an average of two seeds has about ±3 points of noise at 3 players, ±2 at 4 and 5:
