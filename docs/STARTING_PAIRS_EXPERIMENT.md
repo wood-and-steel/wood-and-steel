@@ -14,7 +14,19 @@ The game has five starting pairs (Philadelphia–Washington was removed in Decem
 | Norfolk – Raleigh | $10,000 | $10,000 | $13,000 |
 | Charleston – Savannah | $15,000 | $14,000 | $15,000 |
 
-Latest win rates with these amounts, no breadth and depth bonuses. All Builder, assigned pairs, 960 games per run, ±95% clustered by seed. Fair is 33.3%, 25% and 20%. 3 and 5 players have two runs each on different seeds (reports `current-3p.md` and `current-5p.md` on seed 3, `seed11-3p.md` and `seed11-5p.md` on seed 11); 4 players one (`current-4p.md`, seed 3).
+**Retuning in progress (2026-12-28).** Starting contracts now pay at least their cheapest track cost, which helps Norfolk–Raleigh most: 7 of its 12 possible contracts, about 78% of its draws, used to lose money. With starting cash unchanged, the pairs are out of balance again. Builder, 960 games per player count, seed 3 only (`track-floor-3p`, `track-floor-4p`, `track-floor-5p`):
+
+| Pair | 3 players | 4 players | 5 players |
+|---|---|---|---|
+| Boston–Portland ME | **24.7%** ±3.4 | **21.0%** ±2.9 | 18.1% ±2.4 |
+| Montreal–Quebec City | **37.4%** ±4.0 | 24.4% ±2.7 | **14.8%** ±2.3 |
+| Norfolk–Raleigh | **38.3%** ±4.5 | 28.1% ±3.2 | **28.7%** ±2.6 |
+| Charleston–Savannah | **37.8%** ±4.2 | 26.6% ±3.2 | 21.1% ±2.7 |
+| New York–Philadelphia | **28.5%** ±3.7 | 24.9% ±3.2 | **17.2%** ±2.5 |
+
+These runs also include bot changes (stall fixes, end-of-game push, first engine) and parallel track costs that came after the runs below, so the difference between the two isn't the floor's effect alone.
+
+Before the floor: win rates with these amounts, no breadth and depth bonuses. All Builder, assigned pairs, 960 games per run, ±95% clustered by seed. Fair is 33.3%, 25% and 20%. 3 and 5 players have two runs each on different seeds (reports `current-3p.md` and `current-5p.md` on seed 3, `seed11-3p.md` and `seed11-5p.md` on seed 11); 4 players one (`current-4p.md`, seed 3).
 
 | Pair | 3 players, seed 3 | 3 players, seed 11 | 4 players | 5 players, seed 3 | 5 players, seed 11 |
 |---|---|---|---|---|---|
@@ -30,6 +42,8 @@ Bold: the win-rate interval excludes the fair share. Margins (final ties minus t
 Turn position shows nothing consistent at any player count (a 5-player fourth-seat dip in one round of runs, about 17% on both seeds, was back to 19.3% and 20.7% in the next).
 
 ### Open items
+
+Items 1–4 are from before the starting contract floor; retuning replaces them.
 
 1. **5 players is at the noise floor of these runs.** At $13,000 New York–Philadelphia is fair (19.8%, 19.3%), but Boston–Portland ME fell to about 17.8% averaged (16.7% and handicapped on seed 11), and Charleston–Savannah and Norfolk–Raleigh are a little high (about 22.2% each). With New York–Philadelphia at $12,000 the worst pair was also about 2.2 points off fair averaged, so the two settings are about equally good: an average of two seeds still has about ±1.8 points of noise, and each $1,000 for New York–Philadelphia moves Boston–Portland ME the other way. A last small step would be Boston–Portland ME $8,000 → $9,000 and Charleston–Savannah $15,000 → $14,000; past that, settle it with human playtests or many more seeds.
 2. **3 and 4 players look balanced.** Every pair is within about 2.5 points of fair on every run; Boston–Portland ME at 3 players averages 32.7% over the two seeds.
@@ -83,7 +97,8 @@ In `src/bots/tournament/results/`. Each run used the code of its time.
 
 | Reports | What |
 |---|---|
-| `current-3p`, `current-4p`, `current-5p` | Current starting cash, no breadth and depth |
+| `track-floor-3p`, `track-floor-4p`, `track-floor-5p` | Current starting cash, with starting contracts paying at least their track cost |
+| `current-3p`, `current-4p`, `current-5p` | The same starting cash before that floor, no breadth and depth |
 | `seed11-3p`, `seed11-5p` | Current starting cash at 3 and 5 players on seed 11, the second seed for `current-3p` and `current-5p` |
 | `rebalanced-3p`, `rebalanced-4p` | Current starting cash at 3 and 4 players except Boston–Portland ME at $10,000, with breadth and depth |
 | `tuned-3p`, `tuned-4p`, `tuned-5p` | Older starting cash, with breadth and depth; `tuned-5p` matches the current 5-player amounts except Boston–Portland ME at $10,000 and Charleston–Savannah at $12,000 |
