@@ -283,6 +283,32 @@ describe('ActionsSheet', () => {
     expect(screen.queryByRole('button', { name: 'Loans' })).toBeNull();
   });
 
+  test('Buy engine starts on the first purchase for the engine tapped, affordable or not', () => {
+    const chosen = (engineSlot: 0 | 1 | undefined, engines: PlayerProps['engines'], cash: number) => {
+      const { unmount } = render(
+        <ActionsSheet
+          trackPlan={noPlan}
+          G={G}
+          playerID="0"
+          player={player({ engines, cash })}
+          moves={{} as Moves}
+          initialView="engine"
+          engineSlot={engineSlot}
+          onNewPrivateContract={() => {}}
+          onClose={() => {}}
+        />
+      );
+      const text = screen.getAllByRole('radio').find((r) => (r as HTMLInputElement).checked)!.closest('label')!.textContent!.replace(/\s+/g, ' ');
+      unmount();
+      return text;
+    };
+    expect(chosen(0, ['prairie', 'american'], 50000)).toMatch(/trades in your.*Prairie/);
+    expect(chosen(1, ['prairie', 'american'], 50000)).toMatch(/Mogul.*trades in your.*American/);
+    expect(chosen(1, ['american', null], 0)).toMatch(/American.*on your empty/);
+    // Nothing better for a Challenger, so the first they can afford.
+    expect(chosen(0, ['challenger', null], 50000)).toMatch(/American.*on your empty/);
+  });
+
   test('off turn, Buy engine can be looked at and chosen from, but Buy is disabled', () => {
     const buyEngine = vi.fn(() => true);
     render(

@@ -404,7 +404,7 @@ describe('PlayerBoard (Home)', () => {
     expect(within(screen.getByRole('region', { name: 'Upgrades' })).getByText('Hub · Boston')).toBeInTheDocument();
   });
 
-  test('folds upgrades and fulfilled contracts into one line until the player has either', () => {
+  test('leaves out upgrades and fulfilled contracts until the player has either', () => {
     const ctx = { phase: 'play', currentPlayer: '0', playOrder: ['0'], playOrderPos: 0, numPlayers: 1, turn: 1, round: 1 } as GameContext;
     const board = (props: Partial<PlayerProps>, contracts: Contract[]) => (
       <PlayerBoard
@@ -418,8 +418,7 @@ describe('PlayerBoard (Home)', () => {
     );
     const regions = () => screen.getAllByRole('region').map((r) => document.getElementById(r.getAttribute('aria-labelledby')!)?.textContent);
     const { rerender } = render(board({}, [contract()]));
-    expect(regions()).toEqual(['Your trains', 'Your contracts', 'Market', 'Your railroad']);
-    expect(screen.getByText('No upgrades yet · No deliveries yet')).toBeInTheDocument();
+    expect(regions()).toEqual(['Your trains', 'Your contracts', 'Market']);
     rerender(board({}, [contract({ fulfilled: true })]));
     expect(regions()).toEqual(['Your trains', 'Your contracts', 'Market', 'Upgrades', 'Fulfilled']);
     rerender(board({ upgrades: ['timetable'] }, []));
@@ -476,7 +475,9 @@ describe('Contract rows: ranges and empty states (review fixes)', () => {
     );
     const { rerender } = render(board('1', 'play'));
     fireEvent.click(screen.getByRole('button', { name: '4-4-0 American' }));
-    expect(onOpenBuyEngine).toHaveBeenCalled();
+    expect(onOpenBuyEngine).toHaveBeenLastCalledWith(0);
+    fireEvent.click(screen.getByRole('button', { name: 'No engine' }));
+    expect(onOpenBuyEngine).toHaveBeenLastCalledWith(1);
     // Off turn, cargo stays read-only.
     expect(screen.queryByRole('button', { name: /engine cargo/ })).toBeNull();
     rerender(board('0', 'game-end'));

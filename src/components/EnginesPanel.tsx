@@ -13,7 +13,7 @@ export interface EnginesPanelProps {
   canEdit: boolean;
   onSetCargo: (slot: EngineSlot, commodity: string | null) => boolean;
   /** Opens the Buy engine sheet when the player taps an engine's name; omit to make the names plain text. */
-  onBuyEngine?: () => void;
+  onBuyEngine?: (slot: EngineSlot) => void;
   /** The list's accessible name; another player's card names it for them. */
   label?: string;
 }
@@ -67,7 +67,7 @@ export function EnginesPanel({
             </span>
             <span className="engines__type">
               {onBuyEngine ? (
-                <button type="button" className={`plainButton ${nameClass} engines__name--button`} onClick={onBuyEngine}>
+                <button type="button" className={`plainButton ${nameClass} engines__name--button`} onClick={() => onBuyEngine(slot)}>
                   {name}
                 </button>
               ) : (
