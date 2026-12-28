@@ -160,6 +160,41 @@ describe('the final turn', () => {
   });
 });
 
+describe('a rival about to end the game', () => {
+  const TRACK = { 'Boston-New York': ['0'], 'Norfolk-Raleigh': ['1'], 'Norfolk-Washington': ['1'] };
+  /** The rival is a delivery short of 40, with a load for Washington and an engine in Raleigh. */
+  const ready = (spec: { track?: Record<string, string[]>; load?: string | null; at?: string } = {}) =>
+    late(enough - 1, {
+      board: {
+        track: spec.track ?? TRACK,
+        engineTypes: { '0': ['john-bull', null], '1': ['mogul', null] },
+        engines: { '0': ['Boston', null], '1': [spec.at ?? 'Raleigh', null] },
+        cargo: { '1': [spec.load === undefined ? 'wine' : spec.load, null] },
+      },
+      contracts: [
+        // Bring the rival within reach of 40.
+        ...Array.from({ length: 40 - 1 - perContract * (enough - 1) }, (_, i) => ({ id: `one${i}`, playerID: '1', commodity: 'imports', destinationKey: 'Philadelphia', fulfilled: true })),
+        { id: 'last', playerID: '1', commodity: 'wine', destinationKey: 'Washington' },
+      ],
+    });
+
+  test('makes this the bot’s final turn if the rival plays later this round', () => {
+    const world = ready();
+    expect(tieBreakdown(world, '1').fulfillment).toBeLessThan(40);
+    expect(isFinalTurn(world)).toBe(true);
+    // It buys ties now instead of borrowing for a turn that won't come.
+    const { actions } = playTurn(world);
+    expect(actions).toContainEqual({ type: 'acquireRailroad', name: 'The Short Line' });
+  });
+
+  test('but not if the rival already played, or can’t deliver this turn', () => {
+    expect(isFinalTurn({ ...ready(), playOrder: ['1', '0'] })).toBe(false);
+    expect(isFinalTurn(ready({ track: { 'Boston-New York': ['0'], 'Norfolk-Raleigh': ['1'] } }))).toBe(false);
+    expect(isFinalTurn(ready({ load: 'coal' }))).toBe(false);
+    expect(isFinalTurn(ready({ load: null }))).toBe(false); // no wine on the rival's track to pick up
+  });
+});
+
 describe('the push', () => {
   const push = (spec: WorldSpec = {}) => late(enough - 1, spec);
 
