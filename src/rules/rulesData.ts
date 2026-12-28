@@ -56,6 +56,11 @@ export const ENGINE_PRICES = Object.fromEntries(ENGINE_TYPES.map((engine) => [en
   number
 >;
 export const MAX_ENGINES = 2;
+/**
+ * Engines a player may own two of; buying a second of any other type isn't allowed. Only purchases
+ * are limited: a player who already has a pair (from before 2026-12-28, or a playtest edit) keeps it.
+ */
+export const DUPLICATE_ENGINES_ALLOWED: readonly EngineTypeId[] = ['challenger'];
 /** With a Hub, a player may order one engine ahead (two levels up) for $5,000 more. */
 export const HUB_ENGINE_SKIP_SURCHARGE = 5000;
 /** Trade-in: half the price, rounded down to $1,000; the John Bull is worth $0. */

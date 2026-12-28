@@ -5,6 +5,7 @@
 import { commodities } from '../data';
 import { ENGINE_TYPES, type EngineSlot, type EngineTypeId, type EngineTypePair } from './playerBoard';
 import {
+  DUPLICATE_ENGINES_ALLOWED,
   ENGINE_PRICES,
   HUB_ENGINE_SKIP_SURCHARGE,
   MAX_ENGINES,
@@ -42,10 +43,11 @@ export interface EnginePurchase {
  * Engine purchases open to a player, ignoring cash. Every engine is at most one level above the
  * player's best engine, or two with a Hub for $5,000 more. A trade-in must be better than the
  * engine it replaces, so an engine that isn't the player's best can jump past it: with an American
- * and a Prairie, the American can become anything from a Mogul to a Pacific. A second engine, on
+ * and a Prairie, the American can become a Mogul, Consolidation, or Pacific. A second engine, on
  * the empty token while the player has fewer than two, may be any engine from the American up to
- * that limit: with only a Challenger, any engine but the John Bull. While the player owns a John
- * Bull, the new engine must replace it, so there is no second engine until it is gone.
+ * that limit. No purchase may leave the player with two of the same engine, except Challengers
+ * (`DUPLICATE_ENGINES_ALLOWED`). While the player owns a John Bull, the new engine must replace it,
+ * so there is no second engine until it is gone.
  */
 export function enginePurchaseOptions(types: EngineTypePair, hasHub: boolean): EnginePurchase[] {
   const best = bestEngineLevel(types);
@@ -60,6 +62,7 @@ export function enginePurchaseOptions(types: EngineTypePair, hasHub: boolean): E
     const price = ENGINE_PRICES[target.id] + (skip ? HUB_ENGINE_SKIP_SURCHARGE : 0);
     for (const slot of [0, 1] as EngineSlot[]) {
       if (johnBullSlot !== -1 && slot !== johnBullSlot) continue;
+      if (types[slot === 0 ? 1 : 0] === target.id && !DUPLICATE_ENGINES_ALLOWED.includes(target.id)) continue;
       const current = types[slot];
       if (current) {
         if (level <= engineLevel(current)) continue;
