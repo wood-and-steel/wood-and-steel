@@ -57,6 +57,12 @@
   gap: var(--spacing-sm);
 }
 
+/* A cash change at the end of a row: a long label wraps, never the amount (it can break after its minus sign) */
+.sheet__amount {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .sheet__row--disabled {
   opacity: var(--opacity-disabled);
 }
@@ -100,6 +106,33 @@
   padding: var(--spacing-sm) var(--spacing-md);
   border: var(--border-width-md) solid var(--color-border-light);
   border-radius: var(--radius-sm);
+}
+
+/* "Actions this turn": room at the left for the bullets, so lines without one stay aligned */
+.turnActions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.turnActions--nested {
+  margin-top: var(--spacing-xs);
+  padding-left: var(--spacing-md);
+}
+
+.turnActions__item {
+  position: relative;
+  padding-left: 1rem;
+}
+
+/* Centered on the first line of text */
+.turnActions__item > .actionBullet {
+  position: absolute;
+  top: calc((1lh - 0.5rem) / 2);
+  left: 0;
 }
 
 .sheet__primary {

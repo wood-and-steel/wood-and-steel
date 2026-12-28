@@ -43,7 +43,7 @@ describe('state serialization', () => {
       players: [['0', ada], ['1', newPlayerProps('Ben')]],
       independentRailroads: {},
       turnLedger: { playerID: '0', entries: [{ label: 'Borrowed', amount: 5000 }, { label: 'Paid for track', amount: -4000 }] },
-      turnActions: [{ kind: 'borrow', used: 5000 }, { kind: 'buildTrack', used: 2 }],
+      turnActions: [{ kind: 'borrow', used: 5000 }, { kind: 'buildTrack', used: 2, amount: -4000 }, { kind: 'claimMarketContract', detail: 'Coal to Boston' }, { kind: 'runTrains', used: 0, lines: [{ label: 'Delivered coal to Boston', amount: 9000 }, { label: 'New contract: Wine to Denver' }] }],
       turnStart: { G: { contracts: [], players: [['0', newPlayerProps('Ada')], ['1', newPlayerProps('Ben')]], independentRailroads: {} }, ctx },
       roundReport: {
         round: 6,
