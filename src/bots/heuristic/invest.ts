@@ -279,13 +279,27 @@ const UPGRADE_AFFINITY: Record<UpgradePurchase['upgrade'], Affinity> = {
   'commodities-exchange': 'exchange',
 };
 
-/** Cash beyond this sits idle; the more of it, the longer a payback the bot accepts. */
+/** Cash beyond this sits idle; the more of it, the longer a payback the bot accepts, and the less each dollar is worth. */
 export const IDLE_CASH = 20000;
+/** Cash beyond this is worth nothing to hold: a bot rarely finds a use for it before the game ends. */
+export const SPARE_CASH = 40000;
 
-/** Worthwhile purchases: value beats cost and pays back within the bot's patience (unless `anyPayback`). Best first. */
+/** What holding `cash` is worth: face value up to IDLE_CASH, then less for each dollar, down to nothing at SPARE_CASH. */
+function holdingValue(cash: number): number {
+  const range = SPARE_CASH - IDLE_CASH;
+  const idle = Math.min(range, Math.max(0, cash - IDLE_CASH));
+  return Math.min(cash, IDLE_CASH) + idle - (idle * idle) / (2 * range);
+}
+
+/** What spending `cost` gives up. It's less than `cost` when some of it comes from idle cash. */
+export function priceOf(cost: number, cash: number): number {
+  return holdingValue(cash) - holdingValue(cash - cost);
+}
+
+/** Worthwhile purchases: value beats the price (priceOf) and pays back within the bot's patience (unless `anyPayback`). Best first. */
 export function worthwhile(list: Investment[], p: Params, cash = 0): Investment[] {
   const patience = p.maxPayback * (1 + Math.max(0, cash - IDLE_CASH) / IDLE_CASH);
   return list
-    .filter((i) => i.value > i.cost && (i.anyPayback || i.payback <= patience))
-    .sort((a, b) => b.value - b.cost - (a.value - a.cost));
+    .filter((i) => i.value > priceOf(i.cost, cash) && (i.anyPayback || i.payback <= patience))
+    .sort((a, b) => b.value - priceOf(b.cost, cash) - (a.value - priceOf(a.cost, cash)));
 }

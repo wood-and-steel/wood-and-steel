@@ -7,7 +7,8 @@
  *  - The push, over the last PUSH_TURNS turns: a dollar is worth less each turn (`cashWorth`), and
  *    purchases on the way to ties (engines below a Challenger, track toward the coast) count
  *    their share of the ties (`tieInvestments`).
- *  - The final turn, once a player has the ties that end the game: `finalTurnAction` searches
+ *  - The final turn, once a player has the ties that end the game, or is ready to reach them later
+ *    this round: `finalTurnAction` searches
  *    pairs of actions for the most ties, borrowing as much as it takes.
  */
 import { cities } from '../../data';
@@ -16,10 +17,10 @@ import { buildLimit, enginePurchases, indiePurchases, trackCost, upgradePurchase
 import { roundhouseOptions, runOptions, runnableSlots, type EngineRun } from '../engine/movement';
 import { buildableRoutes, canBuildRoute, networkCities, routeCities } from '../engine/network';
 import { ENGINE_TYPES } from '../../board/playerBoardData';
-import { CHALLENGER_END_TIES, ENGINE_PRICES, GAME_END_TIES, HUB_ENGINE_SKIP_SURCHARGE, WEST_COAST_END_TIES, tradeInValue } from '../engine/rulesData';
+import { CHALLENGER_END_TIES, ENGINE_PRICES, GAME_END_TIES, HUB_ENGINE_SKIP_SURCHARGE, LOAN_ACTION_MAX, WEST_COAST_END_TIES, tradeInValue } from '../engine/rulesData';
 import { borrowOptions } from '../engine/finance';
 import { gameEndTies, tieBreakdown } from '../engine/scoring';
-import { actionsLeft, bestEngineLevel, engineLevel, engineTypes, playerProps, type BotWorld } from '../engine/world';
+import { actionsLeft, bestEngineLevel, emptyTurnState, engineLevel, engineTypes, playerProps, type BotWorld } from '../engine/world';
 import { roundsLeft, type Investment } from './invest';
 import type { Params } from './params';
 import { cheapestPath } from './plans';
@@ -33,9 +34,62 @@ export const PUSH_DEBT = 25000;
 
 const WEST_COAST = [...cities].filter(([, city]) => city.westCoast).map(([name]) => name);
 
-/** Someone has the ties that end the game, so this round, and this turn, is the last. */
+/** More ties than a player can earn in one Run Trains, to skip the search for players far from the end. */
+const MOST_TIES_A_TURN = 10;
+
+/** The game as `playerID` will find it on their turn, so the engine's own rules apply to them. */
+function seenBy(world: BotWorld, playerID: string): BotWorld | null {
+  const player = playerProps(world, playerID);
+  if (!player) return null;
+  const { cash, debt, centralDebtServicePaid, westernDeliveryMade, exchangeCommodity } = player;
+  return {
+    ...world,
+    playerID,
+    currentPlayer: playerID,
+    bot: { ...world.bot, cash, debt, centralDebtServicePaid, westernDeliveryMade, exchangeCommodity },
+    turnState: emptyTurnState(),
+  };
+}
+
+/**
+ * Whether a player could reach the ties that end the game with one Run Trains on the track they
+ * have, borrowing first if they need cash for debt service. Track they might build first isn't counted.
+ */
+function canEndGame(world: BotWorld, playerID: string): boolean {
+  if (gameEndTies(world, playerID) < GAME_END_TIES - MOST_TIES_A_TURN) return false;
+  const seat = seenBy(world, playerID);
+  if (!seat) return false;
+  const runs = deliveries(seat);
+  if (runs.length === 0) return false;
+  // The largest loan leaves the most cash after debt service, so no other needs trying.
+  const loan = applyAction(seat, { type: 'borrow', amount: LOAN_ACTION_MAX });
+  return [seat, ...(loan.ok ? [loan.world] : [])].some((start) =>
+    runs.some((run) => {
+      const after = applyAction(start, run);
+      return after.ok && gameEndTies(after.world, playerID) >= GAME_END_TIES;
+    })
+  );
+}
+
+/** Answers by world: a decision asks many times about the same one, and worlds are never changed in place. */
+const endsAfter = new WeakMap<BotWorld, boolean>();
+
+/** A player who plays after the bot this round is ready to reach the ties that end the game. */
+function endsAfterThisTurn(world: BotWorld): boolean {
+  const known = endsAfter.get(world);
+  if (known !== undefined) return known;
+  const place = world.playOrder.indexOf(world.playerID);
+  const ends = place !== -1 && world.playOrder.slice(place + 1).some((id) => canEndGame(world, id));
+  endsAfter.set(world, ends);
+  return ends;
+}
+
+/**
+ * This turn is the bot's last: someone has the ties that end the game, or a player still to play
+ * this round is ready to reach them.
+ */
 export function isFinalTurn(world: BotWorld): boolean {
-  return world.players.some(([id]) => gameEndTies(world, id) >= GAME_END_TIES);
+  return world.players.some(([id]) => gameEndTies(world, id) >= GAME_END_TIES) || endsAfterThisTurn(world);
 }
 
 /** Turns the bot likely has left, counting this one. */

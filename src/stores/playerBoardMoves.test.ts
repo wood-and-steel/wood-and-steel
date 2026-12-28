@@ -235,8 +235,19 @@ describe('buying an engine', () => {
     setUp({ engines: ['american', 'prairie'], cash: 50000 });
     expect(buyEngine(1, 'consolidation')).toBe(false); // not better than the Prairie it would replace
     expect(buyEngine(0, 'mikado')).toBe(false); // two above the best needs a Hub
-    expect(buyEngine(0, 'prairie')).toBe(true); // $14,000 less the American's $2,000
-    expect(me()).toMatchObject({ engines: ['prairie', 'prairie'], cash: 38000 });
+    expect(buyEngine(0, 'pacific')).toBe(true); // $18,000 less the American's $2,000
+    expect(me()).toMatchObject({ engines: ['pacific', 'prairie'], cash: 34000 });
+  });
+
+  test('refuses a second engine of the same type, except a Challenger', () => {
+    setUp({ engines: ['american', 'prairie'], cash: 50000 });
+    expect(buyEngine(0, 'prairie')).toBe(false); // as a trade-in
+    setUp({ engines: ['american', null], cash: 50000 });
+    expect(buyEngine(1, 'american')).toBe(false); // on the empty token
+    expect(me()).toMatchObject({ engines: ['american', null], cash: 50000 });
+    setUp({ engines: ['challenger', null], cash: 50000 });
+    expect(buyEngine(1, 'challenger')).toBe(true);
+    expect(me()).toMatchObject({ engines: ['challenger', 'challenger'], cash: 20000 });
   });
 
   test('an engine bought while owning a John Bull replaces it', () => {

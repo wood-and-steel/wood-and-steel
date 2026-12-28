@@ -57,6 +57,8 @@ export interface ActionsSheetProps {
   onNewPrivateContract: () => boolean | void;
   /** The view to open on; the Actions menu by default. */
   initialView?: ActionsView;
+  /** The engine whose name opened Buy engine, which starts on the first purchase for it. */
+  engineSlot?: EngineSlot;
   /**
    * Whether it's the player's turn. Off turn only Buy engine opens (from an engine's name), to be
    * looked at, and Build track (from Plan track), to plan. Their Buy buttons are disabled, as with a
@@ -79,6 +81,7 @@ export function ActionsSheet({
   trackPlan,
   onNewPrivateContract,
   initialView = "menu",
+  engineSlot,
   canAct = true,
   onClose,
 }: ActionsSheetProps): React.ReactElement {
@@ -102,6 +105,7 @@ export function ActionsSheet({
         player={player}
         moves={moves}
         canAct={canAct}
+        slot={initialView === "engine" ? engineSlot : undefined}
         onBack={onBack}
         onClose={onClose}
       />
@@ -237,14 +241,16 @@ function BuyEngineView({
   player,
   moves,
   canAct,
+  slot,
   onBack,
   onClose,
-}: ViewProps & { playerID: string; canAct: boolean }): React.ReactElement {
+}: ViewProps & { playerID: string; canAct: boolean; slot?: EngineSlot }): React.ReactElement {
   const options = enginePurchaseOptions(player.engines, player.hubCity !== null);
   const key = (o: (typeof options)[number]) => `${o.engine}-${o.slot}`;
-  // Start on the first one the player can afford, so Buy is one tap away on their turn.
+  // Start on the first one for the engine they tapped. Without one, the first they can afford, so
+  // Buy is one tap away on their turn.
   const [chosenKey, setChosenKey] = React.useState<string | null>(() => {
-    const first = options.find((o) => o.cost <= player.cash) ?? options[0];
+    const first = options.find((o) => o.slot === slot) ?? options.find((o) => o.cost <= player.cash) ?? options[0];
     return first ? key(first) : null;
   });
   const chosen = options.find((o) => key(o) === chosenKey) ?? null;

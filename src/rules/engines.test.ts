@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bestEngineLevel, enginePurchaseOptions, monopolizableCommodities, serviceYardOpen } from './engines';
+import { ENGINE_TYPES } from './playerBoard';
 
 describe('bestEngineLevel', () => {
   it('is the highest level owned, or -1 with no engines', () => {
@@ -12,7 +13,6 @@ describe('bestEngineLevel', () => {
 describe('enginePurchaseOptions', () => {
   it('offers the next engine up as a trade-in, and up to it on an empty token', () => {
     expect(enginePurchaseOptions(['american', null], false)).toEqual([
-      { engine: 'american', slot: 1, tradeIn: null, skip: false, cost: 5000 },
       { engine: 'mogul', slot: 0, tradeIn: 'american', skip: false, cost: 5000 },
       { engine: 'mogul', slot: 1, tradeIn: null, skip: false, cost: 7000 },
     ]);
@@ -28,8 +28,8 @@ describe('enginePurchaseOptions', () => {
       { engine: 'mogul', slot: 0, tradeIn: 'john-bull', skip: true, cost: 12000 },
     ]);
     // A John Bull kept beside an American (from before this rule) is the one traded in.
+    // It can't become a second American.
     expect(enginePurchaseOptions(['john-bull', 'american'], false)).toEqual([
-      { engine: 'american', slot: 0, tradeIn: 'john-bull', skip: false, cost: 5000 },
       { engine: 'mogul', slot: 0, tradeIn: 'john-bull', skip: false, cost: 7000 },
     ]);
   });
@@ -37,19 +37,17 @@ describe('enginePurchaseOptions', () => {
   it('credits half the traded-in price, rounded down to $1,000', () => {
     // Mogul $7,000 -> $3,000 credit; Consolidation costs $10,000.
     expect(enginePurchaseOptions(['american', 'mogul'], false)).toEqual([
-      { engine: 'mogul', slot: 0, tradeIn: 'american', skip: false, cost: 5000 },
       { engine: 'consolidation', slot: 0, tradeIn: 'american', skip: false, cost: 8000 },
       { engine: 'consolidation', slot: 1, tradeIn: 'mogul', skip: false, cost: 7000 },
     ]);
   });
 
-  it('lets the lesser engine jump to anything better than it, up to one above the best', () => {
-    // American + Prairie: the American can become a Mogul through a Pacific; the Prairie only a Pacific.
+  it('lets the lesser engine jump to anything better than it but the best itself, up to one above the best', () => {
+    // American + Prairie: the American can become a Mogul, Consolidation, or Pacific; the Prairie only a Pacific.
     const options = enginePurchaseOptions(['american', 'prairie'], false);
     expect(options.map((o) => [o.engine, o.slot])).toEqual([
       ['mogul', 0],
       ['consolidation', 0],
-      ['prairie', 0],
       ['pacific', 0],
       ['pacific', 1],
     ]);
@@ -62,15 +60,13 @@ describe('enginePurchaseOptions', () => {
     ]);
   });
 
-  it('puts any engine from the American up to one above the best on an empty token', () => {
+  it('puts any engine from the American up to one above the best on an empty token, except the one owned', () => {
     expect(enginePurchaseOptions(['mogul', null], false).filter((o) => o.tradeIn === null)).toEqual([
       { engine: 'american', slot: 1, tradeIn: null, skip: false, cost: 5000 },
-      { engine: 'mogul', slot: 1, tradeIn: null, skip: false, cost: 7000 },
       { engine: 'consolidation', slot: 1, tradeIn: null, skip: false, cost: 10000 },
     ]);
     // The engine may be on the light or the dark token; the second goes on the empty one.
     expect(enginePurchaseOptions([null, 'american'], false).filter((o) => o.tradeIn === null)).toEqual([
-      { engine: 'american', slot: 0, tradeIn: null, skip: false, cost: 5000 },
       { engine: 'mogul', slot: 0, tradeIn: null, skip: false, cost: 7000 },
     ]);
   });
@@ -91,6 +87,27 @@ describe('enginePurchaseOptions', () => {
     expect(options.find((o) => o.engine === 'challenger')?.cost).toBe(30000);
     // A Hub adds nothing above the Challenger.
     expect(enginePurchaseOptions(['challenger', null], true)).toEqual(options);
+  });
+
+  it('never leaves two of the same engine, except Challengers', () => {
+    const types = ENGINE_TYPES.map((e) => e.id).filter((id) => id !== 'john-bull');
+    for (const a of types) {
+      for (const b of [null, ...types]) {
+        for (const hub of [false, true]) {
+          for (const o of enginePurchaseOptions([a, b], hub)) {
+            const other = o.slot === 0 ? b : a;
+            if (other === o.engine) expect(o.engine).toBe('challenger');
+          }
+        }
+      }
+    }
+  });
+
+  it('lets a player who already has a matching pair trade either one in', () => {
+    expect(enginePurchaseOptions(['pacific', 'pacific'], false).map((o) => [o.engine, o.slot])).toEqual([
+      ['mikado', 0],
+      ['mikado', 1],
+    ]);
   });
 
   it('offers no second engine while the player owns two', () => {

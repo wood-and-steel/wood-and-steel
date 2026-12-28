@@ -2,8 +2,11 @@ import { describe, expect, test } from 'vitest';
 import { applyAction, type Action } from '../engine/actions';
 import { trackCost } from '../engine/costs';
 import { makeWorld, type WorldSpec } from '../engine/world.testHelper';
+import { deliveryPayment } from '../engine/finance';
+import { LOAN_ACTION_MAX } from '../engine/rulesData';
 import { tieBreakdown } from '../engine/scoring';
 import type { BotWorld } from '../engine/world';
+import type { PlayerProps } from '../../stores/gameStore';
 import { createRng } from '../rng';
 import { PUSH_DEBT, cashWorth, endTiesOf, finalTurnAction, isFinalTurn, tieInvestments, turnsLeft, westCoastOpen } from './endgame';
 import { params } from './params';
@@ -157,6 +160,87 @@ describe('the final turn', () => {
 
   test('has nothing to do when no ties are for sale', () => {
     expect(finalTurnAction(late(enough, { independentRailroads: {} }))).toBeNull();
+  });
+});
+
+describe('a rival about to end the game', () => {
+  const TRACK = { 'Boston-New York': ['0'], 'Norfolk-Raleigh': ['1'], 'Norfolk-Washington': ['1'] };
+  /** The rival is a delivery short of 40, with a load for Washington and an engine in Raleigh. */
+  const ready = (
+    spec: { track?: Record<string, string[]>; load?: string | null; commodity?: string; board?: WorldSpec['board']; rival?: Partial<PlayerProps> } = {}
+  ) =>
+    late(enough - 1, {
+      players: {
+        '0': { name: 'Avery', activeCities: ['Boston', 'Portland ME'] },
+        '1': { name: 'Ben', activeCities: ['Norfolk', 'Raleigh'], cash: 0, debt: 0, ...spec.rival },
+      },
+      board: {
+        track: spec.track ?? TRACK,
+        engineTypes: { '0': ['john-bull', null], '1': ['mogul', null] },
+        engines: { '0': ['Boston', null], '1': ['Raleigh', null] },
+        cargo: { '1': [spec.load === undefined ? 'wine' : spec.load, null] },
+        ...spec.board,
+      },
+      contracts: [
+        // Bring the rival within reach of 40.
+        ...Array.from({ length: 40 - 1 - perContract * (enough - 1) }, (_, i) => ({ id: `one${i}`, playerID: '1', commodity: 'imports', destinationKey: 'Philadelphia', fulfilled: true })),
+        { id: 'last', playerID: '1', commodity: spec.commodity ?? 'wine', destinationKey: 'Washington' },
+      ],
+    });
+
+  test('makes this the bot’s final turn if the rival plays later this round', () => {
+    const world = ready();
+    expect(tieBreakdown(world, '1').fulfillment).toBeLessThan(40);
+    expect(isFinalTurn(world)).toBe(true);
+    // It buys ties now instead of borrowing for a turn that won't come.
+    const { actions } = playTurn(world);
+    expect(actions).toContainEqual({ type: 'acquireRailroad', name: 'The Short Line' });
+  });
+
+  test('but not if the rival already played, or can’t deliver this turn', () => {
+    expect(isFinalTurn({ ...ready(), playOrder: ['1', '0'] })).toBe(false);
+    expect(isFinalTurn(ready({ track: { 'Boston-New York': ['0'], 'Norfolk-Raleigh': ['1'] } }))).toBe(false);
+    expect(isFinalTurn(ready({ load: 'coal' }))).toBe(false);
+    expect(isFinalTurn(ready({ load: null }))).toBe(false); // no wine on the rival's track to pick up
+  });
+
+  test('counts what the rival’s Railyard supplies', () => {
+    // Boston's machinery reaches a Railyard in Philadelphia, though the rival has no track to Boston.
+    const world = (railyards: Record<string, string>) =>
+      ready({
+        load: null,
+        commodity: 'machinery',
+        track: { 'Boston-New York': ['0'], 'Philadelphia-Washington': ['1'] },
+        board: { engines: { '0': ['Boston', null], '1': ['Philadelphia', null] }, railyards },
+      });
+    expect(isFinalTurn(world({}))).toBe(false);
+    expect(isFinalTurn(world({ '1': 'Philadelphia' }))).toBe(true);
+  });
+
+  test('counts a Roundhouse relay that neither engine could deliver alone', () => {
+    // Raleigh to Washington is two segments; the loaded John Bull goes one, and the other takes it on.
+    const world = (upgrades: Record<string, 'roundhouse'[]>) =>
+      ready({
+        board: {
+          engineTypes: { '0': ['john-bull', null], '1': ['john-bull', 'john-bull'] },
+          engines: { '0': ['Boston', null], '1': ['Raleigh', 'Norfolk'] },
+          upgrades,
+        },
+      });
+    expect(isFinalTurn(world({}))).toBe(false);
+    expect(isFinalTurn(world({ '1': ['roundhouse'] }))).toBe(true);
+  });
+
+  test('counts only deliveries whose debt service the rival can pay, borrowing if need be', () => {
+    const owing = (debt: number) => isFinalTurn(ready({ rival: { debt, westernDeliveryMade: true } }));
+    const wine = deliveryPayment({ commodity: 'wine', destinationKey: 'Washington' }, 'mogul', false);
+    // $30,000 of debt service is more than the delivery pays, but not with the largest loan (which adds $5,000).
+    expect(30000).toBeGreaterThan(wine);
+    expect(35000).toBeLessThanOrEqual(wine + LOAN_ACTION_MAX);
+    expect(owing(150000)).toBe(true);
+    // $60,000, and $65,000 with the loan, is out of reach.
+    expect(65000).toBeGreaterThan(wine + LOAN_ACTION_MAX);
+    expect(owing(300000)).toBe(false);
   });
 });
 

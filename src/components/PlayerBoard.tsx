@@ -22,8 +22,8 @@ export interface PlayerBoardProps {
   /** Opens the claim sheet for an open market contract, when they tap it (on their turn or not). */
   onClaimContract?: (contractID: string) => void;
   onSetCargo?: (slot: EngineSlot, commodity: string | null) => boolean;
-  /** Opens the Buy engine sheet, when the player taps one of their engines' names (on their turn or not). */
-  onOpenBuyEngine?: () => void;
+  /** Opens the Buy engine sheet for an engine, when the player taps its name (on their turn or not). */
+  onOpenBuyEngine?: (slot: EngineSlot) => void;
 }
 
 /**
@@ -31,7 +31,7 @@ export interface PlayerBoardProps {
  * player's); in play, a card with the player's engines and
  * contracts, then the market as rows valued for them (high enough to be seen without scrolling
  * on a small phone), then their upgrades and fulfilled contracts. Until they have either, those
- * two fold into one "Your railroad" line, so an early game isn't a column of empty sections.
+ * two are left out, so an early game isn't a column of empty sections.
  */
 export function PlayerBoard({
   G,
@@ -121,13 +121,7 @@ export function PlayerBoard({
                 keepOrder
               />
             </section>
-            {upgrades.length === 0 && fulfilled.length === 0 ? (
-              // Early on, one line instead of two empty sections; they split once either has something.
-              <section className="infoSection" aria-labelledby={`${headingId}-railroad`}>
-                <h2 className="infoSection__heading" id={`${headingId}-railroad`}>Your railroad</h2>
-                <p className="infoSection__summary">No upgrades yet · No deliveries yet</p>
-              </section>
-            ) : (
+            {(upgrades.length > 0 || fulfilled.length > 0) && (
               <>
                 <section className="infoSection" aria-labelledby={`${headingId}-upgrades`}>
                   <h2 className="infoSection__heading" id={`${headingId}-upgrades`}>Upgrades</h2>

@@ -283,6 +283,32 @@ describe('ActionsSheet', () => {
     expect(screen.queryByRole('button', { name: 'Loans' })).toBeNull();
   });
 
+  test('Buy engine starts on the first purchase for the engine tapped, affordable or not', () => {
+    const chosen = (engineSlot: 0 | 1 | undefined, engines: PlayerProps['engines'], cash: number) => {
+      const { unmount } = render(
+        <ActionsSheet
+          trackPlan={noPlan}
+          G={G}
+          playerID="0"
+          player={player({ engines, cash })}
+          moves={{} as Moves}
+          initialView="engine"
+          engineSlot={engineSlot}
+          onNewPrivateContract={() => {}}
+          onClose={() => {}}
+        />
+      );
+      const text = screen.getAllByRole('radio').find((r) => (r as HTMLInputElement).checked)!.closest('label')!.textContent!.replace(/\s+/g, ' ');
+      unmount();
+      return text;
+    };
+    expect(chosen(0, ['prairie', 'american'], 50000)).toMatch(/trades in your.*Prairie/);
+    expect(chosen(1, ['prairie', 'american'], 50000)).toMatch(/Mogul.*trades in your.*American/);
+    expect(chosen(1, ['american', null], 0)).toMatch(/Mogul.*on your empty/);
+    // Nothing better for a Challenger, so the first they can afford.
+    expect(chosen(0, ['challenger', null], 50000)).toMatch(/American.*on your empty/);
+  });
+
   test('off turn, Buy engine can be looked at and chosen from, but Buy is disabled', () => {
     const buyEngine = vi.fn(() => true);
     render(
@@ -299,9 +325,9 @@ describe('ActionsSheet', () => {
       />
     );
     const options = within(screen.getByRole('radiogroup', { name: 'Engine to buy' })).getAllByRole('radio');
-    expect(options).toHaveLength(3);
-    fireEvent.click(options[2]);
-    expect(options[2]).toBeChecked();
+    expect(options).toHaveLength(2);
+    fireEvent.click(options[1]);
+    expect(options[1]).toBeChecked();
     const buy = screen.getByRole('button', { name: /^Buy / });
     expect(buy).toBeDisabled();
     fireEvent.click(buy);
@@ -352,9 +378,9 @@ describe('ActionsSheet', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: /Buy engine/ }));
     const options = within(screen.getByRole('radiogroup', { name: 'Engine to buy' })).getAllByRole('radio');
-    // A second American or Mogul on the empty token, or a Mogul trading in the American.
-    expect(options).toHaveLength(3);
-    expect(screen.getAllByText(/^\$[57]K$/)).toHaveLength(3);
+    // A Mogul on the empty token, or one trading in the American. No second American.
+    expect(options).toHaveLength(2);
+    expect(screen.getAllByText(/^\$[57]K$/)).toHaveLength(2);
     // The first affordable one starts chosen.
     expect(options[0]).toBeChecked();
     // The light or dark token is shown as the engine picture, named for screen readers.
@@ -367,11 +393,11 @@ describe('ActionsSheet', () => {
     // The distance is the number and the segments picture, read out as "3 segments".
     expect(tradeIn).toHaveTextContent(/\d segments/);
     // Choosing an engine doesn't buy it; the Buy button does.
-    const tradeInOption = options.find((o) => o.closest('label')!.textContent!.includes('trades in'))!;
-    fireEvent.click(tradeInOption);
+    const emptyOption = options.find((o) => o.closest('label')!.textContent!.includes('on your empty'))!;
+    fireEvent.click(emptyOption);
     expect(buyEngine).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: /^Buy / }));
-    expect(buyEngine).toHaveBeenCalledWith(0, expect.any(String));
+    expect(buyEngine).toHaveBeenCalledWith(1, 'mogul');
     expect(onClose).toHaveBeenCalled();
   });
 

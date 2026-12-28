@@ -209,14 +209,6 @@
   color: var(--color-text-subtle);
 }
 
-/* One line standing in for sections that are all still empty (Home's "Your railroad") */
-.infoSection__summary {
-  margin: 0;
-  padding: var(--spacing-xs);
-  font-size: var(--font-size-sm);
-  color: var(--color-text-subtle);
-}
-
 /* A filled card that sets the first group apart: on Home what the player acts on each turn, on
    the player card where they stand */
 .infoCard {
@@ -636,12 +628,7 @@ label.contractRow--selected:hover {
   min-width: 0;
 }
 
-.engines__name {
-  font-weight: 600;
-}
-
 .engines__name--none {
-  font-weight: 400;
   color: var(--color-text-subtle);
 }
 
@@ -651,6 +638,11 @@ label.contractRow--selected:hover {
   text-decoration: underline dotted;
   text-underline-offset: 0.2em;
   cursor: pointer;
+}
+
+/* The distance stands out, rather than the engine's name */
+.engines__distance .engineSegments {
+  font-weight: 700;
 }
 
 .engines__distance {
