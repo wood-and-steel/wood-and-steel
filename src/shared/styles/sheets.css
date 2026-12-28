@@ -57,6 +57,12 @@
   gap: var(--spacing-sm);
 }
 
+/* A cash change at the end of a row: a long label wraps, never the amount (it can break after its minus sign) */
+.sheet__amount {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .sheet__row--disabled {
   opacity: var(--opacity-disabled);
 }

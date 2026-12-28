@@ -33,20 +33,20 @@ export function DeliverySummary({ contract, player, receipt, engine, ties }: Del
         {receipt.engineBonus > 0 && engine && (
           <div className="sheet__row">
             <span>{getEngineType(engine).name} ×1⅓</span>
-            <span>{formatMoneyChange(receipt.engineBonus)}</span>
+            <span className="sheet__amount">{formatMoneyChange(receipt.engineBonus)}</span>
           </div>
         )}
         {receipt.stationsBonus > 0 && (
           <div className="sheet__row">
             <span>Upgraded Stations</span>
-            <span>{formatMoneyChange(receipt.stationsBonus)}</span>
+            <span className="sheet__amount">{formatMoneyChange(receipt.stationsBonus)}</span>
           </div>
         )}
         {receipt.debtService > 0 && (
           <>
             <div className="sheet__row receipt__charge">
               <span>Debt service</span>
-              <span>{formatMoneyChange(-receipt.debtService)}</span>
+              <span className="sheet__amount">{formatMoneyChange(-receipt.debtService)}</span>
             </div>
             <p className="sheet__note">
               {receipt.debtServiceReason === "firstCentral" ? "First Central delivery: one-time" : "Due on every delivery now:"}{" "}
@@ -56,7 +56,7 @@ export function DeliverySummary({ contract, player, receipt, engine, ties }: Del
         )}
         <div className="sheet__row receipt__total">
           <span>To your cash</span>
-          <span>{formatMoneyChange(receipt.net)}</span>
+          <span className="sheet__amount">{formatMoneyChange(receipt.net)}</span>
         </div>
       </div>
       <div className="sheet__box">
