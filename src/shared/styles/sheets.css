@@ -279,7 +279,7 @@
   border-color: var(--color-highlight);
 }
 
-/* Buy track: the plan's lines, each with its price and a Remove button */
+/* Build track: the plan's lines, each with its price and a Remove button */
 .buyTrack__line {
   display: grid;
   grid-template-columns: 1fr auto auto;

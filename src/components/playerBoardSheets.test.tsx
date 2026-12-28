@@ -2,7 +2,7 @@
 /**
  * The Stage 2 sheets (docs/PLAYER_APP_REDESIGN_PLAN.md): the delivery receipt shows only the
  * lines that apply and blocks a delivery that would bankrupt the player; Loans shows what a
- * loan costs and only the repayments the rules allow; Buy track in a game that doesn't record track
+ * loan costs and only the repayments the rules allow; Build track in a game that doesn't record track
  * (see buyTrackSheet.test.tsx for one that does) refuses more than the cash.
  */
 import React from 'react';
@@ -207,10 +207,10 @@ describe('LoansSheet', () => {
 });
 
 describe('ActionsSheet', () => {
-  // Started before the app recorded track, so Buy track takes a typed amount.
+  // Started before the app recorded track, so Build track takes a typed amount.
   const G = { contracts: [], players: [['0', player({ track: undefined })]], independentRailroads: {} } as never;
 
-  test('Buy track focuses the amount, takes thousands, and refuses more than the cash', () => {
+  test('Build track focuses the amount, takes thousands, and refuses more than the cash', () => {
     const payForTrack = vi.fn(() => true);
     render(
       <ActionsSheet
@@ -223,7 +223,7 @@ describe('ActionsSheet', () => {
         onClose={() => {}}
       />
     );
-    fireEvent.click(screen.getByRole('button', { name: /Buy track/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Build track/ }));
     const input = screen.getByRole('textbox', { name: "What did this turn's track cost?" });
     expect(input).toHaveFocus();
     expect(input).toHaveAttribute('inputmode', 'numeric');
@@ -254,7 +254,7 @@ describe('ActionsSheet', () => {
       />
     );
     const { rerender } = render(sheet(10000));
-    fireEvent.click(screen.getByRole('button', { name: /Buy track/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Build track/ }));
     fireEvent.change(screen.getByRole('textbox', { name: "What did this turn's track cost?" }), { target: { value: '18' } });
     expect(screen.getByRole('button', { name: 'Pay $18K' })).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Loans' })).toBeNull();
@@ -327,7 +327,7 @@ describe('ActionsSheet', () => {
         />
       </form>
     );
-    fireEvent.click(screen.getByRole('button', { name: /Buy track/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Build track/ }));
     const input = screen.getByRole('textbox', { name: "What did this turn's track cost?" });
     fireEvent.change(input, { target: { value: '4' } });
     expect(input.closest('form')).toBeNull();
@@ -1062,7 +1062,7 @@ describe('Buy upgrade', () => {
   });
 });
 
-describe('Buy railroad', () => {
+describe('Buy independent railroad', () => {
   const G = {
     contracts: [],
     players: [['0', player()]],
@@ -1089,8 +1089,8 @@ describe('Buy railroad', () => {
         onClose={onClose}
       />
     );
-    fireEvent.click(screen.getByRole('button', { name: /Buy railroad/ }));
-    expect(screen.getByRole('dialog', { name: 'Buy railroad' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Buy independent railroad/ }));
+    expect(screen.getByRole('dialog', { name: 'Buy independent railroad' })).toBeInTheDocument();
     expect(screen.getByText('Albany, Buffalo, Erie')).toBeInTheDocument();
     expect(screen.getByText('A, B, C, D, E')).toBeInTheDocument();
 

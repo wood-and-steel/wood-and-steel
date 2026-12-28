@@ -241,7 +241,7 @@ When an Engine carrying a Commodity is in the destination city of one of your Co
 >
 > At the start of their turn, Red takes the Run Trains action. Boston supplies Machinery, so the Mogul picks it up for free **(2)** when it moves to Boston. It then moves Boston → New York **(3)** where Red fulfills the Contract. Because this fulfilled the Contract (and Red does not have the Timetable upgrade), the Mogul must stop here even though it has a Range of 3.
 >
-> Red gains+$3,000 and +1 Railroad Tie and then chooses a new Private Contract, finishing their Action.
+> Red gains $3,000 and 1 Railroad Tie and then chooses a new Private Contract, finishing their Action.
 
 #### Claiming a Market Contract
 
@@ -308,14 +308,14 @@ If you are the first player to build track to one of the west coast cities—Van
 >
 > *With a Hub in Philadelphia:* both Segments get the Hub discount. Philadelphia – Pittsburgh touches the Hub ($6,000 + $2,000 − $1,000 = $7,000), and Pittsburgh is one Segment from the Hub ($2,000 − $1,000 = $1,000). **Total: $8,000.**
 
-> 📲 **Actions → Buy track:**
+> 📲 **Actions → Build track:**
 >
 > Plan the track you will buy.
 >
 > 1. **Choose a city** to build to from the list of cities you can reach.
 > 2. **Choose a route** to that city.
 > 3. **Check your plan, then buy it.** If you have Segments left, you may add another destination before buying.
-> 4. **Draw on the map.** Use your market to color the Segments on the map. If you bought parallel track, draw alongside the existing track or tracks.
+> 4. **Draw on the map.** Use your marker to color the Segments on the map. If you bought parallel track, draw alongside the existing track or tracks.
 
 > **TIP.**  The app will keep your plan until you discard it or buy those Segments. This can be helpful to add up the cost of track along with other things you might want to do, like borrow money or buy the Employment Office upgrade.
 
@@ -366,9 +366,9 @@ Level | Engine | Range | Price | Trade-in Value | Notes |
 
 ![Fig. 11 — Orange acquires a two-Segment railroad at Duluth](illustrations/fig-11-acquire.svg)
 
-> **EXAMPLE.** Orange's track reaches Duluth. The *Lake Superior & Northern* owns Duluth – Thunder Bay and Thunder Bay – Winnipeg. Orange pays 2 × $3,000 = **$6,000**and will gain 1 Railroad Tie at the end of the game. If any player had already delivered to the West, it would cost 2 × $4,000 = **$8,000**.
+> **EXAMPLE.** Orange's track reaches Duluth. The *Lake Superior & Northern* owns Duluth – Thunder Bay and Thunder Bay – Winnipeg. Orange pays 2 × $3,000 = **$6,000** and will gain 1 Railroad Tie at the end of the game. If any player had already delivered to the West, it would cost 2 × $4,000 = **$8,000**.
 
-> 📲 **Actions → Buy railroad** lists every Independent Railroad with its Segments and the price.
+> 📲 **Actions → Buy independent railroad** lists every Independent Railroad with the cities it connects and the price.
 
 ### Borrow Money
 

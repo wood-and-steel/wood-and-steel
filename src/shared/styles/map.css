@@ -68,7 +68,7 @@
   stroke: var(--map-route-casing);
 }
 
-/* Buy track's map: the whole board, scrolled to the route or plan */
+/* Build track's map: the whole board, scrolled to the route or plan */
 .trackMap {
   position: relative;
 }

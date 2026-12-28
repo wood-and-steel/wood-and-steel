@@ -20,14 +20,14 @@ function connectedCities(routeKeys: string[]): string[] {
 }
 
 /**
- * The independent railroads with the cities they connect, reached from Actions' "Acquire a
- * railroad".
+ * The independent railroads with the cities they connect, reached from Actions' "Buy
+ * independent railroad".
  */
 export function AcquireRailroadSheet({ G, player, moves, onBack, onClose }: AcquireRailroadSheetProps): React.ReactElement {
   const railroads = Object.values(G.independentRailroads);
 
   return (
-    <Sheet title="Buy railroad" onClose={onClose} onBack={onBack}>
+    <Sheet title="Buy independent railroad" onClose={onClose} onBack={onBack}>
       {railroads.length === 0 ? (
         <p className="sheet__note">No independent railroads are left.</p>
       ) : (

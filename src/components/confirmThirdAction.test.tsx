@@ -56,10 +56,10 @@ const TWO: TurnActionKind[] = ['buyUpgrade', 'buyUpgrade'];
 const ACTIONS: [string, () => void, () => boolean][] = [
   ['buying an engine', () => { click('Actions'); click(/^Buy engine/); click(/^Buy 4-4-0/); }, () => me().engines[0] !== 'john-bull'],
   ['buying an upgrade', () => { click('Actions'); click(/^Buy upgrade/); click(/^Timetable/); click(/^Buy Timetable/); }, () => me().upgrades.includes('timetable')],
-  ['buying a railroad', () => { click('Actions'); click(/^Buy railroad/); click(/^Erie/); }, () => me().railroadsAcquired === 1],
+  ['buying a railroad', () => { click('Actions'); click(/^Buy independent railroad/); click(/^Erie/); }, () => me().railroadsAcquired === 1],
   ['paying for track', () => {
     click('Actions');
-    click(/^Buy track/);
+    click(/^Build track/);
     fireEvent.change(screen.getByRole('textbox'), { target: { value: '4' } });
     click(/^Pay/);
   }, () => me().cash === 86000],
@@ -119,7 +119,7 @@ describe('a third action', () => {
     confirm.mockReturnValue(false);
     openPage(TWO, { track: ['New York-Philadelphia'] });
     click('Actions');
-    click(/^Buy track/);
+    click(/^Build track/);
     click(/^Cleveland/);
     click('Add to plan');
     click(/^Buy 2 segments/);

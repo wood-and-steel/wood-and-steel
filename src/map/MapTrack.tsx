@@ -1,6 +1,6 @@
 /**
  * Players' track and one player's planned Segments drawn over the map art, for the player app's
- * Buy track map. Board pixels throughout (src/data/cityPoints.ts); the SVG's viewBox does the
+ * Build track map. Board pixels throughout (src/data/cityPoints.ts); the SVG's viewBox does the
  * zooming.
  */
 import React from 'react';

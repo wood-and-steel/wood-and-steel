@@ -182,7 +182,7 @@
   gap: var(--spacing-sm);
 }
 
-/* A little more to tap than the icon's own padding, as in the Buy track sheet */
+/* A little more to tap than the icon's own padding, as in the Build track sheet */
 .editPlaytestDialog__item button {
   padding: var(--spacing-sm);
   margin: 0 calc(-1 * var(--spacing-sm)) 0 0;

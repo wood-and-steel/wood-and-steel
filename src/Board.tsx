@@ -123,7 +123,7 @@ export function WoodAndSteelState({
   // Turn sheets belong to this turn: when it ends (here or on another device), forget them so
   // they don't reappear on the player's next turn. A contract's sheet (delivery receipt, claim)
   // can be open off turn too, so it stays open across turns; its button follows the turn. So does
-  // Buy engine opened from an engine's name, and Buy track opened from Plan track, so a plan in
+  // Buy engine opened from an engine's name, and Build track opened from Plan track, so a plan in
   // progress isn't interrupted when the player's turn starts.
   React.useEffect(() => {
     setOpenSheet((sheet: typeof openSheet) => (sheet === 'buyEngine' || sheet === 'planTrack' ? sheet : null));
@@ -298,7 +298,7 @@ export function WoodAndSteelState({
               onClose={() => setClaimContractId(null)}
             />
           )}
-          {/* Buy engine and Buy track also open off turn, to look and to plan; their Buy buttons are
+          {/* Buy engine and Build track also open off turn, to look and to plan; their Buy buttons are
               disabled until the player's turn. */}
           {((openSheet === 'actions' && isMyTurn) ||
             ((openSheet === 'buyEngine' || openSheet === 'planTrack') && currentPhase === 'play')) &&
