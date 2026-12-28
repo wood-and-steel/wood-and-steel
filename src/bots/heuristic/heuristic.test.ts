@@ -3,7 +3,7 @@ import type { Action } from '../engine/actions';
 import { makeWorld, type WorldSpec } from '../engine/world.testHelper';
 import { createRng } from '../rng';
 import { createBotRecord } from '../state/botStates';
-import { TYPICAL_GAME_ROUNDS, incomeEstimate, investments, roundsLeft, worthwhile } from './invest';
+import { TYPICAL_DELIVERIES_PER_ROUND, TYPICAL_GAME_ROUNDS, expectedPace, incomeEstimate, investments, roundsLeft, worthwhile } from './invest';
 import { chooseWithinBand, params, paramsFromWeights } from './params';
 import { cheapestPath, estimateTurns, planDelivery, planForContract, plansBySlot, rankPlans } from './plans';
 import { deliveryPayment } from '../engine/finance';
@@ -557,9 +557,12 @@ describe('signature purchases', () => {
   });
 
   test('Upgraded Stations is worth its bonus on every delivery left in the game', () => {
-    const start = makeWorld({ bot: { cash: 30000 } });
+    // Engines fast enough for a typical game's pace.
+    const board = { engineTypes: { '0': ['american', 'mogul'] } } as WorldSpec['board'];
+    const start = makeWorld({ bot: { cash: 30000 }, board });
     const late = makeWorld({
       bot: { cash: 30000 },
+      board,
       contracts: Array.from({ length: 13 }, () => ({ commodity: 'cotton', destinationKey: 'Seattle', fulfilled: true })),
     });
     start.turn = 0;
@@ -574,6 +577,68 @@ describe('signature purchases', () => {
     expect(stations(start).value).toBeGreaterThan(30000);
     expect(stations(start).payback).toBeLessThan(10);
     expect(stations(late).value).toBeLessThan(10000);
+  });
+
+  // From a playtest game (FPTBN, turn 3): a Builder with a John Bull spent $10,000 of its $17,000 on
+  // Upgraded Stations, then crawled for turns without the $5,000 for an American.
+  describe('with only a John Bull', () => {
+    const turn3 = (engine: 'john-bull' | 'american' = 'john-bull') => {
+      const world = makeWorld({
+        players: {
+          '0': { name: 'Avery 🤖', activeCities: ['Boston', 'Portland ME', 'Montreal'] },
+          '1': { name: 'Ben', activeCities: ['New York', 'Philadelphia'] },
+        },
+        bot: {
+          ...createBotRecord({ name: 'Avery', strategy: 'builder' }, 1),
+          weights: {
+            reach: 0.209, variability: 0.063, debtTolerance: 0.159, indieAppetite: 0.273, tiesOverMoney: 0.538,
+            competitiveness: 0.238, paybackPatience: 0.359, planningHorizon: 0.988,
+          },
+          cash: 17000,
+          debt: 15000,
+        },
+        board: {
+          track: {
+            'Boston-Portland ME': ['0', '1'], 'Boston-Syracuse': ['0', '1'], 'Montreal-Syracuse': ['0'],
+            'Boston-New York': ['1'], 'New York-Philadelphia': ['1'],
+          },
+          engines: { '0': ['Montreal', null], '1': ['New York', null] },
+          engineTypes: { '0': [engine, null], '1': ['american', null] },
+        } as WorldSpec['board'],
+        contracts: [
+          { commodity: 'wood', destinationKey: 'Montreal', fulfilled: true },
+          { commodity: 'tourists', destinationKey: 'Portland ME' },
+        ],
+        turnState: { actions: ['runTrains'], enginesRun: [0] },
+      });
+      world.turn = 3;
+      world.round = 3;
+      return world;
+    };
+    const listed = (world: ReturnType<typeof makeWorld>) => {
+      const p = params(world);
+      const list = investments(world, p, rankPlans(world, p)[0]);
+      return { list, good: worthwhile(list, p, world.bot.cash).map((i) => i.label) };
+    };
+
+    test('a bot buys the American before Upgraded Stations', () => {
+      expect(listed(turn3()).good).toEqual(['engine american']);
+      expect(decide(turn3()).action).toMatchObject({ type: 'buyEngine', engine: 'american', slot: 0 });
+    });
+
+    test('its trade-in needn’t pay back within the bot’s patience, but other purchases must', () => {
+      const p = { ...params(turn3()), maxPayback: 0 };
+      expect(worthwhile(listed(turn3()).list, p).map((i) => i.label)).toEqual(['engine american']);
+      expect(worthwhile(listed(turn3('american')).list, p)).toEqual([]);
+    });
+
+    test('expected deliveries follow the engines, up to a typical game’s pace', () => {
+      const pace = (types: EngineTypePair) => expectedPace(makeWorld({ board: { engineTypes: { '0': types } } }));
+      expect(pace(['john-bull', null])).toBeCloseTo(1 / 7);
+      expect(pace(['american', null])).toBeCloseTo(2 / 7);
+      expect(pace(['american', 'mogul'])).toBe(TYPICAL_DELIVERIES_PER_ROUND);
+      expect(pace(['challenger', 'challenger'])).toBe(TYPICAL_DELIVERIES_PER_ROUND);
+    });
   });
 
   test('a Commodities Exchange is worth its monopoly ties plus its weighted private offers', () => {
