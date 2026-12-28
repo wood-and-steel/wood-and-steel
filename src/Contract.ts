@@ -3,6 +3,7 @@ import type { GameState, GameContext } from "./stores/gameStore";
 import { shortestDistance, citiesConnectedTo } from "./utils/graph";
 import { cardinalDirection } from "./utils/geo";
 import { weightedRandom, randomArrayItem, randomSetItem } from "./utils/random";
+import { cheapestTrackCost } from "./rules/track";
 
 /** Contract type: id, destination, commodity, fulfillment, and optional player. */
 export interface Contract {
@@ -701,8 +702,10 @@ export function valueOfCity(
 /**
  * Dollar value of this contract if fulfilled.
  * $3,000 per segment of the distance between the destination city and the closest city that provides the commodity.
- * A starting private contract is worth at least $6,000 when the holder's starting city that supplies the
- * commodity is 3 segments from the destination (the nearer one, if both supply it).
+ * A starting private contract is worth at least the cheapest track from the holder's starting cities to the
+ * destination, at printed prices, so it never costs more to build than it pays. It is also worth at least
+ * $6,000 when the holder's starting city that supplies the commodity is 3 segments from the destination
+ * (the nearer one, if both supply it).
  *
  * @param contract - The contract or spec (needs destinationKey and commodity)
  * @returns Dollar value
@@ -719,7 +722,9 @@ export function moneyValue(
   const suppliers = contract.startingCities.filter((c) => cities.get(c)?.commodities.includes(contract.commodity));
   if (suppliers.length === 0) return value;
   const fromStart = shortestDistance(contract.destinationKey, (c: string) => suppliers.includes(c));
-  return fromStart !== undefined && fromStart >= STARTING_BONUS_DISTANCE ? Math.max(value, STARTING_BONUS_VALUE) : value;
+  const bonusValue = fromStart !== undefined && fromStart >= STARTING_BONUS_DISTANCE ? STARTING_BONUS_VALUE : 0;
+  const trackCost = cheapestTrackCost(contract.startingCities, contract.destinationKey) ?? 0;
+  return Math.max(value, bonusValue, trackCost);
 }
 
 /**

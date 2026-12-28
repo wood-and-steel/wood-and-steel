@@ -23,7 +23,8 @@ The [rulebook](rulebook/Wood%20and%20Steel%20Rulebook.md) says what players see:
 | `moneyValue` | `src/Contract.ts` | `deliveryBreakdown` (`src/rules/finance.ts`), UI, bots | [Dollar value](#dollar-value-moneyvalue) |
 | `railroadTieValue` | `src/Contract.ts` | UI, `contractTies` (`src/utils/ties.ts`), final score, bots | [Railroad ties](#railroad-tie-value-railroadtievalue) |
 | `marketTableauSize` | `src/Contract.ts` | Market fill, bots, tournament | Open market size: players + 1 |
-| `STARTING_BONUS_DISTANCE`, `STARTING_BONUS_VALUE` | `src/Contract.ts` | `moneyValue` | The starting contract floor (3 segments, $6,000) |
+| `STARTING_BONUS_DISTANCE`, `STARTING_BONUS_VALUE` | `src/Contract.ts` | `moneyValue` | The starting contract's $6,000 minimum (3 segments) |
+| `cheapestTrackCost` | `src/rules/track.ts` | `moneyValue` | The starting contract's track cost floor |
 | `MARKET_EXPIRATION_ROUNDS`, `_START_CHANCE`, `_GUARANTEE_ROUNDS` | `src/Contract.ts` | `advanceMarketExpirations` (`marketExpiration.ts`) | Market countdowns; see the rulebook, [End of the Round](rulebook/Wood%20and%20Steel%20Rulebook.md#end-of-the-round) |
 | `monopolyChance` | `src/data/commodities.ts` | `generatePrivateContractSpec` | [Commodities Exchange](#commodities-exchange-monopoly) odds |
 
@@ -50,7 +51,10 @@ What the money from a delivery comes to (engine bonus, Upgraded Stations, debt s
 
 **$3,000 × the fewest segments from the destination to a city that produces the commodity** (`shortestDistance`, every route counts). 0 if no producer can be reached.
 
-**Starting contract floor:** a contract with `type: "private"`, `subtype: "starting"` and `startingCities` is worth at least **$6,000** (`STARTING_BONUS_VALUE`) when the holder's starting city that produces the commodity is **3 or more segments** (`STARTING_BONUS_DISTANCE`) from the destination. If both starting cities produce it, the nearer one counts. If neither does, there's no floor.
+**Starting contract floors:** these apply only to starting contracts, and the highest of them and the usual value counts.
+
+- **Track cost:** at least the cheapest track from either starting city to the destination (`cheapestTrackCost`), at printed prices: Mountain Segments at their doubled price, no parallel surcharge, independent railroads ignored. So a starting contract never pays less than its track costs, unless other players' track makes it dearer.
+- **$6,000:** a contract with `type: "private"`, `subtype: "starting"` and `startingCities` is worth at least **$6,000** (`STARTING_BONUS_VALUE`) when the holder's starting city that produces the commodity is **3 or more segments** (`STARTING_BONUS_DISTANCE`) from the destination. If both starting cities produce it, the nearer one counts. If neither does, neither floor applies (a generated starting contract always has one that does).
 
 ---
 
@@ -146,7 +150,7 @@ So at most one offer per draw of offers gets the chance. The rulebook says this 
 
 ## Starting Private Contract
 
-`generateStartingContract` deals each player's first contract in setup, from their two starting cities. It returns a private contract with `subtype: "starting"` and `startingCities` set, for the [starting floor](#dollar-value-moneyvalue).
+`generateStartingContract` deals each player's first contract in setup, from their two starting cities. It returns a private contract with `subtype: "starting"` and `startingCities` set, for the [starting floors](#dollar-value-moneyvalue).
 
 1. **Candidates and direction**
    - Candidates are all cities within **2 segments** of either starting city over **non-mountainous** routes, except the starting cities.

@@ -124,6 +124,8 @@ Run Trains became once a turn on 2026-12-01, like every other action, and the Ro
 
 On 2026-12-28 a Segment became limited to 3 tracks (`MAX_TRACKS_PER_ROUTE`; it was 4), and the third track's parallel surcharge doubled to $2,000, or $4,000 on a Mountain Segment (`parallelSurcharge`). `canBuildRoute` and the planner's `edgeCost` treat a full Segment as closed, and `trackCost` counts the other players' tracks.
 
+Also on 2026-12-28, a starting Private Contract became worth at least the cheapest track from the player's starting cities to its destination, at printed prices (`cheapestTrackCost`, in `moneyValue`). Bots already value and plan the held contract with `moneyValue`, so they needed no change.
+
 No open defaults remain. If a rules question comes up, mark the engine's choice `DEFAULT` in `engine/rulesData.ts`, list it here, and ask Jeff.
 
 Pickups are modeled two ways: as events of a run (in any city on the path, including where the engine starts) and as the free `pickUp` action for an engine that is stopped or was just placed.

@@ -16,6 +16,8 @@ import { cities, commodities } from './data';
 import type { GameContext, GameState, PlayerProps, RegionCode } from './stores/gameStore';
 import { startingPlayerBoard } from './stores/playerDefaults';
 import { citiesConnectedTo } from './utils/graph';
+import { STARTING_CITY_PAIRS } from './data/startingRoutes';
+import { cheapestTrackCost } from './rules/track';
 
 /** A seeded stand-in for Math.random (mulberry32): the same numbers in [0, 1) for the same seed. */
 function seededRandom(seed: number): () => number {
@@ -503,13 +505,41 @@ describe('moneyValue', () => {
   });
 
   test('the bonus measures from the nearer starting city that supplies the commodity', () => {
-    // Both New York and Philadelphia supply tourists; Saint Louis is 3 segments from each
-    const tourists = { ...newContract('Saint Louis', 'tourists', { type: 'private' })!, subtype: 'starting' as const };
-    expect(moneyValue({ ...tourists, startingCities: ['New York', 'Philadelphia'] })).toBe(6000);
-    // Not 3 segments from the starting supplier: no bonus
-    expect(moneyValue({ ...tourists, destinationKey: 'Pittsburgh', startingCities: ['New York', 'Philadelphia'] })).toBe(
-      moneyValue({ destinationKey: 'Pittsburgh', commodity: 'tourists' })
-    );
+    // Both Norfolk and Raleigh supply tobacco; Savannah is 3 segments from Norfolk but 2 from Raleigh, so
+    // there's no $6,000 bonus, only the cost of its track
+    const tobacco = { ...newContract('Savannah', 'tobacco', { type: 'private' })!, subtype: 'starting' as const };
+    expect(moneyValue({ ...tobacco, startingCities: ['Norfolk', 'Raleigh'] })).toBe(5000);
+  });
+});
+
+describe('moneyValue: starting contracts pay for their track', () => {
+  const starting = (commodity: string, destinationKey: string, startingCities: [string, string]) =>
+    ({ commodity, destinationKey, type: 'private', subtype: 'starting', startingCities });
+
+  test('a contract that would pay less than its cheapest track pays that cost', () => {
+    const pair: [string, string] = ['Norfolk', 'Raleigh'];
+    // Raleigh-Atlanta $5,000, then Atlanta-Cincinnati $4,000 / Tallahassee $3,000 / Birmingham $2,000
+    expect(moneyValue(starting('textiles', 'Cincinnati', pair))).toBe(9000);
+    expect(moneyValue(starting('tobacco', 'Tallahassee', pair))).toBe(8000);
+    expect(moneyValue(starting('tobacco', 'Birmingham', pair))).toBe(7000);
+    expect(moneyValue({ commodity: 'textiles', destinationKey: 'Cincinnati' })).toBe(3000);
+  });
+
+  test('a contract that already pays more than its track keeps its value', () => {
+    expect(moneyValue(starting('tobacco', 'Philadelphia', ['Norfolk', 'Raleigh']))).toBe(6000);
+  });
+
+  test.each(STARTING_CITY_PAIRS)('no starting contract from %s and %s costs more to build than it pays', (a, b) => {
+    const G = { contracts: [], players: [] } as unknown as GameState;
+    const random = vi.spyOn(Math, 'random').mockImplementation(seededRandom(1));
+    try {
+      for (let i = 0; i < 1000; i++) {
+        const contract = generateStartingContract(G, [a, b], '0')!;
+        expect(moneyValue(contract)).toBeGreaterThanOrEqual(cheapestTrackCost([a, b], contract.destinationKey)!);
+      }
+    } finally {
+      random.mockRestore();
+    }
   });
 });
 
