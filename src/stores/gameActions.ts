@@ -22,6 +22,7 @@ import { checkPhaseTransition } from './phaseManager';
 import { routes, cities, commodities } from '../data';
 import { getCurrentGameCode, saveGameState } from '../utils/gameManager';
 import {
+  formatCommodity,
   getEngineType,
   isEngineTypeId,
   type EngineSlot,
@@ -45,7 +46,7 @@ import {
 } from '../rules/engines';
 import { buildStateFor, segmentBetween, trackPurchase } from '../rules/network';
 import { indiePricePerRoute } from '../rules/railroads';
-import { withTurnAction, type TurnActionKind } from '../rules/turnActions';
+import { withRunTrainsLine, withTurnAction, type TurnActionKind, type TurnActionLog } from '../rules/turnActions';
 import { normalizePlayerProps } from './playerDefaults';
 
 /** Save game state to storage after moves. Fire-and-forget: does not block UI; errors are logged, not thrown. */
@@ -90,9 +91,19 @@ function withPlayer(G: GameState, playerID: string, props: PlayerProps, entries:
   return { ...G, players, turnLedger: { playerID, entries: [...earlier, ...entries] } };
 }
 
-/** `G` with `action` counted toward the turn's two actions. */
-function withAction(G: GameState, kind: TurnActionKind, part?: { used: number; limit: number }): GameState {
-  return { ...G, turnActions: withTurnAction(G.turnActions, kind, part) };
+/** `G` with an action counted toward the turn's two; `log` is what "Actions this turn" says about it. */
+function withAction(
+  G: GameState,
+  kind: TurnActionKind,
+  log?: TurnActionLog,
+  part?: { used: number; limit: number }
+): GameState {
+  return { ...G, turnActions: withTurnAction(G.turnActions, kind, part, log) };
+}
+
+/** "Coal to Boston" */
+function contractName({ commodity, destinationKey }: Pick<Contract, 'commodity' | 'destinationKey'>): string {
+  return `${formatCommodity(commodity)} to ${destinationKey}`;
 }
 
 function isSlot(value: unknown): value is EngineSlot {
@@ -353,6 +364,10 @@ export function claimMarketContract(contractID: string, cargoSlot?: EngineSlot):
     const claimed = {
       ...state.G,
       contracts: withReplacementMarketContract(state.G, updatedContracts),
+      turnActions: [
+        ...(state.G.turnActions ?? []),
+        { kind: 'claimMarketContract' as const, detail: contractName(contract) },
+      ],
     };
     return {
       G:
@@ -412,6 +427,10 @@ export function addContract(
       ...state.G,
       // Add contract to beginning of contracts array
       contracts: [contract, ...state.G.contracts],
+      // The contract chosen after a delivery is part of that Run Trains.
+      ...(type === 'private' && state.G.turnActions && {
+        turnActions: withRunTrainsLine(state.G.turnActions, { label: `New contract: ${contractName(contract)}` }),
+      }),
     },
   }));
 
@@ -516,7 +535,7 @@ export function toggleContractFulfilled(contractID: string, engineSlot?: EngineS
   useGameStore.setState((state) => ({
     G: withPlayer(
       {
-        ...withAction(state.G, 'runTrains', { used: 0, limit: 0 }),
+        ...withAction(state.G, 'runTrains', { lines: entries }, { used: 0, limit: 0 }),
         contracts: state.G.contracts.map((c, idx) =>
           idx === contractIndex ? ({ ...contract, fulfilled: true, fulfilledTime } as Contract) : c
         ),
@@ -594,7 +613,7 @@ export function replacePrivateContract(playerID: string, commodity: string, dest
 
   useGameStore.setState((state) => ({
     G: {
-      ...withAction(state.G, 'redrawPrivateContract'),
+      ...withAction(state.G, 'redrawPrivateContract', { detail: contractName(contract) }),
       contracts: [
         contract,
         ...state.G.contracts.filter((c) => !(c.playerID === playerID && c.type === 'private' && !c.fulfilled)),
@@ -661,7 +680,7 @@ export function acquireIndependentRailroad(railroadName: string): boolean {
     const { [railroadName]: _removed, ...restRailroads } = state.G.independentRailroads;
     return {
       G: withPlayer(
-        { ...withAction(state.G, 'acquireRailroad'), independentRailroads: restRailroads },
+        { ...withAction(state.G, 'acquireRailroad', { detail: railroad.name, amount: -price }), independentRailroads: restRailroads },
         ctx.currentPlayer,
         {
           ...player,
@@ -886,7 +905,7 @@ export function borrow(amount: number): boolean {
   if (!player) return false;
 
   useGameStore.setState({
-    G: withPlayer(withAction(G, 'borrow', { used: amount, limit: LOAN_ACTION_MAX }), ctx.currentPlayer, { ...player, cash: player.cash + amount, debt: player.debt + amount }, [
+    G: withPlayer(withAction(G, 'borrow', { amount }, { used: amount, limit: LOAN_ACTION_MAX }), ctx.currentPlayer, { ...player, cash: player.cash + amount, debt: player.debt + amount }, [
       { label: LEDGER_LABELS.borrowed, amount },
     ]),
   });
@@ -909,7 +928,7 @@ export function repay(amount: number): boolean {
   }
 
   useGameStore.setState({
-    G: withPlayer(withAction(G, 'repay', { used: amount, limit: LOAN_ACTION_MAX }), ctx.currentPlayer, { ...player, cash: player.cash - amount, debt: player.debt - amount }, [
+    G: withPlayer(withAction(G, 'repay', { amount: -amount }, { used: amount, limit: LOAN_ACTION_MAX }), ctx.currentPlayer, { ...player, cash: player.cash - amount, debt: player.debt - amount }, [
       { label: LEDGER_LABELS.repaid, amount: -amount },
     ]),
   });
@@ -937,7 +956,7 @@ export function payForTrack(amount: number): boolean {
 
   useGameStore.setState({
     // The app can't tell how many Segments this paid for, so all of it counts as one Build Track.
-    G: withPlayer(withAction(G, 'buildTrack', { used: 0, limit: 0 }), ctx.currentPlayer, { ...player, cash: player.cash - amount }, [
+    G: withPlayer(withAction(G, 'buildTrack', { amount: -amount }, { used: 0, limit: 0 }), ctx.currentPlayer, { ...player, cash: player.cash - amount }, [
       { label: LEDGER_LABELS.paidForTrack, amount: -amount },
     ]),
   });
@@ -981,7 +1000,7 @@ export function buyTrack(segments: string[]): boolean {
 
   useGameStore.setState({
     G: withPlayer(
-      withAction(G, 'buildTrack', { used: purchase.segments.length, limit: state.limit }),
+      withAction(G, 'buildTrack', { amount: -purchase.total }, { used: purchase.segments.length, limit: state.limit }),
       ctx.currentPlayer,
       {
         ...player,
@@ -1033,9 +1052,9 @@ export function buyEngine(slot: EngineSlot, engineType: EngineTypeId): boolean {
 
   const engines: PlayerProps['engines'] = slot === 0 ? [engineType, player.engines[1]] : [player.engines[0], engineType];
   const name = getEngineType(engineType).name;
-  const label = purchase.tradeIn ? `Bought ${name}, trading in ${getEngineType(purchase.tradeIn).name}` : `Bought ${name}`;
-  let next = withPlayer(withAction(G, 'buyEngine'), ctx.currentPlayer, { ...player, engines, cash: player.cash - purchase.cost }, [
-    { label, amount: -purchase.cost },
+  const detail = purchase.tradeIn ? `${name}, trading in ${getEngineType(purchase.tradeIn).name}` : name;
+  let next = withPlayer(withAction(G, 'buyEngine', { detail, amount: -purchase.cost }), ctx.currentPlayer, { ...player, engines, cash: player.cash - purchase.cost }, [
+    { label: `Bought ${detail}`, amount: -purchase.cost },
   ]);
   if (opensMarket) next = { ...next, contracts: filledMarketTableau(next) };
 
@@ -1089,9 +1108,11 @@ export function buyUpgrade(upgrade: UpgradeKey, choice?: string): boolean {
     if (upgrade === 'commodities-exchange') updated = { ...updated, exchangeCommodity: choice as string };
   }
 
-  const detail = choice ? ` (${choice})` : '';
+  const detail = `${UPGRADE_NAMES[upgrade]}${choice ? ` (${choice})` : ''}`;
   useGameStore.setState({
-    G: withPlayer(withAction(G, 'buyUpgrade'), ctx.currentPlayer, updated, [{ label: `Bought ${UPGRADE_NAMES[upgrade]}${detail}`, amount: -price }]),
+    G: withPlayer(withAction(G, 'buyUpgrade', { detail, amount: -price }), ctx.currentPlayer, updated, [
+      { label: `Bought ${detail}`, amount: -price },
+    ]),
   });
   finishMove();
   return true;

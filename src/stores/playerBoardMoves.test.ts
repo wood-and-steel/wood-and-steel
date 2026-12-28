@@ -11,6 +11,7 @@ import {
   buyEngine,
   buyTrack,
   buyUpgrade,
+  addContract,
   claimMarketContract,
   generateStartingContract,
   goFirstNextRound,
@@ -586,6 +587,54 @@ describe('counting the turn\'s actions', () => {
     payForTrack(2000);
     payForTrack(3000);
     expect(taken()).toEqual(['buildTrack']);
+  });
+
+  test('each entry says what was done and its cash change, in one entry for an action done in parts', () => {
+    setUp({ cash: 100000 });
+    payForTrack(2000);
+    payForTrack(3000);
+    borrow(5000);
+    borrow(10000);
+    buyEngine(0, 'american');
+    replacePrivateContract('0', 'coal', 'Boston');
+    expect(actions()).toEqual([
+      { kind: 'buildTrack', used: 0, amount: -5000 },
+      { kind: 'borrow', used: 15000, amount: 15000 },
+      { kind: 'buyEngine', detail: expect.stringMatching(/, trading in .*John Bull/), amount: expect.any(Number) },
+      { kind: 'redrawPrivateContract', detail: 'Coal to Boston' },
+    ]);
+  });
+
+  test('deliveries, debt service and the contract chosen after go under Run Trains', () => {
+    setUp({ cash: 50000, debt: 20000 });
+    addContract('wine', 'Boston', 'private');
+    expect(actions()).toBeUndefined();
+    holdContract({ id: 'k1' });
+    holdContract({ id: 'k2', destinationKey: 'Portland ME' });
+    toggleContractFulfilled('k1');
+    addContract('wine', 'Boston', 'private');
+    borrow(5000);
+    toggleContractFulfilled('k2');
+    expect(taken()).toEqual(['runTrains', 'borrow']);
+    const lines = actions()![0].lines!;
+    expect(lines.filter((l) => l.label.startsWith('Delivered'))).toHaveLength(2);
+    expect(lines.map((l) => l.label)).toContain('New contract: Wine to Boston');
+    // Every dollar in the money log is in the list too.
+    const sum = (amounts: (number | undefined)[]) => amounts.reduce<number>((total, a) => total + (a ?? 0), 0);
+    expect(sum(lines.map((l) => l.amount)) + 5000).toBe(
+      sum(useGameStore.getState().G.turnLedger!.entries.map((e) => e.amount))
+    );
+  });
+
+  test('claiming a market contract is listed but not counted', () => {
+    setUp({ engines: ['mogul', null] });
+    holdContract({ id: 'm', type: 'market', playerID: null });
+    borrow(5000);
+    expect(claimMarketContract('m')).toBe(true);
+    expect(taken()).toEqual(['borrow', 'claimMarketContract']);
+    expect(hasActionFor(actions(), 'buyEngine')).toBe(true);
+    goFirstNextRound();
+    expect(hasActionFor(actions(), 'buyEngine')).toBe(false);
   });
 
   test('after a reload, Undo still goes back to the start of the turn and clears the count', () => {

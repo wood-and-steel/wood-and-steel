@@ -1,7 +1,10 @@
 import React from "react";
 import { contractTies } from "../utils/ties";
 import { getPlayerAvatarColor } from "../utils/playerAvatar";
+import { ACTIONS_PER_TURN } from "../rules/rulesData";
+import { isCounted } from "../rules/turnActions";
 import { PlayerAvatar } from "./PlayerAvatar";
+import { ActionBullet } from "./TurnActionsList";
 import type { GameState, GameContext } from "../stores/gameStore";
 import { useGameStore } from "../stores/gameStore";
 import { displayRound } from "../utils/rounds";
@@ -37,7 +40,8 @@ const tiesLabel = (ties: number) => `${ties} ${ties === 1 ? "tie" : "ties"}`;
  * - Table: every player in play order with their ties, the current one's avatar pulsing; press
  *   another player for their card. In play, the round label at the end opens the latest round
  *   report, with a dot when there's one this device hasn't seen.
- * - Turn: on the player's turn in play, Undo, Actions and End Turn; otherwise whose turn it is,
+ * - Turn: on the player's turn in play, Undo, Actions (with a bullet for each action, filled once
+ *   taken) and End Turn; otherwise whose turn it is,
  *   with Plan track in play.
  * At game end nobody is current, the round label reads "Game ended" and reopens the final scores,
  * and the turn strip holds Go to Lobby.
@@ -66,6 +70,8 @@ export function PlayerToolbar({
   const turnStartSnapshot = useGameStore((s) => s.turnStartSnapshot);
   const undoCurrentTurn = useGameStore((s) => s.undoCurrentTurn);
   const canUndo = isPlay && isMyTurn && turnStartSnapshot != null && hasMovedThisTurn;
+
+  const actionsTaken = (G.turnActions ?? []).filter(isCounted).length;
 
   if (!me) return null;
 
@@ -170,12 +176,18 @@ export function PlayerToolbar({
                   type="button"
                   name="actions"
                   className="playerToolbar__turnButton"
+                  title={`${actionsTaken} of ${ACTIONS_PER_TURN} actions taken this turn`}
                   onClick={() => onOpenActions?.()}
                 >
                   <svg className="playerToolbar__turnIcon" viewBox="0 0 16 16" aria-hidden="true">
                     <path d="M6 4h7.5M6 8h7.5M6 12h7.5M2.75 4h.01M2.75 8h.01M2.75 12h.01" />
                   </svg>
                   Actions
+                  <span className="playerToolbar__actionBullets">
+                    {Array.from({ length: Math.max(actionsTaken, ACTIONS_PER_TURN) }, (_, index) => (
+                      <ActionBullet key={index} index={index} taken={index < actionsTaken} />
+                    ))}
+                  </span>
                 </button>
               )}
               <button

@@ -4,7 +4,7 @@
  */
 
 import type { LedgerEntry, ReportedContract, RoundReport, TurnLedger } from '../stores/gameStore';
-import { TURN_ACTIONS, type TurnAction, type TurnActionKind } from '../rules/turnActions';
+import { FREE_TURN_ACTIONS, TURN_ACTIONS, type TurnAction, type TurnActionLine } from '../rules/turnActions';
 import { normalizePlayers } from '../stores/playerDefaults';
 
 /** Serialized state shape: G and ctx as stored (validated by isValidSerializedState). */
@@ -154,9 +154,22 @@ function normalizeTurnLedger(raw: unknown): TurnLedger | undefined {
 /** This turn's actions, or undefined if they're missing or malformed. Unknown ones are dropped. */
 function normalizeTurnActions(raw: unknown): TurnAction[] | undefined {
   if (!Array.isArray(raw)) return undefined;
+  const kinds: readonly unknown[] = [...TURN_ACTIONS, ...FREE_TURN_ACTIONS];
   return raw
-    .filter((a): a is TurnAction => isRecord(a) && TURN_ACTIONS.includes(a.kind as TurnActionKind))
-    .map(({ kind, used }) => ({ kind, ...(typeof used === 'number' && { used }) }));
+    .filter((a): a is TurnAction => isRecord(a) && kinds.includes(a.kind))
+    .map(({ kind, used, detail, amount, lines }) => ({
+      kind,
+      ...(typeof used === 'number' && { used }),
+      ...(typeof detail === 'string' && { detail }),
+      ...(typeof amount === 'number' && { amount }),
+      ...(Array.isArray(lines) && { lines: normalizeTurnActionLines(lines) }),
+    }));
+}
+
+function normalizeTurnActionLines(raw: unknown[]): TurnActionLine[] {
+  return raw
+    .filter((l): l is TurnActionLine => isRecord(l) && typeof l.label === 'string')
+    .map(({ label, amount }) => ({ label, ...(typeof amount === 'number' && { amount }) }));
 }
 
 function isTurnStart(raw: unknown): raw is { G: Record<string, unknown>; ctx: Record<string, unknown> } {

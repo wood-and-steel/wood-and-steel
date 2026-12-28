@@ -529,6 +529,31 @@ label.contractRow--selected:hover {
   stroke-linejoin: round;
 }
 
+.playerToolbar__actionBullets {
+  display: inline-flex;
+  gap: 0.1875rem;
+}
+
+/* One of a turn's actions, in the Actions button and the Actions sheet: hollow until it's taken */
+.actionBullet {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: var(--border-width-md) solid var(--color-text);
+  border-radius: 50%;
+}
+
+.actionBullet--taken {
+  background-color: var(--color-text);
+}
+
+/* Past the two a turn allows */
+.actionBullet--extra {
+  border-color: var(--color-danger);
+  background-color: var(--color-danger);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .playerToolbar__turnButton {
     transition: none;
