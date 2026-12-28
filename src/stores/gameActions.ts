@@ -22,6 +22,7 @@ import { checkPhaseTransition } from './phaseManager';
 import { routes, cities, commodities } from '../data';
 import { getCurrentGameCode, saveGameState } from '../utils/gameManager';
 import {
+  formatCommodity,
   getEngineType,
   isEngineTypeId,
   type EngineSlot,
@@ -1107,7 +1108,8 @@ export function buyUpgrade(upgrade: UpgradeKey, choice?: string): boolean {
     if (upgrade === 'commodities-exchange') updated = { ...updated, exchangeCommodity: choice as string };
   }
 
-  const detail = `${UPGRADE_NAMES[upgrade]}${choice ? ` (${choice})` : ''}`;
+  const chosen = choice && upgrade === 'commodities-exchange' ? formatCommodity(choice) : choice;
+  const detail = `${UPGRADE_NAMES[upgrade]}${chosen ? ` (${chosen})` : ''}`;
   useGameStore.setState({
     G: withPlayer(withAction(G, 'buyUpgrade', { detail, amount: -price }), ctx.currentPlayer, updated, [
       { label: `Bought ${detail}`, amount: -price },
