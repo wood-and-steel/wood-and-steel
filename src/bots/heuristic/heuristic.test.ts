@@ -3,7 +3,7 @@ import type { Action } from '../engine/actions';
 import { makeWorld, type WorldSpec } from '../engine/world.testHelper';
 import { createRng } from '../rng';
 import { createBotRecord } from '../state/botStates';
-import { TYPICAL_DELIVERIES_PER_ROUND, TYPICAL_GAME_ROUNDS, expectedPace, incomeEstimate, investments, roundsLeft, worthwhile } from './invest';
+import { IDLE_CASH, SPARE_CASH, TYPICAL_DELIVERIES_PER_ROUND, TYPICAL_GAME_ROUNDS, expectedPace, incomeEstimate, investments, priceOf, roundsLeft, worthwhile } from './invest';
 import { chooseWithinBand, params, paramsFromWeights } from './params';
 import { cheapestPath, estimateTurns, planDelivery, planForContract, plansBySlot, rankPlans } from './plans';
 import { buildableRoutes } from '../engine/network';
@@ -15,7 +15,7 @@ import { applyAction } from '../engine/actions';
 import type { EngineTypePair } from '../../rules/playerBoard';
 import { affinity, type StrategyId } from './strategies';
 import { defaultWeights } from './weights';
-import { MONOPOLY_TIES, REGIONAL_OFFICE_END_TIES } from '../engine/rulesData';
+import { LOAN_ACTION_MAX, MONOPOLY_TIES, REGIONAL_OFFICE_END_TIES } from '../engine/rulesData';
 
 const decide = (world: ReturnType<typeof makeWorld>, seed = 1) => heuristicPolicy(world, createRng(seed));
 const lowVariability = (strategy: StrategyId = 'builder') => ({ ...defaultWeights(strategy), variability: 0 });
@@ -407,14 +407,26 @@ describe('avoiding stalls', () => {
     const world = makeWorld({
       contracts: [{ id: 'k1', commodity: 'imports', destinationKey: 'Chicago' }],
       board: { cargo: { '0': ['imports', null] } },
-      bot: { cash: 0, debt: 0, weights: { ...lowVariability(), debtTolerance: 1 } },
+      // After a Western delivery every delivery pays debt service, so the loan covers the track and no more.
+      bot: { cash: 0, debt: 0, westernDeliveryMade: true, weights: { ...lowVariability(), debtTolerance: 1 } },
     });
     const p = params(world);
     const plan = rankPlans(world, p)[0];
     expect(plan.path.toBuild.length).toBeGreaterThan(2);
     const at = { ...world, board: { ...world.board, engines: { ...world.board.engines, '0': [plan.path.cities[plan.path.routes.indexOf(plan.path.toBuild[0])], null] as [string, null] } } };
     const { action } = advance(at, p, rankPlans(at, p)[0])!;
-    expect(action).toEqual({ type: 'borrow', amount: Math.ceil(rankPlans(at, p)[0].path.buildCost / 5000) * 5000 });
+    const track = Math.ceil(rankPlans(at, p)[0].path.buildCost / 5000) * 5000;
+    expect(action).toEqual({ type: 'borrow', amount: track });
+
+    // Before then debt is cheap, so one loan covers the next purchases too, within the same limits.
+    const early = { ...at, bot: { ...at.bot, westernDeliveryMade: false } };
+    const loan = (w: typeof early, maxDebt = p.maxDebt) => {
+      const chosen = advance(w, { ...p, maxDebt }, rankPlans(w, p)[0])!.action;
+      return chosen.type === 'borrow' ? chosen.amount : 0;
+    };
+    expect(loan(early)).toBeGreaterThan(track);
+    expect(loan(early)).toBeLessThanOrEqual(LOAN_ACTION_MAX);
+    expect(loan(early, track)).toBe(track);
   });
 
   test('keeps enough cash for its next track rather than spending it on an engine', () => {
@@ -695,5 +707,39 @@ describe('signature purchases', () => {
     const slow = { action: { type: 'endTurn' } as Action, cost: 10000, value: 12000, payback: 4, label: 'slow' };
     expect(worthwhile([slow], p, 0)).toEqual([]);
     expect(worthwhile([slow], p, 40000)).toEqual([slow]);
+  });
+
+  test('idle cash is worth less than its face value, down to nothing', () => {
+    expect(priceOf(13000, 5000)).toBe(13000); // a loan covers the rest
+    expect(priceOf(13000, IDLE_CASH)).toBe(13000);
+    expect(priceOf(13000, 30000)).toBeLessThan(13000);
+    expect(priceOf(13000, 30000)).toBeGreaterThan(priceOf(13000, SPARE_CASH));
+    expect(priceOf(10000, SPARE_CASH + 10000)).toBe(0);
+    // A purchase worth less than its face price is worth making with cash that sits idle.
+    const p = { ...paramsFromWeights(defaultWeights('merchant')), maxPayback: 20 };
+    const mikado = { action: { type: 'endTurn' } as Action, cost: 13000, value: 7000, payback: 11, label: 'engine mikado' };
+    expect(worthwhile([mikado], p, IDLE_CASH)).toEqual([]);
+    expect(worthwhile([mikado], p, 52000)).toEqual([mikado]);
+  });
+
+  test('a rich bot buys rather than holding its cash', () => {
+    // An Express bot with two Pacifics sat on about $50,000 from round 20 of a playtest game.
+    const track = Object.fromEntries(
+      ['Boston-Portland ME', 'Boston-New York', 'New York-Philadelphia', 'Philadelphia-Washington'].map((key) => [key, ['0']])
+    );
+    const at = (cash: number) => ({
+      ...makeWorld({
+        board: { track, engineTypes: { '0': ['pacific', 'pacific'] }, engines: { '0': ['Boston', 'New York'] }, upgrades: { '0': ['upgraded-stations'] } },
+        contracts: [
+          ...Array.from({ length: 10 }, (_, i) => ({ id: `done${i}`, commodity: 'cotton', destinationKey: 'Thunder Bay', fulfilled: true })),
+          { id: 'k1', commodity: 'aluminum', destinationKey: 'Chicago' },
+        ],
+        bot: { cash, debt: 25000, weights: { ...lowVariability('express'), planningHorizon: 0.258, paybackPatience: 0.698, tiesOverMoney: 0.403 }, strategy: 'express' },
+      }),
+      turn: 20,
+      round: 20,
+    });
+    expect(['buyEngine', 'buyUpgrade']).not.toContain(decide(at(IDLE_CASH)).action.type);
+    expect(['buyEngine', 'buyUpgrade']).toContain(decide(at(52000)).action.type);
   });
 });
