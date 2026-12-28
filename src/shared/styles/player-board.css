@@ -628,12 +628,7 @@ label.contractRow--selected:hover {
   min-width: 0;
 }
 
-.engines__name {
-  font-weight: 600;
-}
-
 .engines__name--none {
-  font-weight: 400;
   color: var(--color-text-subtle);
 }
 
@@ -645,20 +640,16 @@ label.contractRow--selected:hover {
   cursor: pointer;
 }
 
+/* The distance stands out, rather than the engine's name */
+.engines__distance .engineSegments {
+  font-weight: 700;
+}
+
 .engines__distance {
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-xs);
   color: var(--color-text-subtle);
-}
-
-/* On Home the distance stands out rather than the name; the player card keeps the name bold. */
-.home .engines__name {
-  font-weight: 400;
-}
-
-.home .engineSegments {
-  font-weight: 700;
 }
 
 /* An engine's distance: the number, then the segments picture. */
