@@ -68,7 +68,7 @@ In addition to the components in the box, each player needs a phone, tablet, or 
 For each player, the app tracks:
 
 - Cash and Debt
-- Track: every Segment in their Network
+- The track Segments in their Network
 - Engine types and the commodity each carries
 - Contracts
 - Upgrades
@@ -288,7 +288,7 @@ Your first delivery to a Western Region, and every delivery after it, anywhere |
 
 - Each new Segment must touch your Network, or the other Segment you build in the same Action.
 - You may not build on a Segment that belongs to an Independent Railroad.
-- **Parallel track:** You may build a Segment that is already in another player's Network, whether they built it or acquired it with an Independent Railroad. It costs $1,000 more ($2,000 more on a Mountain Segment), however many players are already on it. Draw your line beside theirs.
+- **Parallel track:** You may build a Segment that is already in another player's Network. It costs $1,000 more ($2,000 more on a Mountain Segment), however many players are already on it. Draw your line beside theirs.
 - With an [Employment Office](#employment-office), you may build 3 Segments instead of 2.
 - With the [Hub](#hub) Upgrade, Segments near your Hub city cost $1,000 less.
 
@@ -310,11 +310,11 @@ If you are the first player to build track to one of the west coast cities—Van
 
 > 📲 **Actions → Buy track:**
 >
-> In the app, plan out the track you will buy.
+> Plan the track you will buy.
 >
-> 1. **Choose a city** to build to. The app lists the cities you can reach with this Action.
+> 1. **Choose a city** to build to from the list of cities you can reach.
 > 2. **Choose a route** to that city.
-> 3. **Check your plan, then buy it.** If you have Segments left, you may add another destination before buying. 
+> 3. **Check your plan, then buy it.** If you have Segments left, you may add another destination before buying.
 > 4. **Draw on the map.** Use your market to color the Segments on the map. If you bought parallel track, draw alongside the existing track or tracks.
 
 > **TIP.**  The app will keep your plan until you discard it or buy those Segments. This can be helpful to add up the cost of track along with other things you might want to do, like borrow money or buy the Employment Office upgrade.
@@ -387,7 +387,7 @@ Level | Engine | Range | Price | Trade-in Value | Notes |
 *Pay back $5,000 to $25,000 of Debt, in multiples of $5,000.*
 
 - You must have $20,000 or more of Debt to take this action.
-- Your Debt cannot be reduced below $15,000 (or reduced when it is already below $15,000 at the beginning of the game).
+- Your Debt cannot be reduced below $15,000. This means you cannot pay down your debt at the beginning of the gamee when it is at or below $15,000 already.
 
 > **EXAMPLE.** Orange has $30,000 Debt. Orange may repay $5,000 (leaving $25,000), $10,000 (leaving $20,000), or $15,000 (leaving $15,000). At $15,000, Orange can't repay any more.
 
@@ -437,7 +437,7 @@ Upgrade | Price | Condition | Marker on the map |
 [Upgraded Stations](#upgraded-stations) | $10,000 | — | — |
 [Roundhouse](#roundhouse) | $10,000 | — | — |
 [Employment Office](#employment-office) | $10,000 | — | — |
-[Railyard](#railyard) | $10,000 | A city in your Network with no Railyard | Railyard disc |
+[Railyard](#railyard) | $10,000 | A city in your Network with no Railyard | “R” drawn on a city |
 [Hub](#hub) | $15,000 | A city in your Network that isn't another player's Hub | Hub disc |
 [Timetable](#timetable) | $15,000 | — | — |
 [Regional Office](#regional-office) | $20,000 | 5 cities of a Region in your Network, and no other player has that Region's office | — |
@@ -483,7 +483,7 @@ Each Build Track Action, you may build 3 Segments instead of 2.
 
 Your Railyard city supplies you with every Commodity supplied within 2 Segments of it, regardless of whether any tracks—player or independent—are built there or not.
 
-On the board, put your Railyard disc on a city in your Network. A city can have only one Railyard.
+On the board, draw an R on a city in your Network. A city can have only one Railyard.
 
 > **EXAMPLE.** Orange's Railyard is in Kansas City. For Orange, in addition to cattle and grain, Kansas City also supplies bauxite, coal, copper, cotton, fish, iron ore, lead, machinery, oil, pork, rice, sheep, steel, and tourists.
 
@@ -542,7 +542,7 @@ Once you have a monopoly on a commodity, you are more likely to be offered Priva
 After the last player in order ends their turn, the round ends and the app reports changes in the Market and the Independent Railroads.
 
 1. **The Market ages.** Any Market Contracts that have expired leaves the Market, and a new one replaces it. Another unclaimed Market Contract may start expiring, counting down 5 rounds.
-2. **Independent Railroads grow.** From the end of round 2 on, each Independent Railroad has a chance to add new Segments. Draw the new segments on the map using the black marker. Independent Railroads will never take a Segment in a player's Network, or a Mountain Segment printed $10,000 or more.
+2. **Independent Railroads grow.** From the end of round 2 on, each Independent Railroad has a chance to add new Segments. Draw the new segments on the map using the black marker.
 
 ![Fig. 14 — The Round Report](illustrations/fig-xx-round-report.webp)
 
@@ -586,15 +586,15 @@ tie, the player with the most upgrades wins. If they are still tied, they share 
 
 ## Fine Print
 
-**Public and secret.** Everything is public except the Private Contract offers you do not take and the track you're planning to buy.
+**Public and secret.** Everything is public except the Private Contract offers you do not take.
 
-**Words with fixed meanings.** *May* means you choose. *Must* means you have to. *Right away* means before anything else happens.
+**Words with fixed meanings.** *May* means you choose. *Must* means you have to.
 
 **Cash and Debt.** Cash never goes below $0 and is always a multiple of $1,000. Debt is always a multiple of $5,000.
 
 **Limits.** You own at most 2 Engines, hold 1 Private Contract and at most 1 claimed Market Contract, and own each Upgrade once. There's no limit on track, Debt or Independent Railroads.
 
-**Mistakes.** If you notice a mistake during your turn, Undo and replay it. If it's noticed later, agree on a fix with the other players and move on.
+**Mistakes.** If you make a mistake during your turn, Undo and replay it. If it's noticed later, agree on a fix with the other players and move on.
 
 ---
 
