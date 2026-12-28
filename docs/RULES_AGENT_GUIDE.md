@@ -11,12 +11,12 @@ Read the rulebook first. This guide doesn't restate rules; it says where they li
 
 | Question | Source |
 |---|---|
-| What are the rules? | [rulebook/Wood and Steel Rulebook.md](rulebook/Wood%20and%20Steel%20Rulebook.md). The [Quick reference](rulebook/Quick%20reference.md) repeats its numbers. |
+| What are the rules? | [rulebook/Wood and Steel Rulebook.md](rulebook/Wood%20and%20Steel%20Rulebook.md). The [Quick reference](rulebook/Quick%20reference.docx) repeats its numbers. |
 | What's still undecided? | The ⚑Q questions in [rulebook/EDITOR_NOTES.md](rulebook/EDITOR_NOTES.md). Don't pick an answer in code without asking Jeff; if code must choose, mark it `DEFAULT` (see [BOT_AGENT_GUIDE.md](BOT_AGENT_GUIDE.md), Rules defaults). |
 | What are the numbers? | `src/rules/rulesData.ts` (prices, limits, debt service, bonuses) and `src/rules/playerBoard.ts` (engine and upgrade reference data). Never hard-code a rules number anywhere else. |
 | How are contracts valued and generated? | [CONTRACT_AGENT_GUIDE.md](CONTRACT_AGENT_GUIDE.md) and `src/Contract.ts`. |
 | What does game state look like? | [GAME_DATA_SCHEMA.md](GAME_DATA_SCHEMA.md) and `src/stores/gameStore.ts`. |
-| Why is the player app shaped this way? | [PLAYER_APP_REDESIGN_PLAN.md](PLAYER_APP_REDESIGN_PLAN.md), Decisions. |
+| Why is the player app shaped this way? | [PLAYER_APP_REDESIGN_PLAN.md](PLAYER_APP_REDESIGN_PLAN.md), Decisions, and [TRACK_BUYING_PLAN.md](TRACK_BUYING_PLAN.md) for buying track. |
 
 When the rulebook and the code disagree, don't quietly "fix" either one. The rulebook tells players to play what the app allows during playtest, so a disagreement is a question for Jeff. Known ones are listed under [Gaps](#gaps-between-the-rulebook-and-the-code).
 
@@ -28,27 +28,43 @@ The game is split between the physical table and software. Most rules bugs come 
 
 | Lives on | What | Code |
 |---|---|---|
-| The table only | Each player's track, where engine tokens are, Railyard cities, the black independent-railroad lines, which Run Trains moves a player has made this turn | none (the board app keeps a playtest copy) |
-| Player app, in `G`/`ctx` | Contracts and the Market; each player's cash, debt, engine types, optional cargo, upgrades, Hub city, Regional Office region, Exchange commodity; active cities; independent railroads; turn, round, play order; the actions the app has seen this turn | `src/stores/` |
-| Board app (playtest only) | A digital copy of the table: track, token positions, Railyard cities | `src/board/`, `board_states` table ([BOARD_AGENT_GUIDE.md](BOARD_AGENT_GUIDE.md)) |
-| Bots (playtest only) | A bot's own track, engine positions and plans | `src/bots/`, `bot_states` table ([BOT_AGENT_GUIDE.md](BOT_AGENT_GUIDE.md)) |
+| The table only | Where engine tokens are, Railyard cities, the black independent-railroad lines, which Run Trains moves a player has made this turn | none (the board app keeps a playtest copy) |
+| Player app, in `G`/`ctx` | Contracts and the Market; each player's cash, debt, engine types, optional cargo, track (see [Recorded track](#recorded-track)), upgrades, Hub city, Regional Office region, Exchange commodity; active cities; independent railroads; turn, round, play order; the actions the app has seen this turn | `src/stores/` |
+| Player's device only | The track a player plans to buy | `src/hooks/useTrackPlan.ts` (`localStorage`) |
+| Board app (playtest only) | A digital copy of the table: token positions, Railyard cities. It draws track from `G`; only games that don't record track are drawn by hand. | `src/board/`, `board_states` table ([BOARD_AGENT_GUIDE.md](BOARD_AGENT_GUIDE.md)) |
+| Bots (playtest only) | A bot's plans and narration (its engine positions are on the board app, its track in `G`) | `src/bots/`, `bot_states` table ([BOT_AGENT_GUIDE.md](BOT_AGENT_GUIDE.md)) |
 
 Design principles that follow from this, all decided by the designer:
 
-- **Nothing is recorded twice.** Players never report track, engine positions or Railyard cities to the player app. Cargo is optional: a contract must be fulfillable with no cargo recorded. Don't build a flow that needs any of these as input.
-- **The player app never knows a player's network.** It can't check that track connects, that an engine can reach a city, or that a player qualifies for a Regional Office or Commodities Exchange. It trusts the player. Don't show network data in the player app.
+- **Nothing is recorded twice.** Players buy track by choosing the Segments, and that purchase is the record; there's no separate step to report it. They never report engine positions or Railyard cities to the player app. Cargo is optional: a contract must be fulfillable with no cargo recorded. Don't build a flow that needs any of these as input.
+- **The player app knows each player's network, but only Build Track checks it.** It doesn't know where engines are, so it can't check that one can reach a city. It could check that a player qualifies for a Regional Office, Commodities Exchange, Hub or independent railroad, but doesn't yet: it trusts the player ([TRACK_BUYING_PLAN.md](TRACK_BUYING_PLAN.md#afterward)).
 - **Cash never goes negative.** A move the player can't afford is refused; the Loans button is the way out. Never combine borrowing with a purchase.
-- **The app asks before a third action.** Each move that takes a rules action adds to `G.turnActions` (`src/rules/turnActions.ts`; cleared at End Turn, restored by Undo). Once it holds two, a button that would take another action asks the player to confirm with the browser's `confirm` (`src/hooks/useConfirmedMoves.ts`), so a wrong count never blocks anyone. Don't disable buttons on the count, and don't refuse a third action in the moves. All deliveries in a turn count as one Run Trains, so the second engine can still deliver after two actions if one was Run Trains. The app can't see Run Trains without a delivery, or anything else done only at the table, so the count can be low. Track bought, or money borrowed or repaid, in several goes is one action while the total fits what one action allows; in games that don't record track, all track paid for in a turn is one Build Track. Once-per-turn limits aren't enforced. Free Actions are never counted, nor are the menu's Discard Contract and Draw Private Contract.
-- **No track cost calculator.** Players type what their track cost (Buy track).
-- **Almost everything is public.** Every player's cash, debt, engines, upgrades and held contracts (Private Contracts included) show to everyone; tapping a player opens them (`PlayerSheet.tsx`). Private means only that player may fulfill it, not that it's secret. The only hidden information is the Private Contract offers a player doesn't take.
+- **The app asks before a third action.** Each move that takes a rules action adds to `G.turnActions` (`src/rules/turnActions.ts`; cleared at End Turn, restored by Undo). Once it holds two, a button that would take another action asks the player to confirm with the browser's `confirm` (`src/hooks/useConfirmedMoves.ts`), so a wrong count never blocks anyone. Don't disable buttons on the count, and don't refuse a third action in the moves. All deliveries in a turn count as one Run Trains, so the second engine can still deliver after two actions if one was Run Trains. The app can't see Run Trains without a delivery, or anything else done only at the table, so the count can be low. Track bought, or money borrowed or repaid, in several goes is one action while the total fits what one action allows; in games that don't record track, all track paid for in a turn is one Build Track. Once-per-turn limits aren't enforced: a second `buyTrack` always gets the full Segment limit. Free Actions are never counted, nor are the menu's Discard Contract and Draw Private Contract.
+- **The app prices track.** The Buy track sheet and the `buyTrack` move share `trackPurchase()`, so the price shown is the price charged.
+- **Almost everything is public.** Every player's cash, debt, engines, upgrades and held contracts (Private Contracts included) show to everyone; tapping a player opens them (`PlayerSheet.tsx`). Private means only that player may fulfill it, not that it's secret. The only hidden information is the Private Contract offers a player doesn't take and the track they plan to buy.
 
 ### The bots
 
-Bots play by the same rules, but they have to do the table's job too, so they enforce what the player app trusts: they model their own track, engine positions, movement, track prices and connections (`src/bots/engine/`), and record them on the board app. They change `G`/`ctx` only through the same moves a player uses, and read rules numbers from `src/rules/` (`src/bots/engine/rulesData.ts` re-exports `rulesData.ts`). So a rule the player app leaves to the table still needs code in the bots. Two tests tie the bots to the rules: `coverage.test.ts` (every rulebook action and upgrade, and every move, is labeled) and `rulesFingerprint.test.ts` (see [Changing a rule](#changing-a-rule)). Details: [BOT_AGENT_GUIDE.md](BOT_AGENT_GUIDE.md).
+Bots play by the same rules, but they have to do the table's job too, so they enforce what the player app trusts: they model engine positions, movement and connections (`src/bots/engine/`), and record engine positions on the board app. They read everyone's track from `G` and buy it with `buyTrack`. They change `G`/`ctx` only through the same moves a player uses, and read rules numbers from `src/rules/` (`src/bots/engine/rulesData.ts` re-exports `rulesData.ts`). So a rule the player app leaves to the table still needs code in the bots. Two tests tie the bots to the rules: `coverage.test.ts` (every rulebook action and upgrade, and every move, is labeled) and `rulesFingerprint.test.ts` (see [Changing a rule](#changing-a-rule)). Details: [BOT_AGENT_GUIDE.md](BOT_AGENT_GUIDE.md).
+
+### Recorded track
+
+`PlayerProps.track` is the player's exact network: route keys, in the order gained. These change it:
+
+- `generateStartingContract` records the starting Segment.
+- `buyTrack` adds the Segments bought.
+- `acquireIndependentRailroad` adds the railroad's Segments, and also lists them in `acquiredTrack`. They weren't built, so they don't count toward the West Coast bonus. For everyone else they're parallel track, like any other Segment in a player's network.
+- `setPlayerBoard` corrects it in playtests.
+
+Network cities, parallel track, prices and routes to a city are worked out from it in `src/rules/network.ts` and `track.ts`, never stored.
+
+**Games started before the app recorded track have no `track`.** That absence is how the app recognizes them, so never default it to `[]`. `buildStateFor()` returns null for them; the player types what their track cost, and it's charged with `payForTrack` (to be removed once no such games are in use). Code that reads `track` must handle both.
+
+**The plan isn't game state.** What a player plans to buy is saved per game and player on their device (`useTrackPlan`). It's private, can be made off turn (**Plan track**), and survives closing the sheet, a loan, Undo and End Turn. When the board changes under it, the sheet says what changed and never picks another route itself.
 
 ### Active cities
 
-`PlayerProps.activeCities` is the app's stand-in for a network it can't see. It holds:
+`PlayerProps.activeCities` is what contract generation and railroad growth use for where a player is. It's older than recorded track and still separate from it: building track doesn't add active cities. It holds:
 
 - the two starting cities,
 - every destination the player has delivered to (`toggleContractFulfilled`),
@@ -56,7 +72,7 @@ Bots play by the same rules, but they have to do the table's job too, so they en
 - their Hub city (`buyUpgrade('hub', city)`, and the playtest `claimHubCity`),
 - cities added by hand in the playtest edit dialog (`setPlayerBoard`), which can also remove any.
 
-Contract generation uses it to pick commodities and destinations near the player. It is **not** the player's network: it misses cities the player has built to but not delivered to. Never use it to decide what a player may legally do. Players never see the term.
+Contract generation uses it to pick commodities and destinations near the player. It is **not** the player's network: it misses cities the player has built to but not delivered to. Never use it to decide what a player may legally do; use `track`. Moving contracts to the real network is a possible later step, to be compared in a bot tournament first. Players never see the term.
 
 ---
 
@@ -89,10 +105,11 @@ Every rules action, the app control that records it, the move behind it, and how
 | Rulebook action | Player app | Move(s) | Checks | Trusts the table for |
 |---|---|---|---|---|
 | Run Trains | Press a contract to fulfill it; pickup and cargo are optional | `toggleContractFulfilled`, `setCargo` | The contract is the player's (a market one must be claimed); debt service is payable from payout plus cash | Movement, range, network, taking Run Trains once a turn (so each engine runs at most once), the engine being in the destination with the commodity |
-| Build Track | Actions → Buy track | `payForTrack` | A positive amount, in $1,000s, within cash | Segment prices, parallel and Hub costs, connection, the 2- or 3-segment limit |
+| Build Track | Actions → Buy track (off turn, **Plan track** opens it with Buy disabled) | `buyTrack` | Known Segments, not repeated, not already the player's, not an independent railroad's; the 2- or 3-Segment limit; that they connect; the price (parallel, Mountain, Hub), within cash | Buying track once a turn; drawing it on the map |
+| Build Track, in games that don't record track | Actions → Buy track, typing an amount | `payForTrack` | A positive amount, in $1,000s, within cash | Segment prices, parallel and Hub costs, connection, the 2- or 3-Segment limit |
 | Buy an Engine | Actions → Buy engine | `buyEngine` | At most one level above best (two with a Hub, +$5,000); a trade-in better than the engine it replaces; a second engine on the empty token any engine but the John Bull; trade-in value, at most 2 engines, a John Bull is always the engine traded in, cash. Opens the Market on the first Mogul-or-better anyone buys. | Placing a new token on the player's network |
 | Buy an Upgrade | Actions → Buy upgrade | `buyUpgrade` | Once each; Service Yard only after anyone owns a Consolidation; Hub city not another player's Hub; Regional Office region not another player's; monopoly commodity not taken and monopolizable; cash | Hub/Railyard city in the network; Regional Office's 5 cities; Exchange's connection to every supplier |
-| Acquire an Independent Railroad | Actions → Buy railroad | `acquireIndependentRailroad` | Price (`$3,000`/route, `$4,000` after any Western delivery), cash. Counts it in `railroadsAcquired` (its tie comes at the end of the game, so the app doesn't show it) and adds its cities to active cities. | That one of its cities is in the player's network |
+| Acquire an Independent Railroad | Actions → Buy railroad | `acquireIndependentRailroad` | Price (`$3,000`/route, `$4,000` after any Western delivery), cash. Counts it in `railroadsAcquired` (its tie comes at the end of the game, so the app doesn't show it), adds its Segments to `track` and `acquiredTrack`, and adds its cities to active cities. | That one of its cities is in the player's network |
 | Borrow Money | Loans | `borrow` | Multiple of $5,000, up to $25,000 | — |
 | Repay Debt | Loans | `repay` | Multiple of $5,000, up to $25,000, debt ≥ $20,000, never below $15,000, cash | — |
 | Discard and Draw a New Contract | Actions → Discard and draw new contract | `replacePrivateContract` (bots: `deleteContract` + `addContract`) | — | — |
@@ -117,10 +134,10 @@ The app records each upgrade and its cash; most effects happen on the table.
 |---|---|---|
 | Service Yard | — | +1 range |
 | Upgraded Stations | +$3,000 per delivery (`deliveryBreakdown`) | — |
-| Hub | +1 private offer; the Hub city's own destination weight is raised by its neighbors' values (`weightedRandomCity` → `valueOfCity(…, { isHubCity: true })`), but the neighbors' weights are unchanged; engine skip in `enginePurchaseOptions` | Track discount (players include it in what they pay) |
+| Hub | +1 private offer; the Hub city's own destination weight is raised by its neighbors' values (`weightedRandomCity` → `valueOfCity(…, { isHubCity: true })`), but the neighbors' weights are unchanged; engine skip in `enginePurchaseOptions`; the track discount (`trackPrice`) | — |
 | Timetable | — | Keeps moving after a delivery |
 | Roundhouse | — | The relay (the second engine's meeting move has no route limit) |
-| Employment Office | — | 3 routes per Build Track |
+| Employment Office | 3 Segments per `buyTrack` (`buildLimit`) | — |
 | Railyard | — (no city recorded; contract generation ignores Railyards) | Supplies nearby commodities |
 | Regional Office | +1 private offer naming a commodity from its region; +2 ties on the final scores | — |
 | Commodities Exchange | Records the commodity and keeps it exclusive; the first non-Regional-Office private offer uses it with its `monopolyChance` (40/50/60% for 4/5/6 supplying cities) when it can; monopoly ties on the final scores | Connecting to every supplier |
@@ -136,7 +153,7 @@ Phases are `waiting_for_players` → `setup` → `play` → `game-end` (`src/sto
 `endTurn` (`src/stores/events.ts`) runs the phase's `turn.onEnd`, moves to the next player in `ctx.playOrder`, clears the turn's money log, and takes the next Undo snapshot. When the last player in order ends their turn, the `play` phase's hook ends the round, in this order:
 
 1. Market countdowns tick, expired contracts are replaced, and maybe one new countdown starts (`advanceMarketExpirations`; chance and guarantee constants in `Contract.ts` and `marketExpiration.ts`). This does nothing until the Market has opened.
-2. Independent railroads grow (`growIndependentRailroads`), except at the first round end, which only sets `ctx.round` to 1. They never take a mountainous route of length 4 or more.
+2. Independent railroads grow (`growIndependentRailroads`), except at the first round end, which only sets `ctx.round` to 1. They never take a mountainous route of length 4 or more, or a route in any player's `track`. How much they grow is worked out before players' track is left out, so recorded track doesn't change the odds.
    A railroad can't grow onto a route that ends within one hop of another railroad's cities, so a new game's starting railroads (`initializeIndependentRailroads`, one route each) are drawn again until at least `MIN_GROWABLE_RAILROADS_AT_START` (3) of them have room to grow, up to `MAX_PLACEMENT_DRAWS` (100) times; after that the layout where the most can grow is kept, so a start with fewer than 3 is still valid. About 63% of layouts qualify, so the fallback practically never happens. Without the redraw, about 1% of layouts were a cluster where none could ever grow.
 3. `G.roundReport` is built by diffing the state before and after (`roundReport.ts`).
 4. If someone took Go first next round, `ctx.playOrder` is rotated so they lead (`rotatedToStart`), and `G.goFirstNextRound` is cleared.
@@ -160,8 +177,8 @@ Randomness (contract generation, market expiration, railroad growth) lives in th
 During play the app shows each player's ties from fulfilled contracts (`contractTies`). At the end of a round in which a player reached `GAME_END_TIES`, the game moves to `game-end` and every device opens the final scores (`EndOfGameSheet.tsx`), from `finalScore()` and `rankFinalScores()` in `src/rules/finalScore.ts`:
 
 - Contracts, acquired independent railroads, Monopoly (the Commodities Exchange commodity, trusted like the purchase), Regional Office and Challenger are scored (2 ties for each Challenger, so 4 with two).
-- The West Coast bonus goes only to the first player to build to a West Coast city, which needs the players' networks, so the app asks: before the final scores, `WestCoastSheet.tsx` asks who reached it first (a button per player, or Nobody). Any player may answer, for everyone, with the `setWestCoastFirst` move (the only move in `game-end`); it's stored in `G.westCoastFirst` and can be changed from the final scores.
-- Tiebreakers aren't applied (the first one, most routes, needs the network). Equal totals share a rank, and the sheet says to break the tie at the table.
+- The West Coast bonus goes only to the first player to build to a West Coast city, which the app doesn't work out (`track` keeps each player's order, not who was first across players), so it asks: before the final scores, `WestCoastSheet.tsx` asks who reached it first (a button per player, or Nobody). Any player may answer, for everyone, with the `setWestCoastFirst` move (the only move in `game-end`); it's stored in `G.westCoastFirst` and can be changed from the final scores.
+- Tiebreakers aren't applied (the first one, most Segments, could now be counted from `track`). Equal totals share a rank, and the sheet says to break the tie at the table.
 
 The bots compute their own estimate in `src/bots/engine/scoring.ts`, using the formulas in `rulesData.ts` (`MONOPOLY_TIES`, `REGIONAL_OFFICE_END_TIES`, …). It doesn't score the West Coast bonus.
 
@@ -173,6 +190,7 @@ Rules the rulebook describes that the code doesn't do, or does differently. Chec
 
 | Rule | State |
 |---|---|
+| What a purchase needs in the player's network: a Hub or Railyard city, the Regional Office's 5 cities, the Exchange's suppliers, a city of the independent railroad | Not checked, though `track` now makes it possible |
 | Bankruptcy | Not built. A delivery the player can't pay for is refused; they must borrow first. |
 | Tiebreakers | Not applied; equal totals share a rank (see above) |
 | West Coast bonus (+3 at game end for the first player to build to a West Coast city) | The app asks the table who it was; the bots' scorer doesn't score it |
@@ -190,7 +208,7 @@ These moves exist for testing and fixing games, not for players following the ru
 | Move | Used by |
 |---|---|
 | `claimHubCity`, `claimRegionalOffice` | Free edits; the real path is `buyUpgrade` |
-| `setPlayerBoard` | Playtest edit dialog: correct cash, debt, engines, cargo, upgrades, active cities, track |
+| `setPlayerBoard` | Edit Playtest dialog (`EditPlaytestDialog.tsx`): correct cash, debt, engines, cargo, upgrades, active cities, track |
 | `fillMarketTableau` | The +M button; the real path is the first Mogul purchase |
 | `generatePrivateContract`, `generateMarketContract` | Developer tools |
 
@@ -200,7 +218,7 @@ These moves exist for testing and fixing games, not for players following the ru
 
 ## Changing a rule
 
-1. **Get the rule from Jeff**, and update the [rulebook](rulebook/Wood%20and%20Steel%20Rulebook.md) and [Quick reference](rulebook/Quick%20reference.md). Remove the ⚑Q from [EDITOR_NOTES.md](rulebook/EDITOR_NOTES.md) if it answers one.
+1. **Get the rule from Jeff**, and update the [rulebook](rulebook/Wood%20and%20Steel%20Rulebook.md) and [Quick reference](rulebook/Quick%20reference.docx) (a Word file). Remove the ⚑Q from [EDITOR_NOTES.md](rulebook/EDITOR_NOTES.md) if it answers one.
 2. **Numbers** go in `src/rules/rulesData.ts`; pure rule logic in `src/rules/` (no stores, no React). The player app, the board app and the bots all import from there.
 3. **Moves** go in `src/stores/gameActions.ts`, listed in `MOVES_BY_PHASE` (`src/stores/moveValidation.ts`). Refuse with a `console.warn` and `return false`, like the existing moves. Add a ledger line for any money change.
 4. **Player app copy:** action labels and upgrade one-liners in `src/components/ActionsSheet.tsx`, the delivery receipt, the round report.
@@ -223,6 +241,7 @@ npm run typecheck
 | Moves: money, engines, upgrades, Undo, End turn | `src/stores/playerBoardMoves.test.ts` (its `setUp()` puts player 0 in `play` with starting cities and a snapshot) |
 | Market claiming and expiration | `src/stores/marketContracts.test.ts`, `marketExpiration.test.ts` |
 | Go first, round report | `src/stores/goFirst.test.ts`, `roundReport.test.ts` |
+| Buying track: rules, the sheet, the saved plan | `src/rules/network.test.ts`, `track.test.ts`, `src/components/buyTrackSheet.test.tsx`, `trackPlan.test.tsx` |
 | Contract generation, railroad growth | `src/Contract.test.ts`, `src/independentRailroads.test.ts` |
 | Player app sheets | `src/components/*.test.tsx` |
 | Bots' rules and scoring | `src/bots/engine/*.test.ts`, `src/bots/rules/*.test.ts` |

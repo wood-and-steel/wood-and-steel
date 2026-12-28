@@ -5,7 +5,7 @@ Notes on the playtest-draft rulebook, written to [RULEBOOK_WRITING_GUIDE.md](../
 | File | What it is |
 |---|---|
 | [Wood and Steel Rulebook.md](Wood%20and%20Steel%20Rulebook.md) | The rulebook |
-| [Quick reference.md](Quick%20reference.md) | One-page player aid |
+| [Quick reference.docx](Quick%20reference.docx) | One-page player aid |
 | [illustrations/](illustrations/) | 15 draft figures (SVG), each stamped `DRAFT · FIG. n` |
 
 **Sources.** `Game rules.md` (since replaced: the rulebook is now the rules source, and [RULES_AGENT_GUIDE.md](../RULES_AGENT_GUIDE.md) covers implementation), [Contract generation.md](../CONTRACT_AGENT_GUIDE.md) (now CONTRACT_AGENT_GUIDE.md), the rules numbers in `src/rules/`, the player app (`src/components/ActionsSheet.tsx` for action labels), and the redesign decisions in [PLAYER_APP_REDESIGN_PLAN.md](../PLAYER_APP_REDESIGN_PLAN.md). Where they disagreed, the book follows the code and the newest decision, and the disagreement is listed below.
@@ -27,7 +27,6 @@ Each is marked ⚑Qn in the book. The book doesn't invent an answer to any of th
 | Q12 | May a player take no Actions and just end the turn? | [Your Turn](Wood%20and%20Steel%20Rulebook.md#your-turn) | "Up to 2", so yes |
 | Q14 | Hub track discount: `Game rules.md` says the Segment must be "connected to the hub city or either of the segment's ends has a connection to the hub city". The rules code reads it as "either City is the Hub or one Segment from it on the map". The book uses the code's reading. Confirm. | [Hub](Wood%20and%20Steel%20Rulebook.md#hub) | The code's reading |
 | Q17 | Railyard: "within two segments" on the map, or along the owner's Network? | [Railyard](Wood%20and%20Steel%20Rulebook.md#railyard) | Not stated; the example reads it as on the map |
-| Q19 | An Independent Railroad can grow onto a Segment a player has built but not yet delivered along (the app only avoids Cities near players' deliveries). What happens then? | Not in the book | Nothing |
 
 ## Out-of-date statements in the existing docs
 

@@ -8,12 +8,12 @@ The game's existing rules don't change. Some existing moves gain money effects (
 
 From the design review (2026-11-23):
 
-- **Nothing gets recorded twice.** Players never report track, engine positions or Railyard cities. Recording cargo is optional; a contract can be fulfilled without it.
+- **Nothing gets recorded twice.** Players never report track, engine positions or Railyard cities. Recording cargo is optional; a contract can be fulfilled without it. *(Changed 2026-12-25 for track: players choose the Segments they buy, and the app records them. See [TRACK_BUYING_PLAN.md](TRACK_BUYING_PLAN.md).)*
 - **Cash never goes negative.** A purchase the player can't afford is refused with an explanation. A Loans button on every screen is the way out; nothing combines borrowing with buying.
 - **A delivery the player can't pay for is blocked.** When debt service is more than the payout plus cash, the receipt says to borrow first. Bankruptcy stays unimplemented; `Game rules.md` will say so.
 - **Board data is public.** Every player's cash and debt shows on Home; tapping a player shows their engines, cargo, upgrades and contracts. Private contracts are public knowledge too (decided 2026-11-28); only unchosen offers are hidden.
 - **The app asks before a third action** (decided 2026-12-27; before that it didn't count them). It never blocks one, since its count can be wrong. See [RULES_AGENT_GUIDE.md](RULES_AGENT_GUIDE.md).
-- **No track cost calculator.** "Buy track" takes a typed amount in thousands, using the phone's own numeric keyboard.
+- **No track cost calculator.** "Buy track" takes a typed amount in thousands, using the phone's own numeric keyboard. *(Replaced 2026-12-25: see [TRACK_BUYING_PLAN.md](TRACK_BUYING_PLAN.md).)*
 - **Bonus ties come at game end.** Commodities Exchange monopoly ties (like Regional Office and Challenger ties) are awarded at the end of the game. Only contract ties count toward the 40 that end it. The end-of-game sheet (`EndOfGameSheet.tsx`) shows the final scores.
 - **G is the only home for this data.** Cash, debt, engine types, cargo and upgrades live in `G`. The board app reads them from `G`; bots change them only through moves. `board_states` keeps track, engine positions and Railyard cities; `bot_states` keeps plans and narration.
 - **Old games get defaults plus a fix-up.** Games saved before this work load with $10K cash, $0 debt, a John Bull and no upgrades. The playtest edit dialog can correct any player's cash, debt, engines, cargo and upgrades.

@@ -16,6 +16,9 @@ export interface PlayerProps {
   activeCities: string[];      // city keys, ordered; last entry = player's "current" city
   hubCity: string | null;      // city key, or null
   regionalOffice: RegionCode | null;
+  track?: string[];            // route keys of the player's network, in the order gained; absent in games started before track was recorded
+  acquiredTrack?: string[];    // the ones in `track` that came with an acquired railroad; absent when there are none
+  // Also cash, debt, engines, cargo, upgrades and more: see gameStore.ts
 }
 
 export interface IndependentRailroadRoute {
@@ -47,6 +50,7 @@ export interface GameState {
 | `players` | Array of `[playerID, PlayerProps]` tuples — **not** a plain object; find with `G.players.find(([id]) => id === playerID)` |
 | `players[].activeCities` | Cities the player has expanded into; last entry is the "current city" for private contract generation: the latest delivery city (any contract), or a starting city before any delivery |
 | `players[].hubCity` / `.regionalOffice` | Optional player upgrades; `regionalOffice` gates commodity region in contract generation |
+| `players[].track` / `.acquiredTrack` | The player's exact network, unlike `activeCities`. Includes the starting segment and acquired railroads' segments. Never default a missing `track` to `[]`: absence marks an older game. See [RULES_AGENT_GUIDE.md](RULES_AGENT_GUIDE.md#recorded-track) |
 | `marketRoundsWithoutExpirationStart` | Set to 0 at the first round-end with any open market contract; reset to 0 when a countdown starts, else +1. At 2 or more, the next round-end always starts one. See `src/stores/marketExpiration.ts` |
 | `roundReport` | Written by the end-of-round hook (`src/stores/roundReport.ts`): `round` (the round that ended, counted from 0 like `ctx.round`), `routesAdded` (railroad name → route keys it gained), `marketExpired` / `marketAdded` (copies of `{id, commodity, destinationKey}`, since expired contracts leave `contracts`), and `marketLastRound` (open market contracts that entered their last round, so the report counts that as news). Round 0's report, written when setup ends, is shown as the start-of-game report: every independent railroad with its starting routes, and who goes first; it always opens and the round label reopens it during round 1. Whether a device has seen it is in that device's `localStorage`, never in `G` |
 | `independentRailroads` | Keyed by generated company name; grown over time by `growIndependentRailroads` (see `src/independentRailroads.ts`) |
@@ -99,9 +103,13 @@ export interface GameContext {
 
 `GameStoreState` (same file) also holds `turnStartSnapshot` (`{ G, ctx } | null`, for undo) and `hasMovedThisTurn: boolean`. These are session/UI-adjacent, not persisted game state.
 
+### Track plan (not game state)
+
+The track a player plans to buy is saved in that device's `localStorage`, under `woodAndSteel.trackPlan.<game code>.<playerID>`, as `{ key, price, destination }[]` (`PlannedSegment` in `src/hooks/useTrackPlan.ts`). It's never in `G`: it's private, can be made off turn, and must survive Undo.
+
 ### Playtest board state (not game state)
 
-The playtest board (`/board`, [BOARD_AGENT_GUIDE.md](BOARD_AGENT_GUIDE.md)) stores player track, engine and Railyard positions, and a snapshot of `G.independentRailroads` in its own Supabase table, `board_states` (one row per game code; `BoardState` in `src/board/boardOps.ts`). It is **not** part of `G`/`ctx`. The app never reads it, and the board never writes `G`/`ctx`. Keys in it (route keys, city keys, player IDs) are the same strings used in `G`.
+The playtest board (`/board`, [BOARD_AGENT_GUIDE.md](BOARD_AGENT_GUIDE.md)) stores engine and Railyard positions, hand-drawn track (only shown in games where `G` has no `track`), and a snapshot of `G.independentRailroads` in its own Supabase table, `board_states` (one row per game code; `BoardState` in `src/board/boardOps.ts`). It is **not** part of `G`/`ctx`. The app never reads it, and the board never writes `G`/`ctx`. Keys in it (route keys, city keys, player IDs) are the same strings used in `G`.
 
 Playtest bots ([BOT_PLAN.md](BOT_PLAN.md)) keep bot-private state (cash, debt, weights, plans, narration) in another table, `bot_states` (one row per game code; `BotStates` in `src/bots/state/botStates.ts`, keyed by playerID). It is also **not** part of `G`/`ctx`.
 
