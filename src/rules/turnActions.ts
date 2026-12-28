@@ -32,16 +32,19 @@ export const TURN_ACTION_LABELS: Record<TurnActionKind | FreeTurnActionKind, str
   claimMarketContract: 'Claim market contract',
 };
 
-/** Something that happened within an action, such as a delivery, and its cash change if it had one. */
-export interface TurnActionLine {
-  label: string;
-  amount?: number;
-}
+/** Something that happened within Run Trains, with its cash change if it had one. */
+export type TurnActionLine =
+  | { kind: 'delivery'; commodity: string; destinationKey: string; amount: number }
+  /** The private contract chosen after a delivery. */
+  | { kind: 'newContract'; commodity: string; destinationKey: string }
+  | { kind: 'debtService'; amount: number };
 
 /** What "Actions this turn" says about an action besides its name. */
 export interface TurnActionLog {
-  /** What was bought or claimed. */
+  /** What was bought. */
   detail?: string;
+  /** The contract claimed or drawn. */
+  contract?: { commodity: string; destinationKey: string };
   /** Cash change in dollars; positive adds to cash. Run Trains has its money in `lines` instead. */
   amount?: number;
   /** Listed under the action. */

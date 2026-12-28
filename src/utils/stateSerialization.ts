@@ -157,19 +157,29 @@ function normalizeTurnActions(raw: unknown): TurnAction[] | undefined {
   const kinds: readonly unknown[] = [...TURN_ACTIONS, ...FREE_TURN_ACTIONS];
   return raw
     .filter((a): a is TurnAction => isRecord(a) && kinds.includes(a.kind))
-    .map(({ kind, used, detail, amount, lines }) => ({
+    .map(({ kind, used, detail, contract, amount, lines }) => ({
       kind,
       ...(typeof used === 'number' && { used }),
       ...(typeof detail === 'string' && { detail }),
+      ...(isRecord(contract) &&
+        typeof contract.commodity === 'string' &&
+        typeof contract.destinationKey === 'string' && {
+          contract: { commodity: contract.commodity, destinationKey: contract.destinationKey },
+        }),
       ...(typeof amount === 'number' && { amount }),
       ...(Array.isArray(lines) && { lines: normalizeTurnActionLines(lines) }),
     }));
 }
 
 function normalizeTurnActionLines(raw: unknown[]): TurnActionLine[] {
-  return raw
-    .filter((l): l is TurnActionLine => isRecord(l) && typeof l.label === 'string')
-    .map(({ label, amount }) => ({ label, ...(typeof amount === 'number' && { amount }) }));
+  return raw.flatMap((l): TurnActionLine[] => {
+    if (!isRecord(l)) return [];
+    const { kind, commodity, destinationKey, amount } = l;
+    if (kind === 'debtService') return typeof amount === 'number' ? [{ kind, amount }] : [];
+    if (typeof commodity !== 'string' || typeof destinationKey !== 'string') return [];
+    if (kind === 'newContract') return [{ kind, commodity, destinationKey }];
+    return kind === 'delivery' && typeof amount === 'number' ? [{ kind, commodity, destinationKey, amount }] : [];
+  });
 }
 
 function isTurnStart(raw: unknown): raw is { G: Record<string, unknown>; ctx: Record<string, unknown> } {

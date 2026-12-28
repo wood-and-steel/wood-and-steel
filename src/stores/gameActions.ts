@@ -22,7 +22,6 @@ import { checkPhaseTransition } from './phaseManager';
 import { routes, cities, commodities } from '../data';
 import { getCurrentGameCode, saveGameState } from '../utils/gameManager';
 import {
-  formatCommodity,
   getEngineType,
   isEngineTypeId,
   type EngineSlot,
@@ -46,7 +45,7 @@ import {
 } from '../rules/engines';
 import { buildStateFor, segmentBetween, trackPurchase } from '../rules/network';
 import { indiePricePerRoute } from '../rules/railroads';
-import { withRunTrainsLine, withTurnAction, type TurnActionKind, type TurnActionLog } from '../rules/turnActions';
+import { withRunTrainsLine, withTurnAction, type TurnActionKind, type TurnActionLine, type TurnActionLog } from '../rules/turnActions';
 import { normalizePlayerProps } from './playerDefaults';
 
 /** Save game state to storage after moves. Fire-and-forget: does not block UI; errors are logged, not thrown. */
@@ -99,11 +98,6 @@ function withAction(
   part?: { used: number; limit: number }
 ): GameState {
   return { ...G, turnActions: withTurnAction(G.turnActions, kind, part, log) };
-}
-
-/** "Coal to Boston" */
-function contractName({ commodity, destinationKey }: Pick<Contract, 'commodity' | 'destinationKey'>): string {
-  return `${formatCommodity(commodity)} to ${destinationKey}`;
 }
 
 function isSlot(value: unknown): value is EngineSlot {
@@ -366,7 +360,10 @@ export function claimMarketContract(contractID: string, cargoSlot?: EngineSlot):
       contracts: withReplacementMarketContract(state.G, updatedContracts),
       turnActions: [
         ...(state.G.turnActions ?? []),
-        { kind: 'claimMarketContract' as const, detail: contractName(contract) },
+        {
+          kind: 'claimMarketContract' as const,
+          contract: { commodity: contract.commodity, destinationKey: contract.destinationKey },
+        },
       ],
     };
     return {
@@ -429,7 +426,7 @@ export function addContract(
       contracts: [contract, ...state.G.contracts],
       // The contract chosen after a delivery is part of that Run Trains.
       ...(type === 'private' && state.G.turnActions && {
-        turnActions: withRunTrainsLine(state.G.turnActions, { label: `New contract: ${contractName(contract)}` }),
+        turnActions: withRunTrainsLine(state.G.turnActions, { kind: 'newContract', commodity, destinationKey }),
       }),
     },
   }));
@@ -521,13 +518,14 @@ export function toggleContractFulfilled(contractID: string, engineSlot?: EngineS
     westernDeliveryMade: receipt.westernDeliveryMade,
     cargo: cargoSlot === undefined ? player.cargo : withCargo(player.cargo, cargoSlot, null),
   };
-  const entries: LedgerEntry[] = [
-    {
-      label: `Delivered ${contract.commodity} to ${contract.destinationKey}`,
-      amount: receipt.value + receipt.engineBonus + receipt.stationsBonus,
-    },
-  ];
-  if (receipt.debtService > 0) entries.push({ label: LEDGER_LABELS.debtService, amount: -receipt.debtService });
+  const { commodity, destinationKey } = contract;
+  const payout = receipt.value + receipt.engineBonus + receipt.stationsBonus;
+  const entries: LedgerEntry[] = [{ label: `Delivered ${commodity} to ${destinationKey}`, amount: payout }];
+  const lines: TurnActionLine[] = [{ kind: 'delivery', commodity, destinationKey, amount: payout }];
+  if (receipt.debtService > 0) {
+    entries.push({ label: LEDGER_LABELS.debtService, amount: -receipt.debtService });
+    lines.push({ kind: 'debtService', amount: -receipt.debtService });
+  }
 
   // Later than every earlier delivery, so two in the same clock tick still list in order.
   const fulfilledTime = Math.max(Date.now(), ...G.contracts.map((c) => (c.fulfilledTime ?? 0) + 1));
@@ -535,7 +533,7 @@ export function toggleContractFulfilled(contractID: string, engineSlot?: EngineS
   useGameStore.setState((state) => ({
     G: withPlayer(
       {
-        ...withAction(state.G, 'runTrains', { lines: entries }, { used: 0, limit: 0 }),
+        ...withAction(state.G, 'runTrains', { lines }, { used: 0, limit: 0 }),
         contracts: state.G.contracts.map((c, idx) =>
           idx === contractIndex ? ({ ...contract, fulfilled: true, fulfilledTime } as Contract) : c
         ),
@@ -613,7 +611,7 @@ export function replacePrivateContract(playerID: string, commodity: string, dest
 
   useGameStore.setState((state) => ({
     G: {
-      ...withAction(state.G, 'redrawPrivateContract', { detail: contractName(contract) }),
+      ...withAction(state.G, 'redrawPrivateContract', { contract: { commodity, destinationKey } }),
       contracts: [
         contract,
         ...state.G.contracts.filter((c) => !(c.playerID === playerID && c.type === 'private' && !c.fulfilled)),
