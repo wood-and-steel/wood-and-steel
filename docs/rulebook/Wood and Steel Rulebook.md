@@ -86,7 +86,7 @@ Each round, the app will inform you how Independent Railroads grow and which con
 2. One player, the host, opens the app at [woodandsteel.pettiross.com](https://woodandsteel.pettiross.com/), chooses the number of players, and shares the 5-letter game code or QR code so other players can join the game.
 3. When all other players have joined and chosen names and colors, the host starts the game.
 4. The app places the Independent Railroads and shows them to everyone. Draw each of their Segments on the map with the black marker.
-5. Each player takes the 2 engine tokens, marker pen, and 2 upgrade discs of their color. Then, each player is prompted to choose one of the Starting Segments. Each comes with starting Cash, which depends on the number of players; the app gives it to you when you choose.
+5. Each player takes the 2 engine tokens and marker pen of their color. Then, each player is prompted to choose one of the Starting Segments. Each comes with starting Cash, which depends on the number of players; the app gives it to you when you choose.
 
 > Starting Segment | 2 players | 3 players | 4 players | 5 players |
 > --- | --- | --- | --- | --- |
@@ -388,7 +388,7 @@ Level | Engine | Range | Price | Trade-in Value | Notes |
 *Pay back $5,000 to $25,000 of Debt, in multiples of $5,000.*
 
 - You must have $20,000 or more of Debt to take this action.
-- Your Debt cannot be reduced below $15,000. This means you cannot pay down your debt at the beginning of the gamee when it is at or below $15,000 already.
+- Your Debt cannot be reduced below $15,000. This means you cannot pay down your debt at the beginning of the game when it is at or below $15,000 already.
 
 > **EXAMPLE.** Orange has $30,000 Debt. Orange may repay $5,000 (leaving $25,000), $10,000 (leaving $20,000), or $15,000 (leaving $15,000). At $15,000, Orange can't repay any more.
 
