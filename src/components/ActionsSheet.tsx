@@ -390,7 +390,7 @@ function BuyUpgradeView({
                 ? player.regionalOffice && REGION_NAMES[player.regionalOffice]
                 : player.upgrades.includes(key)
                   ? key === "commodities-exchange"
-                    ? player.exchangeCommodity ?? "Owned"
+                    ? player.exchangeCommodity ? formatCommodity(player.exchangeCommodity) : "Owned"
                     : "Owned"
                   : null;
           const locked = !owned && key === "service-yard" ? upgradeRefusal(G, playerID, player, key) : null;

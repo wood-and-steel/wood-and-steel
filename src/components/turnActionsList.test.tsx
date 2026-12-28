@@ -31,9 +31,9 @@ describe('TurnActionsList', () => {
     const items = [...container.querySelectorAll('.turnActions__item')];
     expect(items.map((i) => bullets(i))).toEqual([['taken'], [], ['taken'], ['extra']]);
     const lines = within(items[0] as HTMLElement).getAllByRole('listitem');
-    expect(lines.map((l) => l.textContent!.trim())).toEqual(['Deliver  coal to Boston+$9K', 'Debt service-$2K', 'Draw  steel to Tampa']);
+    expect(lines.map((l) => l.textContent!.trim())).toEqual(['Deliver  Coal to Boston+$9K', 'Debt service-$2K', 'Draw  Steel to Tampa']);
     expect(lines.map((l) => l.querySelectorAll('.commodityIcon').length)).toEqual([1, 0, 1]);
-    expect(items[1]).toHaveTextContent(/^Claim wine to Denver$/);
+    expect(items[1]).toHaveTextContent(/^Claim Wine to Denver$/);
     expect(items[1].querySelectorAll('.commodityIcon')).toHaveLength(1);
     expect(items[2]).toHaveTextContent(/^Go first next round$/);
     expect(items[3]).toHaveTextContent('Buy engine: Mogul');
@@ -41,7 +41,7 @@ describe('TurnActionsList', () => {
 
   test('says which contract was drawn for a discarded one', () => {
     render(<TurnActionsList actions={[{ kind: 'redrawPrivateContract', contract: { commodity: 'coal', destinationKey: 'Boston' } }]} />);
-    expect(screen.getByRole('listitem')).toHaveTextContent(/^Discard and draw coal to Boston$/);
+    expect(screen.getByRole('listitem')).toHaveTextContent(/^Discard and draw Coal to Boston$/);
   });
 
   test('says so when nothing has been done', () => {

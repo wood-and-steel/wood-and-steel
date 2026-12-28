@@ -1,6 +1,7 @@
 import React from "react";
 import { ACTIONS_PER_TURN } from "../rules/rulesData";
 import { LEDGER_LABELS } from "../rules/finance";
+import { formatCommodity } from "../rules/playerBoard";
 import { TURN_ACTION_LABELS, isCounted, type TurnAction, type TurnActionLine } from "../rules/turnActions";
 import { formatMoneyChange } from "../utils/money";
 import { CommodityIcon } from "./CommodityIcon";
@@ -24,11 +25,11 @@ function Line({ children, amount }: { children: React.ReactNode; amount?: number
   );
 }
 
-/** "Draw steel to Tampa", with the commodity's icon before its name. */
+/** "Draw Steel to Tampa", with the commodity's icon before its name. */
 function contractText(verb: string, contract: { commodity: string; destinationKey: string }): React.ReactNode {
   return (
     <>
-      {verb} <CommodityIcon commodity={contract.commodity} /> {contract.commodity} to {contract.destinationKey}
+      {verb} <CommodityIcon commodity={contract.commodity} /> {formatCommodity(contract.commodity)} to {contract.destinationKey}
     </>
   );
 }
@@ -39,7 +40,7 @@ function actionText({ kind, detail, contract }: TurnAction): React.ReactNode {
   return detail ? `${TURN_ACTION_LABELS[kind]}: ${detail}` : TURN_ACTION_LABELS[kind];
 }
 
-/** What a line under Run trains says: "Deliver tobacco to Atlanta", "Draw steel to Tampa" for the contract after. */
+/** What a line under Run trains says: "Deliver Tobacco to Atlanta", "Draw Steel to Tampa" for the contract after. */
 function lineText(line: TurnActionLine): React.ReactNode {
   switch (line.kind) {
     case "delivery":
