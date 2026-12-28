@@ -46,7 +46,7 @@ import {
 } from '../rules/engines';
 import { buildStateFor, segmentBetween, trackPurchase } from '../rules/network';
 import { indiePricePerRoute } from '../rules/railroads';
-import { withRunTrainsLine, withTurnAction, type TurnActionKind, type TurnActionLog } from '../rules/turnActions';
+import { withRunTrainsLine, withTurnAction, type TurnActionKind, type TurnActionLine, type TurnActionLog } from '../rules/turnActions';
 import { normalizePlayerProps } from './playerDefaults';
 
 /** Save game state to storage after moves. Fire-and-forget: does not block UI; errors are logged, not thrown. */
@@ -429,7 +429,7 @@ export function addContract(
       contracts: [contract, ...state.G.contracts],
       // The contract chosen after a delivery is part of that Run Trains.
       ...(type === 'private' && state.G.turnActions && {
-        turnActions: withRunTrainsLine(state.G.turnActions, { label: `New contract: ${contractName(contract)}` }),
+        turnActions: withRunTrainsLine(state.G.turnActions, { kind: 'newContract', commodity, destinationKey }),
       }),
     },
   }));
@@ -521,13 +521,14 @@ export function toggleContractFulfilled(contractID: string, engineSlot?: EngineS
     westernDeliveryMade: receipt.westernDeliveryMade,
     cargo: cargoSlot === undefined ? player.cargo : withCargo(player.cargo, cargoSlot, null),
   };
-  const entries: LedgerEntry[] = [
-    {
-      label: `Delivered ${contract.commodity} to ${contract.destinationKey}`,
-      amount: receipt.value + receipt.engineBonus + receipt.stationsBonus,
-    },
-  ];
-  if (receipt.debtService > 0) entries.push({ label: LEDGER_LABELS.debtService, amount: -receipt.debtService });
+  const { commodity, destinationKey } = contract;
+  const payout = receipt.value + receipt.engineBonus + receipt.stationsBonus;
+  const entries: LedgerEntry[] = [{ label: `Delivered ${commodity} to ${destinationKey}`, amount: payout }];
+  const lines: TurnActionLine[] = [{ kind: 'delivery', commodity, destinationKey, amount: payout }];
+  if (receipt.debtService > 0) {
+    entries.push({ label: LEDGER_LABELS.debtService, amount: -receipt.debtService });
+    lines.push({ kind: 'debtService', amount: -receipt.debtService });
+  }
 
   // Later than every earlier delivery, so two in the same clock tick still list in order.
   const fulfilledTime = Math.max(Date.now(), ...G.contracts.map((c) => (c.fulfilledTime ?? 0) + 1));
@@ -535,7 +536,7 @@ export function toggleContractFulfilled(contractID: string, engineSlot?: EngineS
   useGameStore.setState((state) => ({
     G: withPlayer(
       {
-        ...withAction(state.G, 'runTrains', { lines: entries }, { used: 0, limit: 0 }),
+        ...withAction(state.G, 'runTrains', { lines }, { used: 0, limit: 0 }),
         contracts: state.G.contracts.map((c, idx) =>
           idx === contractIndex ? ({ ...contract, fulfilled: true, fulfilledTime } as Contract) : c
         ),

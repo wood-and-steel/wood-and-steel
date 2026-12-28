@@ -1,7 +1,10 @@
 import React from "react";
 import { ACTIONS_PER_TURN } from "../rules/rulesData";
-import { TURN_ACTION_LABELS, isCounted, type TurnAction } from "../rules/turnActions";
+import { LEDGER_LABELS } from "../rules/finance";
+import { formatCommodity } from "../rules/playerBoard";
+import { TURN_ACTION_LABELS, isCounted, type TurnAction, type TurnActionLine } from "../rules/turnActions";
 import { formatMoneyChange } from "../utils/money";
+import { CommodityIcon } from "./CommodityIcon";
 
 /**
  * The bullet for a turn's action number `index` (from 0): hollow until taken, then filled, in the
@@ -20,6 +23,26 @@ function Line({ children, amount }: { children: React.ReactNode; amount?: number
       {amount !== undefined && <span className="sheet__amount">{formatMoneyChange(amount)}</span>}
     </div>
   );
+}
+
+/** What a line under Run trains says: "Tobacco to Atlanta" for a delivery, "Took steel to Tampa" for the contract after. */
+function lineText(line: TurnActionLine): React.ReactNode {
+  switch (line.kind) {
+    case "delivery":
+      return (
+        <>
+          <CommodityIcon commodity={line.commodity} /> {formatCommodity(line.commodity)} to {line.destinationKey}
+        </>
+      );
+    case "newContract":
+      return (
+        <>
+          Took <CommodityIcon commodity={line.commodity} /> {line.commodity} to {line.destinationKey}
+        </>
+      );
+    case "debtService":
+      return LEDGER_LABELS.debtService;
+  }
 }
 
 /**
@@ -41,7 +64,7 @@ export function TurnActionsList({ actions }: { actions: readonly TurnAction[] })
             <ul className="turnActions turnActions--nested">
               {action.lines.map((line, lineIndex) => (
                 <li key={lineIndex}>
-                  <Line amount={line.amount}>{line.label}</Line>
+                  <Line amount={"amount" in line ? line.amount : undefined}>{lineText(line)}</Line>
                 </li>
               ))}
             </ul>

@@ -120,7 +120,13 @@
 
 .turnActions--nested {
   margin-top: var(--spacing-xs);
-  padding-left: var(--spacing-md);
+  padding-left: var(--spacing-sm);
+}
+
+/* Inline in the text, without making its line taller */
+.turnActions--nested .commodityIcon {
+  margin-block: -0.25rem;
+  vertical-align: -0.2em; /* Centered on the capitals */
 }
 
 .turnActions__item {

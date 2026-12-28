@@ -167,9 +167,14 @@ function normalizeTurnActions(raw: unknown): TurnAction[] | undefined {
 }
 
 function normalizeTurnActionLines(raw: unknown[]): TurnActionLine[] {
-  return raw
-    .filter((l): l is TurnActionLine => isRecord(l) && typeof l.label === 'string')
-    .map(({ label, amount }) => ({ label, ...(typeof amount === 'number' && { amount }) }));
+  return raw.flatMap((l): TurnActionLine[] => {
+    if (!isRecord(l)) return [];
+    const { kind, commodity, destinationKey, amount } = l;
+    if (kind === 'debtService') return typeof amount === 'number' ? [{ kind, amount }] : [];
+    if (typeof commodity !== 'string' || typeof destinationKey !== 'string') return [];
+    if (kind === 'newContract') return [{ kind, commodity, destinationKey }];
+    return kind === 'delivery' && typeof amount === 'number' ? [{ kind, commodity, destinationKey, amount }] : [];
+  });
 }
 
 function isTurnStart(raw: unknown): raw is { G: Record<string, unknown>; ctx: Record<string, unknown> } {
