@@ -41,7 +41,7 @@ Found while writing. `Game rules.md` has since been replaced by [RULES_AGENT_GUI
 
 - **Actions are named as the app's Actions sheet names them**, in title case: "Buy independent railroad" appears as Acquire an Independent Railroad (the full name) with the app label in the callout; "Discard and draw new contract" became **Discard and Draw a New Contract**.
 - **Movement and building are counted in Segments**, since the map prints Segments and their prices, not lengths. A Segment's length only sets its price, which is printed.
-- **Build costs are taught from the printed price**, not the length table, because the board already prints each Segment's price, doubled for Mountain Segments. The length table is still correct: printed price + $1,000 parallel (+ $2,000 Mountain) matches it.
+- **Build costs are taught from the printed price**, not the length table, because the board already prints each Segment's price, doubled for Mountain Segments. The length table is still correct: printed price + $1,000 for the second track or + $2,000 for the third (doubled for Mountain) matches it.
 - **"Independent Railroads never take a Mountain Segment printed $10,000 or more"** restates "mountainous routes of length 4 or more" in terms players can see on the board.
 - **The 1⅓× bonus** never actually needs rounding: every Contract is worth a multiple of $3,000. The rounding rule is kept anyway.
 - **Bankruptcy, the West Coast bonus, Go First and connection bonuses** are listed as in development, not taught, because the app doesn't support them.
@@ -88,7 +88,7 @@ Every figure is a draft for an illustrator. The map figures are drawn from `src/
 - [x] Capitalized terms are bolded once where defined and listed in the Glossary.
 - [x] One term for the line between two cities: Segment, as on the engine cards and in the app (Q11, decided 2026-12-02).
 - [ ] Icons: the book has no icon key yet; the board's commodity icons need one (add when final art exists).
-- [x] Numbers match `src/rules/rulesData.ts`, the Quick Reference, and the app.
+- [ ] Numbers match `src/rules/rulesData.ts`, the Quick Reference, and the app. The Quick Reference still needs the third parallel track's price and the limit of 3 tracks (changed 2026-12-28).
 
 **Reference**
 - [x] Cross-references use section names with links. **Page numbers** must be added at layout and then checked against the Contents.

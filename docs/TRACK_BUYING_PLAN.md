@@ -45,7 +45,7 @@ Pure functions, with no stores or React, next to `trackPrice` in `track.ts`:
 - `buildStateFor(players, railroads, playerID)`: gathers what the functions below need. Null when the game doesn't record track.
 - `networkCities(track)`: the cities a player's segments touch.
 - `buildLimit(upgrades)`: 2 or 3, from the constants in `rulesData.ts`.
-- `routesTo(city, …)`: every way to reach a city within the segments left, with prices. Segments can't be the player's own, already planned, or an independent railroad's. A route stops at the first network city it meets. Cheapest first; for a city already in the network, direct segments come before detours.
+- `routesTo(city, …)`: every way to reach a city within the segments left, with prices. Segments can't be the player's own, already planned, an independent railroad's, or full (3 tracks). A route stops at the first network city it meets. Cheapest first; for a city already in the network, direct segments come before detours.
 - `destinations(…)`: the reachable cities, with distance, lowest price and number of routes.
 - `buildOrder(…)`: puts segments in an order they can be built, and says which don't connect.
 - `trackPurchase(…)`: checks a set of segments and prices it. Returns the segments in an order they can be built, each one's price, and the total, or the reason it's refused.
@@ -78,6 +78,7 @@ It stores the segments, the price of each when added, and the destination each w
 |---|---|
 | Another player built on a planned segment | The old price crossed out, and the new one |
 | A railroad took a planned segment | That it's now part of that railroad, with a link to other routes to the same city |
+| Others' tracks filled a planned segment | That it now has 3 tracks, with a link to other routes to the same city |
 | The player already has the segment (they acquired a railroad) | Nothing; the segment leaves the plan |
 | A planned segment no longer connects | That it no longer connects, with the same link |
 

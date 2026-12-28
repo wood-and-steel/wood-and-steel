@@ -7,7 +7,7 @@
 import React from 'react';
 import { routes } from '../data/routes';
 import { getAvatarTextColor, getPlayerInitials } from '../utils/playerAvatar';
-import { MAX_ROUTE_OWNERS } from './boardOps';
+import { MAX_TRACKS_PER_ROUTE } from '../rules/rulesData';
 import type { BoardPlayer } from './boardPlayers';
 import { useBoardPopover } from './useBoardPopover';
 
@@ -73,7 +73,7 @@ export function RoutePopover({
   const route = routes.get(routeKey);
   const primary = owners[0] ?? null;
   const parallel = owners.slice(1);
-  const full = owners.length >= MAX_ROUTE_OWNERS;
+  const full = owners.length >= MAX_TRACKS_PER_ROUTE;
   const suggestParallel = currentPlayer !== null && primary !== null && !owners.includes(currentPlayer) && !full;
 
   // Any change to the owners, here or on another screen, cancels a pending confirm.

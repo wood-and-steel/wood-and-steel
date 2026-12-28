@@ -6,6 +6,7 @@ import { createBotRecord } from '../state/botStates';
 import { IDLE_CASH, SPARE_CASH, TYPICAL_DELIVERIES_PER_ROUND, TYPICAL_GAME_ROUNDS, expectedPace, incomeEstimate, investments, priceOf, roundsLeft, worthwhile } from './invest';
 import { chooseWithinBand, params, paramsFromWeights } from './params';
 import { cheapestPath, estimateTurns, planDelivery, planForContract, plansBySlot, rankPlans } from './plans';
+import { buildableRoutes } from '../engine/network';
 import { deliveryPayment } from '../engine/finance';
 import { engineTypes } from '../engine/world';
 import { EMERGENCY_DEBT, advance, assignEngines, heuristicPolicy, idleRuns, planRun, strandsCargo } from './policy';
@@ -56,6 +57,18 @@ describe('plans', () => {
     const toSyracuse = cheapestPath(world, ['Boston'], ['Syracuse'])!;
     expect(toSyracuse.routes).not.toContain('Boston-Syracuse');
     expect(toSyracuse.toBuild.length).toBeGreaterThan(0);
+  });
+
+  test('a route with three tracks is off limits; one with two still has room', () => {
+    const players = { '0': { activeCities: ['Boston'] }, '1': {}, '2': {}, '3': {} };
+    const withOwners = (owners: string[]) =>
+      makeWorld({ players, board: { track: { 'Boston-Portland ME': ['0'], 'Boston-Syracuse': owners } } });
+    const room = withOwners(['1', '2']);
+    expect(buildableRoutes(room)).toContain('Boston-Syracuse');
+    expect(cheapestPath(room, ['Boston'], ['Syracuse'])).toMatchObject({ toBuild: ['Boston-Syracuse'], buildCost: 5000 });
+    const full = withOwners(['1', '2', '3']);
+    expect(buildableRoutes(full)).not.toContain('Boston-Syracuse');
+    expect(cheapestPath(full, ['Boston'], ['Syracuse'])!.toBuild).not.toContain('Boston-Syracuse');
   });
 
   test('a plan picks a supplier and counts the track it needs', () => {

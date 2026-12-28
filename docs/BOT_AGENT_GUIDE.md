@@ -106,7 +106,7 @@ The fingerprint covers the rulebook (`docs/rulebook/Wood and Steel Rulebook.md`)
 
 ## Rules defaults
 
-The rules were clarified on 2026-11-09 and the engine follows them, including: track and acquired railroads must connect to the network; a flat parallel surcharge; pickups any time an empty engine is in a supplying city; the repay threshold; when the Service Yard opens; Upgraded Stations outside the engine bonus; the Hub discount and when it applies; Mountain and Challenger rounding; one claimed market contract; and the bonuses.
+The rules were clarified on 2026-11-09 and the engine follows them, including: track and acquired railroads must connect to the network; a flat parallel surcharge (changed 2026-12-28, below); pickups any time an empty engine is in a supplying city; the repay threshold; when the Service Yard opens; Upgraded Stations outside the engine bonus; the Hub discount and when it applies; Mountain and Challenger rounding; one claimed market contract; and the bonuses.
 
 On 2026-12-02 the John Bull became trade-in only (the next engine always replaces it, so the Mogul is the first possible second engine; `enginePurchaseOptions`), the Market became one contract per player plus one (`marketTableauSize`), and the Regional Office dropped its condition on other players' routes in the region (`regionalOfficeRegions`; one office per region still holds).
 
@@ -125,6 +125,8 @@ On 2026-12-13 a second engine (on the empty token, once the John Bull is gone) b
 Also on 2026-12-13 the Challenger's 2 end-of-game ties became explicitly per Challenger, so two Challengers earn 4. The bots' tie tally (`tieBreakdown`) counts each one, and `engineValue` already added the 2 ties for each Challenger bought.
 
 Run Trains became once a turn on 2026-12-01, like every other action, and the Roundhouse's second engine may move any number of routes to meet the first. That meeting move follows the bot's own track like every engine move; a player's network is always connected, so the second engine can always reach the first.
+
+On 2026-12-28 a Segment became limited to 3 tracks (`MAX_TRACKS_PER_ROUTE`; it was 4), and the third track's parallel surcharge doubled to $2,000, or $4,000 on a Mountain Segment (`parallelSurcharge`). `canBuildRoute` and the planner's `edgeCost` treat a full Segment as closed, and `trackCost` counts the other players' tracks.
 
 No open defaults remain. If a rules question comes up, mark the engine's choice `DEFAULT` in `engine/rulesData.ts`, list it here, and ask Jeff.
 

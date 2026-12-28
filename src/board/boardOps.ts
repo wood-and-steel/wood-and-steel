@@ -15,21 +15,20 @@ import {
   type EngineTypePair,
   type UpgradeId,
 } from '../rules/playerBoard';
+import { MAX_TRACKS_PER_ROUTE } from '../rules/rulesData';
 
 /**
  * 2 added player tracking and 3 the turn-start track; an older board would silently strip
  * those fields on save.
  */
 export const BOARD_STATE_VERSION = 3;
-/** Owners per route: one primary plus up to three parallel. */
-export const MAX_ROUTE_OWNERS = 4;
 
 export type { CargoPair, EngineSlot, EngineTypePair } from '../rules/playerBoard';
 
 export interface BoardState {
   version: typeof BOARD_STATE_VERSION;
   seeded: boolean;
-  /** routeKey -> owners as playerIDs: [primary, ...parallel], at most MAX_ROUTE_OWNERS */
+  /** routeKey -> owners as playerIDs: [primary, ...parallel] */
   track: Record<string, string[]>;
   /** playerID -> [lightEngineCity, darkEngineCity]; null = in tray */
   engines: Record<string, [string | null, string | null]>;
@@ -175,9 +174,12 @@ export function normalizeBoardState(raw: unknown): BoardState {
   return state;
 }
 
-/** Dedupe (keeping first occurrence) and cap at MAX_ROUTE_OWNERS. */
+/**
+ * Dedupe, keeping first occurrence. Not capped at MAX_TRACKS_PER_ROUTE, so boards saved when a
+ * route could hold more keep every owner.
+ */
 function cleanOwners(owners: string[]): string[] {
-  return [...new Set(owners)].slice(0, MAX_ROUTE_OWNERS);
+  return [...new Set(owners)];
 }
 
 function withTrack(state: BoardState, routeKey: string, owners: string[]): BoardState {
@@ -196,10 +198,14 @@ function withTrack(state: BoardState, routeKey: string, owners: string[]): Board
   return next;
 }
 
-/** Claim a route that came with an independent railroad. A route the player had already built stays built. */
+/**
+ * Claim a route that came with an independent railroad. A route the player had already built stays
+ * built. The limit on tracks per route is for building, so it doesn't apply.
+ */
 export function claimAcquiredRoute(state: BoardState, routeKey: string, playerID: string): BoardState {
-  const next = claimRoute(state, routeKey, playerID);
-  if (next === state) return state;
+  const owners = state.track[routeKey] ?? [];
+  if (owners.includes(playerID)) return state;
+  const next = withTrack(state, routeKey, [...owners, playerID]);
   const acquired = next.acquiredTrack ?? {};
   return { ...next, acquiredTrack: { ...acquired, [routeKey]: [...(acquired[routeKey] ?? []), playerID] } };
 }
@@ -207,7 +213,7 @@ export function claimAcquiredRoute(state: BoardState, routeKey: string, playerID
 /** Unclaimed: playerID becomes primary. Claimed by others: playerID is added as a parallel owner (up to the cap). */
 export function claimRoute(state: BoardState, routeKey: string, playerID: string): BoardState {
   const owners = state.track[routeKey] ?? [];
-  if (owners.includes(playerID) || owners.length >= MAX_ROUTE_OWNERS) return state;
+  if (owners.includes(playerID) || owners.length >= MAX_TRACKS_PER_ROUTE) return state;
   return withTrack(state, routeKey, [...owners, playerID]);
 }
 
@@ -293,7 +299,7 @@ export function applyAcquisition(
       let track = turnStart.track;
       for (const key of routeKeys) {
         const owners = track[key] ?? [];
-        if (!owners.includes(playerID) && owners.length < MAX_ROUTE_OWNERS) track = { ...track, [key]: [...owners, playerID] };
+        if (!owners.includes(playerID)) track = { ...track, [key]: [...owners, playerID] };
       }
       next = { ...next, turnStart: { ...turnStart, track } };
     }

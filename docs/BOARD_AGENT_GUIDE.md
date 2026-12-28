@@ -105,7 +105,7 @@ There are two kinds of game. `recordsTrack(G)` tells them apart: any player with
 | Track-buying pop-up | None: the player app prices and charges for track | Shown |
 
 - **Nothing is copied from `G` to the board**, so there's no second copy to fall behind, and removals need no handling. Track shows before the board row is seeded, and when it fails to load.
-- **Parallel owners** are in `G.players` order. `G` doesn't record who built first, and a fixed order puts each line in the same place on every screen. There's no limit of four owners, as there is for hand-drawn track.
+- **Parallel owners** are in `G.players` order. `G` doesn't record who built first, and a fixed order puts each line in the same place on every screen. The board draws every owner; the limit of 3 tracks (`MAX_TRACKS_PER_ROUTE`) is checked when track is bought, or here when it's drawn by hand.
 - **`BoardState.track` still changes in games that record track:** seeding adds starting routes, bots dispatch `claimRoute`, and acquisitions are reconciled. It can be wrong or out of date there, and that's harmless. The bots replace it with `G`'s track too (`applyRecordedTrack` in `src/bots/engine/world.ts`). Which track came with a railroad rather than being built is in `G` too (`PlayerProps.acquiredTrack`), so `BoardState.acquiredTrack` matters only in older games.
 
 ---
@@ -135,7 +135,7 @@ upgrades: Record<string, UpgradeId[]>;                                   // upgr
 In games where track is drawn by hand: while a human player draws track in the play phase, a pop-up in the map's top-right corner lists each Segment they added this turn, its price, and the total. It is display only: it charges nothing.
 
 - **Added this turn:** `BoardState.turnStart` holds the track as it was when the turn started. The first screen to see a new turn (`ctx.turn`, `ctx.playOrderPos`, `ctx.currentPlayer`) dispatches `startTurn`; it ignores the turn already remembered or an earlier one, so a lagging screen can't overwrite it. A route counts when the current player is on it now and wasn't at turn start. Routes from an acquired Independent Railroad are added to `turnStart.track` too, so they don't count. `BoardState.acquiredTrack` remembers them after the turn, so the bots can tell that no one has *built* to the West Coast yet. It's optional: a board without it treats all track as built.
-- **Price:** `trackPrice` in `src/rules/track.ts`, shared with the bots: printed price, parallel surcharge if another player was on the route at turn start, Hub discount from the player's Hub now. The note reads `(parallel)`, `(hub)` or `(parallel + hub)`.
+- **Price:** `trackPrice` in `src/rules/track.ts`, shared with the bots: printed price, parallel surcharge by how many other players were on the route at turn start, Hub discount from the player's Hub now. The note reads `(parallel)`, `(hub)` or `(parallel + hub)`.
 - **Who:** only the current player's color, never for bots (players in `bot_states`).
 - **Order:** the order this screen saw the routes drawn; after a reload, board order.
 - **Placement:** absolute in `.boardMapArea`, in the map's top-right corner at a fixed size (smallest text 13px); it doesn't zoom with the map. It ignores pointer events, so routes under it stay clickable.
