@@ -47,8 +47,9 @@ Turn position shows nothing consistent at any player count (a 5-player fourth-se
 ### Open items
 
 1. **Montreal–Quebec City at 5 players** leans low (about 18%). If playtests agree, try $16,000.
-2. **3 players:** watch Charleston–Savannah (36.3% averaged) and Montreal–Quebec City (30.5%). The two seeds disagree about both.
-3. **Human playtests** are the real check: the turn log ([TURN_LOG.md](TURN_LOG.md)) records each player's cities.
+2. **The retuning runs predate some bot and rule changes** merged from main afterwards (idle cash, one loan for several purchases, last round, no second copy of an engine), so win rates may have shifted. Rerun them before tuning further.
+3. **3 players:** watch Charleston–Savannah (36.3% averaged) and Montreal–Quebec City (30.5%). The two seeds disagree about both.
+4. **Human playtests** are the real check: the turn log ([TURN_LOG.md](TURN_LOG.md)) records each player's cities.
 
 ## What we've learned
 
