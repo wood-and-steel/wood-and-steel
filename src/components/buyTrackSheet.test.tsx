@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 /**
- * Buy track in a game that records track (docs/TRACK_BUYING_PLAN.md): choose a destination,
+ * Build track in a game that records track (docs/TRACK_BUYING_PLAN.md): choose a destination,
  * choose a route, review the plan and buy it. Prices are the rulebook's Build Track example. The
  * saved plan across turns and reloads is in trackPlan.test.tsx.
  */
@@ -73,7 +73,7 @@ const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const click = (name: string | RegExp) => fireEvent.click(button(name));
 const openTrack = (setup: Setup = {}) => {
   const view = render(<Page setup={setup} />);
-  click(/^Buy track/);
+  click(/^Build track/);
   return view;
 };
 const plan = () => screen.getByRole('group', { name: 'Your plan' });
@@ -114,7 +114,7 @@ describe('choosing a destination', () => {
   test('a city with one route goes straight to the plan', () => {
     openTrack({ railroad: ['Cleveland-New York', 'New York-Syracuse'] });
     click(/^Cleveland/);
-    expect(screen.getByRole('dialog', { name: 'Buy track' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Build track' })).toBeInTheDocument();
     expect(plan()).toHaveTextContent('Philadelphia to Pittsburgh');
     expect(plan()).toHaveTextContent('Pittsburgh to Cleveland');
   });
@@ -123,7 +123,7 @@ describe('choosing a destination', () => {
     openTrack();
     click('Back');
     expect(screen.getByRole('dialog', { name: 'Actions' })).toBeInTheDocument();
-    expect(button(/^Buy track/)).toHaveTextContent('Up to 2 segments');
+    expect(button(/^Build track/)).toHaveTextContent('Up to 2 segments');
   });
 });
 
@@ -210,8 +210,8 @@ describe('the plan', () => {
     planCleveland();
     rerender(<Page setup={{}} open={false} />);
     rerender(<Page setup={{}} />);
-    expect(button(/^Buy track/)).toHaveTextContent('Your plan: 2 segments, $8K');
-    click(/^Buy track/);
+    expect(button(/^Build track/)).toHaveTextContent('Your plan: 2 segments, $8K');
+    click(/^Build track/);
     expect(plan()).toHaveTextContent('Philadelphia to Pittsburgh');
   });
 
@@ -304,6 +304,6 @@ describe('the plan', () => {
     planCleveland();
     rerender(<Page setup={{}} open={false} />);
     rerender(<Page setup={{ railroad: [PITTSBURGH] }} />);
-    expect(button(/^Buy track/)).toHaveTextContent('Your plan needs a change');
+    expect(button(/^Build track/)).toHaveTextContent('Your plan needs a change');
   });
 });

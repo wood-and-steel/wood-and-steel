@@ -59,7 +59,7 @@ export interface ActionsSheetProps {
   initialView?: ActionsView;
   /**
    * Whether it's the player's turn. Off turn only Buy engine opens (from an engine's name), to be
-   * looked at, and Buy track (from Plan track), to plan. Their Buy buttons are disabled, as with a
+   * looked at, and Build track (from Plan track), to plan. Their Buy buttons are disabled, as with a
    * contract off turn. True by default.
    */
   canAct?: boolean;
@@ -147,14 +147,7 @@ export function ActionsSheet({
   return (
     <Sheet title="Actions" onClose={onClose}>
       <div className="sheet__list">
-        <ListRow title="Buy engine" onSelect={() => setView("engine")}>
-          <span className="sheet__label">
-            {cheapestEngine
-              ? `${getEngineType(cheapestEngine.engine).name} from ${formatMoney(cheapestEngine.cost)}`
-              : "You have the best engine"}
-          </span>
-        </ListRow>
-        <ListRow title="Buy track" onSelect={() => setView("track")}>
+        <ListRow title="Build track" onSelect={() => setView("track")}>
           <span className="sheet__label">
             {!buildState
               ? "Enter what you spent"
@@ -165,13 +158,20 @@ export function ActionsSheet({
                   : "Your plan needs a change"}
           </span>
         </ListRow>
+        <ListRow title="Buy engine" onSelect={() => setView("engine")}>
+          <span className="sheet__label">
+            {cheapestEngine
+              ? `${getEngineType(cheapestEngine.engine).name} from ${formatMoney(cheapestEngine.cost)}`
+              : "You have the best engine"}
+          </span>
+        </ListRow>
         <ListRow title="Buy upgrade" onSelect={() => setView("upgrade")}>
           <span className="sheet__label">
             {affordableUpgrades === 1 ? "1 you can afford" : `${affordableUpgrades} you can afford`}
           </span>
         </ListRow>
-        <ListRow title="Buy railroad" onSelect={() => setView("railroad")}>
-          <span className="sheet__label">{formatMoney(indiePricePerRoute(G.contracts))} per route</span>
+        <ListRow title="Buy independent railroad" onSelect={() => setView("railroad")}>
+          <span className="sheet__label">{formatMoney(indiePricePerRoute(G.contracts))} for each segment</span>
         </ListRow>
         <ListRow
           title="Discard and draw new contract"
@@ -526,7 +526,7 @@ function ExchangeCommodityPicker({
   );
 }
 
-/** Buy track in a game that doesn't record track: the player types what it cost. */
+/** Build track in a game that doesn't record track: the player types what it cost. */
 function PayForTrackView({ player, moves, onBack, onClose }: ViewProps): React.ReactElement {
   const [thousands, setThousands] = React.useState("");
   const [amountError, setAmountError] = React.useState(false);
@@ -545,7 +545,7 @@ function PayForTrackView({ player, moves, onBack, onClose }: ViewProps): React.R
   };
 
   return (
-    <Sheet title="Buy track" onClose={onClose} onBack={onBack}>
+    <Sheet title="Build track" onClose={onClose} onBack={onBack}>
       <label className="sheet__field">
         <span className="sheet__label">What did this turn's track cost?</span>
         <span className={`track__field${amountError || overCash ? " track__field--error" : ""}`}>

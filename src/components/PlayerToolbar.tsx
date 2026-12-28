@@ -15,7 +15,7 @@ export interface PlayerToolbarProps {
   startingContractExists: boolean;
   currentPhase: GamePhase;
   onOpenActions?: () => void;
-  /** Off turn, opens Buy track to plan with; omit it in games that don't record track. */
+  /** Off turn, opens Build track to plan with; omit it in games that don't record track. */
   onPlanTrack?: () => void;
   /** Opens another player's card. */
   onOpenPlayer?: (playerID: string) => void;

@@ -54,7 +54,7 @@ const openPage = (code = 'ABCDE') =>
   );
 const openTrack = () => {
   click('Actions');
-  click(/^Buy track/);
+  click(/^Build track/);
 };
 /** Plans Philadelphia – Pittsburgh – Cleveland, $8K, from Where to?. */
 const planCleveland = () => {
@@ -101,12 +101,12 @@ describe('the plan on the game page', () => {
     click('Buy 2 segments for $8K');
     expect(myTrack()).toEqual([START, PITTSBURGH, CLEVELAND]);
     click('Actions');
-    expect(button(/^Buy track/)).toHaveTextContent('Up to 2 segments');
+    expect(button(/^Build track/)).toHaveTextContent('Up to 2 segments');
     click('Close');
     click('Undo all actions this turn');
     expect(myTrack()).toEqual([START]);
     click('Actions');
-    expect(button(/^Buy track/)).toHaveTextContent('Your plan: 2 segments, $8K');
+    expect(button(/^Build track/)).toHaveTextContent('Your plan: 2 segments, $8K');
   });
 
   test('comes back from Undo with what was planned since, over the limit until some is removed', () => {

@@ -65,7 +65,7 @@ type Step =
   | { name: "plan" };
 
 /**
- * Buy track, destination first (docs/TRACK_BUYING_PLAN.md): choose a city, choose a route to it,
+ * Build track, destination first (docs/TRACK_BUYING_PLAN.md): choose a city, choose a route to it,
  * then review the plan and buy it. The plan outlives the sheet; it opens on the plan if there is
  * one. When others' moves break a plan, it says so and offers other routes; it never changes itself.
  */
@@ -361,7 +361,7 @@ function PlanStep({
   };
 
   return (
-    <Sheet title="Buy track" onBack={onBack} onClose={onClose}>
+    <Sheet title="Build track" onBack={onBack} onClose={onClose}>
       {map}
       <div className="sheet__box" ref={boxRef} tabIndex={-1} role="group" aria-label="Your plan">
         {named.map((line) => (

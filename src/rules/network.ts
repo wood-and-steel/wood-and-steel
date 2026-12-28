@@ -1,7 +1,7 @@
 /**
  * A player's rail network and what they can add to it (the rulebook, Build Track): which cities
  * their track touches, the routes to a destination, and whether a set of Segments can be bought
- * and for how much. The Buy track sheet and the buyTrack move share these, so the price shown is
+ * and for how much. The Build track sheet and the buyTrack move share these, so the price shown is
  * the price charged. Cash isn't considered here.
  */
 import { cities, routes } from '../data';

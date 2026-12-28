@@ -35,7 +35,7 @@ const scrolls = (el: Element): boolean =>
 /**
  * Whether a swipe toward the edge belongs to scrolling, from the touched element up to the sheet:
  * a swipe down scrolls what's scrolled down, a swipe up scrolls what has more below. A scroll area
- * inside the sheet (Buy track's map) keeps every swipe, even at its end, so moving around it never
+ * inside the sheet (Build track's map) keeps every swipe, even at its end, so moving around it never
  * drags the sheet.
  */
 function wouldScroll(target: EventTarget | null, sheet: HTMLElement, edge: SheetEdge): boolean {
