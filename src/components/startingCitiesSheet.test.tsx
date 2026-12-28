@@ -20,7 +20,7 @@ describe('StartingCitiesSheet', () => {
     setUp(4);
     expect(screen.getByRole('button', { name: 'New York & Philadelphia $13K starting cash' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Montreal & Quebec City $14K starting cash' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Boston & Portland ME $7K starting cash' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Boston & Portland ME $8K starting cash' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Charleston & Savannah $14K starting cash' })).toBeInTheDocument();
   });
 
