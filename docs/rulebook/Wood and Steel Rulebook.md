@@ -118,11 +118,11 @@ A Segment is the line between two neighboring cities. Each Segment has its build
 
 ![Fig. XX — Reading the map: a city, its Commodities, a Segment with its price, a Mountain Segment, and a Region border](illustrations/fig-xx-map-anatomy.webp)
 
-Movement and building count Segments: an Engine with Range 3 moves along up to 3 Segments in a single Action. Segment price does not affect how far an Engine can travel.
+Running trains and building track count Segments: an Engine with Range 3 moves along up to 3 Segments in a single Action. Segment price does not affect how far an Engine can travel.
 
 ### Your Network
 
-Your Network is every Segment you've built or acquired as part of an Independent Railroad. Your Engines move only along your Network. More than one player may build on the same Segment with a Parallel track; nobody may build on a Segment that belongs to an Independent Railroad.
+Your Network is every Segment you've built or acquired. Your Engines move only along your Network. More than one player may build on the same Segment with a Parallel track; nobody may build on a Segment that belongs to an Independent Railroad.
 
 ### Commodities and Cargo
 
@@ -207,7 +207,7 @@ Free Actions don't count toward your two Actions. You may take them any time dur
 - **Record Cargo** in the app. This is optional: it's a reminder to help you keep track.
 - **Claim the West Coast token** when the first player builds track to one of the west coast cities.
 
-> **TIP.** The app asks you to confirm a third Action, but it can't see your trains move until you deliver, so keep count yourself. It's helpful (and friendly!) to narrate your actions out loud as you take them.
+> **TIP.** The app keeps track of how many actions you've taken, but it doesn't always know when you run your trains, so keep count yourself. It's helpful (and friendly!) to narrate your actions out loud as you take them.
 
 ---
 
@@ -310,11 +310,14 @@ If you are the first player to build track to one of the west coast cities—Van
 
 > 📲 **Actions → Buy track:**
 >
-> 1. **Choose a city** to build to. The app lists every city you can reach with this Action, including cities already in your Network that you could reach a new way.
-> 2. **Choose a route** to it. If there's only one, the app chooses it for you.
-> 3. **Check your plan, then buy it.** The app works out the price, including parallel track and your Hub discount. If you have Segments left, you may add another destination first. Then draw the Segments on the map.
+> In the app, plan out the track you will buy.
 >
-> Your plan waits if you close it or need to borrow first. To plan during another player's turn, press **Plan track**; you can buy when your turn comes. If other players or the Independent Railroads change the map in the meantime, your plan shows what changed.
+> 1. **Choose a city** to build to. The app lists the cities you can reach with this Action.
+> 2. **Choose a route** to that city.
+> 3. **Check your plan, then buy it.** If you have Segments left, you may add another destination before buying. 
+> 4. **Draw on the map.** Use your market to color the Segments on the map. If you bought parallel track, draw alongside the existing track or tracks.
+
+> **TIP.**  The app will keep your plan until you discard it or buy those Segments. This can be helpful to add up the cost of track along with other things you might want to do, like borrow money or buy the Employment Office upgrade.
 
 ### Buy an Engine
 
@@ -365,7 +368,7 @@ Level | Engine | Range | Price | Trade-in Value | Notes |
 
 > **EXAMPLE.** Orange's track reaches Duluth. The *Lake Superior & Northern* owns Duluth – Thunder Bay and Thunder Bay – Winnipeg. Orange pays 2 × $3,000 = **$6,000**and will gain 1 Railroad Tie at the end of the game. If any player had already delivered to the West, it would cost 2 × $4,000 = **$8,000**.
 
-> 📲 **Actions → Buy railroad** lists every Independent Railroad with its Segments and the price. When you buy one, the app adds its Segments to your Network.
+> 📲 **Actions → Buy railroad** lists every Independent Railroad with its Segments and the price.
 
 ### Borrow Money
 
@@ -384,7 +387,7 @@ Level | Engine | Range | Price | Trade-in Value | Notes |
 *Pay back $5,000 to $25,000 of Debt, in multiples of $5,000.*
 
 - You must have $20,000 or more of Debt to take this action.
-- Your Debt cannot be reduced below $15,000 (or when it is below $15,000).
+- Your Debt cannot be reduced below $15,000 (or reduced when it is already below $15,000 at the beginning of the game).
 
 > **EXAMPLE.** Orange has $30,000 Debt. Orange may repay $5,000 (leaving $25,000), $10,000 (leaving $20,000), or $15,000 (leaving $15,000). At $15,000, Orange can't repay any more.
 
