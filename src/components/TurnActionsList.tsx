@@ -17,7 +17,7 @@ function Line({ children, amount }: { children: React.ReactNode; amount?: number
   return (
     <div className="sheet__row">
       <span>{children}</span>
-      {amount !== undefined && <span>{formatMoneyChange(amount)}</span>}
+      {amount !== undefined && <span className="sheet__amount">{formatMoneyChange(amount)}</span>}
     </div>
   );
 }
