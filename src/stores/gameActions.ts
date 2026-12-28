@@ -22,7 +22,6 @@ import { checkPhaseTransition } from './phaseManager';
 import { routes, cities, commodities } from '../data';
 import { getCurrentGameCode, saveGameState } from '../utils/gameManager';
 import {
-  formatCommodity,
   getEngineType,
   isEngineTypeId,
   type EngineSlot,
@@ -99,11 +98,6 @@ function withAction(
   part?: { used: number; limit: number }
 ): GameState {
   return { ...G, turnActions: withTurnAction(G.turnActions, kind, part, log) };
-}
-
-/** "Coal to Boston" */
-function contractName({ commodity, destinationKey }: Pick<Contract, 'commodity' | 'destinationKey'>): string {
-  return `${formatCommodity(commodity)} to ${destinationKey}`;
 }
 
 function isSlot(value: unknown): value is EngineSlot {
@@ -366,7 +360,10 @@ export function claimMarketContract(contractID: string, cargoSlot?: EngineSlot):
       contracts: withReplacementMarketContract(state.G, updatedContracts),
       turnActions: [
         ...(state.G.turnActions ?? []),
-        { kind: 'claimMarketContract' as const, detail: contractName(contract) },
+        {
+          kind: 'claimMarketContract' as const,
+          contract: { commodity: contract.commodity, destinationKey: contract.destinationKey },
+        },
       ],
     };
     return {
@@ -614,7 +611,7 @@ export function replacePrivateContract(playerID: string, commodity: string, dest
 
   useGameStore.setState((state) => ({
     G: {
-      ...withAction(state.G, 'redrawPrivateContract', { detail: contractName(contract) }),
+      ...withAction(state.G, 'redrawPrivateContract', { contract: { commodity, destinationKey } }),
       contracts: [
         contract,
         ...state.G.contracts.filter((c) => !(c.playerID === playerID && c.type === 'private' && !c.fulfilled)),

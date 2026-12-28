@@ -25,7 +25,22 @@ function Line({ children, amount }: { children: React.ReactNode; amount?: number
   );
 }
 
-/** What a line under Run trains says: "Tobacco to Atlanta" for a delivery, "Took steel to Tampa" for the contract after. */
+/** "Draw steel to Tampa", with the commodity's icon before its name. */
+function contractText(verb: string, contract: { commodity: string; destinationKey: string }): React.ReactNode {
+  return (
+    <>
+      {verb} <CommodityIcon commodity={contract.commodity} /> {contract.commodity} to {contract.destinationKey}
+    </>
+  );
+}
+
+/** What an action's own line says: its name and what was bought, or the contract claimed or drawn. */
+function actionText({ kind, detail, contract }: TurnAction): React.ReactNode {
+  if (contract) return contractText(kind === "claimMarketContract" ? "Claim" : "Discard and draw", contract);
+  return detail ? `${TURN_ACTION_LABELS[kind]}: ${detail}` : TURN_ACTION_LABELS[kind];
+}
+
+/** What a line under Run trains says: "Tobacco to Atlanta" for a delivery, "Draw steel to Tampa" for the contract after. */
 function lineText(line: TurnActionLine): React.ReactNode {
   switch (line.kind) {
     case "delivery":
@@ -35,11 +50,7 @@ function lineText(line: TurnActionLine): React.ReactNode {
         </>
       );
     case "newContract":
-      return (
-        <>
-          Took <CommodityIcon commodity={line.commodity} /> {line.commodity} to {line.destinationKey}
-        </>
-      );
+      return contractText("Draw", line);
     case "debtService":
       return LEDGER_LABELS.debtService;
   }
@@ -56,10 +67,7 @@ export function TurnActionsList({ actions }: { actions: readonly TurnAction[] })
       {actions.map((action, index) => (
         <li key={index} className="turnActions__item">
           {isCounted(action) && <ActionBullet index={actions.slice(0, index).filter(isCounted).length} />}
-          <Line amount={action.amount}>
-            {TURN_ACTION_LABELS[action.kind]}
-            {action.detail && `: ${action.detail}`}
-          </Line>
+          <Line amount={action.amount}>{actionText(action)}</Line>
           {action.lines && action.lines.length > 0 && (
             <ul className="turnActions turnActions--nested">
               {action.lines.map((line, lineIndex) => (

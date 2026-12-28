@@ -612,7 +612,7 @@ describe('counting the turn\'s actions', () => {
       { kind: 'buildTrack', used: 0, amount: -5000 },
       { kind: 'borrow', used: 15000, amount: 15000 },
       { kind: 'buyEngine', detail: expect.stringMatching(/, trading in .*John Bull/), amount: expect.any(Number) },
-      { kind: 'redrawPrivateContract', detail: 'Coal to Boston' },
+      { kind: 'redrawPrivateContract', contract: { commodity: 'coal', destinationKey: 'Boston' } },
     ]);
   });
 

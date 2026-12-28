@@ -157,10 +157,15 @@ function normalizeTurnActions(raw: unknown): TurnAction[] | undefined {
   const kinds: readonly unknown[] = [...TURN_ACTIONS, ...FREE_TURN_ACTIONS];
   return raw
     .filter((a): a is TurnAction => isRecord(a) && kinds.includes(a.kind))
-    .map(({ kind, used, detail, amount, lines }) => ({
+    .map(({ kind, used, detail, contract, amount, lines }) => ({
       kind,
       ...(typeof used === 'number' && { used }),
       ...(typeof detail === 'string' && { detail }),
+      ...(isRecord(contract) &&
+        typeof contract.commodity === 'string' &&
+        typeof contract.destinationKey === 'string' && {
+          contract: { commodity: contract.commodity, destinationKey: contract.destinationKey },
+        }),
       ...(typeof amount === 'number' && { amount }),
       ...(Array.isArray(lines) && { lines: normalizeTurnActionLines(lines) }),
     }));

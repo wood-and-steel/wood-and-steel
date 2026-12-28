@@ -41,8 +41,10 @@ export type TurnActionLine =
 
 /** What "Actions this turn" says about an action besides its name. */
 export interface TurnActionLog {
-  /** What was bought or claimed. */
+  /** What was bought. */
   detail?: string;
+  /** The contract claimed or drawn. */
+  contract?: { commodity: string; destinationKey: string };
   /** Cash change in dollars; positive adds to cash. Run Trains has its money in `lines` instead. */
   amount?: number;
   /** Listed under the action. */

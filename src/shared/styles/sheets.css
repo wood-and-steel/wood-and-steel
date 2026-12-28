@@ -124,7 +124,7 @@
 }
 
 /* Inline in the text, without making its line taller */
-.turnActions--nested .commodityIcon {
+.turnActions .commodityIcon {
   margin-block: -0.25rem;
   vertical-align: calc(0.25rem - 0.2em); /* Centered on the capitals, making up for the margin */
 }
