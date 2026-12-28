@@ -22,6 +22,11 @@ describe('trackPurchases', () => {
     ]);
   });
 
+  it('charges more for the third track on a route', () => {
+    const s = startTurn(setRouteOwners(emptyBoardState(), 'Chicago-Cincinnati', ['1', '2']), turn);
+    expect(trackPurchases(claimRoute(s, 'Chicago-Cincinnati', '0'), turn, null)[0]).toMatchObject({ cost: 6000, parallel: true });
+  });
+
   it('applies the Hub discount and drops routes the player toggles off', () => {
     let s = claimRoute(boardAtTurnStart(), 'Charleston-Raleigh', '0');
     expect(trackPurchases(s, turn, 'Raleigh')[0]).toMatchObject({ cost: 2000, hub: true });

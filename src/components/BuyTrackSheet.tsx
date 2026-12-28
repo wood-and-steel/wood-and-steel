@@ -7,6 +7,8 @@ import { cities, routes } from "../data";
 import {
   buildOrder,
   destinations,
+  isClosed,
+  isFull,
   networkCities,
   priceSegment,
   routesTo,
@@ -16,7 +18,7 @@ import {
   type RouteOption,
 } from "../rules/network";
 import { formatCommodity } from "../rules/playerBoard";
-import { HUB_DISCOUNT } from "../rules/rulesData";
+import { HUB_DISCOUNT, MAX_TRACKS_PER_ROUTE } from "../rules/rulesData";
 import { formatMoney } from "../utils/money";
 import { BeforeAfter, ListRow, Price, RadioOption, Sheet, ShortOfCash } from "./Sheet";
 import { TrackMap } from "./TrackMap";
@@ -32,7 +34,7 @@ const keysOf = (segments: readonly { key: string }[]): string[] => segments.map(
 interface CheckedPlan {
   /** Segments that can be built, in an order they can be. */
   ordered: string[];
-  /** Segments an independent railroad has taken since. */
+  /** Segments closed since: an independent railroad took them, or other players' tracks filled them. */
   taken: string[];
   /** Segments that no longer connect to the player's track. */
   stranded: string[];
@@ -40,7 +42,7 @@ interface CheckedPlan {
 
 /** Compares planned Segments with the board, which others change while the plan waits. */
 function checkPlan(state: BuildState, planned: readonly string[]): CheckedPlan {
-  const taken = planned.filter((key) => state.railroadTrack.has(key));
+  const taken = planned.filter((key) => isClosed(state, key));
   return { taken, ...buildOrder(state, planned.filter((key) => !taken.includes(key))) };
 }
 
@@ -99,7 +101,7 @@ export function BuyTrackSheet({
     <TrackMap
       G={G}
       playerID={playerID}
-      planned={[...kept.filter((key) => !state.railroadTrack.has(key)), ...extra]}
+      planned={[...kept.filter((key) => !isClosed(state, key)), ...extra]}
       focus={extra.length > 0 ? extra : kept}
       contracts={contracts}
       zoomedOut={zoomedOut}
@@ -338,9 +340,11 @@ function PlanStep({
     const railroad = Object.values(G.independentRailroads).find((r) => r.routes.some(({ key }) => key === line.key));
     const problem = railroad
       ? `Now part of ${railroad.name}`
-      : stranded.includes(line.key)
-        ? "No longer connects to your track"
-        : null;
+      : isFull(state, line.key)
+        ? `Now has ${MAX_TRACKS_PER_ROUTE} tracks, the most allowed`
+        : stranded.includes(line.key)
+          ? "No longer connects to your track"
+          : null;
     const notes = [
       routes.get(line.key)?.mountainous && "Mountain",
       line.parallel && `Parallel to ${neighbors.join(" and ")}`,

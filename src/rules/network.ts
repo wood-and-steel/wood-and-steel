@@ -5,7 +5,7 @@
  * the price charged. Cash isn't considered here.
  */
 import { cities, routes } from '../data';
-import { BUILD_LIMIT, BUILD_LIMIT_EMPLOYMENT_OFFICE } from './rulesData';
+import { BUILD_LIMIT, BUILD_LIMIT_EMPLOYMENT_OFFICE, MAX_TRACKS_PER_ROUTE } from './rulesData';
 import { trackPrice, type TrackPrice } from './track';
 
 /** The parts of a player these rules read. */
@@ -19,8 +19,8 @@ interface TrackOwner {
 export interface BuildState {
   /** The player's own Segments, as route keys. */
   track: readonly string[];
-  /** Segments any other player has track on: the player's would be parallel. */
-  othersTrack: ReadonlySet<string>;
+  /** How many other players have track on each Segment that has any: the player's would be parallel. */
+  othersTrack: ReadonlyMap<string, number>;
   /** Segments that belong to independent railroads: nobody may build on them. */
   railroadTrack: ReadonlySet<string>;
   hubCity: string | null;
@@ -44,9 +44,14 @@ export function buildStateFor(
 ): BuildState | null {
   const player = players.find(([id]) => id === playerID)?.[1];
   if (!player?.track) return null;
+  const othersTrack = new Map<string, number>();
+  for (const [id, { track = [] }] of players) {
+    if (id === playerID) continue;
+    for (const key of track) othersTrack.set(key, (othersTrack.get(key) ?? 0) + 1);
+  }
   return {
     track: player.track,
-    othersTrack: new Set(players.filter(([id]) => id !== playerID).flatMap(([, p]) => p.track ?? [])),
+    othersTrack,
     railroadTrack: new Set(Object.values(railroads).flatMap((railroad) => railroad.routes.map((r) => r.key))),
     hubCity: player.hubCity,
     limit: buildLimit(player.upgrades),
@@ -69,9 +74,19 @@ export interface PricedSegment extends TrackPrice {
   key: string;
 }
 
+/** Whether other players' tracks fill a Segment, leaving no room for the player's. */
+export function isFull(state: BuildState, key: string): boolean {
+  return (state.othersTrack.get(key) ?? 0) >= MAX_TRACKS_PER_ROUTE;
+}
+
+/** Whether a Segment is closed to the player: an independent railroad's, or full. */
+export function isClosed(state: BuildState, key: string): boolean {
+  return state.railroadTrack.has(key) || isFull(state, key);
+}
+
 /** What one Segment would cost the player now. */
 export function priceSegment(state: BuildState, key: string): PricedSegment {
-  return { key, ...trackPrice(key, { parallel: state.othersTrack.has(key), hubCity: state.hubCity }) };
+  return { key, ...trackPrice(key, { othersTracks: state.othersTrack.get(key) ?? 0, hubCity: state.hubCity }) };
 }
 
 const totalCost = (segments: readonly PricedSegment[]): number => segments.reduce((sum, s) => sum + s.cost, 0);
@@ -112,6 +127,7 @@ export function trackPurchase(state: BuildState, keys: readonly string[]): Track
     if (!routes.has(key)) return refuse(`Unknown segment "${key}"`);
     if (state.track.includes(key)) return refuse(`${key} is already yours`);
     if (state.railroadTrack.has(key)) return refuse(`${key} belongs to an independent railroad`);
+    if (isFull(state, key)) return refuse(`${key} already has ${MAX_TRACKS_PER_ROUTE} tracks`);
   }
 
   const { ordered, stranded } = buildOrder(state, keys);
@@ -146,7 +162,7 @@ export function routesTo(state: BuildState, city: string, planned: readonly stri
   const search = (at: string, path: PricedSegment[], visited: string[], left: number): void => {
     if (left <= 0) return; // Below 0 when the plan is over the limit, as it can be after Undo
     for (const key of cities.get(at)?.routes ?? []) {
-      if (taken.has(key) || state.railroadTrack.has(key)) continue;
+      if (taken.has(key) || isClosed(state, key)) continue;
       const next = routes.get(key)?.cities.find((c) => c !== at);
       if (next === undefined || visited.includes(next)) continue;
       const segments = [priceSegment(state, key), ...path];

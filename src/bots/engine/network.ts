@@ -3,8 +3,7 @@
  * Movement uses only the mover's own track; building and ranges use the whole map.
  */
 import { cities, routes } from '../../data';
-import { MAX_ROUTE_OWNERS } from '../../board/boardOps';
-import { BUILD_MUST_CONNECT } from './rulesData';
+import { BUILD_MUST_CONNECT, MAX_TRACKS_PER_ROUTE } from './rulesData';
 import { playerProps, type BotWorld } from './world';
 
 export interface Edge {
@@ -133,7 +132,7 @@ export function canBuildRoute(world: BotWorld, routeKey: string, connected: Set<
   if (!route) return false;
   if (independentRouteKeys(world).has(routeKey)) return false;
   const owners = world.board.track[routeKey] ?? [];
-  if (owners.includes(world.playerID) || owners.length >= MAX_ROUTE_OWNERS) return false;
+  if (owners.includes(world.playerID) || owners.length >= MAX_TRACKS_PER_ROUTE) return false;
   return !BUILD_MUST_CONNECT || route.cities.some((c) => connected.has(c));
 }
 

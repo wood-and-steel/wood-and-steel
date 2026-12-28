@@ -122,7 +122,7 @@ Running trains and building track count Segments: an Engine with Range 3 moves a
 
 ### Your Network
 
-Your Network is every Segment you've built or acquired. Your Engines move only along your Network. More than one player may build on the same Segment with a Parallel track; nobody may build on a Segment that belongs to an Independent Railroad.
+Your Network is every Segment you've built or acquired. Your Engines move only along your Network. Up to 3 players may have track on the same Segment, side by side as [Parallel track](#build-track); nobody may build on a Segment that belongs to an Independent Railroad.
 
 ### Commodities and Cargo
 
@@ -288,15 +288,16 @@ Your first delivery to a Western Region, and every delivery after it, anywhere |
 
 - Each new Segment must touch your Network, or the other Segment you build in the same Action.
 - You may not build on a Segment that belongs to an Independent Railroad.
-- **Parallel track:** You may build a Segment that is already in another player's Network. It costs $1,000 more ($2,000 more on a Mountain Segment), however many players are already on it. Draw your line beside theirs.
+- **Parallel track:** You may build a Segment that is already in another player's Network. The second track on a Segment costs $1,000 more ($2,000 more on a Mountain Segment). The third costs $2,000 more ($4,000 more on a Mountain Segment). Draw your line beside theirs.
+- **3 tracks at most:** Once 3 players have track on a Segment, nobody else may build there.
 - With an [Employment Office](#employment-office), you may build 3 Segments instead of 2.
 - With the [Hub](#hub) Upgrade, Segments near your Hub city cost $1,000 less.
 
-You pay | Nobody on the Segment yet | Parallel |
---- | --- | --- |
-Segment ($2,000 – $6,000 printed) | Printed price | Printed price + $1,000 |
-Mountain Segment ($4,000 – $12,000 printed) | Printed price | Printed price + $2,000 |
-Near your Hub city | $1,000 less | $1,000 less |
+You pay | First track | Second track (parallel) | Third track (parallel) |
+--- | --- | --- | --- |
+Segment ($2,000 – $6,000 printed) | Printed price | Printed price + $1,000 | Printed price + $2,000 |
+Mountain Segment ($4,000 – $12,000 printed) | Printed price | Printed price + $2,000 | Printed price + $4,000 |
+Near your Hub city | $1,000 less | $1,000 less | $1,000 less |
 
 If you are the first player to build track to one of the west coast cities—Vancouver, Seattle, Portland, San Francisco, Los Angeles, or San Diego—take the West Coast Token.
 
@@ -304,7 +305,7 @@ If you are the first player to build track to one of the west coast cities—Van
 
 > **EXAMPLE.** Red builds Philadelphia – Pittsburgh (a Mountain Segment, printed $6,000) and Pittsburgh – Cleveland (printed $2,000). Pittsburgh – Cleveland doesn't touch Red's Network, but it touches the other Segment Red is building, so it's allowed.
 >
-> Blue already has track on Philadelphia – Pittsburgh, so Red's is parallel: $6,000 + $2,000 = $8,000. Pittsburgh – Cleveland is empty: $2,000. **Total: $10,000.**
+> Blue already has track on Philadelphia – Pittsburgh, so Red's is parallel, the second track there: $6,000 + $2,000 = $8,000. Pittsburgh – Cleveland is empty: $2,000. **Total: $10,000.**
 >
 > *With a Hub in Philadelphia:* both Segments get the Hub discount. Philadelphia – Pittsburgh touches the Hub ($6,000 + $2,000 − $1,000 = $7,000), and Pittsburgh is one Segment from the Hub ($2,000 − $1,000 = $1,000). **Total: $8,000.**
 
@@ -628,7 +629,7 @@ Term | Meaning | See |
 **Monopoly** | Exclusive ownership of a Commodity, from the Commodities Exchange. | [Commodities Exchange](#commodities-exchange) |
 **Mountain Segment** | A Segment with a mountain symbol; its price is doubled. | [Cities and Segments](#cities-and-segments) |
 **Network** | Your track plus your acquired Independent Railroads. | [Your Network](#your-network) |
-**Parallel track** | A Segment you build that is already in another player's Network. | [Build Track](#build-track) |
+**Parallel track** | A Segment you build that is already in another player's Network. A Segment holds 3 tracks at most. | [Build Track](#build-track) |
 **Private Contract** | A Contract only you may fulfill. Everyone can see it. You always have one. | [Contracts](#contracts) |
 **Railroad Ties** | Victory points. | [Railroad Ties](#railroad-ties) |
 **Range** | How many Segments an Engine moves when it runs. | [Engines](#engines) |
