@@ -69,7 +69,6 @@ describe('enginePurchases', () => {
   test('with one engine: trade it in for half its price, or add a second token', () => {
     const world = makeWorld({ board: { engineTypes: { '0': ['american', null] } } });
     expect(enginePurchases(world)).toEqual([
-      { engine: 'american', slot: 1, tradeIn: null, skip: false, cost: 5000 },
       { engine: 'mogul', slot: 0, tradeIn: 'american', skip: false, cost: 5000 },
       { engine: 'mogul', slot: 1, tradeIn: null, skip: false, cost: 7000 },
     ]);
@@ -78,7 +77,6 @@ describe('enginePurchases', () => {
   test('with two engines: only trade-ins, rounded down to $1,000', () => {
     const world = makeWorld({ board: { engineTypes: { '0': ['mogul', 'consolidation'] } } });
     expect(enginePurchases(world)).toEqual([
-      { engine: 'consolidation', slot: 0, tradeIn: 'mogul', skip: false, cost: 10000 - 3000 },
       { engine: 'prairie', slot: 0, tradeIn: 'mogul', skip: false, cost: 14000 - 3000 },
       { engine: 'prairie', slot: 1, tradeIn: 'consolidation', skip: false, cost: 14000 - 5000 },
     ]);
