@@ -200,25 +200,56 @@ describe('the map', () => {
     openMap();
     const near = width();
     // fireEvent returns false when the browser's own handling was prevented.
-    expect(fireEvent.touchStart(map(), { touches: fingers(100) })).toBe(false);
-    expect(fireEvent.touchMove(map(), { touches: fingers(150) })).toBe(false);
+    expect(fireEvent.touchStart(map(), { targetTouches: fingers(100) })).toBe(false);
+    expect(fireEvent.touchMove(map(), { targetTouches: fingers(150) })).toBe(false);
     expect(width()).toBeCloseTo(near * 1.5);
-    fireEvent.touchMove(map(), { touches: fingers(1000) });
+    fireEvent.touchMove(map(), { targetTouches: fingers(1000) });
     expect(width()).toBeCloseTo(near * 2);
-    fireEvent.touchMove(map(), { touches: fingers(10) });
+    fireEvent.touchMove(map(), { targetTouches: fingers(10) });
     expect(button('Zoom in')).toBeInTheDocument();
-    fireEvent.touchEnd(map(), { touches: [] });
+    fireEvent.touchEnd(map(), { targetTouches: [] });
     // The next step keeps the zoom.
     const far = width();
     click('Add to plan');
     expect(width()).toBe(far);
   });
 
+  test('keeps the point between the fingers when the board is narrower than the map', () => {
+    openMap();
+    click('Zoom out');
+    const boardWidth = () => width() * 16;
+    // A landscape phone: scrollWidth is never less than the scroll area's own width.
+    Object.defineProperty(map(), 'scrollWidth', { get: () => Math.max(700, boardWidth()) });
+    board().getBoundingClientRect = () => ({ width: boardWidth(), height: boardWidth() / 2 }) as DOMRect;
+    map().scrollLeft = 0;
+    const share = 100 / boardWidth();
+    fireEvent.touchStart(map(), { targetTouches: fingers(100) });
+    fireEvent.touchMove(map(), { targetTouches: fingers(180) });
+    expect((map().scrollLeft + 100) / boardWidth()).toBeCloseTo(share);
+  });
+
+  test('stops scrolling only while pinching', () => {
+    openMap();
+    fireEvent.touchStart(map(), { targetTouches: fingers(100) });
+    expect(map()).toHaveClass('trackMap__scroll--pinching');
+    fireEvent.touchEnd(map(), { targetTouches: fingers(100).slice(0, 1) });
+    expect(map()).not.toHaveClass('trackMap__scroll--pinching');
+  });
+
+  test('a finger resting off the map leaves the other to scroll it', () => {
+    openMap();
+    const near = width();
+    const touches = { touches: fingers(100), targetTouches: fingers(100).slice(1) };
+    expect(fireEvent.touchStart(map(), touches)).toBe(true);
+    expect(fireEvent.touchMove(map(), { touches: fingers(150), targetTouches: fingers(150).slice(1) })).toBe(true);
+    expect(width()).toBe(near);
+  });
+
   test('one finger is left to the browser, to scroll', () => {
     openMap();
     const near = width();
-    expect(fireEvent.touchStart(map(), { touches: fingers(100).slice(0, 1) })).toBe(true);
-    expect(fireEvent.touchMove(map(), { touches: fingers(150).slice(0, 1) })).toBe(true);
+    expect(fireEvent.touchStart(map(), { targetTouches: fingers(100).slice(0, 1) })).toBe(true);
+    expect(fireEvent.touchMove(map(), { targetTouches: fingers(150).slice(0, 1) })).toBe(true);
     expect(width()).toBe(near);
   });
 });

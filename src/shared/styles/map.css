@@ -84,6 +84,11 @@
   background-color: var(--map-paper);
 }
 
+/* Stops a scroll one finger had already begun, which can't be canceled, from fighting the pinch */
+.trackMap__scroll--pinching {
+  overflow: hidden;
+}
+
 /* TrackMap sets the width, for the zoom. Touches go to the scroll area, since a label can be
    redrawn away under a finger that's pinching. */
 .trackMap__board {

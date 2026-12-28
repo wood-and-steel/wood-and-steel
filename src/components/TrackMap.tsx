@@ -45,13 +45,19 @@ export interface TrackMapProps {
  *
  * Native listeners, because React's touchmove and wheel are passive and can't stop the page zooming.
  */
-function usePinchZoom(boxRef: React.RefObject<HTMLElement>, scale: number, zoomTo: (scale: number) => void): void {
+function usePinchZoom(
+  boxRef: React.RefObject<HTMLElement>,
+  boardRef: React.RefObject<SVGSVGElement>,
+  scale: number,
+  zoomTo: (scale: number) => void
+): void {
   const latest = React.useRef({ scale, zoomTo });
   latest.current = { scale, zoomTo };
 
   React.useEffect(() => {
     const box = boxRef.current;
-    if (!box) return;
+    const board = boardRef.current;
+    if (!box || !board) return;
 
     /** Where a point on screen is, from the map's top left corner. */
     const within = (clientX: number, clientY: number) => {
@@ -59,26 +65,31 @@ function usePinchZoom(boxRef: React.RefObject<HTMLElement>, scale: number, zoomT
       return { x: clientX - rect.left, y: clientY - rect.top };
     };
     /** The point of the board there, as a share of its width and height. */
-    const boardPoint = ({ x, y }: { x: number; y: number }) => ({
-      x: (box.scrollLeft + x) / box.scrollWidth,
-      y: (box.scrollTop + y) / box.scrollHeight,
-    });
+    const boardPoint = ({ x, y }: { x: number; y: number }) => {
+      // Not the box's scrollWidth, which is its own width when the board is narrower
+      const { width, height } = board.getBoundingClientRect();
+      return { x: (box.scrollLeft + x) / width, y: (box.scrollTop + y) / height };
+    };
     /** Zooms with a point of the board held at a place in the map. */
     const zoom = (next: number, point: { x: number; y: number }, at: { x: number; y: number }) => {
       latest.current.zoomTo(clampScale(next));
-      box.scrollLeft = point.x * box.scrollWidth - at.x;
-      box.scrollTop = point.y * box.scrollHeight - at.y;
+      const { width, height } = board.getBoundingClientRect();
+      box.scrollLeft = point.x * width - at.x;
+      box.scrollTop = point.y * height - at.y;
     };
 
     let pinch: { ids: string; distance: number; scale: number; point: { x: number; y: number } } | null = null;
 
     const onTouch = (event: TouchEvent) => {
-      if (event.touches.length < 2) {
+      // Only fingers on the map: one resting elsewhere on the screen doesn't make a scroll a pinch
+      const fingers = event.targetTouches;
+      box.classList.toggle("trackMap__scroll--pinching", fingers.length >= 2);
+      if (fingers.length < 2) {
         pinch = null;
         return;
       }
       if (event.cancelable) event.preventDefault();
-      const [a, b] = [event.touches[0], event.touches[1]];
+      const [a, b] = [fingers[0], fingers[1]];
       const ids = `${a.identifier} ${b.identifier}`;
       const at = within((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
       const distance = Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY));
@@ -101,7 +112,7 @@ function usePinchZoom(boxRef: React.RefObject<HTMLElement>, scale: number, zoomT
       for (const type of touchEvents) box.removeEventListener(type, onTouch);
       box.removeEventListener("wheel", onWheel);
     };
-  }, [boxRef]);
+  }, [boxRef, boardRef]);
 }
 
 /**
@@ -117,6 +128,7 @@ export function TrackMap({
   onScale,
 }: TrackMapProps): React.ReactElement {
   const scrollRef = React.useRef<HTMLDivElement>(null);
+  const boardRef = React.useRef<SVGSVGElement>(null);
   const zoomedOut = scale > HALFWAY_SCALE;
   const labels: MiniMapCity[] = React.useMemo(
     () => boardLabels(Object.keys(CITY_POINTS), LABEL_SIZE * scale, 10 * scale),
@@ -133,7 +145,7 @@ export function TrackMap({
 
   /** Whether a pinch is setting the scale, which keeps its own place rather than centering. */
   const pinching = React.useRef(false);
-  usePinchZoom(scrollRef, scale, (next) => {
+  usePinchZoom(scrollRef, boardRef, scale, (next) => {
     pinching.current = true;
     flushSync(() => onScale(next));
     pinching.current = false;
@@ -143,13 +155,14 @@ export function TrackMap({
   React.useLayoutEffect(() => {
     if (pinching.current) return;
     const box = scrollRef.current;
+    const board = boardRef.current;
     const points = focusKey
       .split("|")
       .flatMap((key) => routes.get(key)?.cities ?? [])
       .map((city) => CITY_POINTS[city])
       .filter(Boolean);
-    if (!box || points.length === 0) return;
-    const perPixel = BOARD_WIDTH / box.scrollWidth;
+    if (!box || !board || points.length === 0) return;
+    const perPixel = BOARD_WIDTH / board.getBoundingClientRect().width;
     const middle = (values: number[]) => (Math.min(...values) + Math.max(...values)) / 2 / perPixel;
     box.scrollLeft = middle(points.map((p) => p.x)) - box.clientWidth / 2;
     box.scrollTop = middle(points.map((p) => p.y)) - box.clientHeight / 2;
@@ -159,6 +172,7 @@ export function TrackMap({
     <div className="trackMap">
       <div className="trackMap__scroll" ref={scrollRef} tabIndex={0} role="group" aria-label="Map. Scroll to move around it.">
         <svg
+          ref={boardRef}
           className="trackMap__board"
           width={`${BOARD_REM / scale}rem`}
           viewBox={`0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`}
