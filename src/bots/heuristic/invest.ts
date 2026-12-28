@@ -41,6 +41,8 @@ export interface Investment {
   value: number;
   /** Turns to earn back the cost. */
   payback: number;
+  /** Worth making however long it takes to pay back: trading in the John Bull, which holds back everything else. */
+  anyPayback?: boolean;
   label: string;
 }
 
@@ -53,6 +55,11 @@ export function historicalRate(world: BotWorld, p: Params): number {
 /** A typical game (tournament averages), before the bots have a record to go by. */
 export const TYPICAL_GAME_ROUNDS = 30;
 export const TYPICAL_DELIVERIES_PER_ROUND = 0.55;
+/**
+ * Segments of engine runs a typical delivery takes: the way to the pickup, then to the destination,
+ * counting the reach a run leaves unused. A John Bull alone delivers about every 7 rounds.
+ */
+export const SEGMENTS_PER_DELIVERY = 7;
 /** Most deliveries a round the estimate allows; the best tenth of seats deliver 0.7 or more. */
 const MAX_DELIVERIES_PER_ROUND = 0.8;
 /** Rounds of the typical game blended into a record, so an early record doesn't swing estimates. */
@@ -69,14 +76,24 @@ export function roundsLeft(world: BotWorld): number {
 }
 
 /**
+ * Deliveries a round to expect of the bot's engines before it has a record: a typical game's pace,
+ * or less while its engines are too slow for that. A typical game's average comes mostly from
+ * rounds with two fast engines, so a bot with only a John Bull is nowhere near it.
+ */
+export function expectedPace(world: BotWorld): number {
+  const reach = engineTypes(world).reduce((sum, type) => sum + (type ? reachOf(world, type) : 0), 0);
+  return Math.min(TYPICAL_DELIVERIES_PER_ROUND, reach / SEGMENTS_PER_DELIVERY);
+}
+
+/**
  * The bot's income per turn and deliveries per turn. A plan near completion has a high rate, so
  * income is estimated over a whole pickup-and-delivery cycle, and capped by the bot's record so far.
- * Deliveries per turn are the bot's record blended toward a typical game's: one plan's cycle
- * undercounts deliveries made by two engines or picked up on the way.
+ * Deliveries per turn are the bot's record blended toward the pace its engines allow
+ * (expectedPace): one plan's cycle undercounts deliveries made by two engines or picked up on the way.
  */
 export function incomeEstimate(world: BotWorld, p: Params, best: DeliveryPlan | null): { perTurn: number; deliveriesPerTurn: number } {
   const delivered = fulfilledContracts(world).length;
-  const record = (delivered + TYPICAL_DELIVERIES_PER_ROUND * PRIOR_ROUNDS) / (Math.max(0, world.turn) + PRIOR_ROUNDS);
+  const record = (delivered + expectedPace(world) * PRIOR_ROUNDS) / (Math.max(0, world.turn) + PRIOR_ROUNDS);
   const deliveriesPerTurn = Math.min(MAX_DELIVERIES_PER_ROUND, Math.max(0.1, record));
   if (!best) return { perTurn: 1000, deliveriesPerTurn };
   const cycle = best.turns + 2;
@@ -109,6 +126,9 @@ function engineValue(world: BotWorld, p: Params, w: BotWorld['bot']['weights'], 
     const oldReach = reachOf(world, purchase.tradeIn);
     // Most of a delivery cycle is moving; a longer reach shortens that share.
     value = perTurn * p.horizon * 0.8 * (1 - oldReach / newReach);
+    // Income with a John Bull is low because it's a John Bull, so value its replacement by the
+    // income the faster engine brings, not by the income it's there to fix.
+    if (purchase.tradeIn === 'john-bull') value *= newReach / oldReach;
   } else {
     // A second engine moves in the same Run Trains action as the first, so it nearly doubles
     // capacity; building and buying for both engines share the turn's other action. One slower
@@ -211,9 +231,9 @@ export function investments(world: BotWorld, p: Params, best: DeliveryPlan | nul
   const used = new Set(world.turnState.actions);
   const list: Investment[] = [];
   // `turns`: how many turns `value` is earned over, for its payback.
-  const add = (action: Action, cost: number, value: number, label: string, turns = p.horizon) => {
+  const add = (action: Action, cost: number, value: number, label: string, turns = p.horizon, anyPayback = false) => {
     const payback = value > 0 ? cost / (value / turns) : Infinity;
-    list.push({ action, cost, value, payback, label });
+    list.push({ action, cost, value, payback, label, ...(anyPayback ? { anyPayback } : {}) });
   };
 
   const like = (kind: Affinity) => affinity(world.bot.strategy, kind);
@@ -223,7 +243,8 @@ export function investments(world: BotWorld, p: Params, best: DeliveryPlan | nul
       const action: Action = purchase.tradeIn
         ? { type: 'buyEngine', engine: purchase.engine, slot }
         : { type: 'buyEngine', engine: purchase.engine, slot, city: placementCity(world, spare ?? best) };
-      add(action, purchase.cost, engineValue(world, p, w, purchase, income.perTurn) * like('engines'), `engine ${purchase.engine}`);
+      const value = engineValue(world, p, w, purchase, income.perTurn) * like('engines');
+      add(action, purchase.cost, value, `engine ${purchase.engine}`, p.horizon, purchase.tradeIn === 'john-bull');
     }
   }
   if (!used.has('buyUpgrade')) {
@@ -261,10 +282,10 @@ const UPGRADE_AFFINITY: Record<UpgradePurchase['upgrade'], Affinity> = {
 /** Cash beyond this sits idle; the more of it, the longer a payback the bot accepts. */
 export const IDLE_CASH = 20000;
 
-/** Worthwhile purchases: value beats cost and pays back within the bot's patience. Best first. */
+/** Worthwhile purchases: value beats cost and pays back within the bot's patience (unless `anyPayback`). Best first. */
 export function worthwhile(list: Investment[], p: Params, cash = 0): Investment[] {
   const patience = p.maxPayback * (1 + Math.max(0, cash - IDLE_CASH) / IDLE_CASH);
   return list
-    .filter((i) => i.value > i.cost && i.payback <= patience)
+    .filter((i) => i.value > i.cost && (i.anyPayback || i.payback <= patience))
     .sort((a, b) => b.value - b.cost - (a.value - a.cost));
 }
