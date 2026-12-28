@@ -10,7 +10,7 @@ The game has five starting pairs (Philadelphia–Washington was removed in Decem
 |---|---|---|---|
 | Montreal – Quebec City | $13,000 | $14,000 | $15,000 |
 | Boston – Portland ME | $7,000 | $8,000 | $9,000 |
-| New York – Philadelphia | $11,000 | $13,000 | $13,000 |
+| New York – Philadelphia | $11,000 | $13,000 | $14,000 |
 | Norfolk – Raleigh | $8,000 | $9,000 | $9,000 |
 | Charleston – Savannah | $13,000 | $14,000 | $14,000 |
 
