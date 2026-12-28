@@ -78,33 +78,31 @@
   overflow: auto;
   scrollbar-width: thin;
   overscroll-behavior: contain;
+  /* Fingers scroll it, but pinching zooms the map (TrackMap), not the page */
+  touch-action: pan-x pan-y;
   border-radius: var(--radius-sm);
   background-color: var(--map-paper);
 }
 
-/* 6 board pixels to one on screen, or 11 zoomed out (FAR_SCALE in TrackMap) */
+/* TrackMap sets the width, for the zoom. Touches go to the scroll area, since a label can be
+   redrawn away under a finger that's pinching. */
 .trackMap__board {
   display: block;
-  width: 69.375rem;
   height: auto;
+  pointer-events: none;
 }
 
-.trackMap__board--far {
-  width: 37.8125rem;
-}
-
-/* Stays put over the map while it scrolls, clear of a mouse user's scrollbars */
+/* Stays put over the map while it scrolls */
 .trackMap__zoom {
   position: absolute;
-  right: var(--spacing-lg);
-  bottom: var(--spacing-lg);
+  right: var(--spacing-sm);
+  bottom: var(--spacing-sm);
 }
 
-.trackMap__tag {
-  fill: var(--map-label);
-}
-
-.trackMap__tagText {
-  fill: var(--map-paper);
-  font-family: inherit;
+/* Clear of a mouse user's scrollbars */
+@media (hover: hover) and (pointer: fine) {
+  .trackMap__zoom {
+    right: var(--spacing-md);
+    bottom: var(--spacing-md);
+  }
 }

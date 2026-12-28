@@ -173,6 +173,56 @@ describe('choosing a route', () => {
   });
 });
 
+describe('the map', () => {
+  const board = () => document.querySelector('.trackMap__board')!;
+  const width = () => parseFloat(board().getAttribute('width')!);
+  const map = () => screen.getByRole('group', { name: /^Map/ });
+  const fingers = (gap: number) => [
+    { identifier: 1, clientX: 100 - gap / 2, clientY: 50 },
+    { identifier: 2, clientX: 100 + gap / 2, clientY: 50 },
+  ];
+  const openMap = () => {
+    openTrack({ contracts: [{ id: 'a', commodity: 'coal', destinationKey: 'Cleveland', type: 'private', playerID: '0', fulfilled: false }] });
+    click(/^Cleveland/);
+  };
+
+  test('has no contract tags, and a button that zooms out and back in', () => {
+    openMap();
+    expect(map()).not.toHaveTextContent('Deliver');
+    const near = width();
+    click('Zoom out');
+    expect(width()).toBeLessThan(near);
+    click('Zoom in');
+    expect(width()).toBe(near);
+  });
+
+  test('pinching zooms the map instead of the page, within limits', () => {
+    openMap();
+    const near = width();
+    // fireEvent returns false when the browser's own handling was prevented.
+    expect(fireEvent.touchStart(map(), { touches: fingers(100) })).toBe(false);
+    expect(fireEvent.touchMove(map(), { touches: fingers(150) })).toBe(false);
+    expect(width()).toBeCloseTo(near * 1.5);
+    fireEvent.touchMove(map(), { touches: fingers(1000) });
+    expect(width()).toBeCloseTo(near * 2);
+    fireEvent.touchMove(map(), { touches: fingers(10) });
+    expect(button('Zoom in')).toBeInTheDocument();
+    fireEvent.touchEnd(map(), { touches: [] });
+    // The next step keeps the zoom.
+    const far = width();
+    click('Add to plan');
+    expect(width()).toBe(far);
+  });
+
+  test('one finger is left to the browser, to scroll', () => {
+    openMap();
+    const near = width();
+    expect(fireEvent.touchStart(map(), { touches: fingers(100).slice(0, 1) })).toBe(true);
+    expect(fireEvent.touchMove(map(), { touches: fingers(150).slice(0, 1) })).toBe(true);
+    expect(width()).toBe(near);
+  });
+});
+
 describe('the plan', () => {
   test('totals the segments with why each costs what it does, and buys them', () => {
     openTrack({ me: { hubCity: 'Philadelphia' }, other: { track: [PITTSBURGH] } });
