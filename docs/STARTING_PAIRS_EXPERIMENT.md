@@ -14,18 +14,18 @@ The game has five starting pairs (Philadelphia–Washington was removed in Decem
 | Norfolk – Raleigh | $8,000 | $9,000 | $9,000 |
 | Charleston – Savannah | $13,000 | $14,000 | $14,000 |
 
-**Retuned (2026-12-28) for the starting contract floor.** Starting contracts now pay at least their cheapest track cost, which helps Norfolk–Raleigh most: 7 of its 12 possible contracts, about 78% of its draws, used to lose money. With the old cash the pairs were 14, 7 and 14 points apart at 3, 4 and 5 players (`track-floor-*`, seed 3), so starting cash changed, in two steps, to the amounts above. Win rates with those amounts, Builder, 960 games per run (`retuned-3p`, `retuned-4p`, `retuned2-*`); an average of two seeds has about ±3 points of noise at 3 players, ±2 at 4 and 5:
+**Retuned (2026-12-28) for the starting contract floor.** Starting contracts now pay at least their cheapest track cost, which helps Norfolk–Raleigh most: 7 of its 12 possible contracts, about 78% of its draws, used to lose money. With the old cash the pairs were 14, 7 and 14 points apart at 3, 4 and 5 players (`track-floor-*`, seed 3), so starting cash changed, in three steps, to the amounts above. Win rates with those amounts, Builder, 960 games per run (3 and 4 players: `retuned-*`, then `retuned2-*`; 5 players: `retuned3-*`); an average of two seeds has about ±3 points of noise at 3 players, ±2 at 4 and 5:
 
 | Pair | 3 players, seeds 3 / 11 | average | 4 players, seeds 3 / 11 | average | 5 players, seeds 3 / 11 | average |
 |---|---|---|---|---|---|---|
-| Boston–Portland ME | 30.8% / 36.0% | 33.4% | 23.9% / 23.8% | 23.9% | 22.2% / 21.8% | 22.0% |
-| Montreal–Quebec City | 32.5% / 28.4% | 30.5% | 24.0% / 27.5% | 25.8% | 18.9% / 17.5% | 18.2% |
-| Norfolk–Raleigh | 32.8% / 31.8% | 32.3% | 26.2% / 24.3% | 25.3% | 19.6% / 21.5% | 20.6% |
-| Charleston–Savannah | 38.1% / 34.5% | 36.3% | 26.8% / 25.5% | 26.2% | 22.4% / 22.0% | 22.2% |
-| New York–Philadelphia | 32.5% / 35.9% | 34.2% | 24.1% / 23.8% | 24.0% | 16.8% / 17.2% | **17.0%** |
-| Best minus worst | | 6 points | | 2 points | | 5 points |
+| Boston–Portland ME | 30.8% / 36.0% | 33.4% | 23.9% / 23.8% | 23.9% | 22.5% / 19.3% | 20.9% |
+| Montreal–Quebec City | 32.5% / 28.4% | 30.5% | 24.0% / 27.5% | 25.8% | 18.9% / 16.5% | 17.7% |
+| Norfolk–Raleigh | 32.8% / 31.8% | 32.3% | 26.2% / 24.3% | 25.3% | 18.6% / 22.2% | 20.4% |
+| Charleston–Savannah | 38.1% / 34.5% | 36.3% | 26.8% / 25.5% | 26.2% | 20.2% / 22.3% | 21.3% |
+| New York–Philadelphia | 32.5% / 35.9% | 34.2% | 24.1% / 23.8% | 24.0% | 19.7% / 19.7% | 19.7% |
+| Best minus worst | | 6 points | | 2 points | | 4 points |
 
-4 players is balanced. At 3 players the seeds disagree about which pairs are off, so there's no clear case for another change; Charleston–Savannah (high) and Montreal–Quebec City (low) are the ones to watch. At 5 players New York–Philadelphia is handicapped on both seeds. $1,000 more for it is the obvious next step: it should also bring down its neighbor Boston–Portland ME (see What we've learned).
+4 players is balanced. At 3 players the seeds disagree about which pairs are off, so there's no clear case for another change; Charleston–Savannah (high) and Montreal–Quebec City (low) are the ones to watch. At 5 players, $1,000 more lifted New York–Philadelphia from 17.0% to 19.7% averaged (`retuned2-5p-*` to `retuned3-5p-*`). Montreal–Quebec City is a little low there: at $15,000 it averaged 18.2%, then 17.7%, on the same two seeds, with margins of only −0.1 to −0.3.
 
 The bots (stall fixes, end-of-game push, first engine) and parallel track costs also changed after the older runs below, so the difference from those isn't the floor's effect alone.
 
@@ -46,13 +46,9 @@ Turn position shows nothing consistent at any player count (a 5-player fourth-se
 
 ### Open items
 
-Items 1–4 are from before the starting contract floor; retuning replaces them.
-
-1. **5 players is at the noise floor of these runs.** At $13,000 New York–Philadelphia is fair (19.8%, 19.3%), but Boston–Portland ME fell to about 17.8% averaged (16.7% and handicapped on seed 11), and Charleston–Savannah and Norfolk–Raleigh are a little high (about 22.2% each). With New York–Philadelphia at $12,000 the worst pair was also about 2.2 points off fair averaged, so the two settings are about equally good: an average of two seeds still has about ±1.8 points of noise, and each $1,000 for New York–Philadelphia moves Boston–Portland ME the other way. A last small step would be Boston–Portland ME $8,000 → $9,000 and Charleston–Savannah $15,000 → $14,000; past that, settle it with human playtests or many more seeds.
-2. **3 and 4 players look balanced.** Every pair is within about 2.5 points of fair on every run; Boston–Portland ME at 3 players averages 32.7% over the two seeds.
-3. **Montreal–Quebec City at 3 players** leans ahead on margin on both seeds (+0.7, +0.6) while its win rate is fair (34.9%, 32.8%). If it keeps showing, trim its $14,000 to about $13,000.
-4. **Norfolk–Raleigh** leans behind on margin at 4 players while its win rate is fair; watch it.
-5. **Human playtests** are the real check: the turn log ([TURN_LOG.md](TURN_LOG.md)) records each player's cities.
+1. **Montreal–Quebec City at 5 players** leans low (about 18%). If playtests agree, try $16,000.
+2. **3 players:** watch Charleston–Savannah (36.3% averaged) and Montreal–Quebec City (30.5%). The two seeds disagree about both.
+3. **Human playtests** are the real check: the turn log ([TURN_LOG.md](TURN_LOG.md)) records each player's cities.
 
 ## What we've learned
 
@@ -100,8 +96,9 @@ In `src/bots/tournament/results/`. Each run used the code of its time.
 
 | Reports | What |
 |---|---|
-| `retuned-3p`, `retuned-4p` (seed 3), `retuned2-*` (the seed is in the name) | Current starting cash, with starting contracts paying at least their track cost |
-| `retuned-5p` | One step earlier at 5 players: Boston–Portland ME $8,000, Norfolk–Raleigh $10,000, Charleston–Savannah $15,000 |
+| `retuned-3p`, `retuned-4p` (seed 3), `retuned2-3p-seed11`, `retuned2-4p-seed11`, `retuned3-5p-seed3`, `retuned3-5p-seed11` | Current starting cash, with starting contracts paying at least their track cost |
+| `retuned2-5p-seed3`, `retuned2-5p-seed11` | One step earlier at 5 players: New York–Philadelphia $13,000 |
+| `retuned-5p` | Two steps earlier at 5 players: New York–Philadelphia $13,000, Boston–Portland ME $8,000, Norfolk–Raleigh $10,000, Charleston–Savannah $15,000 |
 | `track-floor-3p`, `track-floor-4p`, `track-floor-5p` | The cash before that, with the same floor |
 | `current-3p`, `current-4p`, `current-5p` | The `track-floor` cash before the floor, no breadth and depth |
 | `seed11-3p`, `seed11-5p` | The `track-floor` cash before the floor, at 3 and 5 players on seed 11, the second seed for `current-3p` and `current-5p` |
