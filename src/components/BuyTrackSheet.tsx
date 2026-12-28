@@ -21,7 +21,7 @@ import { formatCommodity } from "../rules/playerBoard";
 import { HUB_DISCOUNT, MAX_TRACKS_PER_ROUTE } from "../rules/rulesData";
 import { formatMoney } from "../utils/money";
 import { BeforeAfter, ListRow, Price, RadioOption, Sheet, ShortOfCash } from "./Sheet";
-import { TrackMap } from "./TrackMap";
+import { NEAR_SCALE, TrackMap } from "./TrackMap";
 
 /** Routes listed before "Show all": with an Employment Office a city can have a dozen. */
 const ROUTES_SHOWN = 5;
@@ -84,7 +84,7 @@ export function BuyTrackSheet({
 }: BuyTrackSheetProps): React.ReactElement {
   const planned = React.useMemo(() => keysOf(plan.segments), [plan.segments]);
   const [step, setStep] = React.useState<Step>({ name: planned.length > 0 ? "plan" : "destination" });
-  const [zoomedOut, setZoomedOut] = React.useState(false);
+  const [mapScale, setMapScale] = React.useState(NEAR_SCALE);
   const contracts = G.contracts.filter((c) => c.playerID === playerID && !c.fulfilled);
   const cashAfter = (keys: readonly string[]) =>
     player.cash - keys.reduce((sum, key) => sum + priceSegment(state, key).cost, 0);
@@ -103,9 +103,8 @@ export function BuyTrackSheet({
       playerID={playerID}
       planned={[...kept.filter((key) => !isClosed(state, key)), ...extra]}
       focus={extra.length > 0 ? extra : kept}
-      contracts={contracts}
-      zoomedOut={zoomedOut}
-      onToggleZoom={() => setZoomedOut((out: boolean) => !out)}
+      scale={mapScale}
+      onScale={setMapScale}
     />
   );
 

@@ -7,6 +7,7 @@ import { PrivateContractOfferSheet } from './components/PrivateContractOfferShee
 import { EditPlaytestDialog } from './components/EditPlaytestDialog';
 import { LoansSheet } from './components/LoansSheet';
 import { ActionsSheet } from './components/ActionsSheet';
+import type { EngineSlot } from './rules/playerBoard';
 import { DeliveryReceipt } from './components/DeliveryReceipt';
 import { ClaimSheet } from './components/ClaimSheet';
 import { DiscardSheet } from './components/DiscardSheet';
@@ -53,6 +54,8 @@ export function WoodAndSteelState({
   // Asks before a third action in a turn. Loans opens over the offers, so count those already.
   const moves = useConfirmedMoves(directMoves, replacePrivateContract ? 'redrawPrivateContract' : undefined);
   const [openSheet, setOpenSheet] = React.useState<'actions' | 'buyEngine' | 'planTrack' | 'discard' | null>(null);
+  /** The engine whose name opened Buy engine. */
+  const [engineSlot, setEngineSlot] = React.useState<EngineSlot>(0);
   // Loans opens from the money strip over whatever sheet is open,
   // so it has its own state and the sheet underneath keeps its place.
   const [isLoansOpen, setIsLoansOpen] = React.useState(false);
@@ -305,6 +308,7 @@ export function WoodAndSteelState({
             myProps && playerID && (
             <ActionsSheet
               initialView={openSheet === 'buyEngine' ? 'engine' : openSheet === 'planTrack' ? 'track' : 'menu'}
+              engineSlot={engineSlot}
               canAct={isMyTurn}
               G={G}
               playerID={playerID}
@@ -365,7 +369,10 @@ export function WoodAndSteelState({
             onToggleFulfilled={handleToggleFulfilled}
             onClaimContract={handleClaimContract}
             onSetCargo={moves.setCargo}
-            onOpenBuyEngine={() => setOpenSheet('buyEngine')}
+            onOpenBuyEngine={(slot) => {
+              setEngineSlot(slot);
+              setOpenSheet('buyEngine');
+            }}
           />
         </div>
       </form>
