@@ -12,11 +12,12 @@ const TAKEN: TurnAction[] = [
     kind: 'runTrains',
     used: 0,
     lines: [
-      { label: 'Delivered coal to Boston', amount: 9000 },
-      { label: 'Debt service', amount: -2000 },
+      { kind: 'delivery', commodity: 'coal', destinationKey: 'Boston', amount: 9000 },
+      { kind: 'debtService', amount: -2000 },
+      { kind: 'newContract', commodity: 'steel', destinationKey: 'Tampa' },
     ],
   },
-  { kind: 'claimMarketContract', detail: 'Wine to Denver' },
+  { kind: 'claimMarketContract', contract: { commodity: 'wine', destinationKey: 'Denver' } },
   { kind: 'goFirstNextRound' },
   { kind: 'buyEngine', detail: 'Mogul', amount: -10000 },
 ];
@@ -29,11 +30,18 @@ describe('TurnActionsList', () => {
     const { container } = render(<TurnActionsList actions={TAKEN} />);
     const items = [...container.querySelectorAll('.turnActions__item')];
     expect(items.map((i) => bullets(i))).toEqual([['taken'], [], ['taken'], ['extra']]);
-    expect(items[0]).toHaveTextContent(/^Run trainsDelivered coal to Boston\+\$9KDebt service/);
-    expect(within(items[0] as HTMLElement).getAllByRole('listitem')).toHaveLength(2);
-    expect(items[1]).toHaveTextContent('Claim market contract: Wine to Denver');
+    const lines = within(items[0] as HTMLElement).getAllByRole('listitem');
+    expect(lines.map((l) => l.textContent!.trim())).toEqual(['Deliver  Coal to Boston+$9K', 'Debt service-$2K', 'Draw  Steel to Tampa']);
+    expect(lines.map((l) => l.querySelectorAll('.commodityIcon').length)).toEqual([1, 0, 1]);
+    expect(items[1]).toHaveTextContent(/^Claim Wine to Denver$/);
+    expect(items[1].querySelectorAll('.commodityIcon')).toHaveLength(1);
     expect(items[2]).toHaveTextContent(/^Go first next round$/);
     expect(items[3]).toHaveTextContent('Buy engine: Mogul');
+  });
+
+  test('says which contract was drawn for a discarded one', () => {
+    render(<TurnActionsList actions={[{ kind: 'redrawPrivateContract', contract: { commodity: 'coal', destinationKey: 'Boston' } }]} />);
+    expect(screen.getByRole('listitem')).toHaveTextContent(/^Discard and draw Coal to Boston$/);
   });
 
   test('says so when nothing has been done', () => {

@@ -612,7 +612,7 @@ describe('counting the turn\'s actions', () => {
       { kind: 'buildTrack', used: 0, amount: -5000 },
       { kind: 'borrow', used: 15000, amount: 15000 },
       { kind: 'buyEngine', detail: expect.stringMatching(/, trading in .*John Bull/), amount: expect.any(Number) },
-      { kind: 'redrawPrivateContract', detail: 'Coal to Boston' },
+      { kind: 'redrawPrivateContract', contract: { commodity: 'coal', destinationKey: 'Boston' } },
     ]);
   });
 
@@ -628,11 +628,11 @@ describe('counting the turn\'s actions', () => {
     toggleContractFulfilled('k2');
     expect(taken()).toEqual(['runTrains', 'borrow']);
     const lines = actions()![0].lines!;
-    expect(lines.filter((l) => l.label.startsWith('Delivered'))).toHaveLength(2);
-    expect(lines.map((l) => l.label)).toContain('New contract: Wine to Boston');
+    expect(lines.filter((l) => l.kind === 'delivery')).toHaveLength(2);
+    expect(lines).toContainEqual({ kind: 'newContract', commodity: 'wine', destinationKey: 'Boston' });
     // Every dollar in the money log is in the list too.
     const sum = (amounts: (number | undefined)[]) => amounts.reduce<number>((total, a) => total + (a ?? 0), 0);
-    expect(sum(lines.map((l) => l.amount)) + 5000).toBe(
+    expect(sum(lines.map((l) => ('amount' in l ? l.amount : 0))) + 5000).toBe(
       sum(useGameStore.getState().G.turnLedger!.entries.map((e) => e.amount))
     );
   });
