@@ -25,6 +25,9 @@ const HALFWAY_SCALE = Math.sqrt(NEAR_SCALE * FAR_SCALE);
 /** How fast Ctrl + wheel zooms, which is also how browsers report a trackpad pinch. */
 const WHEEL_SENSITIVITY = 0.005;
 
+/** How long the map takes to pan from one route to the next. */
+const PAN_MS = 300;
+
 const clampScale = (scale: number): number => Math.min(FAR_SCALE, Math.max(CLOSEST_SCALE, scale));
 
 export interface TrackMapProps {
@@ -116,6 +119,66 @@ function usePinchZoom(
 }
 
 /**
+ * Moves the map to a scroll position. `pan` glides there, easing out, unless it's more than one map
+ * view away or the device asks for reduced motion; `jump` goes straight there. Either replaces a
+ * pan already under way, and so does anything the player does on the map itself.
+ */
+function usePan(boxRef: React.RefObject<HTMLElement>): {
+  pan: (left: number, top: number) => void;
+  jump: (left: number, top: number) => void;
+} {
+  const frame = React.useRef(0);
+
+  React.useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const stop = () => cancelAnimationFrame(frame.current);
+    const events = ["pointerdown", "touchstart", "wheel", "keydown"] as const;
+    for (const type of events) box.addEventListener(type, stop, { passive: true });
+    return () => {
+      stop();
+      for (const type of events) box.removeEventListener(type, stop);
+    };
+  }, [boxRef]);
+
+  return React.useMemo(() => {
+    const jump = (left: number, top: number) => {
+      cancelAnimationFrame(frame.current);
+      const box = boxRef.current;
+      if (!box) return;
+      box.scrollLeft = left;
+      box.scrollTop = top;
+    };
+    const pan = (toLeft: number, toTop: number) => {
+      const box = boxRef.current;
+      if (!box) return;
+      // As far as the map really scrolls, or a route near the board's edge would stop short of easing
+      const left = Math.max(0, Math.min(toLeft, box.scrollWidth - box.clientWidth));
+      const top = Math.max(0, Math.min(toTop, box.scrollHeight - box.clientHeight));
+      const from = { left: box.scrollLeft, top: box.scrollTop };
+      const tooFar = Math.abs(left - from.left) > box.clientWidth || Math.abs(top - from.top) > box.clientHeight;
+      if (tooFar || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+        jump(left, top);
+        return;
+      }
+      cancelAnimationFrame(frame.current);
+      // Timed from the first frame, which shows the new route before the map moves
+      let start: number | undefined;
+      const step = (now: number) => {
+        start ??= now;
+        const progress = Math.min(1, (now - start) / PAN_MS);
+        const eased = 1 - (1 - progress) ** 3;
+        box.scrollLeft = from.left + (left - from.left) * eased;
+        box.scrollTop = from.top + (top - from.top) * eased;
+        if (progress < 1) frame.current = requestAnimationFrame(step);
+      };
+      frame.current = requestAnimationFrame(step);
+    };
+    return { pan, jump };
+  }, [boxRef]);
+}
+
+/**
  * The board with everyone's track, scrolled to a route or plan. The sheet's text says everything
  * it shows, so the drawing itself is hidden from screen readers.
  */
@@ -151,8 +214,14 @@ export function TrackMap({
     pinching.current = false;
   });
 
+  const { pan, jump } = usePan(scrollRef);
+  /** The scale last drawn: none before the map opens. */
+  const drawnScale = React.useRef<number | null>(null);
   const focusKey = focus.join("|");
   React.useLayoutEffect(() => {
+    // Only a change of route pans: opening the map and zooming it go straight there
+    const move = drawnScale.current === scale ? pan : jump;
+    drawnScale.current = scale;
     if (pinching.current) return;
     const box = scrollRef.current;
     const board = boardRef.current;
@@ -164,9 +233,8 @@ export function TrackMap({
     if (!box || !board || points.length === 0) return;
     const perPixel = BOARD_WIDTH / board.getBoundingClientRect().width;
     const middle = (values: number[]) => (Math.min(...values) + Math.max(...values)) / 2 / perPixel;
-    box.scrollLeft = middle(points.map((p) => p.x)) - box.clientWidth / 2;
-    box.scrollTop = middle(points.map((p) => p.y)) - box.clientHeight / 2;
-  }, [focusKey, scale]);
+    move(middle(points.map((p) => p.x)) - box.clientWidth / 2, middle(points.map((p) => p.y)) - box.clientHeight / 2);
+  }, [focusKey, scale, pan, jump]);
 
   return (
     <div className="trackMap">

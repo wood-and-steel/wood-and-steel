@@ -97,7 +97,7 @@ Segments the player owns are hidden from the plan rather than deleted. So a plan
 - It opens on step 3 when there's a plan, otherwise step 1.
 - The Buy track row in Actions shows the plan's size and price.
 - Off turn, a **Plan track** button beside "[Name]'s turn" opens the same sheet with Buy disabled. `Board.tsx` closes turn sheets when the turn changes; this one stays open, as Buy engine does, so a plan in progress isn't interrupted when the player's turn starts.
-- `TrackMap.tsx` (new) is the map preview: scrollable, with a button for two zoom levels, and pinching for anything between or a little closer. It draws through `src/map/`, where `MapTrack.tsx` (new) draws player and planned track.
+- `TrackMap.tsx` (new) is the map preview: scrollable, with a button for two zoom levels, and pinching for anything between or a little closer. Choosing another route pans to it, or jumps if it's more than a map view away. It draws through `src/map/`, where `MapTrack.tsx` (new) draws player and planned track.
 
 ## Stages
 
