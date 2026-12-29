@@ -202,11 +202,8 @@ export function ActionsSheet({
         </ListRow>
       </div>
       <div className="sheet__box">
-        <h3 className="sheet__subhead">Actions this turn</h3>
         <TurnActionsList actions={G.turnActions ?? []} />
-        <p className="sheet__note">
-          Undo reverses everything this turn. Running trains without making a delivery is not shown here.
-        </p>
+        <p className="sheet__note">Running trains does not show here if nothing was delivered.</p>
       </div>
     </Sheet>
   );

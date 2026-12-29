@@ -53,28 +53,31 @@ function lineText(line: TurnActionLine): React.ReactNode {
 }
 
 /**
- * What the player has done this turn, in order, each with its cash change. Counted actions have a
+ * What the player has done this turn, under its heading, in order, each with its cash change. Counted actions have a
  * bullet, colored as in the Actions button; Free Actions and what happened within an action don't.
  */
 export function TurnActionsList({ actions }: { actions: readonly TurnAction[] }): React.ReactElement {
-  if (actions.length === 0) return <p className="sheet__note">No actions yet.</p>;
+  if (actions.length === 0) return <h3 className="sheet__subhead sheet__subhead--empty">No actions yet</h3>;
   return (
-    <ul className="turnActions">
-      {actions.map((action, index) => (
-        <li key={index} className="turnActions__item">
-          {isCounted(action) && <ActionBullet index={actions.slice(0, index).filter(isCounted).length} />}
-          <Line amount={action.amount}>{actionText(action)}</Line>
-          {action.lines && action.lines.length > 0 && (
-            <ul className="turnActions turnActions--nested">
-              {action.lines.map((line, lineIndex) => (
-                <li key={lineIndex}>
-                  <Line amount={"amount" in line ? line.amount : undefined}>{lineText(line)}</Line>
-                </li>
-              ))}
-            </ul>
-          )}
-        </li>
-      ))}
-    </ul>
+    <>
+      <h3 className="sheet__subhead">Actions this turn</h3>
+      <ul className="turnActions">
+        {actions.map((action, index) => (
+          <li key={index} className="turnActions__item">
+            {isCounted(action) && <ActionBullet index={actions.slice(0, index).filter(isCounted).length} />}
+            <Line amount={action.amount}>{actionText(action)}</Line>
+            {action.lines && action.lines.length > 0 && (
+              <ul className="turnActions turnActions--nested">
+                {action.lines.map((line, lineIndex) => (
+                  <li key={lineIndex}>
+                    <Line amount={"amount" in line ? line.amount : undefined}>{lineText(line)}</Line>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

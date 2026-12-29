@@ -46,7 +46,8 @@ describe('TurnActionsList', () => {
 
   test('says so when nothing has been done', () => {
     render(<TurnActionsList actions={[]} />);
-    expect(screen.getByText('No actions yet.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'No actions yet' })).toBeInTheDocument();
+    expect(screen.queryByText('Actions this turn')).toBeNull();
   });
 });
 

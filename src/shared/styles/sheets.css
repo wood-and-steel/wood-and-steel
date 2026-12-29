@@ -81,6 +81,10 @@
   color: var(--color-text-subtle);
 }
 
+.sheet__subhead--empty {
+  font-style: italic;
+}
+
 .sheet__note {
   margin: 0;
   font-size: var(--font-size-body);
