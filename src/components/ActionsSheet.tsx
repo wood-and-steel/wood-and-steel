@@ -203,7 +203,9 @@ export function ActionsSheet({
       </div>
       <div className="sheet__box">
         <TurnActionsList actions={G.turnActions ?? []} />
-        <p className="sheet__note">Running trains does not show here if nothing was delivered.</p>
+        {!G.turnActions?.some((action) => action.kind === "runTrains") && (
+          <p className="sheet__note sheet__note--aside">Running trains does not show here if nothing was delivered.</p>
+        )}
       </div>
     </Sheet>
   );

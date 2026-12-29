@@ -91,6 +91,10 @@
   color: var(--color-text-subtle);
 }
 
+.sheet__note--aside {
+  font-style: italic;
+}
+
 .sheet__message {
   margin: 0;
   font-size: var(--font-size-body);

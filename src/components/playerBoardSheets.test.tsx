@@ -210,6 +210,25 @@ describe('ActionsSheet', () => {
   // Started before the app recorded track, so Build track takes a typed amount.
   const G = { contracts: [], players: [['0', player({ track: undefined })]], independentRailroads: {} } as never;
 
+  test.each([
+    [undefined, true],
+    [[{ kind: 'borrow', amount: 5000 }], true],
+    [[{ kind: 'borrow', amount: 5000 }, { kind: 'runTrains', lines: [] }], false],
+  ])('notes that runs without a delivery are missing, unless Run trains is listed %#', (turnActions, shown) => {
+    render(
+      <ActionsSheet
+        trackPlan={noPlan}
+        G={{ ...(G as object), turnActions } as never}
+        playerID="0"
+        player={player()}
+        moves={{} as Moves}
+        onNewPrivateContract={() => {}}
+        onClose={() => {}}
+      />
+    );
+    expect(screen.queryAllByText('Running trains does not show here if nothing was delivered.')).toHaveLength(shown ? 1 : 0);
+  });
+
   test('Build track focuses the amount, takes thousands, and refuses more than the cash', () => {
     const payForTrack = vi.fn(() => true);
     render(
