@@ -139,6 +139,25 @@ describe('heuristic policy', () => {
     expect(decide(world).action.type).toBe('placeEngine');
   });
 
+  test('the starting engine goes where its contract’s commodity is, not where a plan to build to another supplier starts', () => {
+    // From a playtest game: the bot started in Savannah to build to Atlanta’s cotton, though Charleston has it.
+    const place = (activeCities: [string, string], commodity: string, destinationKey: string) => {
+      const world = makeWorld({
+        players: { '0': { activeCities } },
+        board: { track: { [[...activeCities].sort().join('-')]: ['0'] }, engines: { '0': [null, null] } },
+        contracts: [{ commodity, destinationKey, subtype: 'starting', startingCities: activeCities }],
+      });
+      return { world, action: decide(world).action };
+    };
+    const { world, action } = place(['Charleston', 'Savannah'], 'cotton', 'Cincinnati');
+    expect(planForContract(world, params(world), world.contracts[0])!).toMatchObject({ start: 'Savannah', pickup: 'Atlanta' });
+    expect(action).toMatchObject({ type: 'placeEngine', city: 'Charleston' });
+    const placed = applyAction(world, action);
+    expect(placed.ok && decide(placed.world).action).toMatchObject({ type: 'pickUp', commodity: 'cotton' });
+    // Both cities supply imports: the one nearer the destination.
+    expect(place(['New York', 'Philadelphia'], 'imports', 'Raleigh').action).toMatchObject({ type: 'placeEngine', city: 'Philadelphia' });
+  });
+
   test('picks up for free when sitting at a supplier of its planned commodity', () => {
     const world = makeWorld({ contracts: [{ id: 'k1', commodity: 'machinery', destinationKey: 'Philadelphia' }] });
     const decision = decide(world);
