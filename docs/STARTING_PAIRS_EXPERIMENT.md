@@ -14,7 +14,20 @@ The game has five starting pairs (Philadelphia–Washington was removed in Decem
 | Norfolk – Raleigh | $9,000 | $9,000 | $9,000 |
 | Charleston – Savannah | $13,000 | $13,000 | $13,000 |
 
-**Latest runs, with the newer bots.** The amounts above, Builder, 960 games per run (`newbots-*`), after main's bot changes (idle cash, one loan for several purchases, last round) and the rule against owning two of the same engine:
+**Latest runs.** The amounts above, with the current bots and rules, Builder, 960 games per run (`newbots2-*`):
+
+| Pair | 3 players, seeds 3 / 11 | average | 4 players, seeds 3 / 11 | average | 5 players, seed 3 |
+|---|---|---|---|---|---|
+| Boston–Portland ME | 34.9% / 33.2% | 34.0% | 23.8% / 23.2% | 23.5% | 18.7% |
+| Montreal–Quebec City | 32.8% / 33.7% | 33.3% | 25.3% / 24.7% | 25.0% | **17.1%** |
+| Norfolk–Raleigh | 33.4% / 36.0% | 34.7% | 27.6% / 26.0% | 26.8% | **22.8%** |
+| Charleston–Savannah | 33.2% / 33.8% | 33.5% | 24.7% / 27.0% | 25.9% | 21.8% |
+| New York–Philadelphia | 32.3% / 30.0% | 31.2% | 23.6% / 24.1% | 23.8% | 19.7% |
+| Best minus worst | | 4 points | | 3 points | 6 points |
+
+At 3 and 4 players every pair is within the noise of fair. At 5, Montreal–Quebec City is a little low and Norfolk–Raleigh a little high on win rate, on one seed, with margins of −0.4 and 0.0.
+
+**One step earlier, the first runs with the newer bots.** New York–Philadelphia had $11,000, $13,000 and $14,000, and Charleston–Savannah $13,000, $14,000 and $14,000. 960 games per run (`newbots-*`), after main's bot changes (idle cash, one loan for several purchases, last round) and the rule against owning two of the same engine:
 
 | Pair | 3 players, seeds 3 / 11 | average | 4 players, seeds 3 / 11 | average | 5 players, seed 3 |
 |---|---|---|---|---|---|
@@ -25,9 +38,9 @@ The game has five starting pairs (Philadelphia–Washington was removed in Decem
 | New York–Philadelphia | 29.3% / 28.0% | **28.7%** | 19.3% / 20.3% | **19.8%** | **16.8%** |
 | Best minus worst | | 7 points | | 9 points | 7 points |
 
-New York–Philadelphia is now weak at every player count, on every run. At 4 and 5 players Charleston–Savannah is strong, and Norfolk–Raleigh somewhat. At 4 players the cash is the same as in the runs below, so the bot and engine changes moved those rates, not cash.
+New York–Philadelphia was weak at every player count, on every run. At 4 and 5 players Charleston–Savannah was strong, and Norfolk–Raleigh somewhat. At 4 players the cash was the same as in the runs below, so the bot and engine changes moved those rates, not cash.
 
-**Retuned (2026-12-28) for the starting contract floor, with the older bots.** Starting contracts now pay at least their cheapest track cost, which helps Norfolk–Raleigh most: 7 of its 12 possible contracts, about 78% of its draws, used to lose money. With the old cash the pairs were 14, 7 and 14 points apart at 3, 4 and 5 players (`track-floor-*`, seed 3), so starting cash changed, in three steps, to the amounts above, except that Norfolk–Raleigh had $8,000 at 3 players (raised to $9,000 later, so it can pay for any of its starting contracts' track). Win rates with those amounts, Builder, 960 games per run (3 and 4 players: `retuned-*`, then `retuned2-*`; 5 players: `retuned3-*`); an average of two seeds has about ±3 points of noise at 3 players, ±2 at 4 and 5:
+**Retuned (2026-12-28) for the starting contract floor, with the older bots.** Starting contracts now pay at least their cheapest track cost, which helps Norfolk–Raleigh most: 7 of its 12 possible contracts, about 78% of its draws, used to lose money. With the old cash the pairs were 14, 7 and 14 points apart at 3, 4 and 5 players (`track-floor-*`, seed 3), so starting cash changed, in three steps, to the amounts in the runs just above, except that Norfolk–Raleigh had $8,000 at 3 players (raised to $9,000 later, so it can pay for any of its starting contracts' track). Win rates with those amounts, Builder, 960 games per run (3 and 4 players: `retuned-*`, then `retuned2-*`; 5 players: `retuned3-*`); an average of two seeds has about ±3 points of noise at 3 players, ±2 at 4 and 5:
 
 | Pair | 3 players, seeds 3 / 11 | average | 4 players, seeds 3 / 11 | average | 5 players, seeds 3 / 11 | average |
 |---|---|---|---|---|---|---|
@@ -59,10 +72,9 @@ Turn position shows nothing consistent at any player count (a 5-player fourth-se
 
 ### Open items
 
-1. **New York–Philadelphia** needs more at every player count: try $13,000, $15,000 and $15,000 at 3, 4 and 5 players.
-2. **Charleston–Savannah at 4 and 5 players** is strong: try $13,000 at both.
-3. **Norfolk–Raleigh at 4 players** is high (28.0%), but less than $9,000 wouldn't pay for its track to Cincinnati. See whether the changes above bring it down first.
-4. **Human playtests** are the real check: the turn log ([TURN_LOG.md](TURN_LOG.md)) records each player's cities.
+1. **5 players needs a second seed** (11) before any change. If it agrees, try Montreal–Quebec City at $16,000. Norfolk–Raleigh is also a little high, but less than $9,000 wouldn't pay for its track to Cincinnati.
+2. **3 and 4 players** look balanced; leave them until the bots or rules change.
+3. **Human playtests** are the real check: the turn log ([TURN_LOG.md](TURN_LOG.md)) records each player's cities.
 
 ## What we've learned
 
@@ -110,8 +122,9 @@ In `src/bots/tournament/results/`. Each run used the code of its time.
 
 | Reports | What |
 |---|---|
-| `newbots-*` (the seed is in the name) | Current starting cash, bots and rules |
-| `retuned-3p`, `retuned-4p` (seed 3), `retuned2-3p-seed11`, `retuned2-4p-seed11`, `retuned3-5p-seed3`, `retuned3-5p-seed11` | Current starting cash (Norfolk–Raleigh $8,000 at 3 players) with the older bots, with starting contracts paying at least their track cost |
+| `newbots2-*` (the seed is in the name) | Current starting cash, bots and rules |
+| `newbots-*` | One step earlier: New York–Philadelphia $11,000, $13,000 and $14,000, Charleston–Savannah $13,000, $14,000 and $14,000 |
+| `retuned-3p`, `retuned-4p` (seed 3), `retuned2-3p-seed11`, `retuned2-4p-seed11`, `retuned3-5p-seed3`, `retuned3-5p-seed11` | The `newbots` cash (Norfolk–Raleigh $8,000 at 3 players) with the older bots, with starting contracts paying at least their track cost |
 | `retuned2-5p-seed3`, `retuned2-5p-seed11` | One step earlier at 5 players: New York–Philadelphia $13,000 |
 | `retuned-5p` | Two steps earlier at 5 players: New York–Philadelphia $13,000, Boston–Portland ME $8,000, Norfolk–Raleigh $10,000, Charleston–Savannah $15,000 |
 | `track-floor-3p`, `track-floor-4p`, `track-floor-5p` | The cash before that, with the same floor |
