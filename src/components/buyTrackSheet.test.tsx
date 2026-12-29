@@ -5,7 +5,7 @@
  * saved plan across turns and reloads is in trackPlan.test.tsx.
  */
 import React from 'react';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { Contract } from '../Contract';
 import { useTrackPlan } from '../hooks/useTrackPlan';
@@ -251,6 +251,142 @@ describe('the map', () => {
     expect(fireEvent.touchStart(map(), { targetTouches: fingers(100).slice(0, 1) })).toBe(true);
     expect(fireEvent.touchMove(map(), { targetTouches: fingers(150).slice(0, 1) })).toBe(true);
     expect(width()).toBe(near);
+  });
+});
+
+describe('the map moving between routes', () => {
+  /** jsdom lays nothing out: a phone's map, 340 by 208, over a board 1110 wide. */
+  let lastId = 0;
+  let frames = new Map<number, FrameRequestCallback>();
+  const map = () => screen.getByRole('group', { name: /^Map/ });
+  const place = () => [map().scrollLeft, map().scrollTop];
+  const frameAt = (time: number) => {
+    const due = [...frames.values()];
+    frames.clear();
+    due.forEach((callback) => callback(time));
+  };
+  const choose = (name: RegExp) => fireEvent.click(screen.getByRole('radio', { name }));
+  const NEW_YORK = /From New York \$10K/;
+  const PHILADELPHIA = /From Philadelphia/;
+
+  beforeEach(() => {
+    lastId = 0;
+    frames = new Map();
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      frames.set(++lastId, callback);
+      return lastId;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(340);
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(208);
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(1110);
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(700);
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ width: 1110, height: 700 } as DOMRect);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  /** Opens the routes to Cleveland, and finds where the map goes for each of two. */
+  const openRoutes = () => {
+    openTrack();
+    click(/^Cleveland/);
+    expect(frames.size).toBe(0); // It opens in place
+    const settle = (name: RegExp) => {
+      choose(name);
+      frameAt(0);
+      frameAt(300);
+      return place();
+    };
+    const newYork = settle(NEW_YORK);
+    const philadelphia = settle(PHILADELPHIA);
+    expect(newYork).not.toEqual(philadelphia);
+    return { newYork, philadelphia };
+  };
+
+  test('shows the new route, then pans to it, easing out', () => {
+    const { newYork, philadelphia } = openRoutes();
+    choose(NEW_YORK);
+    frameAt(1000);
+    expect(place()).toEqual(philadelphia);
+    frameAt(1150);
+    const share = (map().scrollLeft - philadelphia[0]) / (newYork[0] - philadelphia[0]);
+    expect(share).toBeCloseTo(0.875);
+    frameAt(1300);
+    expect(place()).toEqual(newYork);
+    expect(frames.size).toBe(0);
+  });
+
+  test('another route chosen on the way redirects it from where it is', () => {
+    const { philadelphia } = openRoutes();
+    choose(NEW_YORK);
+    frameAt(1000);
+    frameAt(1100);
+    const partWay = place();
+    choose(PHILADELPHIA);
+    expect(frames.size).toBe(1);
+    frameAt(1116);
+    expect(place()).toEqual(partWay);
+    frameAt(1416);
+    expect(place()).toEqual(philadelphia);
+  });
+
+  test('jumps when the player had moved the map more than a view away', () => {
+    const { newYork } = openRoutes();
+    map().scrollLeft = newYork[0] - 341;
+    choose(NEW_YORK);
+    expect(place()).toEqual(newYork);
+    expect(frames.size).toBe(0);
+  });
+
+  test('jumps when the device asks for reduced motion', () => {
+    const { newYork } = openRoutes();
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    choose(NEW_YORK);
+    expect(place()).toEqual(newYork);
+    expect(frames.size).toBe(0);
+  });
+
+  test.each(['touchStart', 'pointerDown', 'wheel', 'keyDown'] as const)('%s on the map stops it', (type) => {
+    openRoutes();
+    choose(NEW_YORK);
+    frameAt(1000);
+    fireEvent[type](map(), type === 'touchStart' ? { targetTouches: [{ identifier: 1, clientX: 0, clientY: 0 }] } : {});
+    expect(frames.size).toBe(0);
+  });
+
+  test('jumps while a finger is on the map, so the two do not fight', () => {
+    const { newYork, philadelphia } = openRoutes();
+    const finger = { identifier: 1, clientX: 100, clientY: 50 };
+    fireEvent.touchStart(map(), { targetTouches: [finger] });
+    choose(NEW_YORK);
+    expect(place()).toEqual(newYork);
+    expect(frames.size).toBe(0);
+    fireEvent.touchEnd(map(), { targetTouches: [] });
+    choose(PHILADELPHIA);
+    expect(place()).toEqual(newYork);
+    expect(frames.size).toBe(1);
+    frameAt(1000);
+    frameAt(1300);
+    expect(place()).toEqual(philadelphia);
+  });
+
+  test('a pinch under way keeps the map when a route is chosen', () => {
+    openRoutes();
+    const fingers = (gap: number) => [1, 2].map((identifier) => ({ identifier, clientX: identifier * gap, clientY: 50 }));
+    fireEvent.touchStart(map(), { targetTouches: fingers(100) });
+    choose(NEW_YORK);
+    fireEvent.touchMove(map(), { targetTouches: fingers(120) });
+    expect(frames.size).toBe(0);
+  });
+
+  test('zooming jumps, even part way through a pan', () => {
+    openRoutes();
+    choose(NEW_YORK);
+    frameAt(1000);
+    click('Zoom out');
+    expect(frames.size).toBe(0);
   });
 });
 
