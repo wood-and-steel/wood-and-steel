@@ -90,11 +90,11 @@ Each round, the app will inform you how Independent Railroads grow and which con
 
 > Starting Segment | 2 players | 3 players | 4 players | 5 players |
 > --- | --- | --- | --- | --- |
-> Montreal – Quebec City | $10,000 | $14,000 | $14,000 | $14,000 |
-> Boston – Portland ME | $10,000 | $5,000 | $7,000 | $8,000 |
-> New York – Philadelphia | $10,000 | $10,000 | $13,000 | $13,000 |
-> Norfolk – Raleigh | $10,000 | $10,000 | $10,000 | $13,000 |
-> Charleston – Savannah | $10,000 | $15,000 | $14,000 | $15,000 |
+> Montreal – Quebec City | $10,000 | $13,000 | $14,000 | $16,000 |
+> Boston – Portland ME | $10,000 | $7,000 | $8,000 | $9,000 |
+> New York – Philadelphia | $10,000 | $13,000 | $15,000 | $15,000 |
+> Norfolk – Raleigh | $10,000 | $9,000 | $9,000 | $9,000 |
+> Charleston – Savannah | $10,000 | $13,000 | $13,000 | $13,000 |
 
 6. Draw your Starting Segment on the map with your marker.
 7. Each player receives a Private Contract, which they can see in their app.
@@ -150,7 +150,7 @@ Market Contracts age out of the market tableau, reflecting the changing tastes o
 
 - **Cash:** $3,000 for every Segment between the destination and the nearest city that supplies the Commodity, counted along the map's shortest path, not your track.
 
-  Your starting Private Contract may carry a bonus: if your starting city that supplies its Commodity is 3 Segments from the destination, it's worth at least $6,000.
+  Your starting Private Contract may be worth more. It always pays at least the printed price of the cheapest track from your Starting Segment to the destination. And if your starting city that supplies its Commodity is 3 Segments from the destination, it's worth at least $6,000.
 
 - **Railroad Ties:** One, plus 1 for each Region border between the destination and the nearest Region that supplies the Commodity, up to a maximum of 4. See Fig. 5.
 

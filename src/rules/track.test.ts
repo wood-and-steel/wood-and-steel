@@ -1,4 +1,4 @@
-import { nearHub, trackPrice } from './track';
+import { cheapestTrackCost, nearHub, trackPrice } from './track';
 
 describe('trackPrice', () => {
   it('charges the printed price, plus $1,000 for the second track and $2,000 for the third, doubled on a Mountain Segment', () => {
@@ -22,5 +22,18 @@ describe('trackPrice', () => {
       parallel: true,
       hub: true,
     });
+  });
+});
+
+describe('cheapestTrackCost', () => {
+  it('adds up printed prices along the cheapest way, from whichever city is cheaper', () => {
+    // Raleigh-Atlanta $5,000 + Atlanta-Tallahassee $3,000; Norfolk-Washington $2,000.
+    expect(cheapestTrackCost(['Norfolk', 'Raleigh'], 'Tallahassee')).toBe(8000);
+    expect(cheapestTrackCost(['Norfolk', 'Raleigh'], 'Washington')).toBe(2000);
+  });
+
+  it('is 0 to a city it starts from, and undefined to one it cannot reach', () => {
+    expect(cheapestTrackCost(['Norfolk', 'Raleigh'], 'Raleigh')).toBe(0);
+    expect(cheapestTrackCost(['Norfolk'], 'Nowhere')).toBeUndefined();
   });
 });

@@ -14,11 +14,11 @@ describe('startingCash', () => {
   test('matches the rulebook table', () => {
     const table = STARTING_CITY_PAIRS.map((pair) => [2, 3, 4, 5].map((n) => startingCash(pair, n)));
     expect(table).toEqual([
-      [10000, 14000, 14000, 14000], // Montreal – Quebec City
-      [10000, 5000, 7000, 8000], // Boston – Portland ME
-      [10000, 10000, 13000, 13000], // New York – Philadelphia
-      [10000, 10000, 10000, 13000], // Norfolk – Raleigh
-      [10000, 15000, 14000, 15000], // Charleston – Savannah
+      [10000, 13000, 14000, 16000], // Montreal – Quebec City
+      [10000, 7000, 8000, 9000], // Boston – Portland ME
+      [10000, 13000, 15000, 15000], // New York – Philadelphia
+      [10000, 9000, 9000, 9000], // Norfolk – Raleigh
+      [10000, 13000, 13000, 13000], // Charleston – Savannah
     ]);
   });
 
@@ -33,7 +33,7 @@ describe('generateStartingContract', () => {
 
   test('sets the chooser’s cash to the pair’s starting cash', () => {
     generateStartingContract(['New York', 'Philadelphia'], '0');
-    expect(cashOf('0')).toBe(13000);
+    expect(cashOf('0')).toBe(15000);
     expect(cashOf('1')).toBe(STARTING_CASH);
   });
 
@@ -48,13 +48,14 @@ describe('generateStartingContract', () => {
     expect(useGameStore.getState().ctx.currentPlayer).not.toBe('0');
   });
 
-  test('a pair not in the table starts with the default', () => {
+  test('a pair and player count not in the table starts with the default', () => {
+    useGameStore.getState().resetState(2);
     generateStartingContract(['Norfolk', 'Raleigh'], '0');
     expect(cashOf('0')).toBe(STARTING_CASH);
   });
 
   test('a pair can start below the default', () => {
     generateStartingContract(['Boston', 'Portland ME'], '0');
-    expect(cashOf('0')).toBe(7000);
+    expect(cashOf('0')).toBe(8000);
   });
 });

@@ -18,10 +18,10 @@ function setUp(numPlayers: number, { benName = 'Ben', myCities = [] as string[] 
 describe('StartingCitiesSheet', () => {
   test('lists every pair with its starting cash for this player count', () => {
     setUp(4);
-    expect(screen.getByRole('button', { name: 'New York & Philadelphia $13K starting cash' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'New York & Philadelphia $15K starting cash' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Montreal & Quebec City $14K starting cash' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Boston & Portland ME $7K starting cash' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Charleston & Savannah $14K starting cash' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Boston & Portland ME $8K starting cash' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Charleston & Savannah $13K starting cash' })).toBeInTheDocument();
   });
 
   test('a taken pair says who took it and can’t be chosen', () => {

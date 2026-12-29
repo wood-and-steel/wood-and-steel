@@ -2,7 +2,7 @@
  * What a Segment of track costs to build (the rulebook, Build Track). Shared by the bots and the
  * board's track-buying pop-up.
  */
-import { routes } from '../data';
+import { cities, routes } from '../data';
 import {
   HUB_DISCOUNT,
   HUB_DISCOUNT_RANGE,
@@ -65,3 +65,36 @@ export function trackPrice(
   if (hub) cost = Math.max(MIN_TRACK_COST, cost - HUB_DISCOUNT);
   return { cost, parallel: othersTracks > 0, hub };
 }
+
+/**
+ * The least it costs to build track from any of `from` to `to`, at printed prices: no parallel
+ * surcharge or Hub discount, and independent railroads ignored. 0 if `to` is one of `from`;
+ * undefined if it can't be reached. Depends only on the map, so results are kept.
+ */
+export function cheapestTrackCost(from: readonly string[], to: string): number | undefined {
+  const cacheKey = [...from, to].join('|');
+  if (cheapestCosts.has(cacheKey)) return cheapestCosts.get(cacheKey);
+
+  // Dijkstra: repeatedly settle the cheapest city not yet settled
+  const costs = new Map(from.map((city) => [city, 0]));
+  const settled = new Set<string>();
+  for (;;) {
+    let at: string | undefined;
+    for (const [city, cost] of costs) {
+      if (!settled.has(city) && (at === undefined || cost < costs.get(at)!)) at = city;
+    }
+    if (at === undefined || at === to) break;
+    settled.add(at);
+    for (const key of cities.get(at)?.routes ?? []) {
+      const next = routes.get(key)?.cities.find((city) => city !== at);
+      if (next === undefined) continue;
+      const cost = costs.get(at)! + trackPrice(key, { othersTracks: 0 }).cost;
+      if (cost < (costs.get(next) ?? Infinity)) costs.set(next, cost);
+    }
+  }
+  const result = costs.get(to);
+  cheapestCosts.set(cacheKey, result);
+  return result;
+}
+
+const cheapestCosts = new Map<string, number | undefined>();

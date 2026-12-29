@@ -94,11 +94,11 @@ export const STARTING_CASH = 10000;
  * the order of `STARTING_CITY_PAIRS` (`src/data/startingRoutes.ts`).
  */
 export const STARTING_CASH_BY_PAIR: Readonly<Record<string, Readonly<Partial<Record<number, number>>>>> = {
-  'Montreal|Quebec City': { 3: 14000, 4: 14000, 5: 14000 },
-  'Boston|Portland ME': { 3: 5000, 4: 7000, 5: 8000 },
-  'New York|Philadelphia': { 4: 13000, 5: 13000 },
-  'Norfolk|Raleigh': { 5: 13000 },
-  'Charleston|Savannah': { 3: 15000, 4: 14000, 5: 15000 },
+  'Montreal|Quebec City': { 3: 13000, 4: 14000, 5: 16000 },
+  'Boston|Portland ME': { 3: 7000, 4: 8000, 5: 9000 },
+  'New York|Philadelphia': { 3: 13000, 4: 15000, 5: 15000 },
+  'Norfolk|Raleigh': { 3: 9000, 4: 9000, 5: 9000 },
+  'Charleston|Savannah': { 3: 13000, 4: 13000, 5: 13000 },
 };
 
 /** A player's cash once they choose this starting pair in a game of `numPlayers` (rulebook, Setup step 4). */

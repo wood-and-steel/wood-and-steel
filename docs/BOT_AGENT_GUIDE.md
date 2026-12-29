@@ -128,6 +128,8 @@ Run Trains became once a turn on 2026-12-01, like every other action, and the Ro
 
 On 2026-12-28 a Segment became limited to 3 tracks (`MAX_TRACKS_PER_ROUTE`; it was 4), and the third track's parallel surcharge doubled to $2,000, or $4,000 on a Mountain Segment (`parallelSurcharge`). `canBuildRoute` and the planner's `edgeCost` treat a full Segment as closed, and `trackCost` counts the other players' tracks.
 
+Also on 2026-12-28, a starting Private Contract became worth at least the cheapest track from the player's starting cities to its destination, at printed prices (`cheapestTrackCost`, in `moneyValue`). Bots already value and plan the held contract with `moneyValue`, so they needed no change.
+
 Also on 2026-12-28 a player could no longer buy an engine they already own, as a trade-in or as a second engine, except a second Challenger (`DUPLICATE_ENGINES_ALLOWED`, `enginePurchaseOptions`). So a lone American can add only a Mogul (or, with a Hub, a Consolidation), and with an American and a Prairie, the American can become a Mogul, Consolidation, or Pacific. A pair bought before the change stays. Bots weigh every option it returns, so they needed no change; tournament results from before then include matching pairs.
 
 No open defaults remain. If a rules question comes up, mark the engine's choice `DEFAULT` in `engine/rulesData.ts`, list it here, and ask Jeff.

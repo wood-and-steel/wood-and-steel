@@ -36,17 +36,17 @@ describe('turn order and phase', () => {
   test('setup: the pair sets the bot’s starting cash', () => {
     const world = makeWorld({ phase: 'setup', players: { '0': { activeCities: [] }, '1': { activeCities: [] }, '2': { activeCities: [] } } });
     const { effects, world: next } = apply(world, { type: 'chooseStartingCities', pair: ['Charleston', 'Savannah'] });
-    expect(lines(effects)).toEqual(['Chose starting cities Charleston & Savannah with $15,000 starting cash']);
-    expect(next.bot.cash).toBe(15000);
-    expect(next.players.find(([id]) => id === '0')![1].cash).toBe(15000);
+    expect(lines(effects)).toEqual(['Chose starting cities Charleston & Savannah with $13,000 starting cash']);
+    expect(next.bot.cash).toBe(13000);
+    expect(next.players.find(([id]) => id === '0')![1].cash).toBe(13000);
   });
 
   test('setup: a pair can start the bot below $10,000', () => {
     const world = makeWorld({ phase: 'setup', players: { '0': { activeCities: [] }, '1': { activeCities: [] }, '2': { activeCities: [] } } });
     const { effects, world: next } = apply(world, { type: 'chooseStartingCities', pair: ['Boston', 'Portland ME'] });
-    expect(lines(effects)).toEqual(['Chose starting cities Boston & Portland ME with $5,000 starting cash']);
-    expect(next.bot.cash).toBe(5000);
-    expect(next.players.find(([id]) => id === '0')![1].cash).toBe(5000);
+    expect(lines(effects)).toEqual(['Chose starting cities Boston & Portland ME with $7,000 starting cash']);
+    expect(next.bot.cash).toBe(7000);
+    expect(next.players.find(([id]) => id === '0')![1].cash).toBe(7000);
   });
 
   test('the starting engine is placed first, on a network city', () => {
