@@ -356,6 +356,31 @@ describe('the map moving between routes', () => {
     expect(frames.size).toBe(0);
   });
 
+  test('jumps while a finger is on the map, so the two do not fight', () => {
+    const { newYork, philadelphia } = openRoutes();
+    const finger = { identifier: 1, clientX: 100, clientY: 50 };
+    fireEvent.touchStart(map(), { targetTouches: [finger] });
+    choose(NEW_YORK);
+    expect(place()).toEqual(newYork);
+    expect(frames.size).toBe(0);
+    fireEvent.touchEnd(map(), { targetTouches: [] });
+    choose(PHILADELPHIA);
+    expect(place()).toEqual(newYork);
+    expect(frames.size).toBe(1);
+    frameAt(1000);
+    frameAt(1300);
+    expect(place()).toEqual(philadelphia);
+  });
+
+  test('a pinch under way keeps the map when a route is chosen', () => {
+    openRoutes();
+    const fingers = (gap: number) => [1, 2].map((identifier) => ({ identifier, clientX: identifier * gap, clientY: 50 }));
+    fireEvent.touchStart(map(), { targetTouches: fingers(100) });
+    choose(NEW_YORK);
+    fireEvent.touchMove(map(), { targetTouches: fingers(120) });
+    expect(frames.size).toBe(0);
+  });
+
   test('zooming jumps, even part way through a pan', () => {
     openRoutes();
     choose(NEW_YORK);

@@ -120,24 +120,32 @@ function usePinchZoom(
 
 /**
  * Moves the map to a scroll position. `pan` glides there, easing out, unless it's more than one map
- * view away or the device asks for reduced motion; `jump` goes straight there. Either replaces a
- * pan already under way, and so does anything the player does on the map itself.
+ * view away, a finger is on the map or the device asks for reduced motion; `jump` goes straight
+ * there. Either replaces a pan already under way, and so does anything the player does on the map.
  */
 function usePan(boxRef: React.RefObject<HTMLElement>): {
   pan: (left: number, top: number) => void;
   jump: (left: number, top: number) => void;
 } {
   const frame = React.useRef(0);
+  /** Whether a finger is on the map: a pan would fight its scroll or pinch. */
+  const touching = React.useRef(false);
 
   React.useEffect(() => {
     const box = boxRef.current;
     if (!box) return;
     const stop = () => cancelAnimationFrame(frame.current);
     const events = ["pointerdown", "touchstart", "wheel", "keydown"] as const;
+    const onTouch = (event: TouchEvent) => {
+      touching.current = event.targetTouches.length > 0;
+    };
+    const touchEvents = ["touchstart", "touchend", "touchcancel"] as const;
     for (const type of events) box.addEventListener(type, stop, { passive: true });
+    for (const type of touchEvents) box.addEventListener(type, onTouch, { passive: true });
     return () => {
       stop();
       for (const type of events) box.removeEventListener(type, stop);
+      for (const type of touchEvents) box.removeEventListener(type, onTouch);
     };
   }, [boxRef]);
 
@@ -157,7 +165,7 @@ function usePan(boxRef: React.RefObject<HTMLElement>): {
       const top = Math.max(0, Math.min(toTop, box.scrollHeight - box.clientHeight));
       const from = { left: box.scrollLeft, top: box.scrollTop };
       const tooFar = Math.abs(left - from.left) > box.clientWidth || Math.abs(top - from.top) > box.clientHeight;
-      if (tooFar || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      if (tooFar || touching.current || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
         jump(left, top);
         return;
       }
