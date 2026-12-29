@@ -14,7 +14,7 @@ describe('startingCash', () => {
   test('matches the rulebook table', () => {
     const table = STARTING_CITY_PAIRS.map((pair) => [2, 3, 4, 5].map((n) => startingCash(pair, n)));
     expect(table).toEqual([
-      [10000, 13000, 14000, 15000], // Montreal – Quebec City
+      [10000, 13000, 14000, 16000], // Montreal – Quebec City
       [10000, 7000, 8000, 9000], // Boston – Portland ME
       [10000, 13000, 15000, 15000], // New York – Philadelphia
       [10000, 9000, 9000, 9000], // Norfolk – Raleigh

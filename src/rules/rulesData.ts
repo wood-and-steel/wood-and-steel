@@ -94,7 +94,7 @@ export const STARTING_CASH = 10000;
  * the order of `STARTING_CITY_PAIRS` (`src/data/startingRoutes.ts`).
  */
 export const STARTING_CASH_BY_PAIR: Readonly<Record<string, Readonly<Partial<Record<number, number>>>>> = {
-  'Montreal|Quebec City': { 3: 13000, 4: 14000, 5: 15000 },
+  'Montreal|Quebec City': { 3: 13000, 4: 14000, 5: 16000 },
   'Boston|Portland ME': { 3: 7000, 4: 8000, 5: 9000 },
   'New York|Philadelphia': { 3: 13000, 4: 15000, 5: 15000 },
   'Norfolk|Raleigh': { 3: 9000, 4: 9000, 5: 9000 },

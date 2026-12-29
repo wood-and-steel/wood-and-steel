@@ -8,24 +8,26 @@ The game has five starting pairs (Philadelphia–Washington was removed in Decem
 
 | Starting Segment | 3 players | 4 players | 5 players |
 |---|---|---|---|
-| Montreal – Quebec City | $13,000 | $14,000 | $15,000 |
+| Montreal – Quebec City | $13,000 | $14,000 | $16,000 |
 | Boston – Portland ME | $7,000 | $8,000 | $9,000 |
 | New York – Philadelphia | $13,000 | $15,000 | $15,000 |
 | Norfolk – Raleigh | $9,000 | $9,000 | $9,000 |
 | Charleston – Savannah | $13,000 | $13,000 | $13,000 |
 
-**Latest runs.** The amounts above, with the current bots and rules, Builder, 960 games per run (`newbots2-*`):
+**The final amounts haven't been run in a tournament.** Montreal–Quebec City went from $15,000 to $16,000 at 5 players after the runs below, because it was low on both seeds. The 5-player win rates here are from when it had $15,000; the 3- and 4-player amounts are the ones that were run.
 
-| Pair | 3 players, seeds 3 / 11 | average | 4 players, seeds 3 / 11 | average | 5 players, seed 3 |
-|---|---|---|---|---|---|
-| Boston–Portland ME | 34.9% / 33.2% | 34.0% | 23.8% / 23.2% | 23.5% | 18.7% |
-| Montreal–Quebec City | 32.8% / 33.7% | 33.3% | 25.3% / 24.7% | 25.0% | **17.1%** |
-| Norfolk–Raleigh | 33.4% / 36.0% | 34.7% | 27.6% / 26.0% | 26.8% | **22.8%** |
-| Charleston–Savannah | 33.2% / 33.8% | 33.5% | 24.7% / 27.0% | 25.9% | 21.8% |
-| New York–Philadelphia | 32.3% / 30.0% | 31.2% | 23.6% / 24.1% | 23.8% | 19.7% |
-| Best minus worst | | 4 points | | 3 points | 6 points |
+**Latest runs.** The amounts above except that one, with the current bots and rules, Builder, 960 games per run (`newbots2-*`):
 
-At 3 and 4 players every pair is within the noise of fair. At 5, Montreal–Quebec City is a little low and Norfolk–Raleigh a little high on win rate, on one seed, with margins of −0.4 and 0.0.
+| Pair | 3 players, seeds 3 / 11 | average | 4 players, seeds 3 / 11 | average | 5 players, seeds 3 / 11 | average |
+|---|---|---|---|---|---|---|
+| Boston–Portland ME | 34.9% / 33.2% | 34.0% | 23.8% / 23.2% | 23.5% | 18.7% / 20.2% | 19.4% |
+| Montreal–Quebec City | 32.8% / 33.7% | 33.3% | 25.3% / 24.7% | 25.0% | 17.1% / 17.3% | **17.2%** |
+| Norfolk–Raleigh | 33.4% / 36.0% | 34.7% | 27.6% / 26.0% | 26.8% | 22.8% / 23.0% | **22.9%** |
+| Charleston–Savannah | 33.2% / 33.8% | 33.5% | 24.7% / 27.0% | 25.9% | 21.8% / 23.8% | **22.8%** |
+| New York–Philadelphia | 32.3% / 30.0% | 31.2% | 23.6% / 24.1% | 23.8% | 19.7% / 15.8% | **17.7%** |
+| Best minus worst | | 4 points | | 3 points | | 6 points |
+
+At 3 and 4 players every pair is within the noise of fair. At 5, Montreal–Quebec City is low and Norfolk–Raleigh high on both seeds. New York–Philadelphia is low and Charleston–Savannah high on average, mostly from seed 11.
 
 **One step earlier, the first runs with the newer bots.** New York–Philadelphia had $11,000, $13,000 and $14,000, and Charleston–Savannah $13,000, $14,000 and $14,000. 960 games per run (`newbots-*`), after main's bot changes (idle cash, one loan for several purchases, last round) and the rule against owning two of the same engine:
 
@@ -72,7 +74,7 @@ Turn position shows nothing consistent at any player count (a 5-player fourth-se
 
 ### Open items
 
-1. **5 players needs a second seed** (11) before any change. If it agrees, try Montreal–Quebec City at $16,000. Norfolk–Raleigh is also a little high, but less than $9,000 wouldn't pay for its track to Cincinnati.
+1. **Run the final 5-player amounts** on seeds 3 and 11: Montreal–Quebec City at $16,000 is untested. Watch New York–Philadelphia (17.7% averaged) too. Norfolk–Raleigh is high, but less than $9,000 wouldn't pay for its track to Cincinnati.
 2. **3 and 4 players** look balanced; leave them until the bots or rules change.
 3. **Human playtests** are the real check: the turn log ([TURN_LOG.md](TURN_LOG.md)) records each player's cities.
 
@@ -122,7 +124,7 @@ In `src/bots/tournament/results/`. Each run used the code of its time.
 
 | Reports | What |
 |---|---|
-| `newbots2-*` (the seed is in the name) | Current starting cash, bots and rules |
+| `newbots2-*` (the seed is in the name) | Current starting cash, bots and rules, except Montreal–Quebec City at $15,000 with 5 players |
 | `newbots-*` | One step earlier: New York–Philadelphia $11,000, $13,000 and $14,000, Charleston–Savannah $13,000, $14,000 and $14,000 |
 | `retuned-3p`, `retuned-4p` (seed 3), `retuned2-3p-seed11`, `retuned2-4p-seed11`, `retuned3-5p-seed3`, `retuned3-5p-seed11` | The `newbots` cash (Norfolk–Raleigh $8,000 at 3 players) with the older bots, with starting contracts paying at least their track cost |
 | `retuned2-5p-seed3`, `retuned2-5p-seed11` | One step earlier at 5 players: New York–Philadelphia $13,000 |
