@@ -16,9 +16,9 @@ describe('startingCash', () => {
     expect(table).toEqual([
       [10000, 13000, 14000, 15000], // Montreal – Quebec City
       [10000, 7000, 8000, 9000], // Boston – Portland ME
-      [10000, 11000, 13000, 14000], // New York – Philadelphia
+      [10000, 13000, 15000, 15000], // New York – Philadelphia
       [10000, 9000, 9000, 9000], // Norfolk – Raleigh
-      [10000, 13000, 14000, 14000], // Charleston – Savannah
+      [10000, 13000, 13000, 13000], // Charleston – Savannah
     ]);
   });
 
@@ -33,7 +33,7 @@ describe('generateStartingContract', () => {
 
   test('sets the chooser’s cash to the pair’s starting cash', () => {
     generateStartingContract(['New York', 'Philadelphia'], '0');
-    expect(cashOf('0')).toBe(13000);
+    expect(cashOf('0')).toBe(15000);
     expect(cashOf('1')).toBe(STARTING_CASH);
   });
 

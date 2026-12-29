@@ -10,9 +10,9 @@ The game has five starting pairs (Philadelphia–Washington was removed in Decem
 |---|---|---|---|
 | Montreal – Quebec City | $13,000 | $14,000 | $15,000 |
 | Boston – Portland ME | $7,000 | $8,000 | $9,000 |
-| New York – Philadelphia | $11,000 | $13,000 | $14,000 |
+| New York – Philadelphia | $13,000 | $15,000 | $15,000 |
 | Norfolk – Raleigh | $9,000 | $9,000 | $9,000 |
-| Charleston – Savannah | $13,000 | $14,000 | $14,000 |
+| Charleston – Savannah | $13,000 | $13,000 | $13,000 |
 
 **Latest runs, with the newer bots.** The amounts above, Builder, 960 games per run (`newbots-*`), after main's bot changes (idle cash, one loan for several purchases, last round) and the rule against owning two of the same engine:
 

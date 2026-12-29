@@ -96,9 +96,9 @@ export const STARTING_CASH = 10000;
 export const STARTING_CASH_BY_PAIR: Readonly<Record<string, Readonly<Partial<Record<number, number>>>>> = {
   'Montreal|Quebec City': { 3: 13000, 4: 14000, 5: 15000 },
   'Boston|Portland ME': { 3: 7000, 4: 8000, 5: 9000 },
-  'New York|Philadelphia': { 3: 11000, 4: 13000, 5: 14000 },
+  'New York|Philadelphia': { 3: 13000, 4: 15000, 5: 15000 },
   'Norfolk|Raleigh': { 3: 9000, 4: 9000, 5: 9000 },
-  'Charleston|Savannah': { 3: 13000, 4: 14000, 5: 14000 },
+  'Charleston|Savannah': { 3: 13000, 4: 13000, 5: 13000 },
 };
 
 /** A player's cash once they choose this starting pair in a game of `numPlayers` (rulebook, Setup step 4). */
