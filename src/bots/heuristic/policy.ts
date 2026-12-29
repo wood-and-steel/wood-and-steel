@@ -41,7 +41,7 @@ import type { BotPlan } from '../state/botStates';
 import { PUSH_DEBT, PUSH_TIE_DOLLARS, cashWorth, endTiesOf, finalTurnAction, isFinalTurn, tieInvestments, turnsLeft } from './endgame';
 import { incomeEstimate, investments, priceOf, roundsLeft, worthwhile, type Investment } from './invest';
 import { chooseWithinBand, params, type Params } from './params';
-import { planForOffer, plansBySlot, rankPlans, type DeliveryPlan } from './plans';
+import { cheapestPath, planForOffer, plansBySlot, rankPlans, type DeliveryPlan } from './plans';
 
 /** A plan the bot keeps between turns gets this bonus, so it doesn't flip-flop. */
 export const STICKINESS = 1.25;
@@ -79,13 +79,23 @@ function chooseOffer(world: BotWorld, p: Params, rng: Rng): PolicyDecision | nul
   return { action: { type: 'choosePrivateContract', offer: choice.offer } };
 }
 
+/**
+ * The starting engine goes in a city on the bot's network that supplies its contract's commodity,
+ * so it loads there for free, even if the plan would rather build to another supplier. If several
+ * cities supply it, the one with the cheapest (then shortest) way to the destination.
+ */
 function choosePlacement(world: BotWorld, p: Params): PolicyDecision | null {
   const slot = unplacedEngineSlots(world)[0];
   if (slot === undefined) return null;
-  const best = rankPlans(world, p).find((plan) => plan.slot === slot);
   const network = [...networkCities(world)].sort();
-  const city = best && network.includes(best.start) ? best.start : network[0];
-  return { action: { type: 'placeEngine', slot, city } };
+  const plans = rankPlans(world, p).filter((plan) => plan.slot === slot);
+  for (const plan of plans) {
+    const suppliers = network.filter((city) => suppliedAt(world, city).has(plan.commodity));
+    const city = cheapestPath(world, suppliers, [plan.destination])?.cities[0];
+    if (city) return { action: { type: 'placeEngine', slot, city } };
+  }
+  const start = plans[0]?.start;
+  return { action: { type: 'placeEngine', slot, city: start && network.includes(start) ? start : network[0] } };
 }
 
 // --- Engine assignment -----------------------------------------------------------------
