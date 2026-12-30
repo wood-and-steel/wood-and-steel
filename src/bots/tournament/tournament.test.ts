@@ -135,15 +135,21 @@ describe('starting pairs experiment', () => {
 
   test('a finished game plays out the round in which a seat reached 40 ties, and no more', async () => {
     const { useGameStore } = await import('../../stores/gameStore');
-    // Seed 6: the first seat in the final round's turn order reaches 40, so the other two
-    // still have that round's turns to play (stopping at once would skip them). Bots choose
-    // their pairs at random, so a change to the starting cash or the bots can change who gets there
-    // first: if the precondition below fails, pick a seed where it holds again.
-    const game = await playGame({ strategies: ['builder', 'builder', 'builder'], seed: 6, maxRounds: 80 });
-    const { ctx } = useGameStore.getState();
+    // It takes a game where a seat other than the last in the final round's turn order reaches 40, so
+    // someone still has that round's turn to play (stopping at once would skip them). Which seeds
+    // give one changes with the bots, so look for the first.
+    const play = async (seed: number) => {
+      const game = await playGame({ strategies: ['builder', 'builder', 'builder'], seed, maxRounds: 80 });
+      const { ctx } = useGameStore.getState();
+      const firstTo40 = game.seats.filter((s) => s.roundTo40 === game.rounds).map((s) => ctx.playOrder.indexOf(s.playerID));
+      return { game, ctx, early: Math.min(...firstTo40) < 2 };
+    };
+    let seed = 5;
+    let played = await play(seed);
+    while (!played.early && seed < 15) played = await play(++seed);
+    const { game, ctx, early } = played;
+    expect(early).toBe(true);
     expect(game.finished).toBe(true);
-    const firstTo40 = game.seats.filter((s) => s.roundTo40 === game.rounds).map((s) => ctx.playOrder.indexOf(s.playerID));
-    expect(Math.min(...firstTo40)).toBeLessThan(2);
     // The round was finished (the game-end phase starts only after the last seat ends its turn)…
     expect(ctx.phase).toBe('game-end');
     // …and no seat began the next one.

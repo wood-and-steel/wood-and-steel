@@ -3,14 +3,14 @@
  * Every bot does the same arithmetic; the weights only change which trade-offs it accepts.
  */
 import { cities } from '../../data';
-import { BORROW_STEP, CENTRAL_REGIONS, GAME_END_TIES, WESTERN_REGIONS } from '../engine/rulesData';
+import { BORROW_STEP, CENTRAL_REGIONS, GAME_END_TIES, LOAN_ACTION_MAX, WESTERN_REGIONS } from '../engine/rulesData';
 import { gameEndTies } from '../engine/scoring';
 import type { BotWorld } from '../engine/world';
 import type { RegionCode } from '../../stores/gameStore';
 import type { Weights } from './weights';
 
 export interface Params {
-  /** Most debt the bot will carry. */
+  /** Most debt the bot will carry; at least one full loan until its first Western delivery (see params). */
   maxDebt: number;
   /** Turns ahead the bot values purchases over. */
   horizon: number;
@@ -35,10 +35,14 @@ export interface Params {
 /** Game-end ties (contracts and acquisitions) at which the bot starts playing for the end of the game. */
 export const ENDGAME_TIES = GAME_END_TIES - 6;
 
+/**
+ * The bot's numbers now. Until its first Western delivery debt costs almost nothing (debt service
+ * is due once, on the first Central delivery), so whatever its weights, a bot may owe one full loan.
+ */
 export function params(world: BotWorld): Params {
-  const w = world.bot.weights;
   const endgame = world.players.some(([id]) => gameEndTies(world, id) >= ENDGAME_TIES);
-  return paramsFromWeights(w, endgame);
+  const p = paramsFromWeights(world.bot.weights, endgame);
+  return world.bot.westernDeliveryMade ? p : { ...p, maxDebt: Math.max(p.maxDebt, LOAN_ACTION_MAX) };
 }
 
 export function paramsFromWeights(w: Weights, endgame = false): Params {
