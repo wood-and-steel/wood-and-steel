@@ -9,7 +9,7 @@ import { cheapestPath, estimateTurns, planDelivery, planForContract, plansBySlot
 import { buildableRoutes } from '../engine/network';
 import { deliveryPayment } from '../engine/finance';
 import { engineTypes } from '../engine/world';
-import { EMERGENCY_DEBT, advance, assignEngines, heuristicPolicy, idleRuns, planRun, strandsCargo } from './policy';
+import { EMERGENCY_DEBT, advance, assignEngines, heuristicPolicy, idleRuns, planRun, strandsCargo, trackSlack } from './policy';
 import { runOptions, suppliedAt } from '../engine/movement';
 import { applyAction } from '../engine/actions';
 import type { EngineTypePair } from '../../rules/playerBoard';
@@ -452,6 +452,42 @@ describe('avoiding stalls', () => {
     // The loaded engine needs the $5,000 route; trading an engine up to a Mogul would leave $3,000.
     const world = stalled({ cash: 8000, types: ['american', 'mogul'], engines: ['Pittsburgh', 'Milwaukee'], turnState: { actions: ['runTrains'], enginesRun: [0, 1] } });
     expect(decide(world).action).toEqual({ type: 'buildTrack', routes: ['Duluth-Milwaukee'] });
+  });
+
+  test('missing track can wait only until the engine gets to it', () => {
+    // The gap is the sixth segment from Atlanta.
+    const slack = (spec: Parameters<typeof stalled>[0]) => {
+      const world = stalled(spec);
+      return trackSlack(world, planForContract(world, params(world), world.contracts[0], 0)!);
+    };
+    expect(slack({ cash: 5000 })).toBe(0);
+    // An American gets there on its third run.
+    expect(slack({ cash: 5000, types: ['american', 'prairie'] })).toBe(2);
+    // A loan takes an action, so it has to come a turn sooner.
+    expect(slack({ cash: 2000, types: ['american', 'prairie'] })).toBe(1);
+    // Once the engines have run this turn, the track can wait for the next one, but a loan can't.
+    const ran = { actions: ['runTrains' as const], enginesRun: [0 as const] };
+    expect(slack({ cash: 5000, turnState: ran })).toBe(1);
+    expect(slack({ cash: 2000, turnState: ran })).toBe(0);
+  });
+
+  test('builds the track a loaded engine is waiting for before buying anything', () => {
+    // Enough cash for the $5,000 route and a better engine.
+    const types: EngineTypePair = ['american', 'mogul'];
+    const waiting = playTurn(stalled({ cash: 30000, types, engines: ['Milwaukee', 'Atlanta'] }));
+    const [first] = waiting.actions;
+    // Its route, then the first one the other engine's plan lacks.
+    expect(first.type === 'buildTrack' && first.routes[0]).toBe('Duluth-Milwaukee');
+    expect(waiting.world.contracts.find((c) => c.id === 'textiles')!.fulfilled).toBe(true);
+    // Three runs away from the gap, the track can wait and the engine can't.
+    expect(decide(stalled({ cash: 30000, types })).action.type).toBe('buyEngine');
+  });
+
+  test('borrows for the track a loaded engine is waiting for before buying anything', () => {
+    // The spare action after the run: not enough cash for the route.
+    const turnState = { actions: ['runTrains' as const], enginesRun: [0 as const, 1 as const] };
+    const { actions } = playTurn(stalled({ cash: 4000, engines: ['Milwaukee', 'Atlanta'], turnState }));
+    expect(actions.map((a) => a.type)).toEqual(['borrow', 'endTurn']);
   });
 });
 

@@ -4,9 +4,11 @@
  *  1. Required choices: starting cities, a private contract from the offers, placing an engine.
  *  2. Plans for both engines (a different contract each), and free pickups for them.
  *  3. A delivery that can happen right now, with the other engine moving along its plan in the same action.
- *  4. With both actions left: a purchase worth more than an action spent on the plans, or the track they lack.
+ *  4. With both actions left: track a loaded engine is about to need, else a purchase worth more than
+ *     an action spent on the plans, or the track they lack.
  *  5. Run Trains (once a turn): both engines along their plans in one action.
- *  6. A purchase, or the track the plans lack, or a loan for that track if the bot can't afford it.
+ *  6. Track a loaded engine is about to need, a purchase, or the track the plans lack, or a loan for
+ *     that track if the bot can't afford it.
  *  7. Otherwise: redraw a hopeless private contract, repay debt, move idle engines into place, go
  *     first next round, or end the turn.
  *
@@ -21,7 +23,7 @@
 import { applyAction, availableStartingPairs, type Action } from '../engine/actions';
 import { buildLimit, unplacedEngineSlots } from '../engine/costs';
 import { debtServiceForDelivery, repayOptions } from '../engine/finance';
-import { roundhouseOptions, runOptions, runnableSlots, suppliedAt, type EngineRun } from '../engine/movement';
+import { engineReach, roundhouseOptions, runOptions, runnableSlots, suppliedAt, type EngineRun } from '../engine/movement';
 import type { EngineSlot } from '../../board/boardOps';
 import { bfs, canBuildRoute, networkCities, routeCities, trackAdjacency } from '../engine/network';
 import { BORROW_STEP, DEBT_SERVICE_PER_STEP, LOAN_ACTION_MAX } from '../engine/rulesData';
@@ -508,9 +510,13 @@ function purchases(
   return { options: [...forTies, ...others], forTies, worth };
 }
 
-/** Cash a purchase leaves for the best plan's next track, unless the game will end before that delivery. */
-function trackKeep(world: BotWorld, best: DeliveryPlan | null): number {
-  return best && best.turns > turnsLeft(world) ? 0 : reserve(world, best);
+/**
+ * Cash a purchase leaves for the next track of the best plan or of a loaded engine's, whichever
+ * costs more, unless the game will end before that delivery.
+ */
+function trackKeep(world: BotWorld, best: DeliveryPlan | null, assigned: DeliveryPlan[]): number {
+  const keep = (plan: DeliveryPlan | null) => (plan && plan.turns > turnsLeft(world) ? 0 : reserve(world, plan));
+  return Math.max(keep(best), ...assigned.filter((plan) => carries(world, plan)).map(keep));
 }
 
 /**
@@ -521,7 +527,7 @@ function canStillDeliver(world: BotWorld, assigned: DeliveryPlan[], loan: number
   const cash = world.bot.cash + loan - cost;
   const bot = { ...world.bot, debt: world.bot.debt + loan };
   return assigned
-    .filter((plan) => cargo(world)[plan.slot] === plan.commodity)
+    .filter((plan) => carries(world, plan))
     .every((plan) => debtServiceForDelivery(bot, plan.destination).service <= plan.payment + cash);
 }
 
@@ -535,7 +541,7 @@ function borrowForTies(world: BotWorld, p: Params, best: DeliveryPlan | null, as
   if (isFinalTurn(world)) return null;
   const { forTies, worth } = purchases(world, p, best, null);
   const { cash, debt } = world.bot;
-  const keep = trackKeep(world, best);
+  const keep = trackKeep(world, best, assigned);
   const most = cash + Math.min(LOAN_ACTION_MAX, p.maxDebt + PUSH_DEBT - debt);
   const wanted = forTies
     .filter((i) => i.cost + keep > cash && i.cost <= most)
@@ -566,7 +572,7 @@ function invest(
   const { options, forTies, worth } = purchases(world, p, best, spare);
   if (options.length === 0) return null;
   const actionWorth = best ? best.rate / 2 : 0;
-  const keep = trackKeep(world, best);
+  const keep = trackKeep(world, best, assigned);
   const scored = options
     .map((i) => {
       const loan = Math.max(0, i.cost + keep - world.bot.cash);
@@ -635,12 +641,49 @@ function borrowForTrack(world: BotWorld, p: Params, plans: DeliveryPlan[], stuck
       if (loan) return { ...loan, action: stuck ? loan.action : loanAhead(world, p, plan, loan.action, cost), plan: toRecord(plan) };
     }
     // Cargo already aboard can't be dropped, so borrow past the usual limit to deliver it, but only for the next route.
-    if (cargo(world)[plan.slot] === plan.commodity) {
+    if (carries(world, plan)) {
       const loan = borrowFor(world, p, trackCost(world, first), emergencyDebt(world), 1);
       if (loan) return { ...loan, plan: toRecord(plan) };
     }
   }
   return null;
+}
+
+/** Whether a plan's engine already carries its cargo. */
+function carries(world: BotWorld, plan: DeliveryPlan): boolean {
+  return cargo(world)[plan.slot] === plan.commodity;
+}
+
+/**
+ * Turns the bot can put off a loaded engine's missing track before the engine has to wait for it.
+ * The first build is this turn's at the earliest and each one after it a turn later, or all of them
+ * a turn later still once cash runs short, since a loan takes an action too. Each missing route has
+ * to be there on the turn the engine crosses it.
+ */
+export function trackSlack(world: BotWorld, plan: DeliveryPlan): number {
+  const reach = Math.max(1, engineReach(world, plan.slot));
+  const nextRun = runnableSlots(world).includes(plan.slot) ? 1 : 2;
+  let cost = 0;
+  const slack = plan.path.toBuild.map((route, i) => {
+    cost += trackCost(world, route);
+    const built = 1 + Math.floor(i / buildLimit(world)) + (cost > world.bot.cash ? 1 : 0);
+    return nextRun + Math.floor(plan.path.routes.indexOf(route) / reach) - built;
+  });
+  return Math.min(...slack);
+}
+
+/**
+ * Track that a loaded engine would otherwise wait for, or a loan for it. It comes before any
+ * purchase: a purchase can wait a turn, but the engine earns nothing until it delivers and can't
+ * drop its load. The rest of the build goes to the other plans.
+ */
+function finishLoaded(world: BotWorld, p: Params, assigned: DeliveryPlan[]): PolicyDecision | null {
+  const waiting = assigned.filter(
+    (plan) => carries(world, plan) && plan.path.toBuild.length > 0 && plan.turns <= turnsLeft(world) && trackSlack(world, plan) <= 0
+  );
+  if (waiting.length === 0) return null;
+  if (!buildFor(world, waiting)) return borrowForTrack(world, p, waiting);
+  return buildFor(world, [...waiting, ...assigned.filter((plan) => !waiting.includes(plan))]);
 }
 
 /** The next action for one plan: run toward its pickup or destination, or build (or borrow for) what's missing. */
@@ -655,7 +698,8 @@ export function advance(world: BotWorld, p: Params, plan: DeliveryPlan): PolicyD
 /**
  * A turn has two actions and Run Trains only once, moving one or both engines. So the bot delivers
  * whenever it can; otherwise, with both actions left, it first buys or builds (so new engines and
- * track are there for the run), then runs both engines along their plans in one action.
+ * track are there for the run), then runs both engines along their plans in one action. Track that
+ * would hold up a loaded engine comes before buying anything.
  */
 export const heuristicPolicy: Policy = (world, rng) => {
   const p = params(world);
@@ -695,6 +739,9 @@ export const heuristicPolicy: Policy = (world, rng) => {
   const turnWorth = assigned.reduce((sum, plan) => sum + Math.max(0, plan.rate), 0);
   const runFirst = runnableSlots(world).length > 0 && actionsLeft(world) >= 2;
   if (runFirst) {
+    const track = finishLoaded(world, p, assigned);
+    // A loan does nothing for this turn's run, so it can follow it.
+    if (track) return (track.action.type === 'borrow' ? runPlans(world, assigned, idle) : null) ?? track;
     const purchase = invest(world, p, best, spare, assigned, rng, turnWorth);
     if (purchase) return purchase;
     const build = buildFor(world, assigned);
@@ -703,6 +750,8 @@ export const heuristicPolicy: Policy = (world, rng) => {
   const run = runPlans(world, assigned, idle);
   if (run) return run;
   if (!runFirst) {
+    const track = finishLoaded(world, p, assigned);
+    if (track) return track;
     // No run this turn: a loan-funded purchase only has to beat an action.
     const purchase = invest(world, p, best, spare, assigned, rng, best ? best.rate / 2 : 0);
     if (purchase) return purchase;
