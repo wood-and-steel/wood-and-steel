@@ -2,7 +2,6 @@
  * Engine purchases and the gates that depend on engines (the rulebook, Buy an Engine,
  * Service Yard, Monopolies). Pure functions over plain values, shared by the player app and the bots.
  */
-import { commodities } from '../data';
 import { ENGINE_TYPES, type EngineSlot, type EngineTypeId, type EngineTypePair } from './playerBoard';
 import {
   DUPLICATE_ENGINES_ALLOWED,
@@ -81,10 +80,7 @@ export function serviceYardOpen(fleets: readonly EngineTypePair[]): boolean {
   return fleets.some((types) => bestEngineLevel(types) >= unlock);
 }
 
-/** Commodities supplied by 4, 5, or 6 cities: the ones a Commodities Exchange can monopolize. */
+/** The commodities a Commodities Exchange can monopolize, in alphabetical order. */
 export function monopolizableCommodities(): string[] {
-  return [...commodities.entries()]
-    .filter(([, c]) => MONOPOLY_TIES[c.cities.length] !== undefined)
-    .map(([key]) => key)
-    .sort();
+  return Object.keys(MONOPOLY_TIES).sort();
 }

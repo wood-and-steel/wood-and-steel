@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { commodities } from '../data';
 import { bestEngineLevel, enginePurchaseOptions, monopolizableCommodities, serviceYardOpen } from './engines';
+import { MONOPOLY_TIES } from './rulesData';
 import { ENGINE_TYPES } from './playerBoard';
 
 describe('bestEngineLevel', () => {
@@ -139,7 +141,15 @@ describe('serviceYardOpen', () => {
 });
 
 describe('monopolizableCommodities', () => {
-  it('lists the ten commodities supplied by 4, 5, or 6 cities', () => {
+  it('are those supplied by 4, 5, or 6 cities, for 2, 3, or 4 ties', () => {
+    const tiesByCities: Record<number, number> = { 4: 2, 5: 3, 6: 4 };
+    const expected = [...commodities]
+      .filter(([, c]) => tiesByCities[c.cities.length] !== undefined)
+      .map(([key, c]) => [key, tiesByCities[c.cities.length]]);
+    expect(MONOPOLY_TIES).toEqual(Object.fromEntries(expected));
+  });
+
+  it('lists the ten commodities in order', () => {
     expect(monopolizableCommodities()).toEqual([
       'cattle',
       'coal',

@@ -179,5 +179,19 @@ export const WEST_COAST_END_TIES = 3;
 
 /** The game ends when a player has 40 railroad ties from contract fulfillment. Acquisition ties don't count toward it. */
 export const GAME_END_TIES = 40;
-/** Monopoly ties by how many cities supply the commodity (4, 5, or 6); other commodities can't be monopolized. */
-export const MONOPOLY_TIES: Record<number, number> = { 4: 2, 5: 3, 6: 4 };
+/**
+ * Monopoly ties for each commodity that can be monopolized; the others can't be. The rulebook sets
+ * them by how many cities supply the commodity: 2 ties for 4 cities, 3 for 5, 4 for 6.
+ */
+export const MONOPOLY_TIES: Readonly<Record<string, number>> = {
+  cattle: 2,
+  coal: 4,
+  copper: 2,
+  grain: 3,
+  imports: 3,
+  'iron ore': 2,
+  lead: 2,
+  machinery: 4,
+  textiles: 2,
+  wood: 4,
+};

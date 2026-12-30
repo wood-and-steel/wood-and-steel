@@ -474,11 +474,16 @@ function ExchangeCommodityPicker({
   const id = React.useId();
   const taken = new Set(G.players.filter(([id]) => id !== playerID).map(([, p]) => p.exchangeCommodity));
   const free = monopolizableCommodities().filter((c) => !taken.has(c));
-  const groups = Object.keys(MONOPOLY_TIES)
-    .map(Number)
-    .sort((a, b) => a - b)
-    .map((count) => ({ count, items: free.filter((c) => commodities.get(c)?.cities.length === count) }))
-    .filter((group) => group.items.length > 0);
+  // Each heading names both the cities and the ties, so a group shares both.
+  const groups: { key: string; count: number; ties: number; items: string[] }[] = [];
+  for (const c of free) {
+    const count = commodities.get(c)?.cities.length ?? 0;
+    const ties = MONOPOLY_TIES[c];
+    const group = groups.find((g) => g.count === count && g.ties === ties);
+    if (group) group.items.push(c);
+    else groups.push({ key: `${count}-${ties}`, count, ties, items: [c] });
+  }
+  groups.sort((a, b) => a.count - b.count || a.ties - b.ties);
   return (
     <div className="sheet__field" role="radiogroup" aria-labelledby={`${id}-label`}>
       <span className="sheet__label" id={`${id}-label`}>
@@ -486,16 +491,16 @@ function ExchangeCommodityPicker({
       </span>
       {groups.map((group) => (
         <div
-          key={group.count}
+          key={group.key}
           className="exchangePicker__group"
           role="group"
-          aria-labelledby={`${id}-${group.count}`}
+          aria-labelledby={`${id}-${group.key}`}
         >
-          <h3 className="infoSection__heading" id={`${id}-${group.count}`}>
-            In {group.count} cities · {MONOPOLY_TIES[group.count]}
+          <h3 className="infoSection__heading" id={`${id}-${group.key}`}>
+            In {group.count} cities · {group.ties}
             <img
               className="contractRow__tieIcon exchangePicker__tieIcon"
-              src={(contractTieIcons as Record<string, string>)[String(MONOPOLY_TIES[group.count])]}
+              src={(contractTieIcons as Record<string, string>)[String(group.ties)]}
               alt=""
             />
             <span className="visuallyHidden"> ties</span>
