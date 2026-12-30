@@ -79,10 +79,37 @@ describe('plans', () => {
     expect(plan.path.toBuild.length).toBeGreaterThan(0);
   });
 
-  test('each run takes a turn of its own (Run Trains is once a turn); builds share the other action', () => {
-    const world = makeWorld();
-    expect(estimateTurns(world, { toBuild: [] }, [3, 3], 1)).toBe(6);
-    expect(estimateTurns(world, { toBuild: ['a', 'b', 'c', 'd'] }, [1], 3)).toBe(2);
+  describe('estimated turns', () => {
+    const rich = makeWorld({ bot: { cash: 100000 } });
+    const broke = makeWorld({ bot: { cash: 0 } });
+    const track = ['Boston-Syracuse', 'Cleveland-Syracuse', 'Chicago-Cleveland', 'Chicago-Milwaukee'];
+    const leg = (hops: number, toBuild: string[] = []) => ({ hops, toBuild });
+
+    test('each run takes a turn of its own (Run Trains is once a turn)', () => {
+      expect(estimateTurns(rich, leg(3), leg(3), 1)).toBe(6);
+      expect(estimateTurns(rich, leg(3), leg(3), 3)).toBe(2);
+      expect(estimateTurns(rich, null, leg(3), 3)).toBe(1);
+      // A pickup where the engine already stands is free.
+      expect(estimateTurns(rich, leg(0), leg(3), 3)).toBe(1);
+    });
+
+    test('track on the way to the pickup takes turns of its own; track after it shares them with the runs', () => {
+      expect(estimateTurns(rich, leg(2, track.slice(0, 1)), leg(2), 3)).toBe(3);
+      expect(estimateTurns(rich, leg(2), leg(2, track.slice(0, 1)), 3)).toBe(2);
+      // Two builds take two turns, even for one run.
+      expect(estimateTurns(rich, null, leg(4, track), 4)).toBe(2);
+      expect(estimateTurns(rich, leg(2), leg(4, track), 4)).toBe(3);
+      // One build covers a segment on each leg, and one on both legs is built once.
+      expect(estimateTurns(rich, leg(1, track.slice(0, 1)), leg(1, track.slice(1, 2)), 3)).toBe(3);
+      expect(estimateTurns(rich, leg(1, track.slice(0, 1)), leg(1, track.slice(0, 1)), 3)).toBe(3);
+    });
+
+    test('a loan for the track takes an action too', () => {
+      expect(estimateTurns(broke, null, leg(2, track.slice(0, 1)), 3)).toBe(2);
+      expect(estimateTurns(broke, leg(2, track.slice(0, 1)), leg(2), 3)).toBe(4);
+      // With no track to build there's nothing to borrow for.
+      expect(estimateTurns(broke, leg(2), leg(2), 3)).toBe(2);
+    });
   });
 
   test('track beyond cash and borrowing room makes a plan unaffordable and slower', () => {
@@ -150,8 +177,13 @@ describe('heuristic policy', () => {
       return { world, action: decide(world).action };
     };
     const { world, action } = place(['Charleston', 'Savannah'], 'cotton', 'Cincinnati');
-    expect(planForContract(world, params(world), world.contracts[0])!).toMatchObject({ start: 'Savannah', pickup: 'Atlanta' });
+    // The planner sees now that a build on the way to the pickup would take a turn of its own.
+    expect(planForContract(world, params(world), world.contracts[0])!).toMatchObject({ start: 'Charleston', pickup: 'Charleston' });
     expect(action).toMatchObject({ type: 'placeEngine', city: 'Charleston' });
+    // It still prefers building from Montreal to Ottawa’s wood here, though Quebec City has it.
+    const wood = place(['Montreal', 'Quebec City'], 'wood', 'Toronto');
+    expect(planForContract(wood.world, params(wood.world), wood.world.contracts[0])!).toMatchObject({ start: 'Montreal', pickup: 'Ottawa' });
+    expect(wood.action).toMatchObject({ type: 'placeEngine', city: 'Quebec City' });
     const placed = applyAction(world, action);
     expect(placed.ok && decide(placed.world).action).toMatchObject({ type: 'pickUp', commodity: 'cotton' });
     // Both cities supply imports: the one nearer the destination.

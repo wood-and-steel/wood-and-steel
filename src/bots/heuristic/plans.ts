@@ -138,14 +138,32 @@ function joinPaths(world: BotWorld, a: PathPlan, b: PathPlan): PathPlan {
   };
 }
 
+/** One leg of a plan, to the pickup or on to the destination: its segments, and those the bot doesn't own yet. */
+export interface Leg {
+  hops: number;
+  toBuild: string[];
+}
+
 /**
  * Estimated turns to build what's missing and run the engine there. A turn has two actions, but
- * Run Trains only once, so each run needs a turn of its own; builds fill the other action.
+ * Run Trains only once, so each run needs a turn of its own. Builds, and a loan if cash won't cover
+ * the track, need the turn's other action, which the bot's purchases want too:
+ *
+ *  - On the way to the pickup they compete with purchases, and each costs about a turn (1.04 for a
+ *    build and 1.03 for a loan, over 23,000 contracts in a 600-game tournament).
+ *  - Once the engine is loaded they come first (finishLoaded in policy.ts), so they share turns with its runs.
  */
-export function estimateTurns(world: BotWorld, plan: Pick<PathPlan, 'toBuild'>, legs: number[], reach: number): number {
-  const builds = Math.ceil(plan.toBuild.length / buildLimit(world));
-  const runs = legs.reduce((sum, hops) => sum + Math.max(hops > 0 ? 1 : 0, Math.ceil(hops / Math.max(1, reach))), 0);
-  return Math.max(1, runs, Math.ceil((builds + runs) / 2));
+export function estimateTurns(world: BotWorld, toPickup: Leg | null, toDestination: Leg, reach: number): number {
+  const runs = (leg: Leg) => Math.ceil(leg.hops / Math.max(1, reach));
+  const builds = (routes: string[]) => Math.ceil(routes.length / buildLimit(world));
+  const short = (routes: string[]) => routes.reduce((sum, r) => sum + trackCost(world, r), 0) > world.bot.cash;
+  const early = toPickup?.toBuild ?? [];
+  const all = [...early, ...toDestination.toBuild.filter((r) => !early.includes(r))];
+  const earlyLoan = short(early) ? 1 : 0;
+  const lateLoan = !earlyLoan && short(all) ? 1 : 0;
+  const empty = toPickup ? runs(toPickup) + builds(early) + earlyLoan : 0;
+  const loaded = Math.max(runs(toDestination), builds(all) - builds(early) + lateLoan);
+  return Math.max(1, empty + loaded);
 }
 
 /** Engines the bot could use: placed ones, or (for planning) any network city if it has none placed. */
@@ -191,23 +209,17 @@ export function planDelivery(
 
     const pickups = start.load === target.commodity ? [null] : suppliers;
     for (const pickup of pickups) {
-      let path: PathPlan | null;
-      let legs: number[];
-      if (pickup === null) {
-        path = cheapestPath(world, [start.city], [target.destination]);
-        legs = path ? [path.routes.length] : [];
-      } else {
-        const first = cheapestPath(world, [start.city], [pickup]);
-        const second = first && cheapestPath(world, [pickup], [target.destination]);
-        path = first && second ? joinPaths(world, first, second) : null;
-        legs = first && second ? [first.routes.length, second.routes.length] : [];
-      }
-      if (!path) continue;
+      const first = pickup === null ? null : cheapestPath(world, [start.city], [pickup]);
+      if (pickup !== null && !first) continue;
+      const second = cheapestPath(world, [pickup ?? start.city], [target.destination]);
+      if (!second) continue;
+      const path = first ? joinPaths(world, first, second) : second;
       const available = world.bot.cash + Math.max(0, p.maxDebt - world.bot.debt);
       const affordable = path.buildCost <= available;
-      // Unaffordable track means waiting for income first.
-      const wait = affordable ? 0 : 2 + Math.ceil((path.buildCost - available) / SAVING_PER_TURN);
-      const turns = estimateTurns(world, path, legs, start.reach) + wait;
+      // Unaffordable track means waiting for income first, besides the loan for the rest of it.
+      const wait = affordable ? 0 : 1 + Math.ceil((path.buildCost - available) / SAVING_PER_TURN);
+      const leg = (part: PathPlan): Leg => ({ hops: part.routes.length, toBuild: part.toBuild });
+      const turns = estimateTurns(world, first && leg(first), leg(second), start.reach) + wait;
       const rate = (utility - path.buildCost * p.trackCostShare) / turns;
       if (!best || rate > best.rate) {
         best = {
