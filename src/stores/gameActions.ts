@@ -44,7 +44,7 @@ import {
   monopolizableCommodities,
   serviceYardOpen,
 } from '../rules/engines';
-import { buildStateFor, segmentBetween, trackPurchase } from '../rules/network';
+import { buildStateFor, segmentBetween, suppliersReached, trackPurchase } from '../rules/network';
 import { indiePricePerRoute } from '../rules/railroads';
 import { withRunTrainsLine, withTurnAction, type TurnActionKind, type TurnActionLine, type TurnActionLog } from '../rules/turnActions';
 import { normalizePlayerProps } from './playerDefaults';
@@ -1143,6 +1143,11 @@ export function upgradeRefusal(
       if (player.upgrades.includes(upgrade)) return 'Already has a Commodities Exchange';
       if (!choice || !monopolizableCommodities().includes(choice)) return 'Choose a commodity that can be monopolized';
       if (others.some((p) => p.exchangeCommodity === choice)) return `Another player already has the ${choice} monopoly`;
+      // A game that doesn't record track trusts the player.
+      if (player.track) {
+        const { reached, total } = suppliersReached(player.track, choice);
+        if (reached < total) return `Your track reaches only ${reached} of the ${total} cities that supply ${formatCommodity(choice)}`;
+      }
       return null;
     case 'service-yard':
       if (player.upgrades.includes(upgrade)) return 'Already has a Service Yard';

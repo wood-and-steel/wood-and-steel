@@ -324,11 +324,20 @@ describe('buying an upgrade', () => {
   });
 
   test('a Commodities Exchange needs a monopolizable commodity no one else holds', () => {
-    setUp({ cash: 30000 }, { exchangeCommodity: 'coal', upgrades: ['commodities-exchange'] });
+    const track = ['Des Moines-Kansas City', 'Des Moines-Minneapolis', 'Des Moines-Omaha', 'Fargo-Winnipeg'];
+    setUp({ cash: 30000, track }, { exchangeCommodity: 'coal', upgrades: ['commodities-exchange'] });
     expect(buyUpgrade('commodities-exchange', 'wine')).toBe(false);
     expect(buyUpgrade('commodities-exchange', 'coal')).toBe(false);
     expect(buyUpgrade('commodities-exchange', 'grain')).toBe(true);
     expect(me()).toMatchObject({ exchangeCommodity: 'grain', upgrades: ['commodities-exchange'], cash: 10000 });
+  });
+
+  test('a Commodities Exchange needs every supplying city in the network, in a game that records track', () => {
+    setUp({ cash: 30000, track: ['Des Moines-Kansas City', 'Des Moines-Minneapolis', 'Des Moines-Omaha'] });
+    expect(buyUpgrade('commodities-exchange', 'grain')).toBe(false);
+    expect(me()).toMatchObject({ exchangeCommodity: null, cash: 30000 });
+    setUp({ cash: 30000, track: undefined });
+    expect(buyUpgrade('commodities-exchange', 'grain')).toBe(true);
   });
 });
 

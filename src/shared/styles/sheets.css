@@ -679,12 +679,14 @@
   border-radius: var(--radius-sm);
 }
 
-.exchangePicker__item:hover {
+.exchangePicker__item:hover,
+.exchangePicker__item:active {
   background-color: var(--color-bg-hover);
 }
 
 .exchangePicker__item--selected,
-.exchangePicker__item--selected:hover {
+.exchangePicker__item--selected:hover,
+.exchangePicker__item--selected:active {
   background-color: var(--color-bg-active);
   font-weight: 600;
 }
@@ -692,6 +694,8 @@
 .exchangePicker__choose {
   position: relative;
   cursor: pointer;
+  /* A phone's own tap flash would cover only the label, narrower than the item's highlight */
+  -webkit-tap-highlight-color: transparent;
   display: flex;
   flex: 1;
   align-items: center;
@@ -706,6 +710,53 @@
   outline: var(--border-width-lg) solid var(--color-highlight);
   outline-offset: calc(-1 * var(--border-width-lg));
   border-radius: var(--radius-sm);
+}
+
+/* The name, with a bullet under it for each supplying city: beside it, six bullets and the map icon
+   don't fit after the longer names, so some rows would wrap and others not */
+.exchangePicker__name {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1875rem;
+  min-width: 0;
+  /* Fixed, and on one line: the selected name is bold, which can be taller or wider than regular,
+     and the row must not grow and move what's below it */
+  line-height: 1.125rem;
+  white-space: nowrap;
+}
+
+/* The margin matches the space above the name's capitals, so the highlight looks even */
+.exchangePicker__bullets {
+  display: inline-flex;
+  gap: 0.1875rem;
+  margin-bottom: 0.1875rem;
+}
+
+/* Another player has it: disabled, naming them where the bullets would be. The margins make the
+   line as tall as the bullets, so every row is the same height */
+.exchangePicker__item--owned,
+.exchangePicker__item--owned:hover,
+.exchangePicker__item--owned:active {
+  background-color: transparent;
+  color: var(--color-text-muted);
+}
+
+.exchangePicker__item--owned .exchangePicker__choose {
+  cursor: default;
+}
+
+.exchangePicker__item--owned .commodityIcon {
+  opacity: var(--opacity-disabled);
+}
+
+.exchangePicker__owner {
+  max-width: 100%;
+  margin: -0.125rem 0;
+  overflow: hidden;
+  font-size: var(--font-size-xs);
+  line-height: 0.9375rem;
+  text-overflow: ellipsis;
 }
 
 .exchangePicker__map {
