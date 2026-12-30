@@ -83,7 +83,7 @@ export function finalScore(
       key: 'monopoly',
       label: 'Monopoly',
       detail: `${formatCommodity(monopoly)}, ${suppliers} cities`,
-      ties: MONOPOLY_TIES[suppliers] ?? 0,
+      ties: MONOPOLY_TIES[monopoly] ?? 0,
     });
   }
   if (player.regionalOffice) {

@@ -193,11 +193,10 @@ function upgradeValue(
       return REGIONAL_OFFICE_END_TIES * p.tieDollars + perTurn * p.horizon * 0.1;
     case 'commodities-exchange': {
       const commodity = commodities.get(purchase.commodity!);
-      const size = commodity?.cities.length ?? 0;
       // Each round of private offers names the commodity with its monopolyChance, and the bot
       // reaches every supplier, so those offers are easier to fill (like the Hub's extra offer).
       const offers = perTurn * p.horizon * 0.15 * (commodity?.monopolyChance ?? 0);
-      return (MONOPOLY_TIES[size] ?? 0) * p.tieDollars * (1 + p.competition) + offers;
+      return (MONOPOLY_TIES[purchase.commodity!] ?? 0) * p.tieDollars * (1 + p.competition) + offers;
     }
   }
 }

@@ -1024,7 +1024,7 @@ describe('signature purchases', () => {
     expect(affinity('builder', 'exchange')).toBe(1);
     expect(perTurn).toBeGreaterThan(0);
     // Machinery has 6 suppliers: 4 monopoly ties, and a 0.6 monopolyChance on private offers.
-    const ties = MONOPOLY_TIES[6] * p.tieDollars * (1 + p.competition);
+    const ties = MONOPOLY_TIES.machinery * p.tieDollars * (1 + p.competition);
     expect(exchange.value).toBeCloseTo(ties + perTurn * p.horizon * 0.15 * 0.6);
   });
 

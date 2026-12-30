@@ -4,7 +4,6 @@
  * Nor is the West Coast bonus, since the world doesn't record who built there first; the
  * end-of-game push (heuristic/endgame.ts) values it, and the tournament adds it.
  */
-import { commodities } from '../../data';
 import { railroadTieValue } from '../../Contract';
 import {
   ACQUISITION_TIES,
@@ -42,7 +41,7 @@ export function tieBreakdown(world: BotWorld, playerID: string = world.playerID)
   const exchange = playerID === world.playerID ? world.bot.exchangeCommodity : null;
   const monopoly =
     exchange && connectedToAllSuppliers(world, exchange, playerID)
-      ? (MONOPOLY_TIES[commodities.get(exchange)?.cities.length ?? 0] ?? 0)
+      ? (MONOPOLY_TIES[exchange] ?? 0)
       : 0;
   const acquisitions = (playerProps(world, playerID)?.railroadsAcquired ?? 0) * ACQUISITION_TIES;
   const regionalOffice = playerProps(world, playerID)?.regionalOffice ? REGIONAL_OFFICE_END_TIES : 0;
