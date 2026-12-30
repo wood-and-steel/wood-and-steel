@@ -144,6 +144,9 @@ describe('commodity map', () => {
     openExchange(undefined);
     expect(screen.getByRole('radio', { name: 'Machinery' })).toBeInTheDocument();
     expect(document.querySelector('.actionBullet')).toBeNull();
+    // Nor can it check the network, so it trusts the player.
+    fireEvent.click(screen.getByRole('radio', { name: 'Machinery' }));
+    expect(screen.getByRole('button', { name: 'Buy Machinery Exchange for $20K' })).toBeEnabled();
   });
 
   test("another player's Exchange stays in the picker, disabled, with its owner in place of the bullets", () => {
@@ -153,17 +156,23 @@ describe('commodity map', () => {
     const row = machinery.closest('label')!;
     expect(row).toHaveTextContent('Owner: Ben');
     expect(row.querySelector('.actionBullet')).toBeNull();
+    expect(screen.getByTitle('Ben')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Map of where Machinery is available' })).toBeNull();
     expect(screen.getByRole('radio', { name: 'Coal' })).toBeEnabled();
     expect(screen.getAllByText(/^Owner:/)).toHaveLength(1);
   });
 
-  test('the Exchange Buy button names the commodity once one is chosen', () => {
-    openExchange([]);
+  test('the Exchange Buy button names the chosen commodity, and is enabled once the network has every supplying city', () => {
+    openExchange(['Kansas City-Omaha', 'Thunder Bay-Winnipeg', 'Boston-Syracuse']);
     expect(screen.getByRole('button', { name: 'Buy Commodities Exchange for $20K' })).toBeDisabled();
     // The prompt is at the top only, not repeated above the button.
     expect(screen.getAllByText(/^Choose a commodity/)).toHaveLength(1);
     fireEvent.click(screen.getByRole('radio', { name: 'Cattle' }));
     expect(screen.getByRole('button', { name: 'Buy Cattle Exchange for $20K' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('radio', { name: 'Machinery' }));
+    const buy = screen.getByRole('button', { name: 'Buy Machinery Exchange for $20K' });
+    expect(buy).toBeDisabled();
+    expect(buy).toHaveAccessibleDescription(/^Buy it once your track reaches every city/);
   });
 
   test("every commodity's labels stay on the board, clear of each other and of the other cities' dots", () => {

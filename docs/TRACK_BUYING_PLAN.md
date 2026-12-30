@@ -122,6 +122,6 @@ Merging to `main` deploys, so this waited on a branch until bots recorded their 
 
 - **Board app.** *(Built 2026-12-27.)* The board draws track from `G`, so it can't disagree with the game, and there's no drawing by hand: clicking a route does nothing, and the track-buying pop-up is gone, since the player app prices track. Older games keep both. See [BOARD_AGENT_GUIDE.md](BOARD_AGENT_GUIDE.md#track).
 - **Docs.** *(Done 2026-12-27.)* The rulebook (including that railroads skip players' segments, which closed Q19, and that acquired track counts as parallel), `RULES_AGENT_GUIDE.md`, `GAME_DATA_SCHEMA.md`, and `AGENTS.md`. Nothing in the quick reference about track needed to change.
-- **Checks the network makes possible:** railroads you can reach, a Hub city in your network, the Regional Office's 5 cities, the Commodities Exchange's suppliers, the West Coast bonus, and the most-routes tiebreaker.
+- **Checks the network makes possible:** railroads you can reach, a Hub city in your network, the Regional Office's 5 cities, the West Coast bonus, and the most-routes tiebreaker. *(The Commodities Exchange's suppliers: built 2026-12-30.)*
 - **Contracts on the real network:** compare with active cities in a bot tournament first. Ask before running it.
 - **Remove `payForTrack`** and the typed form once no older games are in use.

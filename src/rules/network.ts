@@ -4,7 +4,7 @@
  * and for how much. The Build track sheet and the buyTrack move share these, so the price shown is
  * the price charged. Cash isn't considered here.
  */
-import { cities, routes } from '../data';
+import { cities, commodities, routes } from '../data';
 import { BUILD_LIMIT, BUILD_LIMIT_EMPLOYMENT_OFFICE, MAX_TRACKS_PER_ROUTE } from './rulesData';
 import { trackPrice, type TrackPrice } from './track';
 
@@ -68,6 +68,13 @@ export function networkCities(track: Iterable<string>): Set<string> {
   const found = new Set<string>();
   for (const key of track) routes.get(key)?.cities.forEach((city) => found.add(city));
   return found;
+}
+
+/** How many of the cities that supply a commodity are in a network, and how many there are. */
+export function suppliersReached(track: Iterable<string>, commodity: string): { reached: number; total: number } {
+  const network = networkCities(track);
+  const suppliers = commodities.get(commodity)?.cities ?? [];
+  return { reached: suppliers.filter((city) => network.has(city)).length, total: suppliers.length };
 }
 
 export interface PricedSegment extends TrackPrice {

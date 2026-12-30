@@ -5,7 +5,7 @@ import type { TrackPlan } from "../hooks/useTrackPlan";
 import { upgradeRefusal } from "../stores/gameActions";
 import { enginePurchaseOptions, monopolizableCommodities } from "../rules/engines";
 import { formatCommodity, getEngineType, type EngineSlot } from "../rules/playerBoard";
-import { buildStateFor, networkCities, trackPurchase } from "../rules/network";
+import { buildStateFor, suppliersReached, trackPurchase } from "../rules/network";
 import { indiePricePerRoute } from "../rules/railroads";
 import { TURN_ACTION_LABELS } from "../rules/turnActions";
 import { MONOPOLY_TIES, UPGRADE_KEYS, UPGRADE_NAMES, UPGRADE_PRICES, type UpgradeKey } from "../rules/rulesData";
@@ -300,14 +300,19 @@ function BuyUpgradeView({
   const [chosen, setChosen] = React.useState<UpgradeKey | null>(null);
   const [choice, setChoice] = React.useState("");
   const refusalId = React.useId();
+  const exchangeNoteId = React.useId();
 
   if (chosen) {
     const key: UpgradeKey = chosen;
     const price = UPGRADE_PRICES[key];
     const options = choiceOptions(G, playerID, player, key);
     const refusal = upgradeRefusal(G, playerID, player, key, choice || undefined);
-    // The Exchange's picker already says to choose a commodity.
-    const showRefusal = refusal !== null && (choice !== "" || key !== "commodities-exchange");
+    // The Exchange's picker already says to choose a commodity and shows the cities still to reach,
+    // so only another player taking the chosen one meanwhile needs saying.
+    const showRefusal =
+      refusal !== null &&
+      (key !== "commodities-exchange" || G.players.some(([id, p]) => id !== playerID && p.exchangeCommodity === choice));
+    const describedBy = showRefusal ? refusalId : key === "commodities-exchange" && refusal !== null ? exchangeNoteId : undefined;
     const short = shortfall(price, player.cash);
     return (
       <Sheet
@@ -360,7 +365,7 @@ function BuyUpgradeView({
               type="button"
               className="button sheet__primary"
               disabled={refusal !== null}
-              aria-describedby={showRefusal ? refusalId : undefined}
+              aria-describedby={describedBy}
               onClick={() => {
                 if (moves.buyUpgrade(key, choice || undefined)) onClose();
               }}
@@ -373,7 +378,7 @@ function BuyUpgradeView({
         )}
         {/* Last, so Buy is more often in view without scrolling. */}
         {key === "commodities-exchange" && (
-          <p className="sheet__note">
+          <p className="sheet__note" id={exchangeNoteId}>
             Buy it once your track reaches every city that supplies the commodity. Awards railroad ties and offers
             the commodity more often in private contracts.
           </p>
@@ -464,7 +469,7 @@ function choiceOptions(G: GameState, playerID: string, player: PlayerProps, upgr
  * The Exchange's commodity: each one that can be monopolized, with its icon, grouped by how many
  * cities supply it, with a bullet for each of those cities, filled for the ones in the player's
  * network (no bullets in a game that doesn't record track). One that another player already has is
- * disabled, with its owner in place of the bullets. The selected one, and the one under the mouse,
+ * disabled, with its owner in place of the bullets and no map. The selected one, and the one under the mouse,
  * shows the map icon at the right of its highlight; the map leaves the selection as it was.
  */
 function ExchangeCommodityPicker({
@@ -482,7 +487,6 @@ function ExchangeCommodityPicker({
 }): React.ReactElement {
   const id = React.useId();
   const owners = new Map(G.players.filter(([id]) => id !== playerID).map(([, p]) => [p.exchangeCommodity, p.name]));
-  const network = React.useMemo(() => (track ? networkCities(track) : null), [track]);
   // Each heading names both the cities and the ties, so a group shares both.
   const groups: { key: string; count: number; ties: number; items: string[] }[] = [];
   for (const c of monopolizableCommodities()) {
@@ -518,7 +522,7 @@ function ExchangeCommodityPicker({
             {group.items.map((c) => {
               const owner = owners.get(c);
               const owned = owner !== undefined;
-              const reached = owned || !network ? null : (commodities.get(c)?.cities ?? []).filter((city) => network.has(city)).length;
+              const reached = owned || !track ? null : suppliersReached(track, c).reached;
               const reachedText = reached === null ? undefined : `${reached} of ${group.count} cities in your network`;
               const reachedId = `${id}-${c.replace(/ /g, "-")}-reached`;
               return (
@@ -541,7 +545,11 @@ function ExchangeCommodityPicker({
                     <span className="exchangePicker__name">
                       {/* The space keeps the name and owner apart for screen readers. */}
                       {formatCommodity(c)}{" "}
-                      {owned && <span className="exchangePicker__owner">Owner: {owner}</span>}
+                      {owned && (
+                        <span className="exchangePicker__owner" title={owner}>
+                          Owner: {owner}
+                        </span>
+                      )}
                       {reached !== null && (
                         <span className="exchangePicker__bullets" title={reachedText} aria-hidden="true">
                           {Array.from({ length: group.count }, (_, index) => (
@@ -556,7 +564,8 @@ function ExchangeCommodityPicker({
                       {reachedText}
                     </span>
                   )}
-                  <CommodityMapButton commodity={c} className="exchangePicker__map" />
+                  {/* An owned row has no map, which leaves its width for the owner's name. */}
+                  {!owned && <CommodityMapButton commodity={c} className="exchangePicker__map" />}
                 </div>
               );
             })}
