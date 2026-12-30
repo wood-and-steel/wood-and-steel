@@ -120,6 +120,7 @@ interface BotRecord {
   centralDebtServicePaid: boolean;  // one-time Central-region service
   westernDeliveryMade: boolean;     // ongoing service from then on
   deliveries: Record<string /* commodity */, number>;   // deliveries per commodity
+  openingDebt: number;          // still owed on the opening loan
   exchangeCommodity: string | null; // Commodities Exchange choice (the board records bought or not, not which)
   plan: BotPlan | null;         // current multi-turn intent, kept between turns for stickiness
   turnInProgress: { turn: number; steps: string[] } | null;  // for resume after reload
@@ -200,7 +201,7 @@ Bands: Low 0.00–0.30, Low–Med 0.15–0.50, Medium 0.35–0.65, Med–High 0.
 
 | Strategy | How it plays |
 |---|---|
-| **Builder** | Grows outward from its starting cities a segment or two at a time and keeps debt near zero. Buys Upgraded Stations and Employment Office once they pay for themselves. Steady and hard to knock off course. |
+| **Builder** | Grows outward from its starting cities a segment or two at a time and takes on little debt after an early loan. Buys Upgraded Stations and Employment Office once they pay for themselves. Steady and hard to knock off course. |
 | **Speculator** | Borrows early and builds toward the Central and Western regions to chase contracts worth 3–4 ties. Accepts debt service as the cost of reach. Strong or weak game to game. |
 | **Consolidator** | Buys independent railroads to get long networks cheaply, ideally before the price rises to $4,000 per route. Buys a Hub and stacks upgrades on that network. |
 | **Express** | Keeps a compact network but buys the best engines, plus Service Yard, Timetable and Roundhouse. Wins by delivering more often on a few long trunk lines. |

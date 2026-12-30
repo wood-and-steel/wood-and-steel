@@ -560,6 +560,7 @@ function checkAndApply(world: BotWorld, action: Action): ApplyResult {
       if (!borrowOptions().includes(action.amount)) return fail('borrow in steps of $5,000, up to $25,000');
       next.bot.cash += action.amount;
       next.bot.debt += action.amount;
+      if (world.bot.debt === 0 && !world.bot.westernDeliveryMade) next.bot.openingDebt = action.amount;
       move({ name: 'borrow', args: [action.amount] });
       narrate(`borrowed ${money(action.amount)}`);
       return { ok: true, world: next, effects };
@@ -569,6 +570,7 @@ function checkAndApply(world: BotWorld, action: Action): ApplyResult {
       if (!repayOptions(world.bot).includes(action.amount)) return fail('that repayment is not allowed');
       next.bot.cash -= action.amount;
       next.bot.debt -= action.amount;
+      next.bot.openingDebt = Math.max(0, next.bot.openingDebt - action.amount);
       move({ name: 'repay', args: [action.amount] });
       narrate(`repaid ${money(action.amount)} debt`);
       return { ok: true, world: next, effects };

@@ -62,6 +62,7 @@ describe('normalizeBotStates', () => {
     const states = addMissingBots(emptyBotStates(), seats, () => 3);
     states.bots['0'].log = [{ round: 1, turn: 2, lines: ['Avery ended the turn.'] }];
     states.bots['0'].deliveries = { coal: 2 };
+    states.bots['0'].openingDebt = 25000;
     states.bots['0'].plan = { target: 'Chicago' };
     states.bots['0'].turnInProgress = {
       turn: 4,
@@ -96,6 +97,7 @@ describe('normalizeBotStates', () => {
           cash: 'lots',
           debt: -5,
           deliveries: { coal: 2, unobtainium: 3, wood: 0 },
+          openingDebt: 'all of it',
           exchangeCommodity: 'unobtainium',
           plan: ['not', 'an', 'object'],
           turnInProgress: { turn: 'x', steps: [] },
@@ -111,6 +113,7 @@ describe('normalizeBotStates', () => {
     expect(sage).not.toHaveProperty('debt');
     expect(sage).not.toHaveProperty('exchangeCommodity');
     expect(sage.deliveries).toEqual({ coal: 2 });
+    expect(sage.openingDebt).toBe(0);
     expect(sage.plan).toBeNull();
     expect(sage.turnInProgress).toBeNull();
     expect(sage.log).toEqual([{ round: 1, turn: 1, lines: ['ok'] }]);

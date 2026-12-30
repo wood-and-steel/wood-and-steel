@@ -16,7 +16,7 @@ export const STRATEGIES: readonly Strategy[] = [
   {
     id: 'builder',
     label: 'Builder',
-    summary: 'Grows outward a segment or two at a time, keeps debt near zero, buys upgrades once they pay for themselves.',
+    summary: 'Grows outward a segment or two at a time, takes on little debt after an early loan, buys upgrades once they pay for themselves.',
   },
   {
     id: 'speculator',

@@ -16,7 +16,7 @@ import { fulfillmentTies } from '../engine/scoring';
 import { buildWorld } from '../engine/world';
 import { STRATEGIES, type StrategyId } from './strategies';
 import { drawWeights } from './weights';
-import { EMERGENCY_DEBT, heuristicPolicy } from './policy';
+import { emergencyDebt, heuristicPolicy } from './policy';
 import { params } from './params';
 
 afterEach(() => {
@@ -68,7 +68,7 @@ describe('heuristic playthrough', () => {
       expect(outcomes.every((o) => o === 'done')).toBe(true);
       expect(world.bot.cash).toBeGreaterThanOrEqual(0);
       // Bots may borrow past their limit only to deliver cargo already aboard.
-      expect(world.bot.debt).toBeLessThanOrEqual(params(world).maxDebt + EMERGENCY_DEBT);
+      expect(world.bot.debt).toBeLessThanOrEqual(params(world).maxDebt + emergencyDebt(world));
       expect(fulfillmentTies(world)).toBeGreaterThan(0);
       const lines = record.log.flatMap((l) => l.lines);
       // Set BOT_LOG=1 to see each strategy's results and last moves (BOT_LOG_ALL=1 for every move).

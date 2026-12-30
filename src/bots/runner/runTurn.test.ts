@@ -194,6 +194,15 @@ describe('runBotTurn', () => {
     expect(normalizeBoardState(game.boardAdapter.rows.get(game.code)!.state).track['Boston-New York']).toEqual(['0']);
   });
 
+  test('remembers its opening loan', async () => {
+    const game = await setUpHostGame({ phase: 'play', contracts: [contract({})] });
+    const policy: Policy = (world) => ({
+      action: world.turnState.actions.length === 0 ? { type: 'borrow', amount: 25000 } : { type: 'endTurn' },
+    });
+    await runBotTurn({ playerID: '0', ports: game.ports, policy, paceMs: 0 });
+    expect(botRecord(game).openingDebt).toBe(25000);
+  });
+
   test('resumes an interrupted action without repeating moves G already shows', async () => {
     const game = await setUpHostGame({
       phase: 'play',
