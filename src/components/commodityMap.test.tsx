@@ -111,6 +111,61 @@ describe('commodity map', () => {
     expect(within(picker).getByRole('radio', { name: second })).not.toBeChecked();
   });
 
+  const openExchange = (track: string[] | undefined, others: [string, ReturnType<typeof player>][] = []) => {
+    const me = { ...player(), cash: 100000, track };
+    render(
+      <ActionsSheet
+        trackPlan={noPlan}
+        G={{ contracts: [], players: [['0', me], ...others], independentRailroads: {} } as never}
+        playerID="0"
+        player={me}
+        moves={{} as Moves}
+        initialView="upgrade"
+        onNewPrivateContract={() => {}}
+        onClose={() => {}}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(UPGRADE_NAMES['commodities-exchange']) }));
+  };
+
+  test("the Exchange picker has a bullet for each supplying city, filled for those in the player's network", () => {
+    // Boston and Syracuse supply machinery; no city here supplies cattle.
+    openExchange(['Boston-Syracuse']);
+    const bullets = (name: string) => {
+      const row = screen.getByRole('radio', { name }).closest('label')!;
+      return [row.querySelectorAll('.actionBullet--taken').length, row.querySelectorAll('.actionBullet').length];
+    };
+    expect(bullets('Machinery')).toEqual([2, 6]);
+    expect(bullets('Cattle')).toEqual([0, 4]);
+    expect(screen.getByRole('radio', { name: 'Machinery' })).toHaveAccessibleDescription('2 of 6 cities in your network');
+  });
+
+  test("the Exchange picker has no bullets in a game that doesn't record track", () => {
+    openExchange(undefined);
+    expect(screen.getByRole('radio', { name: 'Machinery' })).toBeInTheDocument();
+    expect(document.querySelector('.actionBullet')).toBeNull();
+  });
+
+  test("another player's Exchange stays in the picker, disabled, with its owner in place of the bullets", () => {
+    openExchange(['Boston-Syracuse'], [['1', { ...newPlayerProps('Ben'), exchangeCommodity: 'machinery' }]]);
+    const machinery = screen.getByRole('radio', { name: 'Machinery Owner: Ben' });
+    expect(machinery).toBeDisabled();
+    const row = machinery.closest('label')!;
+    expect(row).toHaveTextContent('Owner: Ben');
+    expect(row.querySelector('.actionBullet')).toBeNull();
+    expect(screen.getByRole('radio', { name: 'Coal' })).toBeEnabled();
+    expect(screen.getAllByText(/^Owner:/)).toHaveLength(1);
+  });
+
+  test('the Exchange Buy button names the commodity once one is chosen', () => {
+    openExchange([]);
+    expect(screen.getByRole('button', { name: 'Buy Commodities Exchange for $20K' })).toBeDisabled();
+    // The prompt is at the top only, not repeated above the button.
+    expect(screen.getAllByText(/^Choose a commodity/)).toHaveLength(1);
+    fireEvent.click(screen.getByRole('radio', { name: 'Cattle' }));
+    expect(screen.getByRole('button', { name: 'Buy Cattle Exchange for $20K' })).toBeEnabled();
+  });
+
   test("every commodity's labels stay on the board, clear of each other and of the other cities' dots", () => {
     const fontSize = LABEL_SIZE;
     for (const [commodity, { cities }] of commodities) {

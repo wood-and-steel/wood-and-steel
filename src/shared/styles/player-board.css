@@ -534,7 +534,8 @@ label.contractRow--selected:hover {
   gap: 0.1875rem;
 }
 
-/* One of a turn's actions, in the Actions button and the Actions sheet: hollow until it's taken */
+/* One of a turn's actions, in the Actions button and the Actions sheet: hollow until it's taken.
+   Also a city supplying a commodity, in the Exchange picker: hollow until it's in the network */
 .actionBullet {
   flex-shrink: 0;
   box-sizing: border-box;
