@@ -193,6 +193,7 @@ export async function runBotTurn({
       withRecord(s, playerID, (r) => ({
         ...r,
         deliveries: predicted.bot.deliveries,
+        openingDebt: predicted.bot.openingDebt,
         rngState: rng.state(),
         plan: decision.plan === undefined ? r.plan : decision.plan,
         turnInProgress: {

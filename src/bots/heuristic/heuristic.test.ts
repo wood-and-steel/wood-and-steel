@@ -15,6 +15,7 @@ import { EMERGENCY_DEBT, advance, assignEngines, heuristicPolicy, emergencyDebt,
 import { runOptions, suppliedAt } from '../engine/movement';
 import { applyAction } from '../engine/actions';
 import type { EngineTypePair } from '../../rules/playerBoard';
+import type { UpgradeId } from '../../board/playerBoardData';
 import { affinity, type StrategyId } from './strategies';
 import { defaultWeights } from './weights';
 import { LOAN_ACTION_MAX, MONOPOLY_TIES, REGIONAL_OFFICE_END_TIES } from '../engine/rulesData';
@@ -481,8 +482,9 @@ describe('avoiding stalls', () => {
 
     // Before then debt is cheap, so one loan covers the next purchases too, within the same limits.
     const early = { ...at, bot: { ...at.bot, westernDeliveryMade: false } };
-    const loan = (w: typeof early, maxDebt = p.maxDebt) => {
-      const chosen = advance(w, { ...p, maxDebt }, rankPlans(w, p)[0])!.action;
+    const cheap = params(early);
+    const loan = (w: typeof early, maxDebt = cheap.maxDebt) => {
+      const chosen = advance(w, { ...cheap, maxDebt }, rankPlans(w, cheap)[0])!.action;
       return chosen.type === 'borrow' ? chosen.amount : 0;
     };
     expect(loan(early)).toBeGreaterThan(track);
@@ -505,6 +507,8 @@ describe('avoiding stalls', () => {
     expect(slack({ cash: 5000 })).toBe(0);
     // An American gets there on its third run.
     expect(slack({ cash: 5000, types: ['american', 'prairie'] })).toBe(2);
+    // An engine already at the gap can run on the track this turn, so it's needed now.
+    expect(slack({ cash: 5000, engines: ['Milwaukee', 'Atlanta'] })).toBe(0);
     // A loan takes an action, so it has to come a turn sooner.
     expect(slack({ cash: 2000, types: ['american', 'prairie'] })).toBe(1);
     // Once the engines have run this turn, the track can wait for the next one, but a loan can't.
@@ -543,6 +547,7 @@ describe('avoiding stalls', () => {
 
 describe('the opening loan and track ahead', () => {
   const NETWORK = ['Atlanta-Raleigh', 'Atlanta-Cincinnati', 'Cincinnati-Pittsburgh', 'Cleveland-Pittsburgh', 'Chicago-Cleveland', 'Chicago-Milwaukee'];
+  const UPGRADES: UpgradeId[] = ['service-yard', 'upgraded-stations', 'roundhouse', 'employment-office', 'timetable', 'commodities-exchange'];
   const coal = { id: 'k1', commodity: 'coal', destinationKey: 'Milwaukee' };
   // Past deliveries, which set how much the bot expects to earn.
   const past = (count: number) => Array.from({ length: count }, (_, i) => ({ id: `d${i}`, commodity: 'fruit', destinationKey: 'Pittsburgh', fulfilled: true }));
@@ -562,7 +567,7 @@ describe('the opening loan and track ahead', () => {
       bot: { cash: 20000, weights: lowVariability(), ...bot },
     });
   const ahead = (world: ReturnType<typeof makeWorld>, room = 2, budget = world.bot.cash) =>
-    trackAhead(world, params(world), rankPlans(world, params(world))[0], { from: networkCities(world), room, budget });
+    trackAhead(world, params(world), rankPlans(world, params(world))[0], { from: networkCities(world), room, budget, cash: world.bot.cash });
   const ran = { actions: ['runTrains' as const], enginesRun: [0 as const, 1 as const] };
 
   test('a bot’s first loan is a full one; later ones are for what it needs', () => {
@@ -596,7 +601,7 @@ describe('the opening loan and track ahead', () => {
           board: {
             track: Object.fromEntries([...routes.keys()].map((key) => [key, NETWORK.includes(key) ? ['0'] : ['1', '2', '3']])),
             engineTypes: { '0': ['challenger', 'challenger'], '1': ['john-bull', null] },
-            upgrades: { '0': ['service-yard', 'upgraded-stations', 'roundhouse', 'employment-office', 'timetable', 'commodities-exchange'] },
+            upgrades: { '0': UPGRADES },
             railyards: { '0': 'Pittsburgh' },
           },
         }
@@ -609,13 +614,31 @@ describe('the opening loan and track ahead', () => {
 
   test('a loan past the limit leaves the emergency room as it was', () => {
     const weights = { ...lowVariability(), debtTolerance: 0 };
-    const room = (debt: number) => {
-      const world = opening({ debt, westernDeliveryMade: true, weights });
+    const room = (debt: number, openingDebt: number) => {
+      const world = opening({ debt, openingDebt, westernDeliveryMade: true, weights });
       return params(world).maxDebt + emergencyDebt(world) - debt;
     };
-    expect(room(10000)).toBe(EMERGENCY_DEBT);
-    expect(room(25000)).toBe(EMERGENCY_DEBT);
-    expect(room(30000)).toBe(EMERGENCY_DEBT - 5000);
+    expect(room(10000, 10000)).toBe(EMERGENCY_DEBT);
+    expect(room(25000, 25000)).toBe(EMERGENCY_DEBT);
+    expect(room(30000, 25000)).toBe(EMERGENCY_DEBT - 5000);
+    // Once it's paid down, a new loan doesn't make room for another.
+    expect(room(25000, 10000)).toBe(0);
+  });
+
+  test('the bot remembers what it owes on its opening loan, through repayments and later loans', () => {
+    const play = (world: ReturnType<typeof makeWorld>, action: Action) => {
+      const result = applyAction({ ...world, turnState: { ...world.turnState, actions: [] } }, action);
+      if (!result.ok) throw new Error(result.error);
+      return result.world;
+    };
+    const loan: Action = { type: 'borrow', amount: 25000 };
+    const taken = play(opening({}), loan);
+    expect(taken.bot.openingDebt).toBe(25000);
+    const paid = play(taken, { type: 'repay', amount: 10000 });
+    expect(paid.bot).toMatchObject({ debt: 15000, openingDebt: 15000 });
+    expect(play(paid, { type: 'borrow', amount: 10000 }).bot).toMatchObject({ debt: 25000, openingDebt: 15000 });
+    // Not a first loan once debt service is due on every delivery.
+    expect(play(opening({ westernDeliveryMade: true }), loan).bot.openingDebt).toBe(0);
   });
 
   test('likely offers follow the app’s rules: near the active cities, by city value', () => {
@@ -675,6 +698,86 @@ describe('the opening loan and track ahead', () => {
     const one: Record<string, EngineTypePair> = { ...engineTypes, '0': ['challenger', null] };
     expect(build({ board: { engineTypes: one, engines: { '0': ['Pittsburgh', null], '1': ['Boston', null] } } })).not.toBe('buildTrack');
     expect(build({ contracts: [coal, ...past(38)] })).not.toBe('buildTrack');
+  });
+
+  describe('money that isn’t spare', () => {
+    const challengers: Record<string, EngineTypePair> = { '0': ['challenger', 'challenger'], '1': ['john-bull', null] };
+    const weights = (debtTolerance: number) => ({ ...lowVariability(), debtTolerance });
+    const buildsWith = (bot: WorldSpec['bot'], spec: WorldSpec = {}) =>
+      decide(opening({ debt: 25000, ...bot }, { turnState: ran, ...spec, board: { engineTypes: challengers, ...spec.board } })).action;
+
+    test('track ahead leaves the cash a load aboard needs for its debt service', () => {
+      // Coal to Milwaukee pays less than the $5,000 of service on $25,000 of debt.
+      const start = opening({ cash: 5000, debt: 25000, westernDeliveryMade: true, weights: weights(0.5) }, { turnState: ran });
+      expect(decide(start).action.type).toBe('endTurn');
+      expect(decide({ ...start, turnState: { ...start.turnState, actions: [], enginesRun: [] } }).action.type).toBe('runTrains');
+    });
+
+    test('track ahead waits while an idle engine saves for a contract', () => {
+      // Engine 1's only contract costs more than the bot has or can borrow.
+      const saving = { id: 'k2', commodity: 'cotton', destinationKey: 'Santa Fe' };
+      const bot = { cash: 12000, debt: 25000, weights: weights(0) };
+      expect(buildsWith(bot).type).toBe('buildTrack');
+      const contracts = [coal, { ...saving, type: 'market' as const, playerID: null }, ...past(5)];
+      expect(buildsWith(bot, { contracts }).type).not.toBe('buildTrack');
+    });
+
+    test('a bot that owes debt service on every delivery repays before it builds ahead', () => {
+      const spec = { board: { upgrades: { '0': UPGRADES } } };
+      expect(buildsWith({ cash: 22000, weights: weights(0.07) }, spec).type).toBe('buildTrack');
+      expect(buildsWith({ cash: 22000, westernDeliveryMade: true, weights: weights(0.07) }, spec).type).toBe('repay');
+    });
+
+    test('cash set aside for other things doesn’t make track ahead look cheap', () => {
+      const world = opening({ cash: 40000 });
+      const late = { ...world, round: 36, turn: 36 };
+      const choose = (cash: number) =>
+        trackAhead(late, params(late), rankPlans(late, params(late))[0], { from: networkCities(late), room: 1, budget: 6000, cash });
+      expect(choose(40000)).toHaveLength(1);
+      expect(choose(9000)).toEqual([]);
+    });
+  });
+
+  test('no opening loan on the way to the first Western delivery, which makes debt dear', () => {
+    // Textiles aboard for Santa Fe, one $6,000 segment short.
+    const track = [...NETWORK, 'Atlanta-Memphis', 'Kansas City-Memphis'];
+    const west = (debtTolerance: number) => {
+      const world = opening(
+        { cash: 3000, weights: { ...lowVariability(), debtTolerance } },
+        {
+          contracts: [{ id: 'k1', commodity: 'textiles', destinationKey: 'Santa Fe' }, ...past(5)],
+          turnState: ran,
+          board: {
+            track: Object.fromEntries(track.map((key) => [key, ['0']])),
+            engines: { '0': ['Kansas City', 'Atlanta'], '1': ['Boston', null] },
+            cargo: { '0': ['textiles', null] },
+          },
+        }
+      );
+      const { action } = decide(world);
+      return action.type === 'borrow' ? action.amount : 0;
+    };
+    // A Builder's own limit, not the opening loan's; and not a full loan however well it bears debt.
+    expect(west(0)).toBeGreaterThan(0);
+    expect(west(0)).toBeLessThanOrEqual(10000);
+    expect(west(1)).toBeGreaterThan(0);
+    expect(west(1)).toBeLessThan(LOAN_ACTION_MAX);
+  });
+
+  test('a Hub is a likelier destination, as in the app’s draw', () => {
+    const chance = (hubCity: string | null) => {
+      const world = opening({}, { players: { '0': { activeCities: ['Raleigh', 'Atlanta', 'Cincinnati', 'Pittsburgh', 'Chicago'], hubCity }, '1': { activeCities: ['Boston'] } } });
+      return likelyOffers(world).destinations.get('Pittsburgh')!;
+    };
+    expect(chance('Pittsburgh')).toBeGreaterThan(1.5 * chance(null));
+  });
+
+  test('commodities its Railyard supplies aren’t missing track', () => {
+    const missing = (railyards: Record<string, string>) => {
+      const world = opening({}, { board: { railyards } });
+      return expectedMissing(likelyOffers(world), networkCities(world), openMap(world));
+    };
+    expect(missing({ '0': 'Chicago' })).toBeLessThan(missing({}));
   });
 });
 

@@ -5,7 +5,7 @@
  * when a contract is likely enough to need it.
  */
 import { valueOfCity } from '../../Contract';
-import { cities, commodities } from '../../data';
+import { cities } from '../../data';
 import type { GameState } from '../../stores/gameStore';
 import { trackCost } from '../engine/costs';
 import {
@@ -22,7 +22,7 @@ import { MAX_TRACKS_PER_ROUTE } from '../engine/rulesData';
 import { engineTypes, playerProps, type BotWorld } from '../engine/world';
 import { incomeEstimate, priceOf, roundsLeft } from './invest';
 import type { Params } from './params';
-import type { DeliveryPlan } from './plans';
+import { supplyCities, type DeliveryPlan } from './plans';
 
 /** Private offers name destinations within this many segments of the player's active cities... */
 const DESTINATION_RANGE = 2;
@@ -43,8 +43,8 @@ const TYPICAL_TIES = 2;
 export interface LikelyOffers {
   /** Chance of each destination. */
   destinations: Map<string, number>;
-  /** Commodities, each as likely as the others. */
-  commodities: string[];
+  /** Commodities, each as likely as the others, and the cities that supply them to the bot (its Railyard too). */
+  commodities: Map<string, string[]>;
   /** Offers a draw. */
   count: number;
 }
@@ -57,11 +57,14 @@ export function likelyOffers(world: BotWorld): LikelyOffers {
   const me = playerProps(world);
   const near = (range: number) => new Set((me?.activeCities ?? []).flatMap((city) => [...citiesWithin(city, range)]));
   const G = { contracts: world.contracts } as unknown as GameState;
-  const weights = [...near(DESTINATION_RANGE)].sort().map((city): [string, number] => [city, valueOfCity(G, city) ?? 0]);
+  // The draw counts a Hub as worth its neighbors too.
+  const value = (city: string) => valueOfCity(G, city, { isHubCity: city === me?.hubCity }) ?? 0;
+  const weights = [...near(DESTINATION_RANGE)].sort().map((city): [string, number] => [city, value(city)]);
   const total = weights.reduce((sum, [, weight]) => sum + weight, 0);
+  const named = new Set([...near(COMMODITY_RANGE)].flatMap((city) => cities.get(city)?.commodities ?? []));
   return {
     destinations: new Map(weights.map(([city, weight]) => [city, weight / Math.max(1, total)])),
-    commodities: [...new Set([...near(COMMODITY_RANGE)].flatMap((city) => cities.get(city)?.commodities ?? []))].sort(),
+    commodities: new Map([...named].sort().map((commodity) => [commodity, supplyCities(world, commodity)])),
     count: 2 + (me?.hubCity ? 1 : 0) + (me?.regionalOffice ? 1 : 0),
   };
 }
@@ -85,9 +88,8 @@ export function expectedMissing(offers: LikelyOffers, network: Iterable<string>,
   const toDestination = new Array<number>(FARTHEST + 1).fill(0);
   for (const [city, chance] of offers.destinations) toDestination[missing(city)] += chance;
   const toSupplier = new Array<number>(FARTHEST + 1).fill(0);
-  for (const commodity of offers.commodities) {
-    const nearest = Math.min(FARTHEST, ...(commodities.get(commodity)?.cities ?? []).map(missing));
-    toSupplier[nearest] += 1 / offers.commodities.length;
+  for (const suppliers of offers.commodities.values()) {
+    toSupplier[Math.min(FARTHEST, ...suppliers.map(missing))] += 1 / offers.commodities.size;
   }
   let expected = 0;
   for (let k = 1; k <= 2 * FARTHEST; k++) {
@@ -101,7 +103,7 @@ export function expectedMissing(offers: LikelyOffers, network: Iterable<string>,
 
 /**
  * Up to `room` segments worth building before any contract needs them, best first, for at most
- * `budget`. Each touches the cities in `from` (the network as this build leaves it) and reaches one
+ * `budget` out of the `cash` the bot hasn't set aside for anything else. Each touches the cities in `from` (the network as this build leaves it) and reaches one
  * that isn't in `connected` (those, and the ones the bot's plans will reach). One is worth its price
  * (it would be built later anyway) and the wait it saves, times the chance that some later contract
  * needs it.
@@ -110,7 +112,13 @@ export function trackAhead(
   world: BotWorld,
   p: Params,
   best: DeliveryPlan | null,
-  { from, connected = from, room, budget }: { from: Iterable<string>; connected?: Iterable<string>; room: number; budget: number }
+  {
+    from,
+    connected = from,
+    room,
+    budget,
+    cash: uncommitted,
+  }: { from: Iterable<string>; connected?: Iterable<string>; room: number; budget: number; cash: number }
 ): string[] {
   const reached = new Set(from);
   const network = new Set(connected);
@@ -125,7 +133,7 @@ export function trackAhead(
   const round = deliveriesPerTurn * (TYPICAL_PAYMENT + TYPICAL_TIES * p.tieDollars);
   const wait = (DELAY_PER_SEGMENT * round) / Math.max(1, engineTypes(world).filter(Boolean).length);
   let left = budget;
-  let cash = world.bot.cash;
+  let cash = uncommitted;
   while (chosen.length < room) {
     const now = expectedMissing(offers, network, open);
     const [next] = buildableRoutes(world, reached)

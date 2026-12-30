@@ -21,7 +21,7 @@ import {
   openPrivateContracts,
   type BotWorld,
 } from '../engine/world';
-import type { Params } from './params';
+import { paramsFor, type Params } from './params';
 
 // --- Cheapest path over the map, where the bot's own track is free --------------------
 
@@ -214,7 +214,7 @@ export function planDelivery(
       const second = cheapestPath(world, [pickup ?? start.city], [target.destination]);
       if (!second) continue;
       const path = first ? joinPaths(world, first, second) : second;
-      const available = world.bot.cash + Math.max(0, p.maxDebt - world.bot.debt);
+      const available = world.bot.cash + Math.max(0, paramsFor(p, [target.destination]).maxDebt - world.bot.debt);
       const affordable = path.buildCost <= available;
       // Unaffordable track means waiting for income first, besides the loan for the rest of it.
       const wait = affordable ? 0 : 1 + Math.ceil((path.buildCost - available) / SAVING_PER_TURN);

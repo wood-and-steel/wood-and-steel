@@ -46,6 +46,8 @@ export interface BotRecord {
   rngState: number;
   /** Deliveries per commodity. */
   deliveries: Record<string, number>;
+  /** What the bot still owes on its opening loan (openingLoan in heuristic/policy.ts). Repayments count toward it first. */
+  openingDebt: number;
   plan: BotPlan | null;
   turnInProgress: TurnInProgress | null;
   /** Oldest first; at most MAX_LOG_TURNS. */
@@ -77,6 +79,7 @@ export function createBotRecord(info: { name: string; strategy: StrategyId }, se
     weights,
     rngState: rng.state(),
     deliveries: {},
+    openingDebt: 0,
     plan: null,
     turnInProgress: null,
     log: [],
@@ -181,6 +184,7 @@ function normalizeBotRecord(raw: unknown): BotRecord | null {
     weights: normalizeWeights(raw.weights, strategy),
     rngState: isFiniteNumber(raw.rngState) ? raw.rngState >>> 0 : 1,
     deliveries: normalizeDeliveries(raw.deliveries),
+    openingDebt: isFiniteNumber(raw.openingDebt) && raw.openingDebt > 0 ? raw.openingDebt : 0,
     plan: isRecord(raw.plan) ? structuredClone(raw.plan) : null,
     turnInProgress: normalizeTurnInProgress(raw.turnInProgress),
     log: normalizeLog(raw.log),

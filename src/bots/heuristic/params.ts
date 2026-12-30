@@ -12,6 +12,10 @@ import type { Weights } from './weights';
 export interface Params {
   /** Most debt the bot will carry; at least one full loan until its first Western delivery (see params). */
   maxDebt: number;
+  /** Most debt it will carry once debt service is due on every delivery: what its weights allow. */
+  westernDebt: number;
+  /** Debt still costs almost nothing: no Western delivery is made, or (paramsFor) planned next. */
+  cheapDebt: boolean;
   /** Turns ahead the bot values purchases over. */
   horizon: number;
   /** Longest payback (in turns) the bot accepts for a purchase. */
@@ -42,14 +46,29 @@ export const ENDGAME_TIES = GAME_END_TIES - 6;
 export function params(world: BotWorld): Params {
   const endgame = world.players.some(([id]) => gameEndTies(world, id) >= ENDGAME_TIES);
   const p = paramsFromWeights(world.bot.weights, endgame);
-  return world.bot.westernDeliveryMade ? p : { ...p, maxDebt: Math.max(p.maxDebt, LOAN_ACTION_MAX) };
+  return world.bot.westernDeliveryMade ? p : { ...p, maxDebt: Math.max(p.maxDebt, LOAN_ACTION_MAX), cheapDebt: true };
+}
+
+export function inTheWest(city: string): boolean {
+  return WESTERN_REGIONS.includes(cities.get(city)?.region as RegionCode);
+}
+
+/**
+ * The numbers for a bot working on deliveries to these cities. If one is in the West, debt service is
+ * about to be due on every delivery, so the bot goes by its own limit and takes no opening loan.
+ */
+export function paramsFor(p: Params, destinations: string[]): Params {
+  return p.cheapDebt && destinations.some(inTheWest) ? { ...p, maxDebt: p.westernDebt, cheapDebt: false } : p;
 }
 
 export function paramsFromWeights(w: Weights, endgame = false): Params {
   const horizon = Math.round(3 + 12 * w.planningHorizon);
   const reach = w.reach - 0.5;
+  const maxDebt = Math.round((10000 + w.debtTolerance * 30000) / BORROW_STEP) * BORROW_STEP;
   return {
-    maxDebt: Math.round((10000 + w.debtTolerance * 30000) / BORROW_STEP) * BORROW_STEP,
+    maxDebt,
+    westernDebt: maxDebt,
+    cheapDebt: false,
     horizon: endgame ? Math.min(horizon, 4) : horizon,
     maxPayback: 2 + 10 * w.paybackPatience,
     tieDollars: (2000 + 6000 * w.tiesOverMoney) * (endgame ? 1.5 : 1),

@@ -120,6 +120,7 @@ interface BotRecord {
   centralDebtServicePaid: boolean;  // one-time Central-region service
   westernDeliveryMade: boolean;     // ongoing service from then on
   deliveries: Record<string /* commodity */, number>;   // deliveries per commodity
+  openingDebt: number;          // still owed on the opening loan
   exchangeCommodity: string | null; // Commodities Exchange choice (the board records bought or not, not which)
   plan: BotPlan | null;         // current multi-turn intent, kept between turns for stickiness
   turnInProgress: { turn: number; steps: string[] } | null;  // for resume after reload

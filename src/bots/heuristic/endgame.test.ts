@@ -315,6 +315,23 @@ describe('the push', () => {
     expect(emergencyDebt(late(1))).toBe(EMERGENCY_DEBT);
   });
 
+  test('an opening loan past its limit leaves a bot the push’s room to borrow for ties', () => {
+    const at = (debt: number, openingDebt: number) => {
+      const routes = ['Boston-Syracuse', 'Syracuse-Toronto', 'Detroit-Toronto', 'Chicago-Detroit'].map((key) => ({ key, addedInRound: 0 }));
+      const world = push({
+        independentRailroads: { 'The Long Line': { name: 'The Long Line', routes } },
+        turnState: { actions: ['runTrains'], enginesRun: [0] },
+        bot: { cash: 2000, debt, openingDebt, westernDeliveryMade: true, weights: { ...weights, debtTolerance: 0 } },
+      });
+      const { action } = heuristicPolicy(world, createRng(1));
+      return action.type === 'borrow' ? action.amount : 0;
+    };
+    expect(at(10000, 10000)).toBe(20000);
+    expect(at(25000, 25000)).toBe(20000);
+    // Other debt past the limit does use it up.
+    expect(at(25000, 0)).toBe(0);
+  });
+
   test('borrows past the usual limit only for ties', () => {
     // At the limit with nothing for ties in reach: other purchases don't get the push's room.
     const world = push({ independentRailroads: {}, board: { engineTypes: { '0': ['american', null] } } });
