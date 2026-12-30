@@ -396,7 +396,7 @@ describe('avoiding stalls', () => {
   const stalled = ({ cash, engines = ['Atlanta', 'Atlanta'], types = ['pacific', 'prairie'], load = ['textiles', null], turnState = {} }: {
     cash: number;
     types?: EngineTypePair;
-    engines?: [string, string];
+    engines?: [string, string | null];
     load?: [string | null, string | null];
     turnState?: WorldSpec['turnState'];
   }) =>
@@ -513,6 +513,14 @@ describe('avoiding stalls', () => {
     expect(waiting.world.contracts.find((c) => c.id === 'textiles')!.fulfilled).toBe(true);
     // Three runs away from the gap, the track can wait and the engine can't.
     expect(decide(stalled({ cash: 30000, types })).action.type).toBe('buyEngine');
+  });
+
+  test('a bot with one engine buys its second before that track, but not an upgrade or a railroad', () => {
+    const alone = { cash: 30000, types: ['american', null] as EngineTypePair, engines: ['Milwaukee', null] as [string, null] };
+    expect(decide(stalled(alone)).action.type).toBe('buyEngine');
+    // Its engine purchase for the turn is made, so the track is next.
+    const { action } = decide(stalled({ ...alone, turnState: { actions: ['buyEngine'] } }));
+    expect(action).toMatchObject({ type: 'buildTrack', routes: ['Duluth-Milwaukee'] });
   });
 
   test('borrows for the track a loaded engine is waiting for before buying anything', () => {

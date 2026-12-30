@@ -33,6 +33,7 @@ import {
   cargo,
   deliverableContracts,
   engineCities,
+  engineTypes,
   emptyTurnState,
   openPrivateContracts,
   type BotWorld,
@@ -559,6 +560,7 @@ function borrowForTies(world: BotWorld, p: Params, best: DeliveryPlan | null, as
  * A worthwhile purchase, or a loan for one. A purchase takes one action, so it must be worth more
  * than an action spent on the plans. Borrowing for it takes the other action too, so a purchase
  * that needs a loan must be worth more than the whole turn's runs, after the loan's debt service.
+ * `enginesOnly` leaves out upgrades and railroads.
  */
 function invest(
   world: BotWorld,
@@ -567,9 +569,11 @@ function invest(
   spare: DeliveryPlan | null,
   assigned: DeliveryPlan[],
   rng: Rng,
-  turnWorth: number
+  turnWorth: number,
+  enginesOnly = false
 ): PolicyDecision | null {
-  const { options, forTies, worth } = purchases(world, p, best, spare);
+  const { options: all, forTies, worth } = purchases(world, p, best, spare);
+  const options = enginesOnly ? all.filter((i) => i.action.type === 'buyEngine') : all;
   if (options.length === 0) return null;
   const actionWorth = best ? best.rate / 2 : 0;
   const keep = trackKeep(world, best, assigned);
@@ -673,9 +677,10 @@ export function trackSlack(world: BotWorld, plan: DeliveryPlan): number {
 }
 
 /**
- * Track that a loaded engine would otherwise wait for, or a loan for it. It comes before any
- * purchase: a purchase can wait a turn, but the engine earns nothing until it delivers and can't
- * drop its load. The rest of the build goes to the other plans.
+ * Track that a loaded engine would otherwise wait for, or a loan for it. It comes before
+ * purchases: a purchase can wait a turn, but the engine earns nothing until it delivers and can't
+ * drop its load. The rest of the build goes to the other plans. The exception is an engine for a
+ * bot that has only one (`needsEngine`).
  */
 function finishLoaded(world: BotWorld, p: Params, assigned: DeliveryPlan[]): PolicyDecision | null {
   const waiting = assigned.filter(
@@ -684,6 +689,14 @@ function finishLoaded(world: BotWorld, p: Params, assigned: DeliveryPlan[]): Pol
   if (waiting.length === 0) return null;
   if (!buildFor(world, waiting)) return borrowForTrack(world, p, waiting);
   return buildFor(world, [...waiting, ...assigned.filter((plan) => !waiting.includes(plan))]);
+}
+
+/**
+ * Whether the bot still has an empty engine token. Until it has two engines, a better or second one
+ * comes even before a loaded engine's track, since every later delivery gains from having it sooner.
+ */
+function needsEngine(world: BotWorld): boolean {
+  return engineTypes(world).includes(null);
 }
 
 /** The next action for one plan: run toward its pickup or destination, or build (or borrow for) what's missing. */
@@ -699,7 +712,7 @@ export function advance(world: BotWorld, p: Params, plan: DeliveryPlan): PolicyD
  * A turn has two actions and Run Trains only once, moving one or both engines. So the bot delivers
  * whenever it can; otherwise, with both actions left, it first buys or builds (so new engines and
  * track are there for the run), then runs both engines along their plans in one action. Track that
- * would hold up a loaded engine comes before buying anything.
+ * would hold up a loaded engine comes before buying anything but the bot's first two engines.
  */
 export const heuristicPolicy: Policy = (world, rng) => {
   const p = params(world);
@@ -740,6 +753,8 @@ export const heuristicPolicy: Policy = (world, rng) => {
   const runFirst = runnableSlots(world).length > 0 && actionsLeft(world) >= 2;
   if (runFirst) {
     const track = finishLoaded(world, p, assigned);
+    const engine = track && needsEngine(world) ? invest(world, p, best, spare, assigned, rng, turnWorth, true) : null;
+    if (engine) return engine;
     // A loan does nothing for this turn's run, so it can follow it.
     if (track) return (track.action.type === 'borrow' ? runPlans(world, assigned, idle) : null) ?? track;
     const purchase = invest(world, p, best, spare, assigned, rng, turnWorth);
@@ -750,10 +765,13 @@ export const heuristicPolicy: Policy = (world, rng) => {
   const run = runPlans(world, assigned, idle);
   if (run) return run;
   if (!runFirst) {
-    const track = finishLoaded(world, p, assigned);
-    if (track) return track;
     // No run this turn: a loan-funded purchase only has to beat an action.
-    const purchase = invest(world, p, best, spare, assigned, rng, best ? best.rate / 2 : 0);
+    const actionWorth = best ? best.rate / 2 : 0;
+    const track = finishLoaded(world, p, assigned);
+    const engine = track && needsEngine(world) ? invest(world, p, best, spare, assigned, rng, actionWorth, true) : null;
+    if (engine) return engine;
+    if (track) return track;
+    const purchase = invest(world, p, best, spare, assigned, rng, actionWorth);
     if (purchase) return purchase;
   }
   const build = buildFor(world, assigned) ?? borrowForTrack(world, p, assigned, rescue !== null);
