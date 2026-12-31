@@ -3,6 +3,7 @@ import { moneyValue, railroadTieValue, type Contract } from "../Contract";
 import type { PlayerProps } from "../stores/gameStore";
 import { deliveryRange } from "../rules/finance";
 import { contractTieIcons } from "../shared/assets/icons";
+import type { MapTrackOwner } from "../map/MapTrack";
 import { CommodityIcon } from "./CommodityIcon";
 import { CommodityMapButton } from "./CommodityMap";
 import { formatMoney } from "../utils/money";
@@ -21,6 +22,8 @@ export interface ContractRowsProps {
    * none. The selected row shows the map icon in place of its value.
    */
   selectedID?: string | null;
+  /** The player's track, for the selected row's map. */
+  mine?: MapTrackOwner;
   /** The list's accessible name, where the heading above it doesn't give one (the offers). */
   label?: string;
 }
@@ -57,7 +60,7 @@ export function payoutFor(contract: Contract, player: PlayerProps | undefined): 
  * A list, so a screen reader says how many there are; rows that pick one contract are a radio
  * group instead.
  */
-export function ContractRows({ contracts, player, onSelect, emptyText, keepOrder, selectedID, label }: ContractRowsProps): React.ReactElement {
+export function ContractRows({ contracts, player, onSelect, emptyText, keepOrder, selectedID, mine, label }: ContractRowsProps): React.ReactElement {
   const groupName = React.useId();
   if (contracts.length === 0) return <p className="contractRows__empty">{emptyText}</p>;
   const selectable = selectedID !== undefined;
@@ -77,7 +80,7 @@ export function ContractRows({ contracts, player, onSelect, emptyText, keepOrder
               onSelect={onSelect ? () => onSelect(contract) : undefined}
             />
             {contract.id === selectedID && (
-              <CommodityMapButton commodity={contract.commodity} className="contractRow__map" />
+              <CommodityMapButton commodity={contract.commodity} mine={mine} className="contractRow__map" />
             )}
           </div>
         ))}

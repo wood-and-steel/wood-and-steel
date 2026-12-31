@@ -11,7 +11,7 @@ import { TURN_ACTION_LABELS } from "../rules/turnActions";
 import { MONOPOLY_TIES, UPGRADE_KEYS, UPGRADE_NAMES, UPGRADE_PRICES, type UpgradeKey } from "../rules/rulesData";
 import { cities, commodities } from "../data";
 import { CommodityIcon } from "./CommodityIcon";
-import { CommodityMapButton } from "./CommodityMap";
+import { CommodityMapButton, playerTrack } from "./CommodityMap";
 import { contractTieIcons } from "../shared/assets/icons";
 import { formatMoney } from "../utils/money";
 import { EngineSegments, EngineSlotIcon } from "./EngineIcon";
@@ -325,7 +325,7 @@ function BuyUpgradeView({
       >
         {key !== "commodities-exchange" && <p className="sheet__note">{UPGRADE_EFFECTS[key]}.</p>}
         {key === "commodities-exchange" && (
-          <ExchangeCommodityPicker G={G} playerID={playerID} track={player.track} value={choice} onChange={setChoice} />
+          <ExchangeCommodityPicker G={G} playerID={playerID} player={player} value={choice} onChange={setChoice} />
         )}
         {options && (
           <label className="sheet__field">
@@ -475,17 +475,19 @@ function choiceOptions(G: GameState, playerID: string, player: PlayerProps, upgr
 function ExchangeCommodityPicker({
   G,
   playerID,
-  track,
+  player,
   value,
   onChange,
 }: {
   G: GameState;
   playerID: string;
-  track: PlayerProps["track"];
+  player: PlayerProps;
   value: string;
   onChange: (commodity: string) => void;
 }): React.ReactElement {
   const id = React.useId();
+  const { track } = player;
+  const mine = playerTrack(playerID, player);
   const owners = new Map(G.players.filter(([id]) => id !== playerID).map(([, p]) => [p.exchangeCommodity, p.name]));
   // Each heading names both the cities and the ties, so a group shares both.
   const groups: { key: string; count: number; ties: number; items: string[] }[] = [];
@@ -565,7 +567,7 @@ function ExchangeCommodityPicker({
                     </span>
                   )}
                   {/* An owned row has no map, which leaves its width for the owner's name. */}
-                  {!owned && <CommodityMapButton commodity={c} className="exchangePicker__map" />}
+                  {!owned && <CommodityMapButton commodity={c} mine={mine} className="exchangePicker__map" />}
                 </div>
               );
             })}

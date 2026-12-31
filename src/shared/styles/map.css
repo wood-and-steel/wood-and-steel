@@ -47,10 +47,23 @@
   stroke-linejoin: round;
 }
 
-/* Commodity map: the whole board, each city supplying the commodity marked with a dot */
+/* Commodity map: the whole board, each city supplying the commodity marked with a dot. A player's
+   color is an SVG attribute, as on their track; plain is for a map with no player's network */
 .commodityMap__marker {
-  fill: var(--map-source);
   stroke: var(--map-route-casing);
+}
+
+.commodityMap__marker--plain {
+  fill: var(--map-source);
+}
+
+.commodityMap__marker--unconnected {
+  fill: var(--map-source-unconnected);
+}
+
+/* Drawn on a marker whose city isn't in the player's network, leaving a ring */
+.commodityMap__center {
+  fill: var(--map-source-center);
 }
 
 /* Players' track (MapTrack): colors and widths are SVG attributes, since both vary by player and zoom */

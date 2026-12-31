@@ -3,6 +3,7 @@ import type { Contract } from "../Contract";
 import type { PlayerProps } from "../stores/gameStore";
 import { defaultDeliveringEngine, deliveringEngineMatters, deliveryBreakdown } from "../rules/finance";
 import { getEngineType, type EngineSlot } from "../rules/playerBoard";
+import { playerTrack } from "./CommodityMap";
 import { CommoditySources } from "./CommoditySources";
 import { DeliverySummary } from "./DeliverySummary";
 import { EngineSlotIcon } from "./EngineIcon";
@@ -52,7 +53,7 @@ export function DeliveryReceipt({ contract, player, playerID, ties, canAct, onDe
         </div>
       )}
       <DeliverySummary contract={contract} player={player} receipt={receipt} engine={engine} ties={ties} />
-      <CommoditySources commodity={contract.commodity} />
+      <CommoditySources commodity={contract.commodity} mine={playerTrack(playerID, player)} />
       {receipt.affordable ? (
         <button
           type="button"

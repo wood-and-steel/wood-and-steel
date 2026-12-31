@@ -2,8 +2,12 @@ import React from "react";
 import { commodities } from "../data";
 import { BOARD_HEIGHT, BOARD_WIDTH, CITY_POINTS } from "../data/cityPoints";
 import mapArtUrl from "../map/assets/map-plain.webp";
+import { MapTrack, type MapTrackOwner } from "../map/MapTrack";
 import { boardLabels, type MiniMapCity } from "../map/miniMap";
+import { networkCities } from "../rules/network";
 import { formatCommodity } from "../rules/playerBoard";
+import type { PlayerProps } from "../stores/gameStore";
+import { getPlayerAvatarColor } from "../utils/playerAvatar";
 import { CommodityIcon } from "./CommodityIcon";
 import { Sheet } from "./Sheet";
 
@@ -12,6 +16,10 @@ export const LABEL_SIZE = 240;
 /** The dot on a supplying city, covering its printed circle, and the dot's white halo, in board pixels. */
 const MARKER_GROWTH = 45;
 const MARKER_HALO = 24;
+/** The black ring left around the white center of a city outside the player's network, in board pixels. */
+const MARKER_RING = 28;
+/** How wide the player's track is (see MapTrack): thin enough to leave the printed cities showing. */
+const TRACK_SCALE = 0.8;
 /** How far past its printed circle a supplying city's dot reaches, halo included: labels keep clear of it. */
 export const MARKER_CLEARANCE = MARKER_GROWTH + MARKER_HALO / 2;
 
@@ -24,8 +32,33 @@ export function MapIcon(): React.ReactElement {
   );
 }
 
+/** A player's track as the map draws it, or undefined in a game that doesn't record track. */
+export function playerTrack(playerID: string, player: PlayerProps): MapTrackOwner | undefined {
+  return player.track && { id: playerID, color: getPlayerAvatarColor(playerID, player.avatarColor), segments: player.track };
+}
+
+/** A section below the map listing cities; nothing when there are none. */
+function CitySection({ heading, cities }: { heading: string; cities: string[] }): React.ReactElement | null {
+  const headingId = React.useId();
+  if (cities.length === 0) return null;
+  return (
+    <div className="infoSection" role="group" aria-labelledby={headingId}>
+      <h3 className="infoSection__heading" id={headingId}>
+        {heading}
+      </h3>
+      <p className="sheet__message">{cities.join(", ")}</p>
+    </div>
+  );
+}
+
 export interface CommodityMapSheetProps {
   commodity: string;
+  /**
+   * The player's track (see playerTrack), to draw it and show which cities are in their network: a
+   * solid dot in their color for those, a black ring for the others, and a section listing each
+   * below the map. Without it every dot is solid red.
+   */
+  mine?: MapTrackOwner;
   /** Back to the sheet the map was opened from. */
   onBack: () => void;
 }
@@ -36,10 +69,13 @@ export interface CommodityMapSheetProps {
  * contract offers). Its Close button, a backdrop tap and Escape all go back to that sheet as it
  * was left: the map never closes the sheet underneath.
  */
-export function CommodityMapSheet({ commodity, onBack }: CommodityMapSheetProps): React.ReactElement {
+export function CommodityMapSheet({ commodity, mine, onBack }: CommodityMapSheetProps): React.ReactElement {
   const cities: string[] = React.useMemo(() => (commodities.get(commodity)?.cities ?? ([] as string[])).filter((c: string) => CITY_POINTS[c]), [commodity]);
   const labels: MiniMapCity[] = React.useMemo(() => boardLabels(cities, LABEL_SIZE, MARKER_CLEARANCE), [cities]);
   const name = formatCommodity(commodity);
+  const network = React.useMemo(() => (mine ? networkCities(mine.segments) : null), [mine]);
+  const reached = network ? cities.filter((city) => network.has(city)) : [];
+  const unreached = network ? cities.filter((city) => !network.has(city)) : [];
 
   return (
     <Sheet
@@ -58,14 +94,26 @@ export function CommodityMapSheet({ commodity, onBack }: CommodityMapSheetProps)
         aria-label={cities.length > 0 ? `Map of ${cities.join(", ")}` : "Map: no city supplies it"}
       >
         <image href={mapArtUrl} width={BOARD_WIDTH} height={BOARD_HEIGHT} preserveAspectRatio="none" />
+        {/* No dots on their cities: they'd look like the suppliers'. */}
+        {mine && <MapTrack mine={mine} others={[]} planned={[]} scale={TRACK_SCALE} markCities={false} />}
         {cities.map((city) => (
           <circle
             key={city}
-            className="commodityMap__marker"
+            className={`commodityMap__marker${!network ? " commodityMap__marker--plain" : network.has(city) ? "" : " commodityMap__marker--unconnected"}`}
+            fill={network?.has(city) ? mine?.color : undefined}
             cx={CITY_POINTS[city].x}
             cy={CITY_POINTS[city].y}
             r={CITY_POINTS[city].r + MARKER_GROWTH}
             strokeWidth={MARKER_HALO}
+          />
+        ))}
+        {unreached.map((city) => (
+          <circle
+            key={city}
+            className="commodityMap__center"
+            cx={CITY_POINTS[city].x}
+            cy={CITY_POINTS[city].y}
+            r={CITY_POINTS[city].r + MARKER_GROWTH - MARKER_HALO / 2 - MARKER_RING}
           />
         ))}
         {labels.map((c) => (
@@ -74,6 +122,8 @@ export function CommodityMapSheet({ commodity, onBack }: CommodityMapSheetProps)
           </text>
         ))}
       </svg>
+      <CitySection heading="In your network" cities={reached} />
+      <CitySection heading="Not connected" cities={unreached} />
       {cities.length === 0 && <p className="sheet__note">No city supplies it.</p>}
     </Sheet>
   );
@@ -81,12 +131,14 @@ export function CommodityMapSheet({ commodity, onBack }: CommodityMapSheetProps)
 
 export interface CommodityMapButtonProps {
   commodity: string;
+  /** The player's track, to show their network (see CommodityMapSheet). */
+  mine?: MapTrackOwner;
   /** Extra class for where the button sits. */
   className?: string;
 }
 
 /** The map icon, which opens the commodity map over the current sheet. */
-export function CommodityMapButton({ commodity, className }: CommodityMapButtonProps): React.ReactElement {
+export function CommodityMapButton({ commodity, mine, className }: CommodityMapButtonProps): React.ReactElement {
   const [open, setOpen] = React.useState(false);
   return (
     <>
@@ -99,7 +151,7 @@ export function CommodityMapButton({ commodity, className }: CommodityMapButtonP
       >
         <MapIcon />
       </button>
-      {open && <CommodityMapSheet commodity={commodity} onBack={() => setOpen(false)} />}
+      {open && <CommodityMapSheet commodity={commodity} mine={mine} onBack={() => setOpen(false)} />}
     </>
   );
 }

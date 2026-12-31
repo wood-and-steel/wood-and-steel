@@ -4,6 +4,7 @@ import type { PlayerProps } from "../stores/gameStore";
 import { defaultDeliveringEngine, deliveringEngineMatters, deliveryBreakdown } from "../rules/finance";
 import { formatCommodity, getEngineType, type EngineSlot } from "../rules/playerBoard";
 import { CommodityIcon } from "./CommodityIcon";
+import { playerTrack } from "./CommodityMap";
 import { CommoditySources } from "./CommoditySources";
 import { DeliverySummary } from "./DeliverySummary";
 import { EngineSlotIcon } from "./EngineIcon";
@@ -54,7 +55,7 @@ export function ClaimSheet({ contract, player, playerID, ties, refusal, canAct, 
       {deliveringEngineMatters(player.engines) && <p className="sheet__note">Depends on which engine delivers.</p>}
       {refusal ? (
         <>
-          <CommoditySources commodity={contract.commodity} />
+          <CommoditySources commodity={contract.commodity} mine={playerTrack(playerID, player)} />
           <p className="sheet__message" role="alert">
             {refusal}
             {expiry && ` ${expiry}`}
@@ -84,7 +85,7 @@ export function ClaimSheet({ contract, player, playerID, ties, refusal, canAct, 
               <span>Don't record cargo</span>
             </RadioOption>
           </div>
-          <CommoditySources commodity={contract.commodity} />
+          <CommoditySources commodity={contract.commodity} mine={playerTrack(playerID, player)} />
           <button
             type="button"
             className="button sheet__primary"
