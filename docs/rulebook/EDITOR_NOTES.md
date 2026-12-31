@@ -44,6 +44,7 @@ Found while writing. `Game rules.md` has since been replaced by [RULES_AGENT_GUI
 - **Build costs are taught from the printed price**, not the length table, because the board already prints each Segment's price, doubled for Mountain Segments. The length table is still correct: printed price + $1,000 for the second track or + $2,000 for the third (doubled for Mountain) matches it.
 - **"Independent Railroads never take a Mountain Segment printed $10,000 or more"** restates "mountainous routes of length 4 or more" in terms players can see on the board.
 - **The 1⅓× bonus** never actually needs rounding: every Contract is worth a multiple of $3,000. The rounding rule is kept anyway.
+- **Debt Service is taught under End of the Round** (changed 2026-12-31), since it's charged then and no longer depends on deliveries.
 - **Bankruptcy, the West Coast bonus, Go First and connection bonuses** are listed as in development, not taught, because the app doesn't support them.
 
 ## Illustrations
@@ -57,16 +58,16 @@ Every figure is a draft for an illustrator. The map figures are drawn from `src/
 | 2 | `fig-02-components.svg` | Components | Photograph of real components on a neutral table, letters A–F |
 | 3 | `fig-03-setup.svg` | 3-player setup | Real board art with the East Coast enlarged; callouts A–E match setup steps |
 | 4 | `fig-04-map-anatomy.svg` | Reading the map | Crop of the real board around Pittsburgh, callouts 1–5 |
-| 5 | `fig-05-regions.svg` | Regions, Railroad Ties, Debt Service | Map silhouette split into the six Regions, tinted by West/Central/East |
+| 5 | `fig-05-regions.svg` | Regions, Railroad Ties | Map silhouette split into the six Regions |
 | 6 | `fig-06-turn.svg` | A turn at a glance | Also the top of the Quick Reference |
 | 7 | `fig-07-run-trains.svg` | Run Trains example | Board crop with real tokens, movement arrow, Contract card |
-| 8 | `fig-08-debt-service.svg` | Debt Service example | Timeline of deliveries; could become a small map with numbered stops |
 | 9 | `fig-09-build-track.svg` | Build Track example | Show the marker drawing a parallel line beside Blue's |
 | 10 | `fig-10-engine-ladder.svg` | Engine ladder | Engine silhouettes growing along the ladder |
 | 11 | `fig-11-acquire.svg` | Acquiring a railroad | Board crop, black line being traced over in green (pending Q5) |
 | 12 | `fig-12-upgrades.svg` | Upgrades as deeds | Engraved stock-certificate style, matching the app's deeds |
 | 13 | `fig-13-roundhouse.svg` | Roundhouse relay | Board crop with both tokens and the handoff |
-| 14 | `fig-14-round-report.svg` | Round Report | Replace with a real app screenshot |
+| 14 | `fig-14-round-report.svg` | Round Report | Replace with a real app screenshot. The book uses one (`fig-xx-round-report.webp`), taken before the report had its Debt Service box (added 2026-12-31): retake it |
+| 15 | `fig-15-debt-service.svg` | The rounds that end with Debt Service | Timeline of rounds; could sit beside the Round Report |
 
 ## Review checklist (guide §14)
 

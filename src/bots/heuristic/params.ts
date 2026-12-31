@@ -3,18 +3,16 @@
  * Every bot does the same arithmetic; the weights only change which trade-offs it accepts.
  */
 import { cities } from '../../data';
-import { BORROW_STEP, CENTRAL_REGIONS, GAME_END_TIES, LOAN_ACTION_MAX, WESTERN_REGIONS } from '../engine/rulesData';
+import { BORROW_STEP, CENTRAL_REGIONS, DEBT_SERVICE_EVERY_ROUND_FROM, GAME_END_TIES, LOAN_ACTION_MAX, WESTERN_REGIONS } from '../engine/rulesData';
 import { gameEndTies } from '../engine/scoring';
 import type { BotWorld } from '../engine/world';
 import type { RegionCode } from '../../stores/gameStore';
 import type { Weights } from './weights';
 
 export interface Params {
-  /** Most debt the bot will carry; at least one full loan until its first Western delivery (see params). */
+  /** Most debt the bot will carry; at least one full loan until debt service comes every round (see params). */
   maxDebt: number;
-  /** Most debt it will carry once debt service is due on every delivery: what its weights allow. */
-  westernDebt: number;
-  /** Debt still costs almost nothing: no Western delivery is made, or (paramsFor) planned next. */
+  /** Debt still costs almost nothing: debt service isn't due every round yet. */
   cheapDebt: boolean;
   /** Turns ahead the bot values purchases over. */
   horizon: number;
@@ -40,25 +38,13 @@ export interface Params {
 export const ENDGAME_TIES = GAME_END_TIES - 6;
 
 /**
- * The bot's numbers now. Until its first Western delivery debt costs almost nothing (debt service
- * is due once, on the first Central delivery), so whatever its weights, a bot may owe one full loan.
+ * The bot's numbers now. Until debt service comes every round, debt costs almost nothing (it's due
+ * once before then), so whatever its weights, a bot may owe one full loan.
  */
 export function params(world: BotWorld): Params {
   const endgame = world.players.some(([id]) => gameEndTies(world, id) >= ENDGAME_TIES);
   const p = paramsFromWeights(world.bot.weights, endgame);
-  return world.bot.westernDeliveryMade ? p : { ...p, maxDebt: Math.max(p.maxDebt, LOAN_ACTION_MAX), cheapDebt: true };
-}
-
-export function inTheWest(city: string): boolean {
-  return WESTERN_REGIONS.includes(cities.get(city)?.region as RegionCode);
-}
-
-/**
- * The numbers for a bot working on deliveries to these cities. If one is in the West, debt service is
- * about to be due on every delivery, so the bot goes by its own limit and takes no opening loan.
- */
-export function paramsFor(p: Params, destinations: string[]): Params {
-  return p.cheapDebt && destinations.some(inTheWest) ? { ...p, maxDebt: p.westernDebt, cheapDebt: false } : p;
+  return world.round >= DEBT_SERVICE_EVERY_ROUND_FROM ? p : { ...p, maxDebt: Math.max(p.maxDebt, LOAN_ACTION_MAX), cheapDebt: true };
 }
 
 export function paramsFromWeights(w: Weights, endgame = false): Params {
@@ -67,7 +53,6 @@ export function paramsFromWeights(w: Weights, endgame = false): Params {
   const maxDebt = Math.round((10000 + w.debtTolerance * 30000) / BORROW_STEP) * BORROW_STEP;
   return {
     maxDebt,
-    westernDebt: maxDebt,
     cheapDebt: false,
     horizon: endgame ? Math.min(horizon, 4) : horizon,
     maxPayback: 2 + 10 * w.paybackPatience,

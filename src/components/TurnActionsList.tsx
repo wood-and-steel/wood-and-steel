@@ -1,6 +1,5 @@
 import React from "react";
 import { ACTIONS_PER_TURN } from "../rules/rulesData";
-import { LEDGER_LABELS } from "../rules/finance";
 import { formatCommodity } from "../rules/playerBoard";
 import { TURN_ACTION_LABELS, isCounted, type TurnAction, type TurnActionLine } from "../rules/turnActions";
 import { formatMoneyChange } from "../utils/money";
@@ -47,8 +46,6 @@ function lineText(line: TurnActionLine): React.ReactNode {
       return contractText("Deliver", line);
     case "newContract":
       return contractText("Draw", line);
-    case "debtService":
-      return LEDGER_LABELS.debtService;
   }
 }
 

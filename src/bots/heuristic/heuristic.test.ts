@@ -8,10 +8,10 @@ import { chooseWithinBand, params, paramsFromWeights } from './params';
 import { cheapestPath, estimateTurns, planDelivery, planForContract, plansBySlot, rankPlans } from './plans';
 import { buildableRoutes, networkCities, routeCities } from '../engine/network';
 import { expectedMissing, likelyOffers, openMap, trackAhead } from './ahead';
-import { deliveryPayment } from '../engine/finance';
+import { deliveryPayment, serviceOn } from '../engine/finance';
 import { routes } from '../../data';
 import { engineTypes } from '../engine/world';
-import { EMERGENCY_DEBT, advance, assignEngines, heuristicPolicy, emergencyDebt, idleRuns, planRun, strandsCargo, trackSlack } from './policy';
+import { EMERGENCY_DEBT, advance, assignEngines, heuristicPolicy, emergencyDebt, idleRuns, planRun, strandsCargo, setAsideService, trackSlack } from './policy';
 import { runOptions, suppliedAt } from '../engine/movement';
 import { applyAction } from '../engine/actions';
 import type { EngineTypePair } from '../../rules/playerBoard';
@@ -31,12 +31,12 @@ describe('params', () => {
     expect(paramsFromWeights({ ...base, variability: 1 }).band).toBeGreaterThan(paramsFromWeights({ ...base, variability: 0 }).band);
   });
 
-  test('any bot may owe one full loan until its first Western delivery', () => {
-    const at = (westernDeliveryMade: boolean, debtTolerance = 0) =>
-      params(makeWorld({ bot: { westernDeliveryMade, weights: { ...defaultWeights('builder'), debtTolerance } } })).maxDebt;
-    expect(at(false)).toBe(LOAN_ACTION_MAX);
-    expect(at(true)).toBe(10000);
-    expect(at(false, 1)).toBe(40000);
+  test('any bot may owe one full loan until debt service comes every round', () => {
+    const at = (round: number, debtTolerance = 0) =>
+      params(makeWorld({ round, bot: { weights: { ...defaultWeights('builder'), debtTolerance } } })).maxDebt;
+    expect(at(8)).toBe(LOAN_ACTION_MAX);
+    expect(at(9)).toBe(10000);
+    expect(at(8, 1)).toBe(40000);
   });
 
   test('reach favors western destinations', () => {
@@ -326,24 +326,22 @@ describe('heuristic policy', () => {
     expect(delivered.sort()).toEqual(['k1', 'k2']);
   });
 
-  test('borrows first when debt service would block a delivery it is ready to make', () => {
-    // Cleveland is the first Central delivery, so $45,000 of debt costs $9,000 of debt service.
-    const world = makeWorld({
-      board: {
-        track: { 'Boston-New York': ['0'], 'Cleveland-New York': ['0'] },
-        engineTypes: { '0': ['american', null] },
-        engines: { '0': ['New York', null] },
-        cargo: { '0': ['imports', null] },
-      },
-      contracts: [{ id: 'k1', commodity: 'imports', destinationKey: 'Cleveland' }],
-      bot: { cash: 0, debt: 45000, weights: { ...lowVariability('speculator'), debtTolerance: 1 } },
-    });
-    const deliver = runOptions(world, 0).find((r) => r.events.some((e) => e.kind === 'deliver'))!;
-    expect(applyAction(world, { type: 'runTrains', runs: [deliver] }).ok).toBe(false);
-    const { action } = decide(world);
-    expect(action.type).toBe('borrow');
-    const after = applyAction(world, action);
-    expect(after.ok && applyAction(after.world, { type: 'runTrains', runs: [deliver] }).ok).toBe(true);
+  test('sets aside the debt service of a round that charges it', () => {
+    const at = (round: number, cash = 10000) => setAsideService(makeWorld({ round, bot: { cash, debt: 30000 } })).bot;
+    expect([4, 5, 6, 8, 9, 10].map((round) => at(round).cash)).toEqual([10000, 7000, 10000, 10000, 7000, 7000]);
+    expect(at(9, 1000)).toMatchObject({ cash: -2000, debt: 30000 });
+  });
+
+  test('borrows with its last action for debt service it can’t pay, past its usual debt limit', () => {
+    const act = (round: number, cash: number) =>
+      decide(
+        makeWorld({ round, turnState: { actions: ['runTrains'], enginesRun: [0] }, bot: { cash, debt: 60000, weights: { ...lowVariability(), debtTolerance: 0 } } })
+      ).action;
+    // $6,000 is due; the loan itself adds $1,000.
+    expect(act(9, 0)).toEqual({ type: 'borrow', amount: 10000 });
+    expect(act(5, 2000)).toEqual({ type: 'borrow', amount: 5000 });
+    expect(act(9, 6000).type).not.toBe('borrow');
+    expect(act(8, 0).type).not.toBe('borrow');
   });
 
   test('builds the track its plan lacks, in order from its network', () => {
@@ -425,7 +423,7 @@ describe('avoiding stalls', () => {
         // Past deliveries, which set how much the bot expects to earn from a better engine.
         ...['d1', 'd2', 'd3'].map((id) => ({ id, commodity: 'fruit', destinationKey: 'Pittsburgh', fulfilled: true })),
       ],
-      bot: { cash, debt: 25000, centralDebtServicePaid: true, weights: { ...lowVariability('express'), debtTolerance: 0.636 } },
+      bot: { cash, debt: 25000, weights: { ...lowVariability('express'), debtTolerance: 0.636 } },
       turnState,
     });
 
@@ -469,19 +467,21 @@ describe('avoiding stalls', () => {
     const world = makeWorld({
       contracts: [{ id: 'k1', commodity: 'imports', destinationKey: 'Chicago' }],
       board: { cargo: { '0': ['imports', null] } },
-      // After a Western delivery every delivery pays debt service, so the loan covers the track and no more.
-      bot: { cash: 0, debt: 0, westernDeliveryMade: true, weights: { ...lowVariability(), debtTolerance: 1 } },
+      // Once debt service comes every round, the loan covers the track (and what it adds to this round's) and no more.
+      round: 9,
+      bot: { cash: 0, debt: 0, weights: { ...lowVariability(), debtTolerance: 1 } },
     });
     const p = params(world);
     const plan = rankPlans(world, p)[0];
     expect(plan.path.toBuild.length).toBeGreaterThan(2);
     const at = { ...world, board: { ...world.board, engines: { ...world.board.engines, '0': [plan.path.cities[plan.path.routes.indexOf(plan.path.toBuild[0])], null] as [string, null] } } };
     const { action } = advance(at, p, rankPlans(at, p)[0])!;
-    const track = Math.ceil(rankPlans(at, p)[0].path.buildCost / 5000) * 5000;
+    const cost = rankPlans(at, p)[0].path.buildCost;
+    const track = [5000, 10000, 15000, 20000, 25000].find((amount) => amount - serviceOn(amount) >= cost)!;
     expect(action).toEqual({ type: 'borrow', amount: track });
 
     // Before then debt is cheap, so one loan covers the next purchases too, within the same limits.
-    const early = { ...at, bot: { ...at.bot, westernDeliveryMade: false } };
+    const early = { ...at, round: 8 };
     const cheap = params(early);
     const loan = (w: typeof early, maxDebt = cheap.maxDebt) => {
       const chosen = advance(w, { ...cheap, maxDebt }, rankPlans(w, cheap)[0])!.action;
@@ -584,16 +584,17 @@ describe('the opening loan and track ahead', () => {
   test('takes it with a spare action when there’s something to buy next turn', () => {
     const { action } = decide(opening({ cash: 3000 }, { turnState: ran }));
     expect(action).toEqual({ type: 'borrow', amount: LOAN_ACTION_MAX });
-    expect(decide(opening({ cash: 3000, westernDeliveryMade: true }, { turnState: ran })).action.type).not.toBe('borrow');
+    expect(decide(opening({ cash: 3000 }, { turnState: ran, round: 9 })).action.type).not.toBe('borrow');
   });
 
-  test('doesn’t repay before debt service is due on every delivery', () => {
+  test('doesn’t repay before debt service comes every round', () => {
     // Nothing left to buy, and no room left on any segment it could build.
     const weights = { ...lowVariability(), debtTolerance: 0 };
-    const done = (westernDeliveryMade: boolean) => {
+    const done = (round: number) => {
       const world = opening(
-        { cash: 40000, debt: 25000, westernDeliveryMade, weights },
+        { cash: 40000, debt: 25000, weights },
         {
+          round,
           contracts: [coal],
           turnState: ran,
           independentRailroads: {},
@@ -608,14 +609,14 @@ describe('the opening loan and track ahead', () => {
       );
       return decide(world).action.type;
     };
-    expect(done(false)).not.toBe('repay');
-    expect(done(true)).toBe('repay');
+    expect(done(8)).not.toBe('repay');
+    expect(done(9)).toBe('repay');
   });
 
   test('a loan past the limit leaves the emergency room as it was', () => {
     const weights = { ...lowVariability(), debtTolerance: 0 };
     const room = (debt: number, openingDebt: number) => {
-      const world = opening({ debt, openingDebt, westernDeliveryMade: true, weights });
+      const world = opening({ debt, openingDebt, weights }, { round: 9 });
       return params(world).maxDebt + emergencyDebt(world) - debt;
     };
     expect(room(10000, 10000)).toBe(EMERGENCY_DEBT);
@@ -637,8 +638,8 @@ describe('the opening loan and track ahead', () => {
     const paid = play(taken, { type: 'repay', amount: 10000 });
     expect(paid.bot).toMatchObject({ debt: 15000, openingDebt: 15000 });
     expect(play(paid, { type: 'borrow', amount: 10000 }).bot).toMatchObject({ debt: 25000, openingDebt: 15000 });
-    // Not a first loan once debt service is due on every delivery.
-    expect(play(opening({ westernDeliveryMade: true }), loan).bot.openingDebt).toBe(0);
+    // Not a first loan once debt service comes every round.
+    expect(play(opening({}, { round: 9 }), loan).bot.openingDebt).toBe(0);
   });
 
   test('likely offers follow the app’s rules: near the active cities, by city value', () => {
@@ -706,11 +707,12 @@ describe('the opening loan and track ahead', () => {
     const buildsWith = (bot: WorldSpec['bot'], spec: WorldSpec = {}) =>
       decide(opening({ debt: 25000, ...bot }, { turnState: ran, ...spec, board: { engineTypes: challengers, ...spec.board } })).action;
 
-    test('track ahead leaves the cash a load aboard needs for its debt service', () => {
-      // Coal to Milwaukee pays less than the $5,000 of service on $25,000 of debt.
-      const start = opening({ cash: 5000, debt: 25000, westernDeliveryMade: true, weights: weights(0.5) }, { turnState: ran });
-      expect(decide(start).action.type).toBe('endTurn');
-      expect(decide({ ...start, turnState: { ...start.turnState, actions: [], enginesRun: [] } }).action.type).toBe('runTrains');
+    test('track ahead leaves the cash for the round’s debt service', () => {
+      const build = (round: number, cash: number) => buildsWith({ cash, weights: weights(0.5) }, { round }).type;
+      // $2,000 is due on $25,000.
+      expect(build(8, 9000)).toBe('buildTrack');
+      const least = [3, 4, 5, 6, 7, 8, 9].map((k) => k * 1000).find((cash) => build(8, cash) === 'buildTrack')!;
+      expect(build(9, least)).not.toBe('buildTrack');
     });
 
     test('track ahead waits while an idle engine saves for a contract', () => {
@@ -722,10 +724,10 @@ describe('the opening loan and track ahead', () => {
       expect(buildsWith(bot, { contracts }).type).not.toBe('buildTrack');
     });
 
-    test('a bot that owes debt service on every delivery repays before it builds ahead', () => {
+    test('a bot that owes debt service every round repays before it builds ahead', () => {
       const spec = { board: { upgrades: { '0': UPGRADES } } };
       expect(buildsWith({ cash: 22000, weights: weights(0.07) }, spec).type).toBe('buildTrack');
-      expect(buildsWith({ cash: 22000, westernDeliveryMade: true, weights: weights(0.07) }, spec).type).toBe('repay');
+      expect(buildsWith({ cash: 22000, weights: weights(0.07) }, { ...spec, round: 9 }).type).toBe('repay');
     });
 
     test('cash set aside for other things doesn’t make track ahead look cheap', () => {
@@ -738,13 +740,14 @@ describe('the opening loan and track ahead', () => {
     });
   });
 
-  test('no opening loan on the way to the first Western delivery, which makes debt dear', () => {
+  test('a full opening loan until debt service comes every round, wherever the bot delivers', () => {
     // Textiles aboard for Santa Fe, one $6,000 segment short.
     const track = [...NETWORK, 'Atlanta-Memphis', 'Kansas City-Memphis'];
-    const west = (debtTolerance: number) => {
+    const west = (round: number, debtTolerance: number) => {
       const world = opening(
         { cash: 3000, weights: { ...lowVariability(), debtTolerance } },
         {
+          round,
           contracts: [{ id: 'k1', commodity: 'textiles', destinationKey: 'Santa Fe' }, ...past(5)],
           turnState: ran,
           board: {
@@ -757,11 +760,12 @@ describe('the opening loan and track ahead', () => {
       const { action } = decide(world);
       return action.type === 'borrow' ? action.amount : 0;
     };
-    // A Builder's own limit, not the opening loan's; and not a full loan however well it bears debt.
-    expect(west(0)).toBeGreaterThan(0);
-    expect(west(0)).toBeLessThanOrEqual(10000);
-    expect(west(1)).toBeGreaterThan(0);
-    expect(west(1)).toBeLessThan(LOAN_ACTION_MAX);
+    expect(west(8, 0)).toBe(LOAN_ACTION_MAX);
+    // Then a bot's own limit; and not a full loan however well it bears debt.
+    expect(west(9, 0)).toBeGreaterThan(0);
+    expect(west(9, 0)).toBeLessThanOrEqual(10000);
+    expect(west(9, 1)).toBeGreaterThan(0);
+    expect(west(9, 1)).toBeLessThan(LOAN_ACTION_MAX);
   });
 
   test('a Hub is a likelier destination, as in the app’s draw', () => {
@@ -808,22 +812,6 @@ describe('a bot stuck with no cash', () => {
     expect(types).not.toContain('redrawPrivateContract');
     expect(world.contracts[0].fulfilled).toBe(true);
     expect(world.bot.debt).toBeLessThanOrEqual(limit + EMERGENCY_DEBT);
-  });
-
-  test('considers a slower engine whose bigger payment covers the debt service', () => {
-    // The Prairie is at the pickup but is paid $9,000 for this delivery; the Mountain, a run away,
-    // is paid $12,000, enough for the $10,000 of debt service once it borrows for the track.
-    const world = makeWorld({
-      board: { engineTypes: { '0': ['prairie', 'mountain'] }, engines: { '0': ['Boston', 'Philadelphia'] } },
-      contracts: [{ id: 'k1', commodity: 'machinery', destinationKey: 'Washington' }],
-      bot: { cash: 0, debt: 45000, westernDeliveryMade: true, weights: { ...lowVariability(), debtTolerance: 1, tiesOverMoney: 1 } },
-    });
-    const bySlot = plansBySlot(world, params(world));
-    expect([bySlot[0][0].payment, bySlot[1][0].payment]).toEqual([9000, 12000]);
-    expect(bySlot[0][0].rate).toBeGreaterThan(bySlot[1][0].rate);
-    const decision = decide(world);
-    expect(decision.action.type).not.toBe('redrawPrivateContract');
-    expect(decision.plan).toMatchObject({ contractId: 'k1', slot: 1 });
   });
 
   test('redraws instead when even the emergency room can’t pay for it', () => {

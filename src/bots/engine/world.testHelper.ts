@@ -12,6 +12,8 @@ import { startingPlayerBoard } from '../../stores/playerDefaults';
 
 export interface WorldSpec {
   phase?: string;
+  /** 3 unless given: no debt service at its end. */
+  round?: number;
   currentPlayer?: string;
   players?: Record<string, Partial<PlayerProps>>;
   board?: Partial<BoardState>;
@@ -58,7 +60,7 @@ export function makeWorld(spec: WorldSpec = {}): BotWorld {
   return {
     playerID: '0',
     phase: spec.phase ?? 'play',
-    round: 3,
+    round: spec.round ?? 3,
     turn: 6,
     currentPlayer: spec.currentPlayer ?? '0',
     playOrder: ['0', '1'],
@@ -74,8 +76,6 @@ export function makeWorld(spec: WorldSpec = {}): BotWorld {
       ...createBotRecord({ name: 'Avery', strategy: 'builder' }, 1),
       cash: 10000,
       debt: 0,
-      centralDebtServicePaid: false,
-      westernDeliveryMade: false,
       exchangeCommodity: null,
       ...spec.bot,
     },

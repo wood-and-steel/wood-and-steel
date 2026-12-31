@@ -10,8 +10,7 @@ describe('startingPlayerBoard', () => {
       cargo: [null, null],
       upgrades: [],
       exchangeCommodity: null,
-      centralDebtServicePaid: false,
-      westernDeliveryMade: false,
+      automaticLoans: 0,
       railroadsAcquired: 0,
     });
   });
@@ -87,8 +86,7 @@ describe('normalizePlayerProps', () => {
       cargo: ['coal', null],
       upgrades: ['railyard', 'timetable'],
       exchangeCommodity: 'grain',
-      centralDebtServicePaid: true,
-      westernDeliveryMade: true,
+      automaticLoans: 3,
       railroadsAcquired: 2,
     };
     expect(normalizePlayerProps(saved)).toEqual(saved);
@@ -104,7 +102,7 @@ describe('normalizePlayerProps', () => {
       upgrades: ['hub', 'timetable', 'timetable', 7],
       exchangeCommodity: 'gold',
       regionalOffice: 'XX',
-      centralDebtServicePaid: 'yes',
+      automaticLoans: -1,
       railroadsAcquired: 1.5,
     });
     expect(player).toMatchObject({
@@ -115,12 +113,16 @@ describe('normalizePlayerProps', () => {
       upgrades: ['timetable'],
       exchangeCommodity: null,
       regionalOffice: null,
-      centralDebtServicePaid: false,
-      westernDeliveryMade: false,
+      automaticLoans: 0,
       railroadsAcquired: 0,
       activeCities: [],
       hubCity: null,
     });
+  });
+
+  it('drops what older saves recorded about Central and Western deliveries', () => {
+    const player = normalizePlayerProps({ ...newPlayerProps('Ada'), centralDebtServicePaid: true, westernDeliveryMade: true });
+    expect(player).toEqual(newPlayerProps('Ada'));
   });
 
   it('accepts debt only in $5,000 steps and cash only in $1,000 units', () => {

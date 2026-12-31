@@ -20,12 +20,10 @@ export interface PlayerSheetProps {
 
 /**
  * Another player's board, as a glance across the table would show it, laid out like Home: a card
- * with where they stand (ties, cash, debt, deliveries, and how far their debt service has
- * advanced), then their engines and any cargo they recorded, their contracts (private and
+ * with where they stand (ties, cash, debt, deliveries), then their engines and any cargo they recorded, their contracts (private and
  * claimed market, valued for them), their upgrades, and the contracts they've fulfilled, newest first.
  */
 export function PlayerSheet({ G, playerID, showMoney = true, onClose }: PlayerSheetProps): React.ReactElement | null {
-  const serviceLabelId = React.useId();
   /** Each section is named by its heading. */
   const headingId = React.useId();
   const props = G.players.find(([id]) => id === playerID)?.[1];
@@ -43,10 +41,6 @@ export function PlayerSheet({ G, playerID, showMoney = true, onClose }: PlayerSh
         ]
       : []),
     { label: "Delivered", value: deliveries },
-  ];
-  const service = [
-    { region: "Central", done: props.centralDebtServicePaid, doneText: "paid", notYetText: "not yet" },
-    { region: "Western", done: props.westernDeliveryMade, doneText: "every delivery", notYetText: "not yet" },
   ];
 
   return (
@@ -70,24 +64,6 @@ export function PlayerSheet({ G, playerID, showMoney = true, onClose }: PlayerSh
               </div>
             ))}
           </dl>
-          <div className="playerSheet__service">
-            <span className="playerSheet__label" id={serviceLabelId}>
-              Debt service
-            </span>
-            <ul className="playerSheet__pills" aria-labelledby={serviceLabelId}>
-              {service.map((s) => (
-                <li key={s.region} className={`playerSheet__pill${s.done ? " playerSheet__pill--done" : ""}`}>
-                  {s.done && (
-                    <svg className="playerSheet__check" viewBox="0 0 16 16" aria-hidden="true">
-                      <path d="M3 8.5 6.5 12 13 4.5" />
-                    </svg>
-                  )}
-                  {s.region}
-                  <span className="visuallyHidden">: {s.done ? s.doneText : s.notYetText}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
         </div>
 
         <div className="infoSection" role="group" aria-labelledby={`${headingId}-trains`}>

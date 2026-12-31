@@ -97,6 +97,22 @@ describe('WestCoastSheet', () => {
 });
 
 describe('EndOfGameSheet', () => {
+  test('shows the final round’s debt service, with nothing about what’s next', () => {
+    const roundReport = { round: 12, routesAdded: {}, marketExpired: [], marketAdded: [], marketLastRound: [], debtService: { '0': { paid: 3000, borrowed: 5000 } } };
+    const game = { ...G, roundReport, players: [['0', player({ automaticLoans: 1, railroadsAcquired: 12 })], ...G.players.slice(1)] } as GameState;
+    render(<EndOfGameSheet G={game} playerID="0" onChangeWestCoast={() => {}} onClose={() => {}} />);
+    const box = screen.getByRole('region', { name: 'Debt service' });
+    expect(box).toHaveTextContent('Charged at the end of round 12');
+    expect(box).toHaveTextContent('The app borrowed $5K');
+    expect(box).not.toHaveTextContent(/due/i);
+    expect(within(screen.getByRole('group', { name: 'Your scoring' })).getByText('Automatic loans')).toBeInTheDocument();
+  });
+
+  test('has no debt service box when the final round charged none', () => {
+    render(<EndOfGameSheet G={G} playerID="0" onChangeWestCoast={() => {}} onClose={() => {}} />);
+    expect(screen.queryByRole('region', { name: 'Debt service' })).toBeNull();
+  });
+
   test('reports the winner, with the West Coast bonus for the player named', () => {
     const onChange = vi.fn();
     render(<EndOfGameSheet G={{ ...G, westCoastFirst: '2' }} playerID="0" onChangeWestCoast={onChange} onClose={() => {}} />);

@@ -354,7 +354,7 @@ describe('cargo', () => {
 });
 
 describe('fulfilling a contract', () => {
-  test('pays the contract value with no debt service in the East', () => {
+  test('pays the contract value', () => {
     setUp({ debt: 10000 });
     const c = holdContract({ commodity: 'coal', destinationKey: 'Boston' });
     expect(toggleContractFulfilled(c.id)).toBe(true);
@@ -363,27 +363,16 @@ describe('fulfilling a contract', () => {
     expect(ledger()?.entries).toEqual([{ label: 'Delivered coal to Boston', amount: value }]);
   });
 
-  test('charges one-time debt service on the first Central delivery only', () => {
-    setUp({ debt: 10000 });
-    const c = holdContract({ commodity: 'cotton', destinationKey: 'Chicago' });
-    expect(toggleContractFulfilled(c.id)).toBe(true);
-    expect(me()).toMatchObject({ cash: 10000 + moneyValue(c) - 2000, centralDebtServicePaid: true, westernDeliveryMade: false });
-    expect(ledger()?.entries.slice(-1)).toEqual([{ label: 'Debt service', amount: -2000 }]);
-    const again = holdContract({ id: 'k2', commodity: 'wood', destinationKey: 'Chicago' });
-    const before = me().cash;
-    toggleContractFulfilled(again.id);
-    expect(me().cash).toBe(before + moneyValue(again));
-  });
-
-  test('charges debt service on every delivery after the first Western one', () => {
-    setUp({ debt: 15000 });
-    const west = holdContract({ commodity: 'coal', destinationKey: 'Boise' });
-    toggleContractFulfilled(west.id);
-    expect(me()).toMatchObject({ cash: 10000 + moneyValue(west) - 3000, westernDeliveryMade: true });
-    const east = holdContract({ id: 'k2', commodity: 'coal', destinationKey: 'Boston' });
-    const before = me().cash;
-    toggleContractFulfilled(east.id);
-    expect(me().cash).toBe(before + moneyValue(east) - 3000);
+  test('takes no debt service, wherever it goes and whatever the player owes', () => {
+    setUp({ cash: 0, debt: 200000 });
+    let cash = 0;
+    for (const [i, destinationKey] of ['Chicago', 'Boise', 'Boston'].entries()) {
+      const c = holdContract({ id: `k${i}`, commodity: 'coal', destinationKey });
+      expect(toggleContractFulfilled(c.id)).toBe(true);
+      cash += moneyValue(c);
+      expect(me()).toMatchObject({ cash, debt: 200000, automaticLoans: 0 });
+    }
+    expect(ledger()?.entries.map((e) => e.label)).toEqual(['Delivered coal to Chicago', 'Delivered coal to Boise', 'Delivered coal to Boston']);
   });
 
   test('a Mountain or Challenger earns 1 1/3x (rounded down to $1,000), plus Upgraded Stations', () => {
@@ -423,14 +412,6 @@ describe('fulfilling a contract', () => {
         expect(offer.destinationKey).not.toBe('Boston');
       }
     }
-  });
-
-  test('is blocked when debt service would take more than the payout plus cash', () => {
-    setUp({ cash: 0, debt: 200000, westernDeliveryMade: true });
-    const c = holdContract({ commodity: 'coal', destinationKey: 'Boston' });
-    expect(toggleContractFulfilled(c.id)).toBe(false);
-    expect(useGameStore.getState().G.contracts[0].fulfilled).toBe(false);
-    expect(me().cash).toBe(0);
   });
 });
 
@@ -625,7 +606,7 @@ describe('counting the turn\'s actions', () => {
     ]);
   });
 
-  test('deliveries, debt service and the contract chosen after go under Run Trains', () => {
+  test('deliveries and the contract chosen after go under Run Trains', () => {
     setUp({ cash: 50000, debt: 20000 });
     addContract('wine', 'Boston', 'private');
     expect(actions()).toBeUndefined();

@@ -3,6 +3,7 @@
  * Serialize and deserialize game state (G) and context (ctx) for localStorage, server sync, etc.
  */
 
+import type { DebtServiceCharge } from '../rules/finance';
 import type { LedgerEntry, ReportedContract, RoundReport, TurnLedger } from '../stores/gameStore';
 import { FREE_TURN_ACTIONS, TURN_ACTIONS, type TurnAction, type TurnActionLine } from '../rules/turnActions';
 import { normalizePlayers } from '../stores/playerDefaults';
@@ -175,7 +176,6 @@ function normalizeTurnActionLines(raw: unknown[]): TurnActionLine[] {
   return raw.flatMap((l): TurnActionLine[] => {
     if (!isRecord(l)) return [];
     const { kind, commodity, destinationKey, amount } = l;
-    if (kind === 'debtService') return typeof amount === 'number' ? [{ kind, amount }] : [];
     if (typeof commodity !== 'string' || typeof destinationKey !== 'string') return [];
     if (kind === 'newContract') return [{ kind, commodity, destinationKey }];
     return kind === 'delivery' && typeof amount === 'number' ? [{ kind, commodity, destinationKey, amount }] : [];
@@ -217,7 +217,19 @@ function normalizeRoundReport(raw: unknown): RoundReport | undefined {
     marketAdded: reportedContracts(raw.marketAdded),
     marketLastRound: reportedContracts(raw.marketLastRound),
     ...(typeof raw.goFirst === 'string' && { goFirst: raw.goFirst }),
+    ...(isRecord(raw.debtService) && { debtService: debtServiceCharges(raw.debtService) }),
   };
+}
+
+/** What each player paid at a round end, without malformed entries. */
+function debtServiceCharges(raw: Record<string, unknown>): Record<string, DebtServiceCharge> {
+  const charges: Record<string, DebtServiceCharge> = {};
+  for (const [id, charge] of Object.entries(raw)) {
+    if (isRecord(charge) && typeof charge.paid === 'number' && typeof charge.borrowed === 'number') {
+      charges[id] = { paid: charge.paid, borrowed: charge.borrowed };
+    }
+  }
+  return charges;
 }
 
 function deepClone(value: unknown): unknown {

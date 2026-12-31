@@ -4,7 +4,8 @@
  */
 import { describe, expect, test } from 'vitest';
 import type { Contract } from '../Contract';
-import type { GameContext, GameState } from './gameStore';
+import { newPlayerProps } from './playerDefaults';
+import type { GameContext, GameState, PlayerProps } from './gameStore';
 import { executeTurnOnEnd } from './phaseConfig';
 import { reportHasNews, roundReportFrom, snapshotForReport } from './roundReport';
 
@@ -90,6 +91,13 @@ describe('roundReportFrom', () => {
     const G = game({ contracts: [market('a')] });
     expect(reportHasNews(roundReportFrom(snapshotForReport(G), G, 2))).toBe(false);
   });
+
+  test('debt service charged, or due at the end of the next round, counts as news', () => {
+    const quiet = { routesAdded: {}, marketExpired: [], marketAdded: [], marketLastRound: [] };
+    const news = [3, 4, 5, 6, 7, 8, 9].filter((round) => reportHasNews({ ...quiet, round }));
+    expect(news).toEqual([4, 8, 9]);
+    expect(reportHasNews({ ...quiet, round: 5, debtService: { '0': { paid: 0, borrowed: 0 } } })).toBe(true);
+  });
 });
 
 describe('end-of-round hook', () => {
@@ -128,5 +136,48 @@ describe('end-of-round hook', () => {
     expect(G.roundReport?.round).toBe(0);
     executeTurnOnEnd('play', G, ctx({ round: 1 }));
     expect(G.roundReport?.round).toBe(1);
+  });
+});
+
+describe('debt service at the end of a round', () => {
+  const endRound = (round: number, ...players: Partial<PlayerProps>[]) => {
+    const G = game({ players: players.map((p, i) => [String(i), { ...newPlayerProps(`P${i}`), ...p }]) });
+    const ctx = { phase: 'play', currentPlayer: '1', numPlayers: 2, playOrder: ['0', '1'], playOrderPos: 1, turn: 4, round } as GameContext;
+    executeTurnOnEnd('play', G, ctx);
+    return { G, player: (id: number) => G.players[id][1] };
+  };
+
+  test('is charged once after round 5, then after every round from round 9', () => {
+    const charged = Array.from({ length: 12 }, (_, round) => round).filter((round) => {
+      const { G, player } = endRound(round, { cash: 9000, debt: 20000 });
+      expect(player(0).cash).toBe(G.roundReport!.debtService ? 7000 : 9000);
+      return G.roundReport!.debtService !== undefined;
+    });
+    expect(charged).toEqual([5, 9, 10, 11]);
+  });
+
+  test('takes cash from every player, and borrows only for those short of it', () => {
+    const { G, player } = endRound(9, { cash: 3000, debt: 30000 }, { cash: 2000, debt: 30000 }, { cash: 0, debt: 60000 }, { cash: 4000, debt: 0 });
+    expect(player(0)).toMatchObject({ cash: 0, debt: 30000, automaticLoans: 0 });
+    expect(player(1)).toMatchObject({ cash: 4000, debt: 35000, automaticLoans: 1 });
+    // One loan however large, so one penalty.
+    expect(player(2)).toMatchObject({ cash: 4000, debt: 70000, automaticLoans: 1 });
+    expect(player(3)).toMatchObject({ cash: 4000, debt: 0, automaticLoans: 0 });
+    expect(G.roundReport!.debtService).toEqual({
+      '0': { paid: 3000, borrowed: 0 },
+      '1': { paid: 3000, borrowed: 5000 },
+      '2': { paid: 6000, borrowed: 10000 },
+      '3': { paid: 0, borrowed: 0 },
+    });
+  });
+
+  test('counts each loan it forces', () => {
+    expect(endRound(10, { cash: 0, debt: 30000, automaticLoans: 2 }).player(0).automaticLoans).toBe(3);
+  });
+
+  test('isn’t charged when a turn ends mid-round', () => {
+    const G = game({ players: [['0', { ...newPlayerProps('Ada'), debt: 20000 }]] });
+    executeTurnOnEnd('play', G, { phase: 'play', currentPlayer: '0', numPlayers: 2, playOrder: ['0', '1'], playOrderPos: 0, turn: 4, round: 9 } as GameContext);
+    expect(G.players[0][1].cash).toBe(10000);
   });
 });

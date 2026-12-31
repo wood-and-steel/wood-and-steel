@@ -2,6 +2,7 @@ import React from "react";
 import type { GameState } from "../stores/gameStore";
 import { finalScore, rankFinalScores, type RankedScore } from "../rules/finalScore";
 import { getPlayerAvatarColor } from "../utils/playerAvatar";
+import { DebtServiceBox } from "./DebtServiceBox";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { Sheet } from "./Sheet";
 
@@ -125,6 +126,9 @@ export function EndOfGameSheet({ G, playerID, onChangeWestCoast, onClose }: EndO
           <ScoreBreakdown score={s} label={`${nameOf(s.playerID)}'s scoring`} />
         </div>
       ))}
+
+      {/* The round report doesn't open once the game has ended, so the last round's charges are here. */}
+      {G.roundReport?.debtService && <DebtServiceBox report={G.roundReport} G={G} playerID={playerID} isFinal />}
 
       <button type="button" className="button sheet__primary" onClick={onClose}>
         Done

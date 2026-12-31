@@ -20,7 +20,7 @@ Current conventions: [BYOD_AGENT_GUIDE.md](BYOD_AGENT_GUIDE.md) (seats), [BOARD_
 | Bot-private state | New Supabase table **`bot_states`** (one row per game), not `board_states` and not `G`. |
 | Physical-table state | Bot track, engine positions and types, cargo, Railyard, and upgrades are written to `board_states` with the existing `BoardOp`s, so the phase 2 trays show them with no new code. |
 | Go first next round | Chosen with a spare action when nothing better is left, unless the bot already starts the round. |
-| Bankruptcy | Auctions aren't implemented; **bots avoid bankruptcy** (no delivery whose debt service they can't pay). |
+| Bankruptcy | Auctions aren't implemented; **bots avoid bankruptcy** (no delivery whose debt service they can't pay). *(Changed 2026-12-31: debt service is charged at the end of rounds, and the app borrows for a player who's short. See [BOT_AGENT_GUIDE.md](BOT_AGENT_GUIDE.md#rules-defaults). Mentions of debt service by region below are from before that.)* |
 | Undo | Humans can't undo a bot's turn. |
 | New engine placement | A new (not traded-in) engine goes in any city on the bot's network, per the clarified rules. The bot picks the city its plan needs. |
 | Rule changes | Covered by `docs/BOT_AGENT_GUIDE.md`, a move/rule **coverage map** in code, and a **rules fingerprint** test that **fails** when the rules change until the bots are reviewed. Git is the ledger. |
@@ -117,8 +117,6 @@ interface BotRecord {
   rngState: number;             // seeded generator state, saved after each use
   cash: number;                 // dollars, like moneyValue()
   debt: number;
-  centralDebtServicePaid: boolean;  // one-time Central-region service
-  westernDeliveryMade: boolean;     // ongoing service from then on
   deliveries: Record<string /* commodity */, number>;   // deliveries per commodity
   openingDebt: number;          // still owed on the opening loan
   exchangeCommodity: string | null; // Commodities Exchange choice (the board records bought or not, not which)

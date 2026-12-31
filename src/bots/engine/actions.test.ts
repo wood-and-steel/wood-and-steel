@@ -353,16 +353,12 @@ describe('running trains and contracts', () => {
     expect(types(listActions(chosen.world))).toContain('endTurn');
   });
 
-  test('debt service is taken from the payment once Western deliveries begin', () => {
-    const { world, effects } = apply(deliverWorld({ debt: 15000, westernDeliveryMade: true }), delivery);
-    expect(world.bot.cash).toBe(10000 + value - 3000);
-    expect(lines(effects)[0]).toContain('less $3,000 debt service');
-  });
-
-  test('a delivery that would bankrupt the bot is refused and not offered', () => {
-    const broke = deliverWorld({ cash: 0, debt: 200000, westernDeliveryMade: true });
-    expect(applyAction(broke, delivery)).toEqual({ ok: false, error: 'that delivery would bankrupt the bot' });
-    expect(listActions(broke)).not.toContainEqual(delivery);
+  test('a delivery pays in full whatever the bot owes, as debt service is charged at the end of the round', () => {
+    const world = { ...deliverWorld({ cash: 0, debt: 200000 }), round: 9 };
+    expect(listActions(world)).toContainEqual(delivery);
+    const result = apply(world, delivery);
+    expect(result.world.bot).toMatchObject({ cash: value, debt: 200000 });
+    expect(lines(result.effects).join()).not.toContain('debt service');
   });
 
   test('picking up for a market contract claims it', () => {

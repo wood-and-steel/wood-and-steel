@@ -35,15 +35,14 @@ describe('state serialization', () => {
       cargo: ['wine', null],
       upgrades: ['upgraded-stations'],
       exchangeCommodity: 'grain',
-      centralDebtServicePaid: true,
-      westernDeliveryMade: true,
+      automaticLoans: 2,
     };
     const G = {
       contracts: [],
       players: [['0', ada], ['1', newPlayerProps('Ben')]],
       independentRailroads: {},
       turnLedger: { playerID: '0', entries: [{ label: 'Borrowed', amount: 5000 }, { label: 'Paid for track', amount: -4000 }] },
-      turnActions: [{ kind: 'borrow', used: 5000 }, { kind: 'buildTrack', used: 2, amount: -4000 }, { kind: 'claimMarketContract', contract: { commodity: 'coal', destinationKey: 'Boston' } }, { kind: 'runTrains', used: 0, lines: [{ kind: 'delivery', commodity: 'coal', destinationKey: 'Boston', amount: 9000 }, { kind: 'debtService', amount: -2000 }, { kind: 'newContract', commodity: 'wine', destinationKey: 'Denver' }] }],
+      turnActions: [{ kind: 'borrow', used: 5000 }, { kind: 'buildTrack', used: 2, amount: -4000 }, { kind: 'claimMarketContract', contract: { commodity: 'coal', destinationKey: 'Boston' } }, { kind: 'runTrains', used: 0, lines: [{ kind: 'delivery', commodity: 'coal', destinationKey: 'Boston', amount: 9000 }, { kind: 'newContract', commodity: 'wine', destinationKey: 'Denver' }] }],
       turnStart: { G: { contracts: [], players: [['0', newPlayerProps('Ada')], ['1', newPlayerProps('Ben')]], independentRailroads: {} }, ctx },
       roundReport: {
         round: 6,
@@ -51,6 +50,7 @@ describe('state serialization', () => {
         marketExpired: [{ id: 'c1', commodity: 'cattle', destinationKey: 'Boston' }],
         marketAdded: [{ id: 'c2', commodity: 'wine', destinationKey: 'Denver' }],
         marketLastRound: [{ id: 'c3', commodity: 'coal', destinationKey: 'Atlanta' }],
+        debtService: { '0': { paid: 1000, borrowed: 0 }, '1': { paid: 3000, borrowed: 5000 } },
       },
     };
     const { G: loaded } = deserializeStateFromJSON(serializeStateToJSON(G, ctx));

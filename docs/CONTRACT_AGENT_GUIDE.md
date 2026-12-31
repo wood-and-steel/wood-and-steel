@@ -30,7 +30,7 @@ The [rulebook](rulebook/Wood%20and%20Steel%20Rulebook.md) says what players see:
 
 The graph searches are `citiesConnectedTo` and `shortestDistance` in `src/utils/graph.js`. Both are breadth-first and count segments (routes) regardless of terrain unless a route filter is passed. Only the starting contract passes one.
 
-What the money from a delivery comes to (engine bonus, Upgraded Stations, debt service) is not here: that's `deliveryBreakdown()` in `src/rules/finance.ts`.
+What the money from a delivery comes to (engine bonus, Upgraded Stations) is not here: that's `deliveryBreakdown()` in `src/rules/finance.ts`.
 
 ---
 

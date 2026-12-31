@@ -9,6 +9,7 @@ import type { PlayerProps } from '../stores/gameStore';
 import { formatCommodity } from './playerBoard';
 import {
   ACQUISITION_TIES,
+  AUTOMATIC_LOAN_TIES,
   CHALLENGER_END_TIES,
   MONOPOLY_TIES,
   REGIONAL_OFFICE_END_TIES,
@@ -17,7 +18,7 @@ import {
 
 type ScoredPlayer = Pick<
   PlayerProps,
-  'engines' | 'upgrades' | 'exchangeCommodity' | 'regionalOffice' | 'hubCity' | 'railroadsAcquired'
+  'engines' | 'upgrades' | 'exchangeCommodity' | 'regionalOffice' | 'hubCity' | 'railroadsAcquired' | 'automaticLoans'
 >;
 
 export type FinalScoreLineKey =
@@ -26,7 +27,8 @@ export type FinalScoreLineKey =
   | 'monopoly'
   | 'regionalOffice'
   | 'challenger'
-  | 'westCoast';
+  | 'westCoast'
+  | 'automaticLoans';
 
 export interface FinalScoreLine {
   key: FinalScoreLineKey;
@@ -38,7 +40,7 @@ export interface FinalScoreLine {
 
 export interface FinalScore {
   playerID: string;
-  /** Contracts always; each end-of-game bonus (acquired railroads included) only when earned. */
+  /** Contracts always; each end-of-game bonus (acquired railroads included) or penalty only when there is one. */
   lines: FinalScoreLine[];
   total: number;
   /** Upgrades owned (the Hub and Regional Office included), the rulebook's second tiebreaker. */
@@ -100,6 +102,14 @@ export function finalScore(
   }
   if (westCoastFirst === playerID) {
     bonus({ key: 'westCoast', label: 'West Coast', detail: 'first to reach it', ties: WEST_COAST_END_TIES });
+  }
+  if (player.automaticLoans > 0) {
+    lines.push({
+      key: 'automaticLoans',
+      label: 'Automatic loans',
+      detail: `${plural(player.automaticLoans, 'loan', 'loans')} to pay debt service`,
+      ties: player.automaticLoans * AUTOMATIC_LOAN_TIES,
+    });
   }
 
   return {

@@ -270,14 +270,10 @@
   font-weight: 600;
 }
 
-.loans__progress {
+.loans__schedule {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-xs);
-}
-
-.loans__next {
-  font-weight: 600;
 }
 
 .upgrades__owned {
@@ -362,10 +358,6 @@
 }
 
 /* Delivery receipt */
-.receipt__charge {
-  color: var(--color-danger);
-}
-
 .receipt__total {
   padding-top: var(--spacing-xs);
   border-top: var(--border-width-md) solid var(--color-border-light);
@@ -428,56 +420,6 @@
   color: var(--color-danger);
 }
 
-/* Debt service: a pill per region, filled once it's started */
-.playerSheet__service {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--spacing-xs);
-  padding-top: var(--spacing-sm);
-  border-top: var(--border-width-md) solid var(--info-rule-color);
-}
-
-.playerSheet__service .playerSheet__label {
-  flex-grow: 1;
-}
-
-.playerSheet__pills {
-  display: flex;
-  gap: var(--spacing-xs);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.playerSheet__pill {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-2xs);
-  padding: var(--spacing-2xs) var(--spacing-sm);
-  border: var(--border-width-md) dashed var(--color-border-medium);
-  border-radius: var(--radius-sm);
-  font-size: var(--font-size-body);
-  color: var(--color-text-subtle);
-}
-
-.playerSheet__pill--done {
-  border-style: solid;
-  border-color: transparent;
-  background-color: var(--color-bg-active);
-  color: inherit;
-}
-
-.playerSheet__check {
-  width: 0.875rem;
-  height: 0.875rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 /* A radio choice styled as an option row */
 .sheet__option--radio {
   flex-direction: row;
@@ -512,6 +454,23 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-sm);
+}
+
+/* Debt service, first in the round report. Highlighted when the round now starting ends with it. */
+.debtService--due {
+  border-color: var(--color-highlight);
+}
+
+.debtService__next {
+  margin: 0;
+}
+
+.debtService__next--due {
+  font-weight: 600;
+}
+
+.debtService__loan {
+  color: var(--color-danger);
 }
 
 /* Route count and price: one line, level with the foot of a railroad name that wraps */

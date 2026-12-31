@@ -7,7 +7,7 @@ import { commodities } from '../../data';
 import { railroadTieValue, type Contract, type PrivateContractSpec } from '../../Contract';
 import type { EngineSlot } from '../../board/boardOps';
 import { buildLimit, trackCost } from '../engine/costs';
-import { debtServiceForDelivery, deliveryPayment } from '../engine/finance';
+import { deliveryPayment } from '../engine/finance';
 import { canClaimMarket, engineReach, suppliedAt } from '../engine/movement';
 import { citiesWithin, independentRouteKeys, mapAdjacency, networkCities } from '../engine/network';
 import { MAX_TRACKS_PER_ROUTE, RAILYARD_RANGE } from '../engine/rulesData';
@@ -21,7 +21,7 @@ import {
   openPrivateContracts,
   type BotWorld,
 } from '../engine/world';
-import { paramsFor, type Params } from './params';
+import type { Params } from './params';
 
 // --- Cheapest path over the map, where the bot's own track is free --------------------
 
@@ -107,7 +107,7 @@ export interface DeliveryPlan {
   turns: number;
   payment: number;
   ties: number;
-  /** Payment less debt service plus ties in dollars, times the region factor. */
+  /** Payment plus ties in dollars, times the region factor. */
   utility: number;
   /** (utility − charged track cost) per turn. */
   rate: number;
@@ -204,8 +204,7 @@ export function planDelivery(
     if (start.load !== null && target.claim) continue;
     const engine = engineTypes(world)[start.slot];
     const payment = deliveryPayment(contract, engine, hasUpgrade(world, 'upgraded-stations'));
-    const service = debtServiceForDelivery(world.bot, target.destination).service;
-    const utility = (payment - service + ties * p.tieDollars) * p.regionFactor(target.destination);
+    const utility = (payment + ties * p.tieDollars) * p.regionFactor(target.destination);
 
     const pickups = start.load === target.commodity ? [null] : suppliers;
     for (const pickup of pickups) {
@@ -214,7 +213,7 @@ export function planDelivery(
       const second = cheapestPath(world, [pickup ?? start.city], [target.destination]);
       if (!second) continue;
       const path = first ? joinPaths(world, first, second) : second;
-      const available = world.bot.cash + Math.max(0, paramsFor(p, [target.destination]).maxDebt - world.bot.debt);
+      const available = world.bot.cash + Math.max(0, p.maxDebt - world.bot.debt);
       const affordable = path.buildCost <= available;
       // Unaffordable track means waiting for income first, besides the loan for the rest of it.
       const wait = affordable ? 0 : 1 + Math.ceil((path.buildCost - available) / SAVING_PER_TURN);

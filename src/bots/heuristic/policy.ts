@@ -23,11 +23,11 @@
  */
 import { applyAction, availableStartingPairs, type Action } from '../engine/actions';
 import { buildLimit, unplacedEngineSlots } from '../engine/costs';
-import { debtServiceForDelivery, repayOptions } from '../engine/finance';
+import { debtServiceDue, debtServicesWithin, repayOptions, serviceOn } from '../engine/finance';
 import { engineReach, roundhouseOptions, runOptions, runnableSlots, suppliedAt, type EngineRun } from '../engine/movement';
 import type { EngineSlot } from '../../board/boardOps';
 import { bfs, canBuildRoute, networkCities, routeCities, trackAdjacency } from '../engine/network';
-import { BORROW_STEP, DEBT_SERVICE_PER_STEP, LOAN_ACTION_MAX } from '../engine/rulesData';
+import { AUTOMATIC_LOAN_TIES, BORROW_STEP, LOAN_ACTION_MAX } from '../engine/rulesData';
 import { trackCost } from '../engine/costs';
 import {
   actionsLeft,
@@ -45,7 +45,7 @@ import type { BotPlan } from '../state/botStates';
 import { trackAhead } from './ahead';
 import { PUSH_DEBT, PUSH_TIE_DOLLARS, cashWorth, endTiesOf, finalTurnAction, isFinalTurn, tieInvestments, turnsLeft } from './endgame';
 import { incomeEstimate, investments, priceOf, roundsLeft, worthwhile, type Investment } from './invest';
-import { chooseWithinBand, inTheWest, params, paramsFor, type Params } from './params';
+import { chooseWithinBand, params, type Params } from './params';
 import { cheapestPath, planForOffer, plansBySlot, rankPlans, type DeliveryPlan } from './plans';
 
 /** A plan the bot keeps between turns gets this bonus, so it doesn't flip-flop. */
@@ -70,6 +70,21 @@ function pushDebt(world: BotWorld, p: Params): number {
 /** How far past its limit a bot may borrow in an emergency now: on top of the push's room, once it has begun. */
 export function emergencyDebt(world: BotWorld, p: Params = params(world)): number {
   return EMERGENCY_DEBT + openingExcess(world, p) + (cashWorth(world) < 1 ? PUSH_DEBT : 0);
+}
+
+/**
+ * The world with this round's debt service already taken from the bot's cash, if the round charges it
+ * (cash below zero: that much short), so nothing the bot does spends it. The app borrows for a bot
+ * that can't pay, which costs ties at the end of the game.
+ */
+export function setAsideService(world: BotWorld): BotWorld {
+  if (!debtServiceDue(world.round)) return world;
+  return { ...world, bot: { ...world.bot, cash: world.bot.cash - serviceOn(world.bot.debt) } };
+}
+
+/** What a loan of `amount` adds to the debt service due at the end of this round. */
+function addedService(world: BotWorld, amount: number): number {
+  return debtServiceDue(world.round) ? serviceOn(world.bot.debt + amount) - serviceOn(world.bot.debt) : 0;
 }
 
 const valid = (world: BotWorld, action: Action) => applyAction(world, action).ok;
@@ -175,8 +190,7 @@ export function assignEngines(world: BotWorld, p: Params, rng: Rng, bySlot = pla
 /**
  * A way out for a bot that's stuck: nothing aboard and no plan it can pay for within its usual
  * debt limit, so it earns nothing and stays stuck. The best plan it could pay for with the
- * emergency room on top, as long as the delivery still pays for its own debt service. Pass every
- * engine's plans: a slower one may be the one paid enough.
+ * emergency room on top.
  */
 function rescuePlan(world: BotWorld, p: Params, plans: DeliveryPlan[]): DeliveryPlan | null {
   const { cash, debt } = world.bot;
@@ -184,8 +198,7 @@ function rescuePlan(world: BotWorld, p: Params, plans: DeliveryPlan[]): Delivery
   return (
     [...plans].sort((a, b) => b.rate - a.rate).find((plan) => {
       const loan = Math.ceil(Math.max(0, plan.path.buildCost - cash) / BORROW_STEP) * BORROW_STEP;
-      const { service } = debtServiceForDelivery({ ...world.bot, debt: debt + loan }, plan.destination);
-      return plan.rate > 0 && loan <= Math.min(room, LOAN_ACTION_MAX) && service <= plan.payment;
+      return plan.rate > 0 && loan <= Math.min(room, LOAN_ACTION_MAX);
     }) ?? null
   );
 }
@@ -338,7 +351,7 @@ export function strandsCargo(world: BotWorld, run: EngineRun): boolean {
   });
 }
 
-/** Cash a run's deliveries bring in (negative if debt service exceeds the payment). */
+/** Cash a run's deliveries bring in. */
 function payment(world: BotWorld, action: Action): number {
   const result = applyAction(world, action);
   return result.ok ? result.world.bot.cash - world.bot.cash : -Infinity;
@@ -398,23 +411,13 @@ function deliverNow(world: BotWorld, assigned: DeliveryPlan[], idle: EngineRun[]
 }
 
 /**
- * A delivery blocked only by cash (debt service more than the payment plus cash): borrow the
- * smallest amount that lets one go through, past the usual limit if need be, since the cargo
- * is aboard and can't be dropped. Borrowing takes an action, so this needs both.
+ * For a bot without the cash for this round's debt service (`world` has it set aside): a loan, if the
+ * ties the app's own loan would cost are worth more than the action. It covers the track the plans
+ * need too, when the usual limit allows. The debt limit doesn't stop it, since the app would borrow anyway.
  */
-function borrowToDeliver(world: BotWorld, p: Params, assigned: DeliveryPlan[], idle: EngineRun[]): PolicyDecision | null {
-  if (world.turnState.actions.includes('borrow') || actionsLeft(world) < 2) return null;
-  const blocked = runnableSlots(world).some((slot) =>
-    runOptions(world, slot).some((run) => run.events.some((e) => e.kind === 'deliver'))
-  );
-  if (!blocked) return null;
-  for (let amount = BORROW_STEP; amount <= LOAN_ACTION_MAX; amount += BORROW_STEP) {
-    if (world.bot.debt + amount > p.maxDebt + emergencyDebt(world, p)) break;
-    const borrow: Action = { type: 'borrow', amount };
-    const after = applyAction(world, borrow);
-    if (after.ok && deliverNow(after.world, assigned, idle)) return { action: borrow };
-  }
-  return null;
+function borrowForService(world: BotWorld, p: Params, best: DeliveryPlan | null, assigned: DeliveryPlan[]): PolicyDecision | null {
+  if (world.bot.cash >= 0 || -AUTOMATIC_LOAN_TIES * p.tieDollars <= (best ? best.rate / 2 : 0)) return null;
+  return borrowForTrack(world, p, assigned) ?? borrowFor(world, { ...p, maxDebt: Infinity }, 0, 0, 1);
 }
 
 /** Run Trains for the assigned plans: every engine with a plan moves along it, and any `idle` runs join in, in one action. */
@@ -448,30 +451,23 @@ function reserve(world: BotWorld, best: DeliveryPlan | null): number {
 /** Borrow enough for `cost`, if the bot's tolerance (plus any `extra` room) and this turn's actions allow it. */
 function borrowFor(world: BotWorld, p: Params, cost: number, extra = 0, needActions = 2): PolicyDecision | null {
   if (world.turnState.actions.includes('borrow') || actionsLeft(world) < needActions) return null;
-  const short = cost - world.bot.cash;
-  if (short <= 0) return null;
-  const amount = Math.ceil(short / BORROW_STEP) * BORROW_STEP;
+  if (cost <= world.bot.cash) return null;
+  let amount = BORROW_STEP;
+  while (amount <= LOAN_ACTION_MAX && world.bot.cash + amount - addedService(world, amount) < cost) amount += BORROW_STEP;
   if (world.bot.debt + amount > p.maxDebt + extra || amount > LOAN_ACTION_MAX) return null;
   const action: Action = { type: 'borrow', amount };
   return valid(world, action) ? { action } : null;
 }
 
-/**
- * Debt service a loan of `amount` costs: $1,000 per $5,000, once on the first Central delivery
- * and then on every delivery after the first Western one (over the bot's horizon).
- */
-function loanCost(world: BotWorld, p: Params, best: DeliveryPlan | null, amount: number): number {
+/** Debt service a loan of `amount` adds over the bot's horizon. Rounding makes some loans free. */
+function loanCost(world: BotWorld, p: Params, amount: number): number {
   if (amount <= 0) return 0;
-  const steps = Math.ceil(amount / BORROW_STEP);
-  const deliveries = world.bot.westernDeliveryMade
-    ? incomeEstimate(world, p, best).deliveriesPerTurn * Math.min(p.horizon, roundsLeft(world))
-    : 1;
-  return steps * DEBT_SERVICE_PER_STEP * deliveries;
+  const { debt } = world.bot;
+  return (serviceOn(debt + amount) - serviceOn(debt)) * debtServicesWithin(world.round, Math.min(p.horizon, roundsLeft(world)));
 }
 
 /**
- * The bot's first loan, if it's still to come and debt is still cheap (not if a Western delivery is
- * next): a full one, or as much as its limit allows. A loan takes an action whatever its size, and
+ * The bot's first loan, if it's still to come and debt is still cheap: a full one, or as much as its limit allows. A loan takes an action whatever its size, and
  * this one pays for the engines and track of the next several turns.
  */
 function openingLoan(world: BotWorld, p: Params): Action | null {
@@ -485,8 +481,7 @@ const LOAN_AHEAD = 2;
 
 /**
  * A loan takes an action whatever its size. So a bot's first is its opening loan (openingLoan), and
- * while debt is cheap (until a Western delivery is next, after which every delivery pays debt
- * service) a later one also covers the next purchases the bot would borrow for, within its usual
+ * while debt is cheap (until debt service comes every round) a later one also covers the next purchases the bot would borrow for, within its usual
  * debt limit. `spend` is what the loan is for: a purchase, or the cost of a plan's track. Before the
  * end-of-game push only, which has its own loans.
  */
@@ -498,7 +493,7 @@ function loanAhead(world: BotWorld, p: Params, best: DeliveryPlan | null, borrow
     const result = applyAction({ ...at, turnState: emptyTurnState() }, action);
     return result.ok ? { ...result.world, turnState: emptyTurnState() } : null;
   };
-  const lend = (at: BotWorld, amount: number): BotWorld => ({ ...at, bot: { ...at.bot, cash: at.bot.cash + amount, debt: at.bot.debt + amount } });
+  const lend = (at: BotWorld, amount: number): BotWorld => ({ ...at, bot: { ...at.bot, cash: at.bot.cash + amount - addedService(at, amount), debt: at.bot.debt + amount } });
   let amount = borrow.amount;
   let at: BotWorld | null = lend(world, amount);
   at = typeof spend === 'number' ? { ...at, bot: { ...at.bot, cash: at.bot.cash - spend } } : afterPurchase(at, spend);
@@ -512,7 +507,7 @@ function loanAhead(world: BotWorld, p: Params, best: DeliveryPlan | null, borrow
     const [next] = purchases(at, p, best, null)
       .options.map((option) => ({ ...option, loan: loanFor(option.cost) }))
       .filter((o) => amount + o.loan <= LOAN_ACTION_MAX && debt + o.loan <= p.maxDebt)
-      .map((o) => ({ ...o, score: o.value - priceOf(o.cost, cash) - loanCost(now, p, best, o.loan) }))
+      .map((o) => ({ ...o, score: o.value - priceOf(o.cost, cash) - loanCost(now, p, o.loan) }))
       .filter((o) => o.score > actionWorth)
       .sort((a, b) => b.score - a.score);
     if (!next) break;
@@ -561,24 +556,6 @@ function trackKeep(world: BotWorld, best: DeliveryPlan | null, assigned: Deliver
 }
 
 /**
- * Whether the loads aboard could still be delivered after borrowing `loan` and spending `cost`:
- * each delivery's payment and the cash left must cover its debt service.
- */
-function canStillDeliver(world: BotWorld, assigned: DeliveryPlan[], loan: number, cost: number): boolean {
-  const cash = world.bot.cash + loan - cost;
-  const bot = { ...world.bot, debt: world.bot.debt + loan };
-  return assigned
-    .filter((plan) => carries(world, plan))
-    .every((plan) => debtServiceForDelivery(bot, plan.destination).service <= plan.payment + cash);
-}
-
-/** Cash the assigned deliveries need for debt service on top of what they pay. A Western one makes it due on all of them. */
-function serviceKeep(world: BotWorld, assigned: DeliveryPlan[]): number {
-  const bot = { ...world.bot, westernDeliveryMade: world.bot.westernDeliveryMade || assigned.some((plan) => inTheWest(plan.destination)) };
-  return assigned.reduce((sum, plan) => sum + Math.max(0, debtServiceForDelivery(bot, plan.destination).service - plan.payment), 0);
-}
-
-/**
  * With a spare action during the push: borrow for the best purchase that adds ties and that the bot
  * can't pay for while keeping its next track's cost (as `invest` requires), to buy it next turn
  * without giving up a run. If one loan can't cover both, it covers as much as it can.
@@ -592,12 +569,12 @@ function borrowForTies(world: BotWorld, p: Params, best: DeliveryPlan | null, as
   const most = cash + Math.min(LOAN_ACTION_MAX, p.maxDebt + pushDebt(world, p) - debt);
   const wanted = forTies
     .filter((i) => i.cost + keep > cash && i.cost <= most)
-    .map((i) => ({ ...i, score: i.value - (i.cost + loanCost(world, p, best, Math.min(i.cost + keep, most) - cash)) * worth }))
+    .map((i) => ({ ...i, score: i.value - (i.cost + loanCost(world, p, Math.min(i.cost + keep, most) - cash)) * worth }))
     .filter((i) => i.score > 0)
     .sort((a, b) => b.score - a.score);
   for (const { cost } of wanted) {
     const loan = borrowFor(world, p, Math.min(cost + keep, most), pushDebt(world, p), 1);
-    if (loan?.action.type === 'borrow' && canStillDeliver(world, assigned, loan.action.amount, cost)) return loan;
+    if (loan) return loan;
   }
   return null;
 }
@@ -626,7 +603,7 @@ function invest(
   const scored = options
     .map((i) => {
       const loan = Math.max(0, i.cost + keep - world.bot.cash);
-      return { ...i, loan, addsTies: forTies.includes(i), score: i.value - (priceOf(i.cost, world.bot.cash) + loanCost(world, p, best, loan)) * worth };
+      return { ...i, loan, addsTies: forTies.includes(i), score: i.value - (priceOf(i.cost, world.bot.cash) + loanCost(world, p, loan)) * worth };
     })
     .filter((i) => i.score > (i.loan > 0 ? turnWorth : actionWorth));
   const choice = chooseWithinBand(scored, p.band, () => rng.next());
@@ -638,8 +615,7 @@ function invest(
     // Only ties are worth borrowing past the usual limit for.
     const borrow = borrowFor(world, p, option.cost + keep, option.addsTies ? pushDebt(world, p) : 0);
     if (borrow?.action.type !== 'borrow') continue;
-    if (!option.addsTies) return { ...borrow, action: loanAhead(world, p, best, borrow.action, option.action) };
-    if (canStillDeliver(world, assigned, borrow.action.amount, option.cost)) return borrow;
+    return option.addsTies ? borrow : { ...borrow, action: loanAhead(world, p, best, borrow.action, option.action) };
   }
   return null;
 }
@@ -653,7 +629,7 @@ function borrowToOpen(world: BotWorld, p: Params, best: DeliveryPlan | null, ass
   if (loan?.type !== 'borrow') return null;
   const { cash } = world.bot;
   const keep = trackKeep(world, best, assigned);
-  const cost = loanCost(world, p, best, loan.amount);
+  const cost = loanCost(world, p, loan.amount);
   const wanted = purchases(world, p, best, null).options.some(
     (i) => i.cost + keep > cash && i.cost + keep <= cash + loan.amount && i.value - priceOf(i.cost, cash) - cost > (best ? best.rate / 2 : 0)
   );
@@ -690,7 +666,7 @@ function buildFor(world: BotWorld, plans: DeliveryPlan[]): PolicyDecision | null
 /**
  * `build` with what's left of its segments going to track that later contracts are likely to need
  * (trackAhead), or a build of only that if there's no `build`. Only with cash to spare: past the rest
- * of the plans' track, the debt service their payments won't cover, the usual cushion, and a purchase
+ * of the plans' track, the usual cushion, and a purchase
  * the bot could make now. A bot with one engine saves for its second instead, and one with an idle
  * engine saves for that engine's contract. Null if there's nothing to add.
  */
@@ -709,7 +685,7 @@ function withTrackAhead(
   const routes = build?.action.type === 'buildTrack' ? build.action.routes : [];
   const planned = new Set([...routes, ...assigned.flatMap((plan) => plan.path.toBuild)]);
   const { cash } = world.bot;
-  const uncommitted = cash - [...planned].reduce((sum, route) => sum + trackCost(world, route), 0) - serviceKeep(world, assigned);
+  const uncommitted = cash - [...planned].reduce((sum, route) => sum + trackCost(world, route), 0);
   const free = uncommitted - reserve(world, null);
   const actionWorth = best ? best.rate / 2 : 0;
   const next = purchases(world, p, best, null).options.find((i) => i.cost <= free && i.value - priceOf(i.cost, cash) > actionWorth);
@@ -815,21 +791,21 @@ export function advance(world: BotWorld, p: Params, plan: DeliveryPlan): PolicyD
  * track are there for the run), then runs both engines along their plans in one action. Track that
  * would hold up a loaded engine comes before buying anything but the bot's first two engines.
  */
-export const heuristicPolicy: Policy = (world, rng) => {
-  const usual = params(world);
+export const heuristicPolicy: Policy = (actual, rng) => {
+  const world = setAsideService(actual);
+  const p = params(world);
   if (world.phase === 'setup') return chooseStart(world, rng) ?? endTurn;
-  if (world.turnState.offers) return chooseOffer(world, usual, rng) ?? endTurn;
-  const placement = choosePlacement(world, usual);
+  if (world.turnState.offers) return chooseOffer(world, p, rng) ?? endTurn;
+  const placement = choosePlacement(world, p);
   if (placement) return placement;
 
-  const bySlot = plansBySlot(world, usual);
-  const affordable = assignEngines(world, usual, rng, bySlot);
+  const bySlot = plansBySlot(world, p);
+  const affordable = assignEngines(world, p, rng, bySlot);
   // Every contract's best plan (either engine), for purchases and for judging the private contract.
   const ranked = bestPerContract([...bySlot[0], ...bySlot[1]]);
-  const rescue = affordable.length === 0 && cargo(world).every((load) => load === null) ? rescuePlan(world, usual, [...bySlot[0], ...bySlot[1]]) : null;
+  const rescue = affordable.length === 0 && cargo(world).every((load) => load === null) ? rescuePlan(world, p, [...bySlot[0], ...bySlot[1]]) : null;
   const assigned = rescue ? [rescue] : affordable;
   const best = assigned[0] ?? ranked[0] ?? null;
-  const p = paramsFor(usual, (assigned.length > 0 ? assigned : ranked.slice(0, 1)).map((plan) => plan.destination));
   const taken = new Set(assigned.map((plan) => plan.contractId));
   const spare = ranked.find((plan) => !taken.has(plan.contractId)) ?? null;
   const record = best ? toRecord(best) : undefined;
@@ -840,15 +816,20 @@ export const heuristicPolicy: Policy = (world, rng) => {
 
   if (isFinalTurn(world)) {
     // Each plan's track on its own too: the best plan's may not be the one that delivers this turn.
-    const builds = [assigned, ...[...bySlot[0], ...bySlot[1]].map((plan) => [plan])].flatMap((plans) => buildFor(world, plans)?.action ?? []);
+    // The search weighs this round's debt service itself, so it sees all the cash.
+    const builds = [assigned, ...[...bySlot[0], ...bySlot[1]].map((plan) => [plan])].flatMap((plans) => buildFor(actual, plans)?.action ?? []);
     const distinct = new Map(builds.map((build) => [JSON.stringify(build), build]));
-    const action = finalTurnAction(world, [...distinct.values()]);
+    const action = finalTurnAction(actual, [...distinct.values()]);
     if (action) return { action, plan: record };
   }
 
   const idle = idleRuns(world, assigned, bySlot);
-  const delivery = deliverNow(world, assigned, idle) ?? borrowToDeliver(world, p, assigned, idle);
+  const delivery = deliverNow(world, assigned, idle);
   if (delivery) return delivery;
+
+  // The last chance to pay this round's debt service without the app borrowing for it.
+  const serviceLoan = actionsLeft(world) === 1 ? borrowForService(world, p, best, assigned) : null;
+  if (serviceLoan) return { plan: record, ...serviceLoan };
 
   const extended = (build: PolicyDecision | null) => withTrackAhead(world, p, best, assigned, bySlot, build);
   // What this turn's run is worth: a turn of progress on every assigned plan.
@@ -880,6 +861,10 @@ export const heuristicPolicy: Policy = (world, rng) => {
   const build = buildFor(world, assigned) ?? borrowForTrack(world, p, assigned, rescue !== null);
   if (build) return extended(build) ?? build;
 
+  // No engine could run, so there are two actions left: the loan above may not get its chance.
+  const earlyServiceLoan = borrowForService(world, p, best, assigned);
+  if (earlyServiceLoan) return { plan: record, ...earlyServiceLoan };
+
   const opening = borrowToOpen(world, p, best, assigned);
   if (opening) return { ...opening, plan: record };
 
@@ -896,15 +881,17 @@ export const heuristicPolicy: Policy = (world, rng) => {
     return { action: { type: 'redrawPrivateContract', contractId: contract.id }, plan: null };
   }
 
-  // Pay down debt when there's nothing better to do, once debt service is due on every delivery
-  // (after the first Western one), if the bot dislikes debt or it pays: each $5,000 repaid saves
-  // $1,000 a delivery, so it does whenever more than five deliveries remain.
-  const deliveriesLeft = incomeEstimate(world, p, best).deliveriesPerTurn * roundsLeft(world);
-  const servicePays = deliveriesLeft * DEBT_SERVICE_PER_STEP > BORROW_STEP;
-  const wantsToRepay = world.bot.westernDeliveryMade && (world.bot.weights.debtTolerance < 0.5 || servicePays);
-  if (!world.turnState.actions.includes('repay') && cashWorth(world) >= 1 && wantsToRepay) {
-    const amounts = repayOptions(world.bot).filter((a) => world.bot.cash - a >= Math.max(8000, reserve(world, best)));
-    if (amounts.length > 0) return { action: { type: 'repay', amount: Math.max(...amounts) } };
+  // Pay down debt when there's nothing better to do, once debt service comes every round, if the
+  // service it saves by the end of the game is more than the repayment.
+  if (!world.turnState.actions.includes('repay') && cashWorth(world) >= 1 && !p.cheapDebt) {
+    const { cash, debt } = world.bot;
+    const services = debtServicesWithin(world.round, roundsLeft(world));
+    const [repayment] = repayOptions(world.bot)
+      .filter((amount) => cash - amount >= Math.max(8000, reserve(world, best)))
+      .map((amount) => ({ amount, saved: (serviceOn(debt) - serviceOn(debt - amount)) * services - amount }))
+      .filter(({ saved }) => saved > 0)
+      .sort((a, b) => b.saved - a.saved);
+    if (repayment) return { action: { type: 'repay', amount: repayment.amount } };
   }
 
   const ahead = extended(null);

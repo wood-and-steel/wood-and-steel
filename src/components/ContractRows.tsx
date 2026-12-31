@@ -9,7 +9,7 @@ import { CommodityMapButton } from "./CommodityMap";
 import { formatMoney } from "../utils/money";
 export interface ContractRowsProps {
   contracts: Contract[];
-  /** The viewing player, for values net of their debt service; omit to show base values. */
+  /** The viewing player, for values with their bonuses; omit to show base values. */
   player?: PlayerProps;
   /** What tapping an unfulfilled contract does; omit to make the rows not clickable. */
   onSelect?: (contract: Contract) => void;
@@ -37,25 +37,19 @@ function moneyText(low: number, high: number): string {
 }
 
 /**
- * What a contract pays the player: the net, and the amount before debt service when that
- * lowers it. A range when their engines would pay differently (a Mountain or Challenger with
- * another engine); `byEngine` says so.
+ * What a contract pays the player. A range when their engines would pay differently (a Mountain or
+ * Challenger with another engine); `byEngine` says so.
  */
-export function payoutFor(contract: Contract, player: PlayerProps | undefined): { net: string; gross: string | null; byEngine: boolean } {
-  if (!player) return { net: formatMoney(moneyValue(contract)), gross: null, byEngine: false };
+function payoutFor(contract: Contract, player: PlayerProps | undefined): { text: string; byEngine: boolean } {
+  if (!player) return { text: formatMoney(moneyValue(contract)), byEngine: false };
   const { low, high } = deliveryRange(player, contract);
-  const gross = (r: typeof low) => r.value + r.engineBonus + r.stationsBonus;
-  return {
-    net: moneyText(low.net, high.net),
-    gross: low.debtService > 0 ? moneyText(gross(low), gross(high)) : null,
-    byEngine: low.net !== high.net,
-  };
+  return { text: moneyText(low.total, high.total), byEngine: low.total !== high.total };
 }
 
 /**
  * Contracts as compact rows: commodity and destination, badges (claimed market contract,
  * rounds left before an open one expires), railroad ties, and the value to the viewing
- * player, struck through to the net when debt service lowers it. Pressing a row calls
+ * player. Pressing a row calls
  * `onSelect` (the delivery receipt or the claim sheet); without it the rows are plain text.
  * A list, so a screen reader says how many there are; rows that pick one contract are a radio
  * group instead.
@@ -127,7 +121,7 @@ function ContractTies({ contract }: { contract: Contract }): React.ReactElement 
 
 function ContractRow({ contract, player, selected, radioName, onSelect }: ContractRowProps): React.ReactElement {
   const claimed = contract.type === "market" && contract.playerID !== null;
-  const { net, gross, byEngine } = payoutFor(contract, contract.fulfilled ? undefined : player);
+  const { text: payout, byEngine } = payoutFor(contract, contract.fulfilled ? undefined : player);
   const pickable = selected !== undefined;
   const classes = [
     onSelect || pickable ? "plainButton" : "",
@@ -169,16 +163,7 @@ function ContractRow({ contract, player, selected, radioName, onSelect }: Contra
         <span className="contractRow__value">
           {!contract.fulfilled && (
             <>
-              {gross !== null && (
-                <>
-                  <s className="contractRow__gross">
-                    <span className="visuallyHidden">Before debt service </span>
-                    {gross}
-                  </s>
-                  <span className="visuallyHidden">, after </span>
-                </>
-              )}
-              <strong title={byEngine ? "Depends on which engine delivers" : undefined}>{net}</strong>
+              <strong title={byEngine ? "Depends on which engine delivers" : undefined}>{payout}</strong>
               {/* The tooltip reaches only a mouse; this reaches a screen reader. */}
               {byEngine && <span className="visuallyHidden">, depends on which engine delivers</span>}
               <span className="contractRow__dot" aria-hidden="true">

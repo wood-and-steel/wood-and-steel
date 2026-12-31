@@ -351,11 +351,6 @@ label.contractRow--selected:hover {
   white-space: nowrap;
 }
 
-.contractRow__gross {
-  font-size: var(--font-size-body);
-  color: var(--color-text);
-}
-
 /* Railroad ties: the number at the cash number's size, then the ties picture. */
 .contractRow__ties {
   display: inline-flex;

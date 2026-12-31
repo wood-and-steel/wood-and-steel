@@ -4,6 +4,7 @@
  * (docs/PLAYER_APP_REDESIGN_PLAN.md, Stage 4).
  */
 import type { Contract } from '../Contract';
+import { debtServiceDue } from '../rules/finance';
 import { openMarketContracts } from './marketExpiration';
 import type { GameState, ReportedContract, RoundReport } from './gameStore';
 
@@ -57,8 +58,9 @@ export function setupReport(G: GameState): RoundReport | undefined {
 }
 
 /**
- * Whether a report has any news: railroads that grew, market contracts that came or went, or
- * market contracts that entered their last round.
+ * Whether a report has any news: railroads that grew, market contracts that came or went, market
+ * contracts that entered their last round, debt service paid, or debt service due when the round
+ * now starting ends.
  */
 export function reportHasNews(report: RoundReport): boolean {
   return (
@@ -66,6 +68,8 @@ export function reportHasNews(report: RoundReport): boolean {
     report.marketExpired.length > 0 ||
     report.marketAdded.length > 0 ||
     report.marketLastRound.length > 0 ||
-    report.goFirst !== undefined
+    report.goFirst !== undefined ||
+    report.debtService !== undefined ||
+    debtServiceDue(report.round + 1)
   );
 }

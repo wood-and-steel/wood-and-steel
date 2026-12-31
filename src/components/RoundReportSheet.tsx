@@ -10,12 +10,15 @@ import mapArtUrl from "../map/assets/map-plain.webp";
 import { MapRoutes } from "../map/MapRoutes";
 import { miniMapsFor, type MiniMap } from "../map/miniMap";
 import { displayRound } from "../utils/rounds";
+import { DebtServiceBox } from "./DebtServiceBox";
 import { Sheet } from "./Sheet";
 
 export interface RoundReportSheetProps {
   report: RoundReport;
   G: GameState;
   ctx: GameContext;
+  /** This device's player, for their next debt service. */
+  playerID: string | null;
   autoOpen: boolean;
   onAutoOpenChange: (on: boolean) => void;
   onClose: () => void;
@@ -103,6 +106,8 @@ function StartingRailroad({ name, G }: { name: string; G: GameState }): React.Re
 }
 
 /**
+ * Debt service comes first in every report: what was just paid, and when it's next due.
+ *
  * The report of round 0 (the setup round) is the start-of-game report: every independent
  * railroad with its starting routes, and who goes first. It has no switch: it always opens, once,
  * at the start of setup, before anyone chooses starting cities.
@@ -117,6 +122,7 @@ export function RoundReportSheet({
   report,
   G,
   ctx,
+  playerID,
   autoOpen,
   onAutoOpenChange,
   onClose,
@@ -135,6 +141,8 @@ export function RoundReportSheet({
 
   return (
     <Sheet title={isStart ? "Start of game" : `End of round ${displayRound(report.round)}`} onClose={onClose}>
+      <DebtServiceBox report={report} G={G} playerID={playerID} />
+
       {isStart ? (
         <>
           <p className="sheet__note">

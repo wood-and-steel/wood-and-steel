@@ -7,6 +7,7 @@
 import { railroadTieValue } from '../../Contract';
 import {
   ACQUISITION_TIES,
+  AUTOMATIC_LOAN_TIES,
   CHALLENGER_END_TIES,
   MONOPOLY_TIES,
   REGIONAL_OFFICE_END_TIES,
@@ -23,6 +24,8 @@ export interface TieBreakdown {
   /** End of game: acquisitions (above), Regional Office, and Challenger. */
   regionalOffice: number;
   challenger: number;
+  /** Lost for loans the app took to pay debt service (0 or less). */
+  automaticLoans: number;
   total: number;
 }
 
@@ -47,12 +50,14 @@ export function tieBreakdown(world: BotWorld, playerID: string = world.playerID)
   const regionalOffice = playerProps(world, playerID)?.regionalOffice ? REGIONAL_OFFICE_END_TIES : 0;
   const challenger =
     engineTypes(world, playerID).filter((e) => e === 'challenger').length * CHALLENGER_END_TIES;
+  const automaticLoans = (playerProps(world, playerID)?.automaticLoans ?? 0) * AUTOMATIC_LOAN_TIES;
   return {
     fulfillment,
     monopoly,
     acquisitions,
     regionalOffice,
     challenger,
-    total: fulfillment + monopoly + acquisitions + regionalOffice + challenger,
+    automaticLoans,
+    total: fulfillment + monopoly + acquisitions + regionalOffice + challenger + automaticLoans,
   };
 }
