@@ -122,7 +122,7 @@ export function PlayerSheet({ G, playerID, showMoney = true, onClose }: PlayerSh
         </div>
 
         <div className="infoSection" role="group" aria-labelledby={`${headingId}-fulfilled`}>
-          <h3 className="infoSection__heading" id={`${headingId}-fulfilled`}>Fulfilled</h3>
+          <h3 className="infoSection__heading" id={`${headingId}-fulfilled`}>Delivered</h3>
           <ContractRows contracts={fulfilled} emptyText="None yet." keepOrder />
         </div>
       </div>

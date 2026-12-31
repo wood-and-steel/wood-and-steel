@@ -263,8 +263,8 @@ describe('PlayerSheet', () => {
       expect.stringMatching(/^Cotton to Boston/),
       expect.stringMatching(/^Imports to Richmond/),
     ]);
-    const fulfilled = section('Fulfilled');
-    expect(within(fulfilled).getAllByRole('listitem')).toHaveLength(1);
+    const delivered = section('Delivered');
+    expect(within(delivered).getAllByRole('listitem')).toHaveLength(1);
     expect(within(sheet).getByText('Hub · Atlanta')).toBeInTheDocument();
     expect(within(sheet).getByText('Railyard')).toBeInTheDocument();
   });
@@ -398,7 +398,7 @@ describe('PlayerBoard (Home)', () => {
     );
     // Each section is named by its heading.
     const sections = screen.getAllByRole('region').map((r) => document.getElementById(r.getAttribute('aria-labelledby')!)?.textContent);
-    expect(sections).toEqual(['Your trains', 'Your contracts', 'Market', 'Upgrades', 'Fulfilled']);
+    expect(sections).toEqual(['Your trains', 'Your contracts', 'Market', 'Upgrades', 'Delivered']);
     expect(screen.getByRole('heading', { level: 2, name: 'Market' })).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'Market' })).getByText('Wine to Boston')).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'Upgrades' })).getByText('Hub · Boston')).toBeInTheDocument();
@@ -420,9 +420,9 @@ describe('PlayerBoard (Home)', () => {
     const { rerender } = render(board({}, [contract()]));
     expect(regions()).toEqual(['Your trains', 'Your contracts', 'Market']);
     rerender(board({}, [contract({ fulfilled: true })]));
-    expect(regions()).toEqual(['Your trains', 'Your contracts', 'Market', 'Upgrades', 'Fulfilled']);
+    expect(regions()).toEqual(['Your trains', 'Your contracts', 'Market', 'Upgrades', 'Delivered']);
     rerender(board({ upgrades: ['timetable'] }, []));
-    expect(regions()).toEqual(['Your trains', 'Your contracts', 'Market', 'Upgrades', 'Fulfilled']);
+    expect(regions()).toEqual(['Your trains', 'Your contracts', 'Market', 'Upgrades', 'Delivered']);
   });
 
   test('lists expiring market contracts first, soonest to expire at the top', () => {

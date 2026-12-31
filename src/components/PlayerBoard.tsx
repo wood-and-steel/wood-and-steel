@@ -138,7 +138,7 @@ export function PlayerBoard({
                   )}
                 </section>
                 <section className="infoSection" aria-labelledby={`${headingId}-fulfilled`}>
-                  <h2 className="infoSection__heading" id={`${headingId}-fulfilled`}>Fulfilled</h2>
+                  <h2 className="infoSection__heading" id={`${headingId}-fulfilled`}>Delivered</h2>
                   <ContractRows contracts={fulfilled} emptyText="None yet." keepOrder />
                 </section>
               </>
