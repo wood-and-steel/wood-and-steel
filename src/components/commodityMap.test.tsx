@@ -18,6 +18,7 @@ import { UPGRADE_NAMES } from '../rules/rulesData';
 import { newPlayerProps } from '../stores/playerDefaults';
 import type { Moves } from '../stores/moves';
 import { ActionsSheet } from './ActionsSheet';
+import { ClaimSheet } from './ClaimSheet';
 import { LABEL_SIZE, MARKER_CLEARANCE } from './CommodityMap';
 import { DeliveryReceipt } from './DeliveryReceipt';
 import { PrivateContractOfferSheet } from './PrivateContractOfferSheet';
@@ -52,7 +53,7 @@ const contract: Contract = {
 describe('commodity map', () => {
   test("a contract's sources open the map; its Close, the backdrop and Escape each return to the sheet", () => {
     const onClose = vi.fn();
-    render(<DeliveryReceipt canAct playerID="0" contract={contract} player={player()} ties={0} onDeliver={() => true} onClose={onClose} />);
+    render(<DeliveryReceipt canAct playerID="0" contract={contract} player={{ ...player(), track: undefined }} ties={0} onDeliver={() => true} onClose={onClose} />);
     const sources = screen.getByRole('group', { name: 'Coal · Available in:' });
     const openMap = () => fireEvent.click(within(sources).getByRole('button', { name: 'Map of where Coal is available' }));
     const expectBackOnReceipt = () => {
@@ -65,7 +66,11 @@ describe('commodity map', () => {
     const map = screen.getByRole('dialog', { name: 'Coal · Available in' });
     const coalCities: string[] = commodities.get('coal')!.cities;
     expect(within(map).getByRole('img', { name: `Map of ${coalCities.join(', ')}` })).toBeInTheDocument();
-    expect(document.querySelectorAll('.commodityMap__marker')).toHaveLength(coalCities.length);
+    expect(document.querySelectorAll('.commodityMap__marker--plain')).toHaveLength(coalCities.length);
+    // Every dot is solid red, with no track: this game doesn't record it.
+    expect(document.querySelector('.commodityMap__center')).toBeNull();
+    expect(document.querySelector('.mapTrack')).toBeNull();
+    expect(within(map).queryByRole('group')).toBeNull();
     // Only a Close button: the map has no Back.
     expect(within(map).queryByRole('button', { name: 'Back' })).toBeNull();
 
@@ -111,6 +116,33 @@ describe('commodity map', () => {
     expect(within(picker).getByRole('radio', { name: second })).not.toBeChecked();
   });
 
+  test("the contract sheets' maps show the player's network", () => {
+    const me = { ...player(), track: ['Cincinnati-Pittsburgh'] };
+    const expectNetwork = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Map of where Coal is available' }));
+      const map = screen.getByRole('dialog', { name: 'Coal · Available in' });
+      expect(map.querySelectorAll('.mapTrack__line[data-owner="0"]')).toHaveLength(1);
+      expect(map.querySelectorAll('.commodityMap__marker--unconnected')).toHaveLength(4);
+      expect(within(map).getByRole('group', { name: 'In your network' })).toHaveTextContent('Cincinnati, Pittsburgh');
+      expect(within(map).getByRole('group', { name: 'Not connected' })).toHaveTextContent('Atlanta, Butte, Calgary, Chicago');
+    };
+    const receipt = render(<DeliveryReceipt canAct playerID="0" contract={contract} player={me} ties={0} onDeliver={() => true} onClose={() => {}} />);
+    expectNetwork();
+    receipt.unmount();
+
+    const market: Contract = { ...contract, type: 'market', playerID: null };
+    for (const refusal of [null, 'No']) {
+      const claim = render(<ClaimSheet canAct playerID="0" contract={market} player={me} ties={0} refusal={refusal} onClaim={() => true} onClose={() => {}} />);
+      expectNetwork();
+      claim.unmount();
+    }
+
+    const G = { contracts: [], players: [['0', me]], independentRailroads: {} } as never;
+    render(<PrivateContractOfferSheet G={G} ctx={{ currentPlayer: '0' } as never} onSelect={() => {}} onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('radio', { name: /^Coal to Boston/ }));
+    expectNetwork();
+  });
+
   const openExchange = (track: string[] | undefined, others: [string, ReturnType<typeof player>][] = []) => {
     const me = { ...player(), cash: 100000, track };
     render(
@@ -138,6 +170,35 @@ describe('commodity map', () => {
     expect(bullets('Machinery')).toEqual([2, 6]);
     expect(bullets('Cattle')).toEqual([0, 4]);
     expect(screen.getByRole('radio', { name: 'Machinery' })).toHaveAccessibleDescription('2 of 6 cities in your network');
+  });
+
+  test("the Exchange picker's map shows the player's track, and a white center on each city outside their network", () => {
+    openExchange(['Boston-Syracuse']);
+    fireEvent.click(screen.getByRole('button', { name: 'Map of where Machinery is available' }));
+    expect(screen.getByRole('group', { name: 'In your network' })).toHaveTextContent('Boston, Syracuse');
+    expect(screen.getByRole('group', { name: 'Not connected' })).toHaveTextContent('Chicago, Detroit, Milwaukee, Toronto');
+    expect(document.querySelectorAll('.mapTrack__line[data-owner="0"]')).toHaveLength(1);
+    expect(document.querySelector('.mapTrack__city')).toBeNull();
+    // The track and the connected cities are in the player's color; the others are black rings.
+    const color = document.querySelector('.mapTrack__line[data-owner="0"]')!.getAttribute('stroke');
+    expect(color).toMatch(/^#/);
+    const markers = [...document.querySelectorAll('.commodityMap__marker')];
+    expect(markers.filter((m) => m.getAttribute('fill') === color)).toHaveLength(2);
+    expect(markers.filter((m) => m.classList.contains('commodityMap__marker--unconnected'))).toHaveLength(4);
+    expect(document.querySelector('.commodityMap__marker--plain')).toBeNull();
+    const centers = [...document.querySelectorAll('.commodityMap__center')].map((c) => Number(c.getAttribute('cx')));
+    expect(centers).toEqual(['Chicago', 'Detroit', 'Milwaukee', 'Toronto'].map((city) => CITY_POINTS[city].x));
+  });
+
+  test("the Exchange picker's map leaves out a section with no cities", () => {
+    openExchange(['Kansas City-Omaha', 'Thunder Bay-Winnipeg']);
+    fireEvent.click(screen.getByRole('button', { name: 'Map of where Cattle is available' }));
+    expect(screen.getByRole('group', { name: 'In your network' })).toHaveTextContent('Kansas City, Omaha, Thunder Bay, Winnipeg');
+    expect(screen.queryByRole('group', { name: 'Not connected' })).toBeNull();
+    fireEvent.click(within(screen.getByRole('dialog', { name: /Available in/ })).getByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Map of where Copper is available' }));
+    expect(screen.queryByRole('group', { name: 'In your network' })).toBeNull();
+    expect(screen.getByRole('group', { name: 'Not connected' })).toHaveTextContent('Boise, Calgary, Flagstaff, Phoenix');
   });
 
   test("the Exchange picker has no bullets in a game that doesn't record track", () => {

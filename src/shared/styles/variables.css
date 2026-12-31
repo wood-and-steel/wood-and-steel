@@ -136,6 +136,9 @@
   --map-label-halo: rgba(255, 255, 255, 0.85);
   /* The commodity map's dot on each city that supplies the commodity */
   --map-source: #c0392b;
+  /* The dot's ring and center when the city isn't in the player's network */
+  --map-source-unconnected: #000000;
+  --map-source-center: #ffffff;
 }
 
 /* Colors - Dark Mode: follows the system setting. Only the player app (.playerApp in App.tsx) has a

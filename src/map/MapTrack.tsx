@@ -1,6 +1,6 @@
 /**
  * Players' track and one player's planned Segments drawn over the map art, for the player app's
- * Build track map. Board pixels throughout (src/data/cityPoints.ts); the SVG's viewBox does the
+ * Build track and commodity maps. Board pixels throughout (src/data/cityPoints.ts); the SVG's viewBox does the
  * zooming.
  */
 import React from 'react';
@@ -22,6 +22,8 @@ export interface MapTrackProps {
   planned: readonly string[];
   /** Multiplies every width, so track is as thick on screen however far the map is zoomed out. */
   scale: number;
+  /** Whether to mark `mine`'s cities in their color. True by default. */
+  markCities?: boolean;
 }
 
 /** Widths in board pixels at scale 1. */
@@ -32,7 +34,7 @@ const DASH = [30, 42];
 const CITY_GROWTH = 8;
 const CITY_RING = 12;
 
-export function MapTrack({ mine, others, planned, scale }: MapTrackProps): React.ReactElement {
+export function MapTrack({ mine, others, planned, scale, markCities = true }: MapTrackProps): React.ReactElement {
   const own = [...new Set([...mine.segments, ...planned])];
   const isOwn = new Set(own);
   const isPlanned = new Set(planned);
@@ -40,7 +42,7 @@ export function MapTrack({ mine, others, planned, scale }: MapTrackProps): React
   for (const owner of others) {
     for (const key of owner.segments) ownersByKey.set(key, [...(ownersByKey.get(key) ?? []), owner]);
   }
-  const ownCities = new Set(own.flatMap((key) => routes.get(key)?.cities ?? []));
+  const ownCities = new Set(markCities ? own.flatMap((key) => routes.get(key)?.cities ?? []) : []);
 
   return (
     <g className="mapTrack">

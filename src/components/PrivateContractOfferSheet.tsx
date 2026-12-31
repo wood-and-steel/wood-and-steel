@@ -3,6 +3,7 @@ import { generatePrivateContractOffers, type Contract } from "../Contract";
 import { formatCommodity } from "../rules/playerBoard";
 import type { GameState, GameContext } from "../stores/gameStore";
 import { CommodityIcon } from "./CommodityIcon";
+import { playerTrack } from "./CommodityMap";
 import { ContractRows } from "./ContractRows";
 import { Sheet } from "./Sheet";
 
@@ -48,6 +49,7 @@ export function PrivateContractOfferSheet({ G, ctx, onSelect, onClose }: Private
         emptyText="No contracts can be offered right now."
         label="Contracts offered"
         selectedID={selectedID}
+        mine={player && playerTrack(ctx.currentPlayer, player)}
         onSelect={(contract) => setSelectedID(contract.id)}
       />
       {offers.length > 0 && (
