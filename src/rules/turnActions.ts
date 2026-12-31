@@ -36,8 +36,7 @@ export const TURN_ACTION_LABELS: Record<TurnActionKind | FreeTurnActionKind, str
 export type TurnActionLine =
   | { kind: 'delivery'; commodity: string; destinationKey: string; amount: number }
   /** The private contract chosen after a delivery. */
-  | { kind: 'newContract'; commodity: string; destinationKey: string }
-  | { kind: 'debtService'; amount: number };
+  | { kind: 'newContract'; commodity: string; destinationKey: string };
 
 /** What "Actions this turn" says about an action besides its name. */
 export interface TurnActionLog {

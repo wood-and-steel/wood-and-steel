@@ -44,11 +44,11 @@ export interface TurnState {
 }
 
 /**
- * The bot's record plus its money and debt-service progress, which live in G like every
+ * The bot's record plus its money, which lives in G like every
  * player's. buildWorld copies them from G; applyAction updates them in its predicted world.
  */
 export type BotView = BotRecord &
-  Pick<PlayerProps, 'cash' | 'debt' | 'centralDebtServicePaid' | 'westernDeliveryMade' | 'exchangeCommodity'>;
+  Pick<PlayerProps, 'cash' | 'debt' | 'exchangeCommodity'>;
 
 export interface BotWorld {
   playerID: string;
@@ -135,8 +135,6 @@ export function buildWorld({ G, ctx, board, bot, playerID, turnState }: BuildWor
       ...structuredClone(bot),
       cash: me?.cash ?? 0,
       debt: me?.debt ?? 0,
-      centralDebtServicePaid: me?.centralDebtServicePaid ?? false,
-      westernDeliveryMade: me?.westernDeliveryMade ?? false,
       exchangeCommodity: me?.exchangeCommodity ?? null,
     },
     turnState: turnState ? structuredClone(turnState) : emptyTurnState(),

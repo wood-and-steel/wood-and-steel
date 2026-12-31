@@ -111,8 +111,14 @@ export const BORROW_STEP = 5000;
 export const LOAN_ACTION_MAX = 25000;
 /** Players with $20,000 or more of debt may repay, never going below $15,000. */
 export const DEBT_FLOOR = 15000;
-/** Debt service: $1,000 per $5,000 borrowed. */
-export const DEBT_SERVICE_PER_STEP = 1000;
+/** Debt service: this percentage of debt, rounded down to $1,000, but at least $1,000 on any debt. */
+export const DEBT_SERVICE_PERCENT = 10;
+/** Debt service is due once at the end of this round... */
+export const DEBT_SERVICE_ONCE_ROUND = 5;
+/** ...then at the end of this round and every one after it, the last included. */
+export const DEBT_SERVICE_EVERY_ROUND_FROM = 9;
+/** Railroad ties lost at the end of the game each time debt service made the app borrow for a player. */
+export const AUTOMATIC_LOAN_TIES = -2;
 export const UPGRADED_STATIONS_BONUS = 3000;
 
 export const CENTRAL_REGIONS: readonly RegionCode[] = ['NC', 'SC'];

@@ -7,7 +7,7 @@ import { playerTrack } from "./CommodityMap";
 import { CommoditySources } from "./CommoditySources";
 import { DeliverySummary } from "./DeliverySummary";
 import { EngineSlotIcon } from "./EngineIcon";
-import { RadioOption, Sheet, ShortOfCash } from "./Sheet";
+import { RadioOption, Sheet } from "./Sheet";
 
 export interface DeliveryReceiptProps {
   contract: Contract;
@@ -23,8 +23,8 @@ export interface DeliveryReceiptProps {
 }
 
 /**
- * What a delivery pays, line by line, before the player confirms. Bonus and debt-service
- * lines appear only when they change the total; the engine is asked for only when the two
+ * What a delivery pays, line by line, before the player confirms. Bonus lines
+ * appear only when there is one; the engine is asked for only when the two
  * engines would pay differently.
  */
 export function DeliveryReceipt({ contract, player, playerID, ties, canAct, onDeliver, onClose }: DeliveryReceiptProps): React.ReactElement {
@@ -54,22 +54,16 @@ export function DeliveryReceipt({ contract, player, playerID, ties, canAct, onDe
       )}
       <DeliverySummary contract={contract} player={player} receipt={receipt} engine={engine} ties={ties} />
       <CommoditySources commodity={contract.commodity} mine={playerTrack(playerID, player)} />
-      {receipt.affordable ? (
-        <button
-          type="button"
-          className="button sheet__primary"
-          disabled={!canAct}
-          onClick={() => {
-            if (onDeliver(slot)) onClose();
-          }}
-        >
-          {contract.type === "private" ? "Deliver and choose a new contract" : "Deliver"}
-        </button>
-      ) : (
-        <ShortOfCash alert>
-          Debt service is more than this delivery pays plus your cash. Borrow first using Loans, then deliver.
-        </ShortOfCash>
-      )}
+      <button
+        type="button"
+        className="button sheet__primary"
+        disabled={!canAct}
+        onClick={() => {
+          if (onDeliver(slot)) onClose();
+        }}
+      >
+        {contract.type === "private" ? "Deliver and choose a new contract" : "Deliver"}
+      </button>
     </Sheet>
   );
 }

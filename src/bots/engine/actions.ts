@@ -2,8 +2,6 @@
  * Bot actions (docs/BOT_PLAN.md, Actions mapped to effects). listActions returns the legal
  * actions now; applyAction checks one and returns the predicted next world plus its effects:
  * the app moves, board ops, and narration the runner carries out, in order.
- *
- * Bankrupting deliveries are refused.
  */
 import { routes } from '../../data';
 import { STARTING_CITY_PAIRS } from '../../data/startingRoutes';
@@ -21,7 +19,7 @@ import {
   upgradePurchases,
   type UpgradePurchase,
 } from './costs';
-import { borrowOptions, debtServiceForDelivery, deliveryPayment, repayOptions } from './finance';
+import { borrowOptions, deliveryPayment, repayOptions } from './finance';
 import {
   canClaimMarket,
   checkPath,
@@ -47,7 +45,7 @@ import {
   TURN_ACTION_MARK,
   upgradeLabel,
 } from './narration';
-import { MARKET_CONTRACT_MIN_ENGINE, UPGRADE_PRICES, startingCash, type UpgradeKey } from './rulesData';
+import { DEBT_SERVICE_EVERY_ROUND_FROM, MARKET_CONTRACT_MIN_ENGINE, UPGRADE_PRICES, startingCash, type UpgradeKey } from './rulesData';
 import {
   actionsLeft,
   cargo,
@@ -278,8 +276,7 @@ export function listActions(world: BotWorld): Action[] {
   const cash = world.bot.cash;
   if (actionsLeft(world) > 0) {
     // Run trains: once a turn, moving one or both engines (or a Roundhouse relay); runnableSlots is
-    // empty once it's taken. Generated runs are checked in full, so e.g. a delivery that would
-    // bankrupt the bot is left out.
+    // empty once it's taken. Generated runs are checked in full.
     const legal = (a: Action) => applyAction(world, a).ok;
     const slots = runnableSlots(world);
     const singles = slots.flatMap((slot) => runOptions(world, slot)).filter((run) => legal({ type: 'runTrains', runs: [run] }));
@@ -560,7 +557,7 @@ function checkAndApply(world: BotWorld, action: Action): ApplyResult {
       if (!borrowOptions().includes(action.amount)) return fail('borrow in steps of $5,000, up to $25,000');
       next.bot.cash += action.amount;
       next.bot.debt += action.amount;
-      if (world.bot.debt === 0 && !world.bot.westernDeliveryMade) next.bot.openingDebt = action.amount;
+      if (world.bot.debt === 0 && world.round < DEBT_SERVICE_EVERY_ROUND_FROM) next.bot.openingDebt = action.amount;
       move({ name: 'borrow', args: [action.amount] });
       narrate(`borrowed ${money(action.amount)}`);
       return { ok: true, world: next, effects };
@@ -759,20 +756,14 @@ function runOne(from: BotWorld, next: BotWorld, run: EngineRun, effects: Effect[
       if (carrying !== contract.commodity) return `the engine doesn't carry ${contract.commodity}`;
       if (!timetable && event.at !== run.path.length - 1) return 'a delivery ends the move without a Timetable';
       const payment = deliveryPayment(contract, engine, hasUpgrade(from, 'upgraded-stations'));
-      const service = debtServiceForDelivery(next.bot, city);
-      const cashAfter = next.bot.cash + payment - service.service;
-      if (cashAfter < 0) return 'that delivery would bankrupt the bot';
-      next.bot.cash = cashAfter;
-      next.bot.centralDebtServicePaid = service.centralDebtServicePaid;
-      next.bot.westernDeliveryMade = service.westernDeliveryMade;
+      next.bot.cash += payment;
       next.bot.deliveries[contract.commodity] = (next.bot.deliveries[contract.commodity] ?? 0) + 1;
       contract.fulfilled = true;
       addActiveCity(next, city);
       carrying = null;
       if (cargoInG === contract.commodity) cargoInG = null;
       effects.push({ kind: 'move', move: { name: 'toggleContractFulfilled', args: [contract.id, run.slot] } });
-      const paid = service.service > 0 ? `${money(payment)} less ${money(service.service)} debt service` : money(payment);
-      lines.push(`delivered ${commodityName(contract.commodity)} to ${city} for ${paid}`);
+      lines.push(`delivered ${commodityName(contract.commodity)} to ${city} for ${money(payment)}`);
       if (contract.type === 'private') {
         next.turnState.awaitingOffers = true;
         effects.push({ kind: 'requestOffers' });

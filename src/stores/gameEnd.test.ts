@@ -6,6 +6,7 @@ import { checkPhaseTransition } from './phaseManager';
 import { useGameStore, type PlayerProps } from './gameStore';
 import { railroadTieValue, type Contract } from '../Contract';
 import { contractTies } from '../utils/ties';
+import { finalScore } from '../rules/finalScore';
 import { endTurn } from './events';
 
 const state = () => useGameStore.getState();
@@ -52,6 +53,29 @@ describe('game end', () => {
     expect(state().ctx.phase).toBe('game-end');
     expect(state().G.gameEndReached).toBe(true);
     expect(state().turnStartSnapshot).toBeNull();
+  });
+
+  test('the final round charges debt service too, and a loan it forces costs ties in the final score', () => {
+    setUp(GAME_END_TIES);
+    useGameStore.setState((s) => ({
+      G: { ...s.G, players: s.G.players.map(([id, p]) => [id, { ...p, cash: 0, debt: 30000 }]) },
+      ctx: { ...s.ctx, round: 12 },
+    }));
+    endTurn();
+    endTurn();
+    expect(state().ctx.phase).toBe('game-end');
+    const player = state().G.players[1][1];
+    expect(player).toMatchObject({ cash: 2000, debt: 35000, automaticLoans: 1 });
+    expect(finalScore(state().G.contracts, '1', player).total).toBe(GAME_END_TIES - 2);
+    expect(contractTies(state().G.contracts, '1')).toBe(GAME_END_TIES);
+  });
+
+  test('ties lost to automatic loans do not put off the end', () => {
+    setUp(GAME_END_TIES);
+    useGameStore.setState((s) => ({ G: { ...s.G, players: s.G.players.map(([id, p]) => [id, { ...p, automaticLoans: 3 }]) } }));
+    endTurn();
+    endTurn();
+    expect(state().ctx.phase).toBe('game-end');
   });
 
   test('acquisition ties do not count toward the end', () => {

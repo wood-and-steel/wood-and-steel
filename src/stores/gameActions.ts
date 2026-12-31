@@ -495,11 +495,6 @@ export function toggleContractFulfilled(contractID: string, engineSlot?: EngineS
 
   const engine = engineSlot !== undefined ? player.engines[engineSlot] : defaultDeliveringEngine(player.engines);
   const receipt = deliveryBreakdown(player, contract, engine);
-  if (!receipt.affordable) {
-    // Bankruptcy isn't implemented: the player must borrow first (docs/PLAYER_APP_REDESIGN_PLAN.md, Decisions).
-    console.warn('[toggleContractFulfilled] Debt service is more than the payout plus cash; borrow first');
-    return false;
-  }
 
   // The delivering engine no longer carries the commodity, if that was recorded.
   const cargoSlot =
@@ -514,19 +509,12 @@ export function toggleContractFulfilled(contractID: string, engineSlot?: EngineS
     // The delivery city goes last, even if it was already active: private contract offers treat
     // the last active city as the current city and never offer it.
     activeCities: [...player.activeCities.filter((c) => c !== contract.destinationKey), contract.destinationKey],
-    cash: player.cash + receipt.net,
-    centralDebtServicePaid: receipt.centralDebtServicePaid,
-    westernDeliveryMade: receipt.westernDeliveryMade,
+    cash: player.cash + receipt.total,
     cargo: cargoSlot === undefined ? player.cargo : withCargo(player.cargo, cargoSlot, null),
   };
   const { commodity, destinationKey } = contract;
-  const payout = receipt.value + receipt.engineBonus + receipt.stationsBonus;
-  const entries: LedgerEntry[] = [{ label: `Delivered ${commodity} to ${destinationKey}`, amount: payout }];
-  const lines: TurnActionLine[] = [{ kind: 'delivery', commodity, destinationKey, amount: payout }];
-  if (receipt.debtService > 0) {
-    entries.push({ label: LEDGER_LABELS.debtService, amount: -receipt.debtService });
-    lines.push({ kind: 'debtService', amount: -receipt.debtService });
-  }
+  const entries: LedgerEntry[] = [{ label: `Delivered ${commodity} to ${destinationKey}`, amount: receipt.total }];
+  const lines: TurnActionLine[] = [{ kind: 'delivery', commodity, destinationKey, amount: receipt.total }];
 
   // Later than every earlier delivery, so two in the same clock tick still list in order.
   const fulfilledTime = Math.max(Date.now(), ...G.contracts.map((c) => (c.fulfilledTime ?? 0) + 1));

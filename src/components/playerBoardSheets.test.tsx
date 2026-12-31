@@ -1,7 +1,7 @@
 /// <reference types="@testing-library/jest-dom" />
 /**
  * The Stage 2 sheets (docs/PLAYER_APP_REDESIGN_PLAN.md): the delivery receipt shows only the
- * lines that apply and blocks a delivery that would bankrupt the player; Loans shows what a
+ * lines that apply; Loans shows when debt service is due, what a
  * loan costs and only the repayments the rules allow; Build track in a game that doesn't record track
  * (see buyTrackSheet.test.tsx for one that does) refuses more than the cash.
  */
@@ -38,7 +38,7 @@ const contract = (props: Partial<Contract> = {}): Contract => ({
 });
 
 describe('DeliveryReceipt', () => {
-  test('with no bonuses or debt service, shows the value and the total only', () => {
+  test('with no bonuses, shows the value and the total only', () => {
     const c = contract();
     render(<DeliveryReceipt canAct playerID="0" contract={c} player={player()} ties={3} onDeliver={() => true} onClose={() => {}} />);
     expect(screen.getByText('Contract value')).toBeInTheDocument();
@@ -87,67 +87,50 @@ describe('DeliveryReceipt', () => {
     expect(onDeliver).toHaveBeenCalledWith(1);
   });
 
-  test('shows first-Central debt service, and blocks a delivery that would bankrupt the player', () => {
-    const { unmount } = render(
-      <DeliveryReceipt canAct playerID="0"
-        contract={contract({ destinationKey: 'Chicago', commodity: 'cotton' })}
-        player={player({ debt: 10000 })}
-        ties={0}
-        onDeliver={() => true}
-        onClose={() => {}}
-      />
-    );
-    expect(screen.getByText('Debt service').nextSibling).toHaveTextContent('-$2K');
-    expect(screen.getByText(/First Central delivery: one-time/)).toBeInTheDocument();
-    unmount();
-
+  test('takes no debt service, and never blocks a delivery for cash', () => {
+    const c = contract({ destinationKey: 'Chicago', commodity: 'cotton' });
     render(
-      <DeliveryReceipt canAct playerID="0"
-        contract={contract()}
-        player={player({ cash: 0, debt: 200000, westernDeliveryMade: true })}
-        ties={0}
-        onDeliver={() => true}
-        onClose={() => {}}
-      />
+      <DeliveryReceipt canAct playerID="0" contract={c} player={player({ cash: 0, debt: 200000 })} ties={0} onDeliver={() => true} onClose={() => {}} />
     );
-    expect(screen.getByRole('alert')).toHaveTextContent('Borrow first using Loans');
-    expect(screen.queryByRole('button', { name: /Deliver/ })).toBeNull();
-  });
-
-  test('a blocked delivery has no Loans button of its own (Loans is in the money strip)', () => {
-    render(
-      <DeliveryReceipt canAct playerID="0"
-        contract={contract()}
-        player={player({ cash: 0, debt: 200000, westernDeliveryMade: true })}
-        ties={0}
-        onDeliver={() => true}
-        onClose={() => {}}
-      />
-    );
-    expect(screen.queryByRole('button', { name: 'Loans' })).toBeNull();
+    expect(screen.queryByText('Debt service')).toBeNull();
+    expect(screen.getByText('To your cash').nextSibling).toHaveTextContent(`+${formatMoney(moneyValue(c))}`);
+    expect(screen.getByRole('button', { name: /Deliver/ })).toBeEnabled();
   });
 });
 
 describe('LoansSheet', () => {
   test('borrowing steps by $5K and shows cash, debt and debt service before and after', () => {
     const onBorrow = vi.fn(() => true);
-    render(<LoansSheet player={player({ debt: 10000 })} isMyTurn onBorrow={onBorrow} onRepay={() => true} onClose={() => {}} />);
+    render(<LoansSheet round={3} player={player({ debt: 10000 })} isMyTurn onBorrow={onBorrow} onRepay={() => true} onClose={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: 'Borrow $5K more' }));
-    expect(screen.getByText('Debt service').nextSibling).toHaveTextContent('$2K → $4K');
+    expect(screen.getByText('Debt service').nextSibling).toHaveTextContent('$1K → $2K');
     fireEvent.click(screen.getByRole('button', { name: 'Borrow $10K' }));
     expect(onBorrow).toHaveBeenCalledWith(10000);
   });
 
+  test.each([
+    [3, 5],
+    [5, 5],
+    [6, 9],
+    [9, 9],
+    [14, 14],
+  ])('in round %i, says debt service is next due at the end of round %i', (round, next) => {
+    render(<LoansSheet round={round} player={player()} isMyTurn={false} onBorrow={() => true} onRepay={() => true} onClose={() => {}} />);
+    expect(screen.getByText(/^At the end of round 5, then of every round from round 9\./)).toHaveTextContent(`Next: end of round ${next}.`);
+    expect(screen.getByText(/the app borrows for you and you lose 2 railroad ties/)).toBeInTheDocument();
+    expect(screen.queryByText(/Central|Western/)).toBeNull();
+  });
+
   test('offers only the repayments the rules allow', () => {
     const { unmount } = render(
-      <LoansSheet player={player({ debt: 15000 })} isMyTurn onBorrow={() => true} onRepay={() => true} onClose={() => {}} />
+      <LoansSheet round={3} player={player({ debt: 15000 })} isMyTurn onBorrow={() => true} onRepay={() => true} onClose={() => {}} />
     );
     fireEvent.click(screen.getByRole('tab', { name: 'Repay' }));
     expect(screen.getByText('Repaying opens once your debt reaches $20K.')).toBeInTheDocument();
     unmount();
 
     // $25K of debt: $10K at most, to stay at the $15K floor.
-    render(<LoansSheet player={player({ debt: 25000, cash: 50000 })} isMyTurn onBorrow={() => true} onRepay={() => true} onClose={() => {}} />);
+    render(<LoansSheet round={3} player={player({ debt: 25000, cash: 50000 })} isMyTurn onBorrow={() => true} onRepay={() => true} onClose={() => {}} />);
     fireEvent.click(screen.getByRole('tab', { name: 'Repay' }));
     const more = screen.getByRole('button', { name: 'Repay $5K more' });
     fireEvent.click(more);
@@ -158,25 +141,25 @@ describe('LoansSheet', () => {
 
   test('repaying steps by $5K up to $25K and shows cash, debt and debt service before and after', () => {
     const onRepay = vi.fn(() => true);
-    render(<LoansSheet player={player({ debt: 60000, cash: 50000 })} isMyTurn onBorrow={() => true} onRepay={onRepay} onClose={() => {}} />);
+    render(<LoansSheet round={3} player={player({ debt: 60000, cash: 50000 })} isMyTurn onBorrow={() => true} onRepay={onRepay} onClose={() => {}} />);
     fireEvent.click(screen.getByRole('tab', { name: 'Repay' }));
     for (let i = 0; i < 6; i++) fireEvent.click(screen.getByRole('button', { name: 'Repay $5K more' }));
     const panel = within(screen.getByRole('tabpanel', { name: 'Repay' }));
     expect(panel.getByText('Cash').nextSibling).toHaveTextContent('$50K → $25K');
     expect(panel.getByText('Debt').nextSibling).toHaveTextContent('$60K → $35K');
-    expect(panel.getByText('Debt service').nextSibling).toHaveTextContent('$12K → $7K');
+    expect(panel.getByText('Debt service').nextSibling).toHaveTextContent('$6K → $3K');
     fireEvent.click(screen.getByRole('button', { name: 'Repay $25K' }));
     expect(onRepay).toHaveBeenCalledWith(25000);
   });
 
   test('borrowing stops at $25K', () => {
-    render(<LoansSheet player={player()} isMyTurn onBorrow={() => true} onRepay={() => true} onClose={() => {}} />);
+    render(<LoansSheet round={3} player={player()} isMyTurn onBorrow={() => true} onRepay={() => true} onClose={() => {}} />);
     for (let i = 0; i < 6; i++) fireEvent.click(screen.getByRole('button', { name: 'Borrow $5K more' }));
     expect(screen.getByRole('button', { name: 'Borrow $25K' })).toBeInTheDocument();
   });
 
   test('tabs are one Tab stop; the arrow keys move between them, and the amount is said as it changes', () => {
-    render(<LoansSheet player={player()} isMyTurn onBorrow={() => true} onRepay={() => true} onClose={() => {}} />);
+    render(<LoansSheet round={3} player={player()} isMyTurn onBorrow={() => true} onRepay={() => true} onClose={() => {}} />);
     const borrow = screen.getByRole('tab', { name: 'Borrow' });
     const repay = screen.getByRole('tab', { name: 'Repay' });
     expect(screen.getByRole('tablist', { name: 'Borrow or repay' })).toBeInTheDocument();
@@ -200,7 +183,7 @@ describe('LoansSheet', () => {
   });
 
   test('off turn, it only shows the numbers', () => {
-    render(<LoansSheet player={player()} isMyTurn={false} onBorrow={() => true} onRepay={() => true} onClose={() => {}} />);
+    render(<LoansSheet round={3} player={player()} isMyTurn={false} onBorrow={() => true} onRepay={() => true} onClose={() => {}} />);
     expect(screen.queryByRole('button', { name: 'Borrow $5K' })).toBeNull();
     expect(screen.getByText('You can borrow on your turn.')).toBeInTheDocument();
   });

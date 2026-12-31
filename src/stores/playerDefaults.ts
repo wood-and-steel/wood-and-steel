@@ -21,9 +21,8 @@ export function startingPlayerBoard(): PlayerBoardFields {
     cargo: [null, null],
     upgrades: [],
     exchangeCommodity: null,
-    centralDebtServicePaid: false,
-    westernDeliveryMade: false,
     railroadsAcquired: 0,
+    automaticLoans: 0,
   };
 }
 
@@ -49,6 +48,10 @@ const MONEY_UNIT = 1000;
 /** A nonnegative multiple of `step` dollars, or the fallback. */
 const dollars = (value: unknown, step: number, fallback: number): number =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 && value % step === 0 ? value : fallback;
+
+/** A nonnegative whole number, or the fallback. */
+const count = (value: unknown, fallback: number): number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : fallback;
 
 const commodityOrNull = (value: unknown): string | null =>
   typeof value === 'string' && commodities.has(value) ? value : null;
@@ -78,7 +81,14 @@ function savedTrack(track: unknown[], activeCities: readonly string[]): string[]
  * `track`, which marks their game as one that doesn't record it.
  */
 export function normalizePlayerProps(raw: unknown): PlayerProps {
-  const { track: rawTrack, acquiredTrack: rawAcquired, ...p } = isRecord(raw) ? raw : {};
+  const {
+    track: rawTrack,
+    acquiredTrack: rawAcquired,
+    // From when debt service depended on where the player had delivered; dropped.
+    centralDebtServicePaid: _central,
+    westernDeliveryMade: _western,
+    ...p
+  } = isRecord(raw) ? raw : {};
   const start = startingPlayerBoard();
   const activeCities = Array.isArray(p.activeCities) ? p.activeCities.filter((c): c is string => typeof c === 'string') : [];
   const track = Array.isArray(rawTrack) ? savedTrack(rawTrack, activeCities) : undefined;
@@ -102,12 +112,8 @@ export function normalizePlayerProps(raw: unknown): PlayerProps {
     cargo: pairOf(p.cargo, commodityOrNull, start.cargo),
     upgrades,
     exchangeCommodity: commodityOrNull(p.exchangeCommodity),
-    centralDebtServicePaid: p.centralDebtServicePaid === true,
-    westernDeliveryMade: p.westernDeliveryMade === true,
-    railroadsAcquired:
-      typeof p.railroadsAcquired === 'number' && Number.isInteger(p.railroadsAcquired) && p.railroadsAcquired >= 0
-        ? p.railroadsAcquired
-        : start.railroadsAcquired,
+    railroadsAcquired: count(p.railroadsAcquired, start.railroadsAcquired),
+    automaticLoans: count(p.automaticLoans, start.automaticLoans),
   };
 }
 

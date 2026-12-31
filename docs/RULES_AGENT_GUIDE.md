@@ -82,7 +82,7 @@ Contract generation uses it to pick commodities and destinations near the player
 |---|---|
 | Segment | A route key such as `"Boston-New York"` in `src/data/routes.ts`; the code calls a Segment a **route**, and they mean the same thing. A route's `length` (1–5) only sets its build price; movement, build limits and Hub/Railyard ranges count routes. |
 | Mountain Segment | `mountainous` on the route |
-| Region | `RegionCode`: `NW NC NE SW SC SE`. Central = `NC SC`, Western = `NW SW` (`CENTRAL_REGIONS`, `WESTERN_REGIONS`). `cityRegion()` in `src/rules/regions.ts`. |
+| Region | `RegionCode`: `NW NC NE SW SC SE`. Central = `NC SC` (only the bots use it), Western = `NW SW` (`CENTRAL_REGIONS`, `WESTERN_REGIONS`). `cityRegion()` in `src/rules/regions.ts`. |
 | Railroad Ties | "ties". Per contract: `railroadTieValue()`; per acquisition: `ACQUISITION_TIES` × `railroadsAcquired`. |
 | Engine, light / dark token | `EngineSlot` `0` (light) / `1` (dark). `engines: [EngineTypeId \| null, EngineTypeId \| null]`, `cargo` likewise. |
 | Engine level | `engineLevel()`; John Bull = 0, Challenger = 8 |
@@ -91,7 +91,7 @@ Contract generation uses it to pick commodities and destinations near the player
 | Market Contract (open) | `type: 'market'`, `playerID: null`, not fulfilled. The open ones are the tableau (`openMarketContracts()`); it holds one more than the players (`marketTableauSize()`). |
 | Claimed Market Contract | `type: 'market'` with `playerID` set |
 | Countdown ("3 rounds left") | `roundsLeft` on an open market contract |
-| Debt Service history | `centralDebtServicePaid`, `westernDeliveryMade` on the player |
+| Loans the app took to pay Debt Service | `automaticLoans` on the player: how many, each `AUTOMATIC_LOAN_TIES` (−2) in the final score |
 | Upgrade | `UpgradeKey` in `rulesData.ts` (`'service-yard'`, `'hub'`, …). Hub and Regional Office are stored as `hubCity` and `regionalOffice`, not in `upgrades`. Commodities Exchange is `'commodities-exchange'` in `upgrades` plus `exchangeCommodity`. |
 | Undo | `undoCurrentTurn()` in `gameStore.ts`; restores `turnStartSnapshot`, which is also saved as `G.turnStart` once the turn has a move, so Undo works after a reload |
 | Round | `ctx.round`, starting at 0. Turns are `ctx.turn`. |
@@ -104,7 +104,7 @@ Every rules action, the app control that records it, the move behind it, and how
 
 | Rulebook action | Player app | Move(s) | Checks | Trusts the table for |
 |---|---|---|---|---|
-| Run Trains | Press a contract to fulfill it; pickup and cargo are optional | `toggleContractFulfilled`, `setCargo` | The contract is the player's (a market one must be claimed); debt service is payable from payout plus cash | Movement, range, network, taking Run Trains once a turn (so each engine runs at most once), the engine being in the destination with the commodity |
+| Run Trains | Press a contract to fulfill it; pickup and cargo are optional | `toggleContractFulfilled`, `setCargo` | The contract is the player's (a market one must be claimed) | Movement, range, network, taking Run Trains once a turn (so each engine runs at most once), the engine being in the destination with the commodity |
 | Build Track | Actions → Build track (off turn, **Plan track** opens it with Buy disabled) | `buyTrack` | Known Segments, not repeated, not already the player's, not an independent railroad's, not already holding 3 tracks; the 2- or 3-Segment limit; that they connect; the price (parallel, Mountain, Hub), within cash | Buying track once a turn; drawing it on the map |
 | Build Track, in games that don't record track | Actions → Build track, typing an amount | `payForTrack` | A positive amount, in $1,000s, within cash | Segment prices, parallel and Hub costs, the 3-track limit, connection, the 2- or 3-Segment limit |
 | Buy an Engine | Actions → Buy engine | `buyEngine` | At most one level above best (two with a Hub, +$5,000); a trade-in better than the engine it replaces; a second engine on the empty token any engine but the John Bull; no two of the same engine except Challengers (`DUPLICATE_ENGINES_ALLOWED`; only purchases are checked, so an existing pair stays, and Edit playtest can still make one); trade-in value, at most 2 engines, a John Bull is always the engine traded in, cash. Opens the Market on the first Mogul-or-better anyone buys. | Placing a new token on the player's network |
@@ -148,7 +148,7 @@ The Mountain and Challenger 1⅓× bonus is in `deliveryBreakdown`. When the pla
 
 ## Turns, rounds and phases
 
-Phases are `waiting_for_players` → `setup` → `play` → `game-end` (`src/stores/phaseConfig.ts`; see [PHASES_AGENT_GUIDE.md](PHASES_AGENT_GUIDE.md)). Setup ends when every player has a private contract. Play ends when a round ends with a player at `GAME_END_TIES` (step 5 below); no moves are allowed in `game-end`.
+Phases are `waiting_for_players` → `setup` → `play` → `game-end` (`src/stores/phaseConfig.ts`; see [PHASES_AGENT_GUIDE.md](PHASES_AGENT_GUIDE.md)). Setup ends when every player has a private contract. Play ends when a round ends with a player at `GAME_END_TIES` (step 6 below); no moves are allowed in `game-end`.
 
 `endTurn` (`src/stores/events.ts`) runs the phase's `turn.onEnd`, moves to the next player in `ctx.playOrder`, clears the turn's money log, and takes the next Undo snapshot. When the last player in order ends their turn, the `play` phase's hook ends the round, in this order:
 
@@ -156,8 +156,9 @@ Phases are `waiting_for_players` → `setup` → `play` → `game-end` (`src/sto
 2. Independent railroads grow (`growIndependentRailroads`), except at the first round end, which only sets `ctx.round` to 1. They never take a mountainous route of length 4 or more, or a route in any player's `track`. How much they grow is worked out before players' track is left out, so recorded track doesn't change the odds.
    A railroad can't grow onto a route that ends within one hop of another railroad's cities, so a new game's starting railroads (`initializeIndependentRailroads`, one route each) are drawn again until at least `MIN_GROWABLE_RAILROADS_AT_START` (3) of them have room to grow, up to `MAX_PLACEMENT_DRAWS` (100) times; after that the layout where the most can grow is kept, so a start with fewer than 3 is still valid. About 63% of layouts qualify, so the fallback practically never happens. Without the redraw, about 1% of layouts were a cluster where none could ever grow.
 3. `G.roundReport` is built by diffing the state before and after (`roundReport.ts`).
-4. If someone took Go first next round, `ctx.playOrder` is rotated so they lead (`rotatedToStart`), and `G.goFirstNextRound` is cleared.
-5. If any player has `GAME_END_TIES` (40) or more ties from contracts (`contractTies`), `G.gameEndReached` is set, and `endTurn` (`events.ts`) moves the game to `game-end`. Because the check runs only at a round's end, everyone finishes the round first.
+4. If the round that ended charges debt service (`debtServiceDue`), every player pays it (`chargeDebtService` in `phaseConfig.ts`), and what each paid and borrowed goes in `G.roundReport.debtService`. The final round is charged too, before the check that ends the game.
+5. If someone took Go first next round, `ctx.playOrder` is rotated so they lead (`rotatedToStart`), and `G.goFirstNextRound` is cleared.
+6. If any player has `GAME_END_TIES` (40) or more ties from contracts (`contractTies`), `G.gameEndReached` is set, and `endTurn` (`events.ts`) moves the game to `game-end`. Because the check runs only at a round's end, everyone finishes the round first.
 
 Randomness (contract generation, market expiration, railroad growth) lives in the app, never on the table. Functions that roll take an injectable `random` where tests need it.
 
@@ -166,8 +167,10 @@ Randomness (contract generation, market expiration, railroad growth) lives in th
 ## Money and deliveries
 
 - All amounts are dollars, in multiples of $1,000; debt is in multiples of $5,000.
-- `deliveryBreakdown()` (`src/rules/finance.ts`) is the single source for a delivery's money: contract value, engine bonus, Upgraded Stations, debt service, net, and whether it's `affordable`. The receipt, the move and the bots all use it. The contract values the app shows are net of debt service.
-- Debt service depends on `centralDebtServicePaid` and `westernDeliveryMade`, which the delivery updates.
+- `deliveryBreakdown()` (`src/rules/finance.ts`) is the single source for a delivery's money: contract value, engine bonus, Upgraded Stations, and the total. The receipt and the move use it. Deliveries never charge debt service, so none is refused for lack of cash.
+- Debt service (`src/rules/finance.ts`) is charged at the end of round 5 and of every round from round 9 (`debtServiceDue`, `nextDebtServiceRound`): 10% of debt, rounded down to $1,000 but at least $1,000 (`serviceOn`). The numbers are the `DEBT_SERVICE_*` constants in `rulesData.ts`.
+- A player without the cash gets an automatic loan (`debtServiceCharge`): the smallest multiple of $5,000 that covers the shortfall, with no $25,000 limit, charged on the debt before the loan. It adds 1 to `automaticLoans`, which nothing takes back.
+- The charge isn't in `G.turnLedger`, which is one player's turn. The round report (`DebtServiceBox.tsx`) shows it; after the final round, when the report doesn't open, the final scores do.
 - Every money change adds a line to `G.turnLedger` (read out by `GameAnnouncer`, and saved by the turn log). The bot runner looks for the `LEDGER_LABELS` to resume a turn safely, so keep those labels stable.
 
 ---
@@ -177,6 +180,7 @@ Randomness (contract generation, market expiration, railroad growth) lives in th
 During play the app shows each player's ties from fulfilled contracts (`contractTies`). At the end of a round in which a player reached `GAME_END_TIES`, the game moves to `game-end` and every device opens the final scores (`EndOfGameSheet.tsx`), from `finalScore()` and `rankFinalScores()` in `src/rules/finalScore.ts`:
 
 - Contracts, acquired independent railroads, Monopoly (the Commodities Exchange commodity, checked only when bought), Regional Office and Challenger are scored (2 ties for each Challenger, so 4 with two).
+- Each automatic loan costs 2 ties (`AUTOMATIC_LOAN_TIES`), shown as "Automatic loans". They don't count against the 40 that end the game.
 - The West Coast bonus goes only to the first player to build to a West Coast city, which the app doesn't work out (`track` keeps each player's order, not who was first across players), so it asks: before the final scores, `WestCoastSheet.tsx` asks who reached it first (a button per player, or Nobody). Any player may answer, for everyone, with the `setWestCoastFirst` move (the only move in `game-end`); it's stored in `G.westCoastFirst` and can be changed from the final scores.
 - Tiebreakers aren't applied (the first one, most Segments, could now be counted from `track`). Equal totals share a rank, and the sheet says to break the tie at the table.
 
@@ -191,7 +195,7 @@ Rules the rulebook describes that the code doesn't do, or does differently. Chec
 | Rule | State |
 |---|---|
 | What a purchase needs in the player's network: a Hub or Railyard city, the Regional Office's 5 cities, a city of the independent railroad | Not checked, though `track` now makes it possible |
-| Bankruptcy | Not built. A delivery the player can't pay for is refused; they must borrow first. |
+| Bankruptcy | Not built. A player who can't pay debt service gets an automatic loan, however large their debt. |
 | Tiebreakers | Not applied; equal totals share a rank (see above) |
 | West Coast bonus (+3 at game end for the first player to build to a West Coast city) | The app asks the table who it was; the bots' scorer doesn't score it |
 | Monopoly contract weighting (40/50/60%) | Built as a chance on the first non-Regional-Office private offer every time, not only "after deliveries near it" (⚑Q13) |
@@ -240,7 +244,7 @@ npm run typecheck
 | Rules numbers and functions | `src/rules/*.test.ts` |
 | Moves: money, engines, upgrades, Undo, End turn | `src/stores/playerBoardMoves.test.ts` (its `setUp()` puts player 0 in `play` with starting cities and a snapshot) |
 | Market claiming and expiration | `src/stores/marketContracts.test.ts`, `marketExpiration.test.ts` |
-| Go first, round report | `src/stores/goFirst.test.ts`, `roundReport.test.ts` |
+| Go first, round report, debt service at a round's end | `src/stores/goFirst.test.ts`, `roundReport.test.ts`, `gameEnd.test.ts`, `src/components/roundReport.test.tsx` |
 | Buying track: rules, the sheet, the saved plan | `src/rules/network.test.ts`, `track.test.ts`, `src/components/buyTrackSheet.test.tsx`, `trackPlan.test.tsx` |
 | Contract generation, railroad growth | `src/Contract.test.ts`, `src/independentRailroads.test.ts` |
 | Player app sheets | `src/components/*.test.tsx` |

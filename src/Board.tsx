@@ -276,6 +276,7 @@ export function WoodAndSteelState({
               report={report}
               G={G}
               ctx={ctx}
+              playerID={playerID}
               autoOpen={roundReport.autoOpen}
               onAutoOpenChange={roundReport.setAutoOpen}
               onClose={roundReport.close}
@@ -351,6 +352,7 @@ export function WoodAndSteelState({
           {isLoansOpen && myProps && (
             <LoansSheet
               player={myProps}
+              round={ctx.round ?? 0}
               isMyTurn={isMyTurn}
               onBorrow={moves.borrow}
               onRepay={moves.repay}

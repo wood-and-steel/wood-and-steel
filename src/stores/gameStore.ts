@@ -3,6 +3,7 @@ import type { Contract } from '../Contract';
 import { getCurrentGameCode, saveGameState } from '../utils/gameManager';
 import { getPlayerAvatarColorForIndex } from '../utils/playerAvatar';
 import type { CargoPair, EngineTypePair, PlayerUpgradeId } from '../rules/playerBoard';
+import type { DebtServiceCharge } from '../rules/finance';
 import type { TurnAction } from '../rules/turnActions';
 import { newPlayerProps } from './playerDefaults';
 
@@ -24,12 +25,10 @@ export interface PlayerBoardFields {
   upgrades: PlayerUpgradeId[];
   /** The commodity a Commodities Exchange covers, once bought. */
   exchangeCommodity: string | null;
-  /** A delivery to a Central region has been made (its one-time debt service is settled). */
-  centralDebtServicePaid: boolean;
-  /** A delivery to a Western region has been made; debt service is due on every delivery from then on. */
-  westernDeliveryMade: boolean;
   /** Independent railroads acquired; each is worth ACQUISITION_TIES at the end of the game. */
   railroadsAcquired: number;
+  /** Times debt service made the app borrow for them; each costs ties (AUTOMATIC_LOAN_TIES) at the end of the game. */
+  automaticLoans: number;
 }
 
 export interface PlayerProps extends PlayerBoardFields {
@@ -83,6 +82,8 @@ export interface RoundReport {
   marketLastRound: ReportedContract[];
   /** The player who took Go first next round during the round, and so starts the next one. */
   goFirst?: string;
+  /** What each player (by ID) paid in debt service at this round end. Absent if the round didn't charge it. */
+  debtService?: Record<string, DebtServiceCharge>;
 }
 
 /** A route owned by an independent railroad, with the round it was added. */

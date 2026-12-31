@@ -1,57 +1,57 @@
 /**
  * Money: contract payouts, debt service, borrowing and repaying (the rulebook, Fulfilling a
- * contract, Borrow money, Repay debt). Amounts are in dollars. Shared by the player app and the bots.
+ * contract, Debt service, Borrow money, Repay debt). Amounts are in dollars. Shared by the player app and the bots.
  */
 import { moneyValue, type Contract } from '../Contract';
-import type { RegionCode } from '../stores/gameStore';
 import type { EngineTypeId } from './playerBoard';
-import { cityRegion } from './regions';
 import {
   BONUS_VALUE_ENGINES,
   BONUS_VALUE_MULTIPLIER,
   BORROW_STEP,
-  CENTRAL_REGIONS,
   DEBT_FLOOR,
-  DEBT_SERVICE_PER_STEP,
+  DEBT_SERVICE_EVERY_ROUND_FROM,
+  DEBT_SERVICE_ONCE_ROUND,
+  DEBT_SERVICE_PERCENT,
   LOAN_ACTION_MAX,
   UPGRADED_STATIONS_BONUS,
-  WESTERN_REGIONS,
 } from './rulesData';
 
-/** Debt service on $X of debt: $1,000 per $5,000 borrowed. */
+/** Debt service on $X of debt: 10%, rounded down to $1,000, except that $5,000 of debt (10% is $500) costs $1,000. */
 export function serviceOn(debt: number): number {
-  return Math.floor(debt / BORROW_STEP) * DEBT_SERVICE_PER_STEP;
+  if (debt <= 0) return 0;
+  return Math.max(1, Math.floor((debt * DEBT_SERVICE_PERCENT) / 100 / 1000)) * 1000;
 }
 
-/** What debt service depends on: the debt, and where the player has delivered so far. */
-export interface DebtServiceState {
-  debt: number;
-  centralDebtServicePaid: boolean;
-  westernDeliveryMade: boolean;
+/** Whether every player pays debt service at the end of `round`: once in round 5, then every round from round 9. */
+export function debtServiceDue(round: number): boolean {
+  return round === DEBT_SERVICE_ONCE_ROUND || round >= DEBT_SERVICE_EVERY_ROUND_FROM;
 }
 
-export interface DebtServiceResult {
-  service: number;
-  centralDebtServicePaid: boolean;
-  westernDeliveryMade: boolean;
+/** The first round, from `round` on, that ends with debt service. */
+export function nextDebtServiceRound(round: number): number {
+  return round <= DEBT_SERVICE_ONCE_ROUND ? DEBT_SERVICE_ONCE_ROUND : Math.max(round, DEBT_SERVICE_EVERY_ROUND_FROM);
+}
+
+/** How many of the `rounds` rounds from `round` on end with debt service. */
+export function debtServicesWithin(round: number, rounds: number): number {
+  let count = 0;
+  for (let r = round; r < round + rounds; r++) if (debtServiceDue(r)) count += 1;
+  return count;
+}
+
+/** What a player paid at a round end, and what the app borrowed for them to pay it (0 if they had the cash). */
+export interface DebtServiceCharge {
+  paid: number;
+  borrowed: number;
 }
 
 /**
- * Debt service due on a delivery to `destination`. None while only the Northeast and Southeast
- * have had deliveries; once on the first Central delivery; on every delivery from the first
- * Western one on.
+ * A player's debt service at the end of a round, on their debt before any loan it makes the app take
+ * for them: just enough, in $5,000 steps, to pay what their cash doesn't cover.
  */
-export function debtServiceForDelivery(state: DebtServiceState, destination: string): DebtServiceResult {
-  const region = cityRegion(destination) as RegionCode | undefined;
-  const western = state.westernDeliveryMade || (region !== undefined && WESTERN_REGIONS.includes(region));
-  const central = region !== undefined && CENTRAL_REGIONS.includes(region);
-  const firstCentral = central && !state.centralDebtServicePaid;
-  const due = western || firstCentral;
-  return {
-    service: due ? serviceOn(state.debt) : 0,
-    centralDebtServicePaid: state.centralDebtServicePaid || central,
-    westernDeliveryMade: western,
-  };
+export function debtServiceCharge(player: { cash: number; debt: number }): DebtServiceCharge {
+  const paid = serviceOn(player.debt);
+  return { paid, borrowed: Math.ceil(Math.max(0, paid - player.cash) / BORROW_STEP) * BORROW_STEP };
 }
 
 /** Gross payment for a contract: its value (x1 1/3 for a Mountain or Challenger) plus Upgraded Stations. */
@@ -82,9 +82,6 @@ export function repayOptions(state: { debt: number; cash: number }): number[] {
   return options;
 }
 
-/** Why debt service is or isn't due on a delivery, for the receipt's explanation line. */
-export type DebtServiceReason = 'none' | 'firstCentral' | 'western';
-
 /** A delivery's money, line by line, for the delivery receipt and the fulfil move. */
 export interface DeliveryBreakdown {
   /** The contract's own value. */
@@ -93,16 +90,8 @@ export interface DeliveryBreakdown {
   engineBonus: number;
   /** Upgraded Stations' $3,000; 0 without it. */
   stationsBonus: number;
-  /** Debt service due on this delivery. */
-  debtService: number;
-  debtServiceReason: DebtServiceReason;
-  /** value + bonuses - debt service; negative when service exceeds the payout. */
-  net: number;
-  /** Whether cash would stay at $0 or more. Deliveries that would bankrupt the player are blocked. */
-  affordable: boolean;
-  /** The player's debt-service progress after the delivery. */
-  centralDebtServicePaid: boolean;
-  westernDeliveryMade: boolean;
+  /** value + bonuses: what goes to the player's cash. */
+  total: number;
 }
 
 /**
@@ -111,28 +100,14 @@ export interface DeliveryBreakdown {
  * that apply.
  */
 export function deliveryBreakdown(
-  player: DebtServiceState & { cash: number; upgrades: readonly string[] },
+  player: { upgrades: readonly string[] },
   contract: Pick<Contract, 'destinationKey' | 'commodity'>,
   engine: EngineTypeId | null
 ): DeliveryBreakdown {
   const value = moneyValue(contract);
   const engineBonus = deliveryPayment(contract, engine, false) - value;
   const stationsBonus = player.upgrades.includes('upgraded-stations') ? UPGRADED_STATIONS_BONUS : 0;
-  const service = debtServiceForDelivery(player, contract.destinationKey);
-  const debtServiceReason: DebtServiceReason =
-    service.service === 0 ? 'none' : player.westernDeliveryMade || service.westernDeliveryMade ? 'western' : 'firstCentral';
-  const net = value + engineBonus + stationsBonus - service.service;
-  return {
-    value,
-    engineBonus,
-    stationsBonus,
-    debtService: service.service,
-    debtServiceReason,
-    net,
-    affordable: player.cash + net >= 0,
-    centralDebtServicePaid: service.centralDebtServicePaid,
-    westernDeliveryMade: service.westernDeliveryMade,
-  };
+  return { value, engineBonus, stationsBonus, total: value + engineBonus + stationsBonus };
 }
 
 /** Whether a player's two engines would pay differently, so the receipt must ask which one delivered. */
@@ -152,7 +127,6 @@ export const LEDGER_LABELS = {
   borrowed: 'Borrowed',
   repaid: 'Repaid debt',
   paidForTrack: 'Paid for track',
-  debtService: 'Debt service',
 } as const;
 
 /**
@@ -161,11 +135,11 @@ export const LEDGER_LABELS = {
  * both are the no-bonus payout.
  */
 export function deliveryRange(
-  player: DebtServiceState & { cash: number; upgrades: readonly string[]; engines: readonly (EngineTypeId | null)[] },
+  player: { upgrades: readonly string[]; engines: readonly (EngineTypeId | null)[] },
   contract: Pick<Contract, 'destinationKey' | 'commodity'>
 ): { low: DeliveryBreakdown; high: DeliveryBreakdown } {
   const owned = player.engines.filter((e): e is EngineTypeId => e !== null);
   const all = (owned.length > 0 ? owned : [null]).map((e) => deliveryBreakdown(player, contract, e));
-  const byNet = [...all].sort((a, b) => a.net - b.net);
-  return { low: byNet[0], high: byNet[byNet.length - 1] };
+  const byTotal = [...all].sort((a, b) => a.total - b.total);
+  return { low: byTotal[0], high: byTotal[byTotal.length - 1] };
 }

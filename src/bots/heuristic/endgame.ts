@@ -1,6 +1,7 @@
 /**
  * The end-of-game push. Cash and debt count for nothing in the final score, so as the game runs
- * out the bot turns both into railroad ties: independent railroads, a Regional Office, a
+ * out the bot turns both into railroad ties (keeping back this round's debt service, since the app
+ * borrowing for it costs ties): independent railroads, a Regional Office, a
  * Commodities Exchange, Challengers, and the West Coast bonus.
  *
  * Two stages:
@@ -17,8 +18,8 @@ import { buildLimit, enginePurchases, indiePurchases, trackCost, upgradePurchase
 import { roundhouseOptions, runOptions, runnableSlots, type EngineRun } from '../engine/movement';
 import { buildableRoutes, canBuildRoute, networkCities, routeCities } from '../engine/network';
 import { ENGINE_TYPES } from '../../board/playerBoardData';
-import { CHALLENGER_END_TIES, ENGINE_PRICES, GAME_END_TIES, HUB_ENGINE_SKIP_SURCHARGE, LOAN_ACTION_MAX, WEST_COAST_END_TIES, tradeInValue } from '../engine/rulesData';
-import { borrowOptions } from '../engine/finance';
+import { AUTOMATIC_LOAN_TIES, CHALLENGER_END_TIES, ENGINE_PRICES, GAME_END_TIES, HUB_ENGINE_SKIP_SURCHARGE, WEST_COAST_END_TIES, tradeInValue } from '../engine/rulesData';
+import { borrowOptions, debtServiceDue, serviceOn } from '../engine/finance';
 import { gameEndTies, tieBreakdown } from '../engine/scoring';
 import { actionsLeft, bestEngineLevel, emptyTurnState, engineLevel, engineTypes, playerProps, type BotWorld } from '../engine/world';
 import { roundsLeft, type Investment } from './invest';
@@ -41,34 +42,28 @@ const MOST_TIES_A_TURN = 10;
 function seenBy(world: BotWorld, playerID: string): BotWorld | null {
   const player = playerProps(world, playerID);
   if (!player) return null;
-  const { cash, debt, centralDebtServicePaid, westernDeliveryMade, exchangeCommodity } = player;
+  const { cash, debt, exchangeCommodity } = player;
   return {
     ...world,
     playerID,
     currentPlayer: playerID,
-    bot: { ...world.bot, cash, debt, centralDebtServicePaid, westernDeliveryMade, exchangeCommodity },
+    bot: { ...world.bot, cash, debt, exchangeCommodity },
     turnState: emptyTurnState(),
   };
 }
 
 /**
  * Whether a player could reach the ties that end the game with one Run Trains on the track they
- * have, borrowing first if they need cash for debt service. Track they might build first isn't counted.
+ * have. Track they might build first isn't counted.
  */
 function canEndGame(world: BotWorld, playerID: string): boolean {
   if (gameEndTies(world, playerID) < GAME_END_TIES - MOST_TIES_A_TURN) return false;
   const seat = seenBy(world, playerID);
   if (!seat) return false;
-  const runs = deliveries(seat);
-  if (runs.length === 0) return false;
-  // The largest loan leaves the most cash after debt service, so no other needs trying.
-  const loan = applyAction(seat, { type: 'borrow', amount: LOAN_ACTION_MAX });
-  return [seat, ...(loan.ok ? [loan.world] : [])].some((start) =>
-    runs.some((run) => {
-      const after = applyAction(start, run);
-      return after.ok && gameEndTies(after.world, playerID) >= GAME_END_TIES;
-    })
-  );
+  return deliveries(seat).some((run) => {
+    const after = applyAction(seat, run);
+    return after.ok && gameEndTies(after.world, playerID) >= GAME_END_TIES;
+  });
 }
 
 /** Answers by world: a decision asks many times about the same one, and worlds are never changed in place. */
@@ -190,12 +185,10 @@ export function tieInvestments(world: BotWorld, p: Params, funds: number): Inves
 // --- The final turn --------------------------------------------------------------------
 
 /**
- * A run (or pair, or relay) for each set of contracts the engines could deliver now. Money isn't
- * checked here: in a pair, the first delivery's payment can cover the second's debt service, and
- * which goes first can change what's due, so pairs come in both orders for the search to check.
+ * A run (or pair, or relay) for each set of contracts the engines could deliver now. Pairs come in
+ * both orders, since only one of them may work.
  */
 function deliveries(world: BotWorld): Action[] {
-  const rich: BotWorld = { ...world, bot: { ...world.bot, cash: Infinity } };
   const slots = runnableSlots(world);
   const bySlot = slots.map((slot) => {
     const best = new Map<string, EngineRun>();
@@ -203,7 +196,7 @@ function deliveries(world: BotWorld): Action[] {
       const ids = run.events.flatMap((e) => (e.kind === 'deliver' ? [e.contractId] : []));
       if (ids.length === 0) continue;
       const key = ids.sort().join('|');
-      if (!best.has(key) && applyAction(rich, { type: 'runTrains', runs: [run] }).ok) best.set(key, run);
+      if (!best.has(key) && applyAction(world, { type: 'runTrains', runs: [run] }).ok) best.set(key, run);
     }
     return [...best.values()];
   });
@@ -256,15 +249,18 @@ function finalOptions(world: BotWorld, extra: Action[], left: number): Action[] 
 
 /**
  * The action to take on the bot's final turn: the first of the actions left that together add the
- * most ties, or null if none adds any. Loans are tried smallest first, so the bot borrows only
+ * most ties, or null if none adds any. Ending the turn without the cash for this round's debt service
+ * counts as the ties that loses. Loans are tried smallest first, so the bot borrows only
  * what the ties cost. `builds` are other builds worth trying, such as track a loaded engine needs.
  */
 export function finalTurnAction(world: BotWorld, builds: Action[] = []): Action | null {
   const search = (at: BotWorld, left: number): { ties: number; action: Action | null } => {
-    let best: { ties: number; action: Action | null } = { ties: 0, action: null };
+    // Stopping here: nothing more to gain, but ties to lose if debt service can't be paid.
+    const short = debtServiceDue(at.round) && serviceOn(at.bot.debt) > at.bot.cash;
+    let best: { ties: number; action: Action | null } = { ties: short ? AUTOMATIC_LOAN_TIES : 0, action: null };
     if (left <= 0) return best;
     const before = tieBreakdown(at).total;
-    const loans: Action[] = left > 1 && !at.turnState.actions.includes('borrow') ? borrowOptions().map((amount) => ({ type: 'borrow', amount })) : [];
+    const loans: Action[] = (left > 1 || short) && !at.turnState.actions.includes('borrow') ? borrowOptions().map((amount) => ({ type: 'borrow', amount })) : [];
     for (const action of [...finalOptions(at, builds, left), ...loans]) {
       const result = applyAction(at, action);
       if (!result.ok) continue;

@@ -156,15 +156,15 @@ Market Contracts age out of the market tableau, reflecting the changing tastes o
 
 ### Regions
 
-The map is split into six Regions, three across and two down: Northwest, North Central, Northeast, Southwest, South Central, Southeast. The two Central Regions together are the Central Regions; the Northwest and Southwest are the Western Regions.
+The map is split into six Regions, three across and two down: Northwest, North Central, Northeast, Southwest, South Central, Southeast. The Northwest and Southwest together are the Western Regions.
 
-![Fig. 5 — The six Regions. Railroad Ties for a delivery to the Southeast, by where the Commodity comes from. The bands show when Debt Service is due.](illustrations/fig-05-regions.svg)
+![Fig. 5 — The six Regions. Railroad Ties for a delivery to the Southeast, by where the Commodity comes from.](illustrations/fig-05-regions.svg)
 
 Regions also come into play for the [Regional Office](#regional-office) upgrade.
 
 ### Money
 
-Cash is the money you have; debt is the money you've borrowed. The app tracks both of them.
+Cash is the money you have; debt is the money you've borrowed. The app tracks both of them. You pay [Debt Service](#debt-service) on your Debt at the end of some rounds.
 
 Your Cash can never go below $0. If you can't afford something, you must borrow first. Borrowing is itself an Action, so plan ahead.
 
@@ -230,7 +230,7 @@ Free Actions don't count toward your two Actions. You may take them any time dur
 When an Engine carrying a Commodity is in the destination city of one of your Contracts for that Commodity, you may fulfill that Contract. "Your Contracts" means your Private Contract and your claimed Market Contract.
 
 1. **The Engine stops.** Its movement ends in that city, even if it has Range left (unless you own a [Timetable](#timetable)). The Commodity is unloaded and the Engine is now carrying no cargo.
-2. **Collect the payment and Railroad Ties.** You receive the Contract's value, plus any Engine and Upgrade bonuses, minus any [Debt Service](#debt-service) due. If Debt Service is more than the payment, you pay the difference from your Cash.
+2. **Collect the payment and Railroad Ties.** You receive the Contract's value, plus any Engine and Upgrade bonuses.
 3. **Choose a new Private Contract.** If you are fulfilling your Private Contract, the app offers new Private Contracts. You must choose one. At the start of the game, you will get two offers. The [Hub](#hub) and  [Regional Office](#regional-office) Upgrades each add another choice of Private Contract offers.
 
 > 📲 Press the Contract. The receipt shows the payment line by line. Confirm to collect.
@@ -258,27 +258,6 @@ When an Engine carrying a Commodity is in the destination city of one of your Co
 > **EXAMPLE.** Red owns a 2-6-0 Mogul in New York. The Market shows *Imports to Chicago: $6,000, 2 Railroad Ties*. New York supplies imports, so Red's Mogul picks some up and Red claims the Contract. A new Contract fills the Market and Red can't claim another until this one is fulfilled.
  
 > 📲 Press the Market Contract, then **Claim**. The app offers to record the Cargo on one of your Engines.
-
-#### Debt Service
-
-Debt Service is $1,000 for every $5,000 of Debt you have. Whether it's due on a delivery depends on where you've delivered so far:
-
-Where you have delivered | Debt Service due on this delivery |
---- | --- |
-Only the Eastern Region (Northeast and Southeast) so far | None |
-Your first delivery to a Central Region | Once, on that delivery |
-Your first delivery to a Western Region, and every delivery after it, anywhere | Every time |
-
-![Fig. 8 — Debt Service as your railroad heads west](illustrations/fig-08-debt-service.svg)
-
-> **EXAMPLE.** Orange has $15,000 Debt, so Debt Service is $3,000.
->
-> - Orange delivers to Boston (Northeast), then Atlanta (Southeast): nothing due.
-> - Orange delivers to Cleveland (North Central), Orange's first Central delivery: $3,000 due, once.
-> - Orange delivers to Kansas City (South Central): nothing due. The Central payment is done.
-> - Orange delivers to Denver (Southwest): $3,000 due. From now on, $3,000 is due on **every** delivery, even back in Boston.
-
-> **TIP.** You cannot make a delivery you can't pay for. If Debt Service is more than the payment plus your Cash, borrow first. (The full bankruptcy rules are [in development](#rules-in-development).)
 
 ### Build Track
 
@@ -377,11 +356,11 @@ Level | Engine | Range | Price | Trade-in Value | Notes |
 
 *Borrow $5,000 to $25,000, in multiples of $5,000. Add it to both your Cash and your Debt.*
 
-**Cost:** None, now. Debt raises your [Debt Service](#debt-service).
+**Cost:** None, now. Debt raises the [Debt Service](#debt-service) you pay at the end of some rounds.
 
 > **TIP.** Borrowing takes an Action, and so does what you buy with it. Borrow a little more than you need now, and you'll save an Action next time.
 
-> 📲 Press **Loans** at the top of the screen. Here you can review your Debt Service, borrow money, and repay your debt.
+> 📲 Press **Loans** at the top of the screen. Here you can see your Debt Service and when it's next due, borrow money, and repay your debt.
 
 ### Repay Debt
 
@@ -458,7 +437,7 @@ Your 2-8-0 Consolidation and better Engines have +1 Range. You may only buy this
 
 You receive $3,000 more for every Contract you fulfill. The $3,000 is added after the Mountain or Challenger bonus, so it isn't multiplied.
 
-> **EXAMPLE.** Blue's Challenger fulfills a $9,000 Contract. 1⅓ × $9,000 = $12,000, plus $3,000 from Upgraded Stations: **$15,000**, before Debt Service.
+> **EXAMPLE.** Blue's Challenger fulfills a $9,000 Contract. 1⅓ × $9,000 = $12,000, plus $3,000 from Upgraded Stations: **$15,000**.
 
 ### Roundhouse
 
@@ -542,14 +521,39 @@ Once you have a monopoly on a commodity, you are more likely to be offered Priva
 
 ## End of the Round
 
-After the last player in order ends their turn, the round ends and the app reports changes in the Market and the Independent Railroads.
+After the last player in order ends their turn, the round ends and the app reports Debt Service and changes in the Market and the Independent Railroads.
 
 1. **The Market ages.** Any Market Contracts that have expired leaves the Market, and a new one replaces it. Another unclaimed Market Contract may start expiring, counting down 5 rounds.
 2. **Independent Railroads grow.** From the end of round 2 on, each Independent Railroad has a chance to add new Segments. Draw the new segments on the map using the black marker.
+3. **Debt Service is charged,** after round 5 and after every round from round 9 on. See below.
 
 ![Fig. 14 — The Round Report](illustrations/fig-xx-round-report.webp)
 
 > 📲 The round label in the top bar opens the latest Round Report.
+
+### Debt Service
+
+Every player pays Debt Service from their Cash at the end of round 5, and then at the end of every round from round 9 on, including the last round of the game.
+
+Debt Service is 10% of your Debt, rounded down to $1,000. If you have any Debt, you pay at least $1,000.
+
+Your Debt | Debt Service |
+--- | --- |
+None | None |
+$5,000 – $15,000 | $1,000 |
+$20,000 – $25,000 | $2,000 |
+$30,000 – $35,000 | $3,000 |
+Each $10,000 more | $1,000 more |
+
+![Fig. 15 — The rounds that end with Debt Service](illustrations/fig-15-debt-service.svg)
+
+**If you can't pay,** the app borrows for you: the smallest multiple of $5,000 that covers what you're short. This isn't an Action. Each time it happens, you lose 2 Railroad Ties at the [end of the game](#end-of-the-game), however small the loan and even if you repay it later.
+
+> **EXAMPLE.** Round 9 ends. Orange has $25,000 Debt and $1,000 Cash. Debt Service is $2,000, so Orange is $1,000 short. The app borrows $5,000 and pays, leaving Orange with $4,000 Cash and $30,000 Debt. Orange will lose 2 Railroad Ties at the end of the game, and owes $3,000 at the end of round 10.
+
+> **TIP.** Money you [borrow](#borrow-money) yourself never costs you Railroad Ties. If you'll be short when the round ends, borrow on your turn.
+
+> 📲 Every Round Report starts with Debt Service: what each player just paid, when it's next due, and what you'd pay. It stands out when the round you're starting ends with a payment.
 
 ---
 
@@ -557,15 +561,18 @@ After the last player in order ends their turn, the round ends and the app repor
 
 The game ends when a player has 40 or more Railroad Ties from fulfilled Contracts. When that happens, any players who have not yet played during the round take their turn.
 
-Then every player adds these end-of-game bonuses to the Railroad Ties they earned during play:
+Then every player adds these end-of-game bonuses and penalties to the Railroad Ties they earned during play:
 
-Bonus | Railroad Ties |
+Bonus or penalty | Railroad Ties |
 --- | --- |
 **[Independent Railroads](#acquire-an-independent-railroad)** you acquired | 1 each |
 **Monopoly** ([Commodities Exchange](#commodities-exchange)) | 2, 3 or 4 |
 **[Regional Office](#regional-office)** | 2 |
 **West Coast** | 3 for the first player to build a segment to a west coast city (see below) |
 **4-6-6-4 Challenger** | 2 |
+**[Debt Service](#debt-service)** the app borrowed for | −2 each time |
+
+The loss of Railroad Ties doesn't change when the game ends: only fulfilled Contracts count toward the 40.
 
 The West Coast bonus is awarded only to the first player to build a segment to Vancouver, Seattle, Portland OR, San Francisco,
 Los Angeles, or San Diego. The bonus is not multiplied for connecting to more than one of those cities; it is always just 3 points.
@@ -581,9 +588,10 @@ tie, the player with the most upgrades wins. If they are still tied, they share 
 > 2 Independent Railroads acquired | 2 |
 > Monopoly in Coal (6 cities) | 4 |
 > Regional Office | 2 |
-> **Total** | **48** |
+> The app borrowed once for Debt Service | −2 |
+> **Total** | **46** |
 
-> 📲 When the round ends, the app asks who reached the West Coast first. Any player answers for everyone. Then it shows the winner and the final scores, highest first, with each player's bonuses. Break any tie for first at the table. **Game ended** in the top bar reopens the final scores, where **Change** corrects the West Coast answer.
+> 📲 When the round ends, the app asks who reached the West Coast first. Any player answers for everyone. Then it shows the winner and the final scores, highest first, with each player's bonuses and penalties. Break any tie for first at the table. **Game ended** in the top bar reopens the final scores, where **Change** corrects the West Coast answer.
 
 ---
 
@@ -605,7 +613,7 @@ tie, the player with the most upgrades wins. If they are still tied, they share 
 
 These are planned but not in the playtest yet. Don't play them unless the designer asks you to.
 
-- **Bankruptcy:** what happens when you can't pay Debt Service. For now, the app blocks the delivery and you borrow first.
+- **Bankruptcy:** what happens when you can't pay [Debt Service](#debt-service). For now, the app borrows for you, however large your Debt.
 
 ---
 
@@ -616,12 +624,11 @@ Term | Meaning | See |
 **Action** | One of the 8 things you do on your turn; you take up to 2. | [Your Turn](#your-turn) |
 **Cargo** | The Commodity an Engine is carrying (at most 1). | [Core Concepts](#commodities-and-cargo) |
 **Cash** | Money you have. Never below $0. | [Money](#money) |
-**Central Regions** | North Central and South Central. | [Regions](#regions) |
 **Claim** | Reserve a Market Contract for yourself. | [Claiming a Market Contract](#claiming-a-market-contract) |
 **Commodity** | A good a city supplies. | [Commodities and Cargo](#commodities-and-cargo) |
 **Contract** | A Commodity and a destination city; pays Cash and Railroad Ties when fulfilled. | [Contracts](#contracts) |
 **Debt** | Money you've borrowed. A multiple of $5,000. | [Borrow Money](#borrow-money) |
-**Debt Service** | $1,000 per $5,000 of Debt, due on some deliveries. | [Debt Service](#debt-service) |
+**Debt Service** | 10% of your Debt, paid at the end of round 5 and of every round from round 9 on. | [Debt Service](#debt-service) |
 **Engine** | A token plus its engine type in the app. | [Buy an Engine](#buy-an-engine) |
 **Free Action** | Something you may do on your turn without using an Action. | [Free Actions](#free-actions) |
 **Fulfill** | Deliver a Contract's Commodity to its destination. | [Fulfilling a Contract](#fulfilling-a-contract) |

@@ -34,15 +34,13 @@ const contract = (props: Partial<Contract> = {}): Contract => ({
 });
 
 describe('ContractRows', () => {
-  test('shows the value to the player, struck through to the net when debt service lowers it', () => {
+  test('shows what the contract pays, whatever the player owes', () => {
     const central = contract({ destinationKey: 'Chicago', commodity: 'cotton' });
-    render(<ContractRows contracts={[central]} player={player({ debt: 10000 })} emptyText="" />);
+    render(<ContractRows contracts={[central]} player={player({ debt: 100000 })} emptyText="" />);
     // Without onSelect, a row is text in a list, not a button.
     const row = within(screen.getByRole('list')).getByRole('listitem');
-    expect(within(row).getByText(formatMoney(moneyValue(central)), { selector: 's', exact: false })).toBeInTheDocument();
-    expect(within(row).getByText(formatMoney(moneyValue(central) - 2000), { selector: 'strong' })).toBeInTheDocument();
-    // What the strike-through means, for a screen reader.
-    expect(row).toHaveTextContent(`Before debt service ${formatMoney(moneyValue(central))}, after ${formatMoney(moneyValue(central) - 2000)}`);
+    expect(within(row).getByText(formatMoney(moneyValue(central)), { selector: 'strong' })).toBeInTheDocument();
+    expect(row).not.toHaveTextContent(/debt service/i);
   });
 
   test('marks a claimed market contract and an expiring open one', () => {
@@ -174,9 +172,9 @@ describe('ClaimSheet', () => {
     render(<ClaimSheet canAct playerID="0" ties={3} contract={market} player={owner} refusal={null} onClaim={() => true} onClose={() => {}} />);
     const options = screen.getByRole('radiogroup', { name: 'Record cargo' });
     const shows = (engine: 'prairie' | 'mountain' | null) => {
-      const net = deliveryBreakdown(owner, market, engine).net;
-      expect(screen.getByText('To your cash').nextSibling).toHaveTextContent(formatMoneyChange(net));
-      expect(screen.getByText('Cash').nextSibling).toHaveTextContent(formatMoney(owner.cash + net));
+      const { total } = deliveryBreakdown(owner, market, engine);
+      expect(screen.getByText('To your cash').nextSibling).toHaveTextContent(formatMoneyChange(total));
+      expect(screen.getByText('Cash').nextSibling).toHaveTextContent(formatMoney(owner.cash + total));
     };
 
     expect(within(options).getByRole('radio', { name: /Prairie/ })).toBeChecked();
@@ -192,16 +190,15 @@ describe('ClaimSheet', () => {
     shows(null);
   });
 
-  test('summarizes the delivery, debt service included, with cash and ties before and after', () => {
+  test('summarizes the delivery, with cash and ties before and after', () => {
     const central = contract({ id: 'm2', type: 'market', playerID: null, commodity: 'cotton', destinationKey: 'Chicago' });
     render(
       <ClaimSheet canAct playerID="0" ties={3} contract={central} player={player({ debt: 10000 })} refusal={null} onClaim={() => true} onClose={() => {}} />
     );
     const value = moneyValue(central);
     expect(screen.getByText('Contract value').nextSibling).toHaveTextContent(formatMoney(value));
-    expect(screen.getByText('Debt service')).toBeInTheDocument();
-    expect(screen.getByText(/First Central delivery: one-time/)).toBeInTheDocument();
-    expect(screen.getByText('To your cash').nextSibling).toHaveTextContent(formatMoney(value - 2000).replace('$', ''));
+    expect(screen.queryByText('Debt service')).toBeNull();
+    expect(screen.getByText('To your cash').nextSibling).toHaveTextContent(formatMoneyChange(value));
     expect(screen.getByText('Railroad ties')).toBeInTheDocument();
   });
 
@@ -228,7 +225,6 @@ describe('PlayerSheet', () => {
       cargo: ['grain', null],
       upgrades: ['upgraded-stations', 'railyard'],
       hubCity: 'Atlanta',
-      centralDebtServicePaid: true,
       ...props,
     });
 
@@ -251,8 +247,7 @@ describe('PlayerSheet', () => {
     expect(within(standing).getByText('$8K')).toBeInTheDocument();
     expect(within(standing).getByText('$15K')).toBeInTheDocument();
     expect(within(standing).getByText('Delivered').nextElementSibling).toHaveTextContent('1');
-    const service = within(standing).getByRole('list', { name: 'Debt service' });
-    expect(within(service).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Central: paid', 'Western: not yet']);
+    expect(sheet).not.toHaveTextContent(/debt service/i);
     const train = section('Trains');
     expect(within(train).getByText('Grain')).toBeInTheDocument();
     expect(within(train).getByText('No cargo')).toBeInTheDocument();

@@ -1,5 +1,6 @@
 import { growIndependentRailroads } from '../independentRailroads';
 import { advanceMarketExpirations } from './marketExpiration';
+import { debtServiceCharge, debtServiceDue, type DebtServiceCharge } from '../rules/finance';
 import { GAME_END_TIES } from '../rules/rulesData';
 import { contractTies } from '../utils/ties';
 import type { PhaseName } from './moveValidation';
@@ -10,6 +11,28 @@ import type { GameState, GameContext } from './gameStore';
 export function rotatedToStart(playOrder: string[], first: string): string[] {
   const i = playOrder.indexOf(first);
   return i <= 0 ? playOrder : [...playOrder.slice(i), ...playOrder.slice(0, i)];
+}
+
+/**
+ * Every player pays debt service; the app borrows for a player who doesn't have the cash, which costs
+ * them ties at the end of the game (automaticLoans). Returns what each paid, for the round report.
+ */
+function chargeDebtService(G: GameState): Record<string, DebtServiceCharge> {
+  const charges: Record<string, DebtServiceCharge> = {};
+  G.players = G.players.map(([id, player]) => {
+    const { paid, borrowed } = debtServiceCharge(player);
+    charges[id] = { paid, borrowed };
+    return [
+      id,
+      {
+        ...player,
+        cash: player.cash + borrowed - paid,
+        debt: player.debt + borrowed,
+        automaticLoans: player.automaticLoans + (borrowed > 0 ? 1 : 0),
+      },
+    ];
+  });
+  return charges;
 }
 
 /**
@@ -94,6 +117,8 @@ export const phaseConfig: Record<PhaseName, PhaseConfigEntry> = {
             ctx.round = 1;
           }
           G.roundReport = roundReportFrom(before, G, endedRound);
+          // The round that ends the game charges it too.
+          if (debtServiceDue(endedRound)) G.roundReport.debtService = chargeDebtService(G);
           if (G.goFirstNextRound !== undefined) {
             G.roundReport.goFirst = G.goFirstNextRound;
             ctx.playOrder = rotatedToStart(ctx.playOrder, G.goFirstNextRound);

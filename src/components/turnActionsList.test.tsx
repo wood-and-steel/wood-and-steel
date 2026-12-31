@@ -13,7 +13,6 @@ const TAKEN: TurnAction[] = [
     used: 0,
     lines: [
       { kind: 'delivery', commodity: 'coal', destinationKey: 'Boston', amount: 9000 },
-      { kind: 'debtService', amount: -2000 },
       { kind: 'newContract', commodity: 'steel', destinationKey: 'Tampa' },
     ],
   },
@@ -31,8 +30,8 @@ describe('TurnActionsList', () => {
     const items = [...container.querySelectorAll('.turnActions__item')];
     expect(items.map((i) => bullets(i))).toEqual([['taken'], [], ['taken'], ['extra']]);
     const lines = within(items[0] as HTMLElement).getAllByRole('listitem');
-    expect(lines.map((l) => l.textContent!.trim())).toEqual(['Deliver  Coal to Boston+$9K', 'Debt service-$2K', 'Draw  Steel to Tampa']);
-    expect(lines.map((l) => l.querySelectorAll('.commodityIcon').length)).toEqual([1, 0, 1]);
+    expect(lines.map((l) => l.textContent!.trim())).toEqual(['Deliver  Coal to Boston+$9K', 'Draw  Steel to Tampa']);
+    expect(lines.map((l) => l.querySelectorAll('.commodityIcon').length)).toEqual([1, 1]);
     expect(items[1]).toHaveTextContent(/^Claim Wine to Denver$/);
     expect(items[1].querySelectorAll('.commodityIcon')).toHaveLength(1);
     expect(items[2]).toHaveTextContent(/^Go first next round$/);

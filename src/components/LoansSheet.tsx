@@ -1,12 +1,22 @@
 import React from "react";
 import type { PlayerProps } from "../stores/gameStore";
-import { repayOptions, serviceOn } from "../rules/finance";
-import { BORROW_STEP, DEBT_FLOOR, LOAN_ACTION_MAX } from "../rules/rulesData";
+import { nextDebtServiceRound, repayOptions, serviceOn } from "../rules/finance";
+import {
+  AUTOMATIC_LOAN_TIES,
+  BORROW_STEP,
+  DEBT_FLOOR,
+  DEBT_SERVICE_EVERY_ROUND_FROM,
+  DEBT_SERVICE_ONCE_ROUND,
+  LOAN_ACTION_MAX,
+} from "../rules/rulesData";
 import { formatMoney } from "../utils/money";
+import { displayRound } from "../utils/rounds";
 import { BeforeAfter, Sheet } from "./Sheet";
 
 export interface LoansSheetProps {
   player: PlayerProps;
+  /** The round in play, for when debt service is next due. */
+  round: number;
   /** Borrowing and repaying are turn actions: only on the player's own turn. */
   isMyTurn: boolean;
   onBorrow: (amount: number) => boolean;
@@ -17,27 +27,18 @@ export interface LoansSheetProps {
 type Tab = "borrow" | "repay";
 const TABS: Tab[] = ["borrow", "repay"];
 
-/** When debt service is due, given where the player has delivered so far. */
-function DebtServiceProgress({ player }: { player: PlayerProps }): React.ReactElement {
+/** When debt service is due, the same for every player, and what a loan it forces costs. */
+function DebtServiceSchedule({ round }: { round: number }): React.ReactElement {
   return (
-    <div className="loans__progress">
+    <div className="loans__schedule">
       <h3 className="sheet__subhead">When debt service is due</h3>
-      <div className="sheet__row">
-        <span>East</span>
-        <span className="sheet__label">never</span>
-      </div>
-      <div className="sheet__row">
-        <span className={player.centralDebtServicePaid ? "" : "loans__next"}>Central</span>
-        <span className="sheet__label">
-          {player.centralDebtServicePaid ? "paid" : "once, on your first delivery there"}
-        </span>
-      </div>
-      <div className="sheet__row">
-        <span className={player.westernDeliveryMade ? "loans__next" : ""}>West</span>
-        <span className="sheet__label">
-          {player.westernDeliveryMade ? "on every delivery now" : "every delivery after your first there"}
-        </span>
-      </div>
+      <p className="sheet__note">
+        At the end of round {displayRound(DEBT_SERVICE_ONCE_ROUND)}, then of every round from round{" "}
+        {displayRound(DEBT_SERVICE_EVERY_ROUND_FROM)}. <strong>Next: end of round {displayRound(nextDebtServiceRound(round))}.</strong>
+      </p>
+      <p className="sheet__note">
+        If you can't pay, the app borrows for you and you lose {-AUTOMATIC_LOAN_TIES} railroad ties at the end of the game.
+      </p>
     </div>
   );
 }
@@ -103,7 +104,7 @@ function LoanSummary({ player, change }: { player: PlayerProps; change: number }
 }
 
 /** Borrow or repay in $5,000 steps, as far as the rules allow. Opened and closed by tapping the money strip. */
-export function LoansSheet({ player, isMyTurn, onBorrow, onRepay, onClose }: LoansSheetProps): React.ReactElement {
+export function LoansSheet({ player, round, isMyTurn, onBorrow, onRepay, onClose }: LoansSheetProps): React.ReactElement {
   const [tab, setTab] = React.useState<Tab>("borrow");
   const panelId = React.useId();
   const [amount, setAmount] = React.useState(BORROW_STEP);
@@ -170,7 +171,7 @@ export function LoansSheet({ player, isMyTurn, onBorrow, onRepay, onClose }: Loa
           <AmountStepper verb="Borrow" amount={amount} max={LOAN_ACTION_MAX} onChange={setAmount} />
           <p className="sheet__note">In $5K steps, up to {formatMoney(LOAN_ACTION_MAX)} per action.</p>
           <LoanSummary player={player} change={amount} />
-          <DebtServiceProgress player={player} />
+          <DebtServiceSchedule round={round} />
           {isMyTurn ? (
             <button type="button" className="button sheet__primary" onClick={() => act(onBorrow(amount))}>
               Borrow {formatMoney(amount)}
@@ -194,7 +195,7 @@ export function LoansSheet({ player, isMyTurn, onBorrow, onRepay, onClose }: Loa
                 {formatMoney(DEBT_FLOOR)}.
               </p>
               <LoanSummary player={player} change={-repayAmount} />
-              <DebtServiceProgress player={player} />
+              <DebtServiceSchedule round={round} />
               {isMyTurn ? (
                 <button type="button" className="button sheet__primary" onClick={() => act(onRepay(repayAmount))}>
                   Repay {formatMoney(repayAmount)}

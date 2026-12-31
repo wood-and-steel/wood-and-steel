@@ -5,11 +5,11 @@
  */
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import { moneyValue, type Contract } from '../Contract';
 import { formatMoney } from '../utils/money';
 import { newPlayerProps } from '../stores/playerDefaults';
-import type { GameContext, GameState, RoundReport } from '../stores/gameStore';
+import type { GameContext, GameState, PlayerProps, RoundReport } from '../stores/gameStore';
 import { useRoundReport } from '../hooks/useRoundReport';
 import { WoodAndSteelState } from '../Board';
 import { GameProvider } from '../providers/GameProvider';
@@ -68,7 +68,7 @@ const ctx: GameContext = {
 describe('RoundReportSheet', () => {
   test('shows each railroad that grew on its own map, the market changes, and who starts next', () => {
     render(
-      <RoundReportSheet report={report()} G={G} ctx={ctx} autoOpen onAutoOpenChange={() => {}} onClose={() => {}} />
+      <RoundReportSheet playerID="0" report={report()} G={G} ctx={ctx} autoOpen onAutoOpenChange={() => {}} onClose={() => {}} />
     );
     expect(screen.getByRole('heading', { name: 'End of round 2' })).toBeInTheDocument();
     expect(screen.getByText('Erie Railroad')).toBeInTheDocument();
@@ -95,6 +95,7 @@ describe('RoundReportSheet', () => {
   test('says when no railroad grew, and leaves out an empty market section', () => {
     render(
       <RoundReportSheet
+        playerID="0"
         report={report({ routesAdded: {}, marketExpired: [], marketAdded: [] })}
         G={{ ...G, contracts: [] }}
         ctx={ctx}
@@ -107,10 +108,69 @@ describe('RoundReportSheet', () => {
     expect(screen.queryByText('Market')).not.toBeInTheDocument();
   });
 
+  describe('debt service', () => {
+    const show = (round: number, ada: Partial<PlayerProps> = {}, debtService?: RoundReport['debtService']) => {
+      const game = { ...G, players: [['0', { ...newPlayerProps('Ada'), ...ada }], ['1', newPlayerProps('Bo')]] } as GameState;
+      render(
+        <RoundReportSheet
+          playerID="0"
+          report={report({ round, ...(debtService && { debtService }) })}
+          G={game}
+          ctx={{ ...ctx, round: round + 1 }}
+          autoOpen
+          onAutoOpenChange={() => {}}
+          onClose={() => {}}
+        />
+      );
+      return screen.getByRole('region', { name: 'Debt service' });
+    };
+    const isHighlighted = (box: HTMLElement) => box.querySelector('.debtService--due') !== null;
+
+    test('comes before the independent railroads, and says when it is next due and what the player would pay', () => {
+      const box = show(2, { debt: 20000 });
+      expect(box.compareDocumentPosition(screen.getByText('Erie Railroad')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(box).toHaveTextContent('Next due: the end of round 5.');
+      expect(box).toHaveTextContent('At your current debt: $2K.');
+      expect(isHighlighted(box)).toBe(false);
+    });
+
+    test('stands out when the round starting now ends with it, with a warning only for a player who is short', () => {
+      const box = show(4, { debt: 30000, cash: 1000 });
+      expect(box).toHaveTextContent('Due at the end of round 5.');
+      expect(box).toHaveTextContent("You're $2K short.");
+      expect(isHighlighted(box)).toBe(true);
+    });
+
+    test('a player with the cash, or without debt, gets no warning', () => {
+      expect(show(4, { debt: 30000, cash: 3000 })).not.toHaveTextContent('short');
+      cleanup();
+      expect(show(4, { cash: 0 })).toHaveTextContent("You have no debt, so you'd pay nothing.");
+    });
+
+    test('after round 5, lists what everyone paid, and says the next is after round 9', () => {
+      const box = show(5, {}, { '0': { paid: 0, borrowed: 0 }, '1': { paid: 3000, borrowed: 5000 } });
+      expect(box).toHaveTextContent('Charged at the end of round 5');
+      expect(within(box).getByText('Ada').parentElement).toHaveTextContent('Ada$0');
+      expect(within(box).getByText('Bo').parentElement).toHaveTextContent('Bo$3K');
+      expect(within(box).getAllByText(/The app borrowed/)).toHaveLength(1);
+      expect(box).toHaveTextContent('The app borrowed $5K: lose 2 railroad ties at the end of the game.');
+      expect(box).toHaveTextContent('Next due: the end of round 9, and every round after.');
+      expect(isHighlighted(box)).toBe(false);
+    });
+
+    test('after round 8, and again after each round from 9', () => {
+      expect(show(8)).toHaveTextContent('Due at the end of round 9, and every round after.');
+      cleanup();
+      const box = show(9, {}, { '0': { paid: 1000, borrowed: 0 } });
+      expect(box).toHaveTextContent('Due again at the end of round 10.');
+      expect(isHighlighted(box)).toBe(true);
+    });
+  });
+
   test('its switch turns opening after every round off and on', () => {
     const onAutoOpenChange = vi.fn();
     render(
-      <RoundReportSheet report={report()} G={G} ctx={ctx} autoOpen onAutoOpenChange={onAutoOpenChange} onClose={() => {}} />
+      <RoundReportSheet playerID="0" report={report()} G={G} ctx={ctx} autoOpen onAutoOpenChange={onAutoOpenChange} onClose={() => {}} />
     );
     const toggle = screen.getByRole('switch', { name: 'Open this after every round' });
     expect(toggle).toBeChecked();
@@ -121,6 +181,7 @@ describe('RoundReportSheet', () => {
   test('round 0 is the start-of-game report: every railroad with its starting routes, who goes first, no switch', () => {
     render(
       <RoundReportSheet
+        playerID="0"
         report={report({ round: 0, routesAdded: {}, marketExpired: [], marketAdded: [] })}
         G={{ ...G, contracts: [] }}
         ctx={{ ...ctx, round: 1 }}
