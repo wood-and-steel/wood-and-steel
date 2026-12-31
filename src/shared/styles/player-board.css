@@ -189,6 +189,11 @@
   max-width: 36rem;
 }
 
+/* Outside the card, sections line up with the groups inside it (.infoCard's padding) */
+.home > .infoSection {
+  padding: 0 var(--spacing-sm);
+}
+
 /* Info sections, shared by Home and the player card: a small ruled label over a list. The label
    carries its own rule, so the page keeps its structure while the lists are still empty. */
 .infoSection {
