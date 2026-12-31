@@ -492,6 +492,28 @@ describe('avoiding stalls', () => {
     expect(loan(early, track)).toBe(track);
   });
 
+  test('a loan that also covers a purchase leaves the cash for it after the debt service it adds', () => {
+    const base = makeWorld({
+      round: 5,
+      contracts: [{ id: 'k1', commodity: 'imports', destinationKey: 'Chicago' }],
+      board: { engineTypes: { '0': ['american', null] }, cargo: { '0': ['imports', null] } },
+      bot: { cash: 2000, debt: 5000, weights: { ...lowVariability(), debtTolerance: 1 } },
+    });
+    const { path } = rankPlans(base, params(base))[0];
+    const engines: [string, null] = [path.cities[path.routes.indexOf(path.toBuild[0])], null];
+    const world = { ...base, board: { ...base.board, engines: { '0': engines } } };
+    const p = params(world);
+    const plan = rankPlans(world, p)[0];
+    expect(plan.path.buildCost).toBe(10000);
+    const loan = (maxDebt: number) => advance(world, { ...p, maxDebt }, plan)!.action;
+    // $10,000 pays for the track and leaves $2,000. $5,000 more would seem to cover a $7,000 purchase,
+    // but it adds $1,000 to this round's debt service.
+    expect(serviceOn(20000) - serviceOn(5000)).toBe(1000);
+    expect(loan(p.maxDebt)).toEqual({ type: 'borrow', amount: 20000 });
+    // Without room for enough, it borrows only for the track.
+    expect(loan(20000)).toEqual({ type: 'borrow', amount: 10000 });
+  });
+
   test('keeps enough cash for its next track rather than spending it on an engine', () => {
     // The loaded engine needs the $5,000 route; trading an engine up to a Mogul would leave $3,000.
     const world = stalled({ cash: 8000, types: ['american', 'mogul'], engines: ['Pittsburgh', 'Milwaukee'], turnState: { actions: ['runTrains'], enginesRun: [0, 1] } });

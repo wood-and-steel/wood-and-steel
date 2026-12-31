@@ -282,6 +282,17 @@ describe('the push', () => {
     expect(world.bot.cash + loan).toBeGreaterThanOrEqual(4000 + trackCost(world, 'Philadelphia-Washington'));
   });
 
+  test('takes the largest loan it can for ties, even if the debt service it adds leaves less than the usual cushion', () => {
+    const low = { ...weights, debtTolerance: 0.17 };
+    const limit = params(push({ bot: { weights: low } })).maxDebt + PUSH_DEBT;
+    const debt = limit - 5000;
+    expect(serviceOn(limit) - serviceOn(debt)).toBe(1000);
+    // Nothing left after the round's debt service. The last $5,000 it may borrow nets $4,000: the
+    // railroad's price, but not the cushion too.
+    const world = push({ turnState: { actions: ['runTrains'], enginesRun: [0] }, bot: { cash: serviceOn(debt), debt, weights: low } });
+    expect(heuristicPolicy(world, createRng(1)).action).toEqual({ type: 'borrow', amount: 5000 });
+  });
+
   test('has room past the usual limit to borrow for ties, on top of the emergency room', () => {
     expect(emergencyDebt(push())).toBe(PUSH_DEBT + EMERGENCY_DEBT);
     expect(emergencyDebt(late(1))).toBe(EMERGENCY_DEBT);

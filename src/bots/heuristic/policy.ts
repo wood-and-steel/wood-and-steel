@@ -87,6 +87,16 @@ function addedService(world: BotWorld, amount: number): number {
   return debtServiceDue(world.round) ? serviceOn(world.bot.debt + amount) - serviceOn(world.bot.debt) : 0;
 }
 
+/**
+ * The smallest loan that leaves the bot `cost` in cash after the debt service the loan itself adds this
+ * round; 0 if it has that already. More than LOAN_ACTION_MAX means no one loan is enough.
+ */
+function loanNeeded(world: BotWorld, cost: number): number {
+  let amount = 0;
+  while (amount <= LOAN_ACTION_MAX && world.bot.cash + amount - addedService(world, amount) < cost) amount += BORROW_STEP;
+  return amount;
+}
+
 const valid = (world: BotWorld, action: Action) => applyAction(world, action).ok;
 const endTurn: PolicyDecision = { action: { type: 'endTurn' } };
 
@@ -193,13 +203,9 @@ export function assignEngines(world: BotWorld, p: Params, rng: Rng, bySlot = pla
  * emergency room on top.
  */
 function rescuePlan(world: BotWorld, p: Params, plans: DeliveryPlan[]): DeliveryPlan | null {
-  const { cash, debt } = world.bot;
-  const room = Math.max(0, p.maxDebt + emergencyDebt(world, p) - debt);
+  const room = Math.max(0, p.maxDebt + emergencyDebt(world, p) - world.bot.debt);
   return (
-    [...plans].sort((a, b) => b.rate - a.rate).find((plan) => {
-      const loan = Math.ceil(Math.max(0, plan.path.buildCost - cash) / BORROW_STEP) * BORROW_STEP;
-      return plan.rate > 0 && loan <= Math.min(room, LOAN_ACTION_MAX);
-    }) ?? null
+    [...plans].sort((a, b) => b.rate - a.rate).find((plan) => plan.rate > 0 && loanNeeded(world, plan.path.buildCost) <= Math.min(room, LOAN_ACTION_MAX)) ?? null
   );
 }
 
@@ -452,8 +458,7 @@ function reserve(world: BotWorld, best: DeliveryPlan | null): number {
 function borrowFor(world: BotWorld, p: Params, cost: number, extra = 0, needActions = 2): PolicyDecision | null {
   if (world.turnState.actions.includes('borrow') || actionsLeft(world) < needActions) return null;
   if (cost <= world.bot.cash) return null;
-  let amount = BORROW_STEP;
-  while (amount <= LOAN_ACTION_MAX && world.bot.cash + amount - addedService(world, amount) < cost) amount += BORROW_STEP;
+  const amount = loanNeeded(world, cost);
   if (world.bot.debt + amount > p.maxDebt + extra || amount > LOAN_ACTION_MAX) return null;
   const action: Action = { type: 'borrow', amount };
   return valid(world, action) ? { action } : null;
@@ -502,10 +507,9 @@ function loanAhead(world: BotWorld, p: Params, best: DeliveryPlan | null, borrow
   const keep = typeof spend === 'number' ? 0 : reserve(world, best);
   for (let i = 0; at && i < LOAN_AHEAD; i++) {
     const { cash, debt } = at.bot;
-    const loanFor = (cost: number) => Math.ceil(Math.max(0, cost + keep - cash) / BORROW_STEP) * BORROW_STEP;
     const now: BotWorld = at;
     const [next] = purchases(at, p, best, null)
-      .options.map((option) => ({ ...option, loan: loanFor(option.cost) }))
+      .options.map((option) => ({ ...option, loan: loanNeeded(now, option.cost + keep) }))
       .filter((o) => amount + o.loan <= LOAN_ACTION_MAX && debt + o.loan <= p.maxDebt)
       .map((o) => ({ ...o, score: o.value - priceOf(o.cost, cash) - loanCost(now, p, o.loan) }))
       .filter((o) => o.score > actionWorth)
@@ -566,7 +570,9 @@ function borrowForTies(world: BotWorld, p: Params, best: DeliveryPlan | null, as
   const { forTies, worth } = purchases(world, p, best, null);
   const { cash, debt } = world.bot;
   const keep = trackKeep(world, best, assigned);
-  const most = cash + Math.min(LOAN_ACTION_MAX, p.maxDebt + pushDebt(world, p) - debt);
+  const largest = Math.max(0, Math.min(LOAN_ACTION_MAX, p.maxDebt + pushDebt(world, p) - debt));
+  // The most cash one loan can leave, after the debt service it adds this round.
+  const most = cash + largest - addedService(world, largest);
   const wanted = forTies
     .filter((i) => i.cost + keep > cash && i.cost <= most)
     .map((i) => ({ ...i, score: i.value - (i.cost + loanCost(world, p, Math.min(i.cost + keep, most) - cash)) * worth }))
