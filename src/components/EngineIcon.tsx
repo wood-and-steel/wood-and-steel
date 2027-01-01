@@ -56,18 +56,21 @@ export function EngineSlotIcon({ playerID, avatarColor, slot, label }: EngineSlo
 /** The segments picture with its dots in the text color, so it shows in dark mode too. */
 const ENGINE_SEGMENTS_SVG = engineSegmentsSvg.replace(/#2C2C2C/gi, "currentColor");
 
-/** An engine's distance: the number, then the segments picture (read out as "3 segments"). */
-export function EngineSegments({ count }: { count: number }): React.ReactElement {
+/**
+ * An engine's distance: the number, then the segments picture (read out as "3 segments").
+ * A Service Yard's bonus is shown apart from the engine's own distance: "4 + 1".
+ */
+export function EngineSegments({ count, bonus = 0 }: { count: number; bonus?: number }): React.ReactElement {
   return (
     <span className="engineSegments">
-      {count}
+      {bonus > 0 ? `${count} + ${bonus}` : count}
       <span
         className="engineSegments__icon"
         aria-hidden="true"
         // A static asset from the repo, not user input.
         dangerouslySetInnerHTML={{ __html: ENGINE_SEGMENTS_SVG }}
       />
-      <span className="visuallyHidden">{count === 1 ? " segment" : " segments"}</span>
+      <span className="visuallyHidden">{count + bonus === 1 ? " segment" : " segments"}</span>
     </span>
   );
 }

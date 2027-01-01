@@ -683,13 +683,15 @@ label.contractRow--selected:hover {
   display: inline-flex;
   align-items: center;
   gap: 0.125rem;
+  white-space: nowrap;
+  color: var(--color-text);
 }
 
 .engineSegments__icon {
   display: inline-flex;
   width: 1.1875em;
   height: 1em;
-  color: var(--color-text);
+  margin-left: var(--spacing-xs);
 }
 
 .engineSegments__icon svg {

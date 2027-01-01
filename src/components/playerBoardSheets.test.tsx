@@ -506,6 +506,14 @@ describe('EnginesPanel', () => {
     render(<EnginesPanel player={player()} playerID="0" canEdit={false} onSetCargo={() => true} />);
     expect(screen.queryByRole('button')).toBeNull();
   });
+
+  test('shows the Service Yard bonus apart from the distance, on engines it helps', () => {
+    const p = player({ engines: ['consolidation', 'mogul'], upgrades: ['service-yard'] });
+    render(<EnginesPanel player={p} playerID="0" canEdit={false} onSetCargo={() => true} />);
+    expect(screen.getByRole('group', { name: 'Light engine' })).toHaveTextContent('4 + 1 segments');
+    expect(screen.getByRole('group', { name: 'Dark engine' })).toHaveTextContent('· 3 segments');
+    expect(screen.queryByText(/Service Yard/)).toBeNull();
+  });
 });
 
 describe('Sheet', () => {
