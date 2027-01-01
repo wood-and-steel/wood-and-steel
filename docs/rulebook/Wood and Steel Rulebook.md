@@ -604,7 +604,7 @@ tie, the player with the most upgrades wins. If they are still tied, they share 
 
 **Mistakes.** If you make a mistake during your turn, Undo and replay it. If it's noticed later, agree on a fix with the other players and move on.
 
-**West Coast Bonus.** The bonus is not multiplied for connecting to more than one of those cities; it is always just 3 points. It is awarded whether the player built or acqired the track.
+**West Coast Bonus.** The bonus is not multiplied for connecting to more than one of those cities; it is always just 3 points. It is awarded whether the player built or acquired the track.
 
 ---
 
