@@ -104,7 +104,10 @@ export function EndOfGameSheet({ G, playerID, onClose }: EndOfGameSheetProps): R
 
       {mine && (
         <div>
-          <h3 className="sheet__subhead">Your scoring</h3>
+          <h3 className="sheet__subhead endOfGame__playerHead">
+            {avatar(mine.playerID)}
+            Your scoring
+          </h3>
           <ScoreBreakdown score={mine} label="Your scoring" />
         </div>
       )}
