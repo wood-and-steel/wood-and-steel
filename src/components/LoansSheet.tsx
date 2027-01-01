@@ -31,13 +31,14 @@ const TABS: Tab[] = ["borrow", "repay"];
 function DebtServiceSchedule({ round }: { round: number }): React.ReactElement {
   return (
     <div className="loans__schedule">
-      <h3 className="sheet__subhead">When debt service is due</h3>
       <p className="sheet__note">
-        At the end of round {displayRound(DEBT_SERVICE_ONCE_ROUND)}, then of every round from round{" "}
-        {displayRound(DEBT_SERVICE_EVERY_ROUND_FROM)}. <strong>Next: end of round {displayRound(nextDebtServiceRound(round))}.</strong>
+        Debt service is due at the end of round {displayRound(DEBT_SERVICE_ONCE_ROUND)}, then round{" "}
+        {displayRound(DEBT_SERVICE_EVERY_ROUND_FROM)} and every following round.{" "}
+        <strong>Next: end of round {displayRound(nextDebtServiceRound(round))}.</strong>
       </p>
       <p className="sheet__note">
-        If you can't pay, the app borrows for you and you lose {-AUTOMATIC_LOAN_TIES} railroad ties at the end of the game.
+        If you can't pay, you automatically borrow to cover the difference and you lose{" "}
+        {-AUTOMATIC_LOAN_TIES} railroad ties at the end of the game.
       </p>
     </div>
   );

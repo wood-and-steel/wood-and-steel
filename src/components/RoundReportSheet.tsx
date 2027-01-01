@@ -106,13 +106,12 @@ function StartingRailroad({ name, G }: { name: string; G: GameState }): React.Re
 }
 
 /**
- * Debt service comes first in every report: what was just paid, and when it's next due.
- *
  * The report of round 0 (the setup round) is the start-of-game report: every independent
  * railroad with its starting routes, and who goes first. It has no switch: it always opens, once,
  * at the start of setup, before anyone chooses starting cities.
  *
- * Any other report is what changed at the end of a round: the independent railroads that grew, each on a mini
+ * Any other report starts with debt service (what was just paid, and when it's next due), then
+ * what changed at the end of the round: the independent railroads that grew, each on a mini
  * map of the board art cropped to it (new routes in black, every other
  * route, this railroad's or another's, thin and grey), the market contracts that expired and replaced them, and who
  * starts the next round. A switch at the foot turns off opening it after every round, on this
@@ -141,7 +140,7 @@ export function RoundReportSheet({
 
   return (
     <Sheet title={isStart ? "Start of game" : `End of round ${displayRound(report.round)}`} onClose={onClose}>
-      <DebtServiceBox report={report} G={G} playerID={playerID} />
+      {!isStart && <DebtServiceBox report={report} G={G} playerID={playerID} />}
 
       {isStart ? (
         <>
