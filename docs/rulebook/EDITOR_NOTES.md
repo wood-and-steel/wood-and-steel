@@ -45,7 +45,8 @@ Found while writing. `Game rules.md` has since been replaced by [RULES_AGENT_GUI
 - **"Independent Railroads never take a Mountain Segment printed $10,000 or more"** restates "mountainous routes of length 4 or more" in terms players can see on the board.
 - **The 1⅓× bonus** never actually needs rounding: every Contract is worth a multiple of $3,000. The rounding rule is kept anyway.
 - **Debt Service is taught under End of the Round** (changed 2026-12-31), since it's charged then and no longer depends on deliveries.
-- **Bankruptcy, the West Coast bonus, Go First and connection bonuses** are listed as in development, not taught, because the app doesn't support them.
+- **The West Coast bonus counts acquired track** (changed 2027-01-01): it goes to the first player whose track reaches the coast, built or acquired with an Independent Railroad, and the app awards it.
+- **Bankruptcy, Go First and connection bonuses** are listed as in development, not taught, because the app doesn't support them.
 
 ## Illustrations
 

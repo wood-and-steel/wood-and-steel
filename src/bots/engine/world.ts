@@ -84,15 +84,13 @@ export interface BuildWorldInput {
 
 /**
  * Put each player's track from G on the bot's copy of the board, so bots see the same network and
- * pay the same prices as the buyTrack move, whatever has been drawn on the board. Which of it came
- * with an acquired railroad is from G too: the board only knows about railroads it saw in time.
+ * pay the same prices as the buyTrack move, whatever has been drawn on the board.
  * Players in games that don't record track keep what the board shows.
  */
 function applyRecordedTrack(board: BoardState, G: GameState): void {
-  for (const [id, { track, acquiredTrack = [] }] of G.players ?? []) {
+  for (const [id, { track }] of G.players ?? []) {
     if (!track) continue;
     board.track = withOwner(board.track, id, track);
-    board.acquiredTrack = withOwner(board.acquiredTrack ?? {}, id, acquiredTrack);
   }
 }
 

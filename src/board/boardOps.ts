@@ -44,11 +44,6 @@ export interface BoardState {
   seenIndependentRailroads: Record<string, string[]>;
   /** The track when the current turn started, for the track-buying pop-up; null until a turn is seen. */
   turnStart: TurnStart | null;
-  /**
-   * routeKey -> owners whose track there came with an independent railroad, not from building it.
-   * Absent on boards with none, and on boards saved before this was recorded.
-   */
-  acquiredTrack?: Record<string, string[]>;
 }
 
 /** Which turn: ctx.turn (one per round), ctx.playOrderPos, and ctx.currentPlayer. */
@@ -156,11 +151,6 @@ export function normalizeBoardState(raw: unknown): BoardState {
       if (isStringArray(keys)) state.seenIndependentRailroads[name] = [...keys];
     }
   }
-  if (isRecord(raw.acquiredTrack)) {
-    for (const [key, owners] of Object.entries(raw.acquiredTrack)) {
-      if (isStringArray(owners) && owners.length > 0) (state.acquiredTrack ??= {})[key] = cleanOwners(owners);
-    }
-  }
   if (isRecord(raw.turnStart)) {
     const { turn, pos, playerID, track } = raw.turnStart;
     if (typeof turn === 'number' && typeof pos === 'number' && typeof playerID === 'string' && isRecord(track)) {
@@ -187,27 +177,17 @@ function withTrack(state: BoardState, routeKey: string, owners: string[]): Board
   const track = { ...state.track };
   if (cleaned.length > 0) track[routeKey] = cleaned;
   else delete track[routeKey];
-  const next: BoardState = { ...state, track };
-  if (state.acquiredTrack?.[routeKey]) {
-    // Track taken off the route is forgotten, so building there again counts as building.
-    const acquired = state.acquiredTrack[routeKey].filter((id) => cleaned.includes(id));
-    next.acquiredTrack = { ...state.acquiredTrack };
-    if (acquired.length > 0) next.acquiredTrack[routeKey] = acquired;
-    else delete next.acquiredTrack[routeKey];
-  }
-  return next;
+  return { ...state, track };
 }
 
 /**
- * Claim a route that came with an independent railroad. A route the player had already built stays
- * built. The limit on tracks per route is for building, so it doesn't apply.
+ * Claim a route that came with an independent railroad. The limit on tracks per route is for
+ * building, so it doesn't apply.
  */
 export function claimAcquiredRoute(state: BoardState, routeKey: string, playerID: string): BoardState {
   const owners = state.track[routeKey] ?? [];
   if (owners.includes(playerID)) return state;
-  const next = withTrack(state, routeKey, [...owners, playerID]);
-  const acquired = next.acquiredTrack ?? {};
-  return { ...next, acquiredTrack: { ...acquired, [routeKey]: [...(acquired[routeKey] ?? []), playerID] } };
+  return withTrack(state, routeKey, [...owners, playerID]);
 }
 
 /** Unclaimed: playerID becomes primary. Claimed by others: playerID is added as a parallel owner (up to the cap). */

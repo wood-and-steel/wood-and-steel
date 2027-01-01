@@ -79,11 +79,10 @@ describe('buildWorld', () => {
       ['had not seen the railroad reach the coast', { seenIndependentRailroads: { Coastal: ['Phoenix-Santa Fe'] } }],
       ['never saw the railroad', {}],
       ['does not exist yet', null],
-    ])("isn't taken for built track when the board %s", (_, board) => {
+    ])("reaches the West Coast when the board %s", (_, board) => {
       const { board: seen, ...rest } = world(acquired, board);
       expect(seen.track[COAST]).toEqual(['1']);
-      expect(seen.acquiredTrack).toEqual({ [COAST]: ['1'] });
-      expect(westCoastOpen({ board: seen, ...rest })).toBe(true);
+      expect(westCoastOpen({ board: seen, ...rest })).toBe(false);
     });
 
     test('is still known after a bot acquires another railroad, and the board learns who has it', () => {
@@ -100,13 +99,7 @@ describe('buildWorld', () => {
         track: ['Boston-Portland ME', 'Boston-Syracuse'],
         acquiredTrack: ['Boston-Syracuse'],
       });
-      expect(westCoastOpen(world(acquired, saved))).toBe(true);
-    });
-
-    test('counts as built if the player builds it after undoing the acquisition', () => {
-      const built = world(recorded({ track: ['Norfolk-Raleigh', COAST] }), { track: { [COAST]: ['1'] }, acquiredTrack: { [COAST]: ['1'] } });
-      expect(built.board.acquiredTrack).toEqual({});
-      expect(westCoastOpen(built)).toBe(false);
+      expect(westCoastOpen(world(acquired, saved))).toBe(false);
     });
   });
 

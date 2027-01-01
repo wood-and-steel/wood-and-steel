@@ -1,7 +1,7 @@
 /**
  * Railroad ties (the rulebook, End of the Game). The app shows only
  * fulfillment ties, so the engine scores the bonuses itself. Connection bonuses aren't scored.
- * Nor is the West Coast bonus, since the world doesn't record who built there first; the
+ * Nor is the West Coast bonus, since the world doesn't record who got there first; the
  * end-of-game push (heuristic/endgame.ts) values it, and the tournament adds it.
  */
 import { railroadTieValue } from '../../Contract';

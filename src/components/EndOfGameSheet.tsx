@@ -1,6 +1,7 @@
 import React from "react";
 import type { GameState } from "../stores/gameStore";
 import { finalScore, rankFinalScores, type RankedScore } from "../rules/finalScore";
+import { westCoastFirst } from "../rules/westCoast";
 import { getPlayerAvatarColor } from "../utils/playerAvatar";
 import { DebtServiceBox } from "./DebtServiceBox";
 import { PlayerAvatar } from "./PlayerAvatar";
@@ -10,8 +11,6 @@ export interface EndOfGameSheetProps {
   G: GameState;
   /** This device's player; their scoring comes first after the standings. */
   playerID: string | null;
-  /** Reopens the West Coast question to change the answer. */
-  onChangeWestCoast: () => void;
   onClose: () => void;
 }
 
@@ -43,13 +42,13 @@ function namesList(names: string[]): string {
 }
 
 /**
- * The end of the game, once the table has said who reached the West Coast first: the winner, every
- * player's final railroad ties, highest first, then this player's scoring line by line, then
+ * The end of the game: the winner, every player's final railroad ties, highest first, then this player's scoring line by line, then
  * everyone else's in rank order. Tiebreakers need the table (most routes first).
  */
-export function EndOfGameSheet({ G, playerID, onChangeWestCoast, onClose }: EndOfGameSheetProps): React.ReactElement {
+export function EndOfGameSheet({ G, playerID, onClose }: EndOfGameSheetProps): React.ReactElement {
+  const coastPlayer = westCoastFirst(G);
   const ranked = rankFinalScores(
-    G.players.map(([id, props]) => finalScore(G.contracts, id, props, G.westCoastFirst))
+    G.players.map(([id, props]) => finalScore(G.contracts, id, props, coastPlayer))
   );
   const player = (id: string) => G.players.find(([pid]) => pid === id)?.[1];
   const nameOf = (id: string) => player(id)?.name ?? `Player ${id}`;
@@ -60,7 +59,8 @@ export function EndOfGameSheet({ G, playerID, onChangeWestCoast, onClose }: EndO
   const top = winners[0]?.total ?? 0;
   const topTies = `${top} railroad ${top === 1 ? "tie" : "ties"}`;
   const youWin = winners.length === 1 && winners[0].playerID === playerID;
-  const westCoast = G.westCoastFirst == null ? "Nobody" : nameOf(G.westCoastFirst);
+  // Games from before the app recorded track can't tell who it was, so they don't say "Nobody".
+  const knowsCoast = coastPlayer !== null || G.players.some(([, props]) => props.track);
 
   const avatar = (id: string) => (
     <PlayerAvatar name={nameOf(id)} avatarColor={getPlayerAvatarColor(id, player(id)?.avatarColor)} />
@@ -103,12 +103,11 @@ export function EndOfGameSheet({ G, playerID, onChangeWestCoast, onClose }: EndO
           </li>
         ))}
       </ol>
-      <div className="sheet__row">
-        <span className="sheet__label">First to reach the west coast: {westCoast}</span>
-        <button type="button" className="plainButton endOfGame__change" onClick={onChangeWestCoast}>
-          Change
-        </button>
-      </div>
+      {knowsCoast && (
+        <div className="sheet__label">
+          First to reach the west coast: {coastPlayer === null ? "Nobody" : nameOf(coastPlayer)}
+        </div>
+      )}
 
       {mine && (
         <div>

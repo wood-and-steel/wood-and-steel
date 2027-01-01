@@ -205,7 +205,7 @@ Free Actions don't count toward your two Actions. You may take them any time dur
 - **Pick up a Commodity** with an empty Engine that is in a city supplying it: where it starts, any city it passes through, where it stops, or where it is placed at the start of the game.
 - **Claim a Market Contract** when you pick up its Commodity.
 - **Record Cargo** in the app. This is optional: it's a reminder to help you keep track.
-- **Claim the West Coast token** when the first player builds track to one of the west coast cities.
+- **Claim the West Coast token** when you are the first player whose track reaches one of the west coast cities, whether you built it or acquired it with an Independent Railroad.
 
 > **TIP.** The app keeps track of how many actions you've taken, but it doesn't always know when you run your trains, so keep count yourself. It's helpful (and friendly!) to narrate your actions out loud as you take them.
 
@@ -278,7 +278,7 @@ Segment ($2,000 – $6,000 printed) | Printed price | Printed price + $1,000 | P
 Mountain Segment ($4,000 – $12,000 printed) | Printed price | Printed price + $2,000 | Printed price + $4,000 |
 Near your Hub city | $1,000 less | $1,000 less | $1,000 less |
 
-If you are the first player to build track to one of the west coast cities—Vancouver, Seattle, Portland, San Francisco, Los Angeles, or San Diego—take the West Coast Token.
+If you are the first player whose track reaches one of the west coast cities—Vancouver, Seattle, Portland, San Francisco, Los Angeles, or San Diego—take the West Coast Token. Track you get by [acquiring an Independent Railroad](#acquire-an-independent-railroad) counts too.
 
 ![Fig. 9 — Red builds two Segments west from Philadelphia](illustrations/fig-09-build-track.svg)
 
@@ -345,6 +345,7 @@ Level | Engine | Range | Price | Trade-in Value | Notes |
 - At least one of its cities must be in your Network.
 - Its Segments become part of your Network. On the board, erase the black segments of the Independent Railroad and redraw them with your color.
 - You gain 1 Railroad Tie at the end of the game.
+- If this makes you the first player whose track reaches a west coast city, take the West Coast Token.
 
 ![Fig. 11 — Orange acquires a two-Segment railroad at Duluth](illustrations/fig-11-acquire.svg)
 
@@ -568,14 +569,14 @@ Bonus or penalty | Railroad Ties |
 **[Independent Railroads](#acquire-an-independent-railroad)** you acquired | 1 each |
 **Monopoly** ([Commodities Exchange](#commodities-exchange)) | 2, 3 or 4 |
 **[Regional Office](#regional-office)** | 2 |
-**West Coast** | 3 for the first player to build a segment to a west coast city (see below) |
+**West Coast** | 3 for the first player whose track reaches a west coast city (see below) |
 **4-6-6-4 Challenger** | 2 |
 **[Debt Service](#debt-service)** the app borrowed for | −2 each time |
 
 The loss of Railroad Ties doesn't change when the game ends: only fulfilled Contracts count toward the 40.
 
-The West Coast bonus is awarded only to the first player to build a segment to Vancouver, Seattle, Portland OR, San Francisco,
-Los Angeles, or San Diego. The bonus is not multiplied for connecting to more than one of those cities; it is always just 3 points.
+The West Coast bonus is awarded only to the first player whose track reaches Vancouver, Seattle, Portland OR, San Francisco,
+Los Angeles, or San Diego, whether they built it or acquired it with an Independent Railroad. The bonus is not multiplied for connecting to more than one of those cities; it is always just 3 points.
 
 The player with the most Railroad Ties wins. If there is a tie, the player with the most segments wins. If there is still a
 tie, the player with the most upgrades wins. If they are still tied, they share the victory.
@@ -591,7 +592,7 @@ tie, the player with the most upgrades wins. If they are still tied, they share 
 > The app borrowed once for Debt Service | −2 |
 > **Total** | **46** |
 
-> 📲 When the round ends, the app asks who reached the West Coast first. Any player answers for everyone. Then it shows the winner and the final scores, highest first, with each player's bonuses and penalties. Break any tie for first at the table. **Game ended** in the top bar reopens the final scores, where **Change** corrects the West Coast answer.
+> 📲 When the round ends, the app shows the winner and the final scores, highest first, with each player's bonuses and penalties. It knows who reached the West Coast first. Break any tie for first at the table. **Game ended** in the top bar reopens the final scores.
 
 ---
 

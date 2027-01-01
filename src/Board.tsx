@@ -14,7 +14,6 @@ import { DiscardSheet } from './components/DiscardSheet';
 import { PlayerSheet } from './components/PlayerSheet';
 import { RoundReportSheet } from './components/RoundReportSheet';
 import { EndOfGameSheet } from './components/EndOfGameSheet';
-import { WestCoastSheet } from './components/WestCoastSheet';
 import { StartingCitiesSheet } from './components/StartingCitiesSheet';
 import { GameAnnouncer } from './components/GameAnnouncer';
 import { useRoundReport } from './hooks/useRoundReport';
@@ -73,13 +72,7 @@ export function WoodAndSteelState({
   const currentPhase = ctx.phase as 'play' | 'setup' | 'game-end';
   const isGameEnd = currentPhase === 'game-end';
   // The end of the game opens when the game ends (or opens already ended); "Game ended" reopens it.
-  // It first asks who reached the West Coast first, until someone answers, then shows the final scores.
   const [isEndOfGameOpen, setIsEndOfGameOpen] = React.useState(isGameEnd);
-  const [isChangingWestCoast, setIsChangingWestCoast] = React.useState(false);
-  const closeEndOfGame = React.useCallback(() => {
-    setIsEndOfGameOpen(false);
-    setIsChangingWestCoast(false);
-  }, []);
   React.useEffect(() => {
     if (isGameEnd) setIsEndOfGameOpen(true);
   }, [isGameEnd]);
@@ -253,23 +246,8 @@ export function WoodAndSteelState({
           {currentPhase === 'setup' && !roundReport.unseen && !roundReport.isOpen && isMyTurn && myProps && playerID && (
             <StartingCitiesSheet G={G} ctx={ctx} playerID={playerID} onSelect={handleStartingPairSelect} />
           )}
-          {isGameEnd && isEndOfGameOpen && (G.westCoastFirst === undefined || isChangingWestCoast) && (
-            <WestCoastSheet
-              G={G}
-              ctx={ctx}
-              current={G.westCoastFirst}
-              onAnswer={(id) => {
-                if (moves.setWestCoastFirst(id)) setIsChangingWestCoast(false);
-              }}
-            />
-          )}
-          {isGameEnd && isEndOfGameOpen && G.westCoastFirst !== undefined && !isChangingWestCoast && (
-            <EndOfGameSheet
-              G={G}
-              playerID={playerID}
-              onChangeWestCoast={() => setIsChangingWestCoast(true)}
-              onClose={closeEndOfGame}
-            />
+          {isGameEnd && isEndOfGameOpen && (
+            <EndOfGameSheet G={G} playerID={playerID} onClose={() => setIsEndOfGameOpen(false)} />
           )}
           {roundReport.isOpen && report && (
             <RoundReportSheet

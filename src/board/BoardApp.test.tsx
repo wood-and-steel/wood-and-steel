@@ -417,10 +417,9 @@ describe('BoardApp (/board)', () => {
       const withErie = { ...START, 'Chicago-Cleveland': ['1'], 'Chicago-Detroit': ['1'] };
       expect(drawn()).toEqual(withErie);
       expect(container.querySelectorAll('.mapRoute--indie')).toHaveLength(0);
-      // The bots read whose track came with a railroad from the board, so it's still saved there.
       await waitFor(() =>
         expect(boardAdapter.rows.get('BCDFG')?.state).toMatchObject({
-          acquiredTrack: { 'Chicago-Cleveland': ['1'], 'Chicago-Detroit': ['1'] },
+          track: { 'Chicago-Cleveland': ['1'], 'Chicago-Detroit': ['1'] },
           seenIndependentRailroads: {},
         })
       );
