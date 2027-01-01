@@ -66,8 +66,8 @@ function NextCharge({ report, G, playerID }: { report: RoundReport; G: GameState
       )}
       {isDue && short > 0 && (
         <p className="sheet__warning">
-          You're {formatMoney(short)} short. If you can't pay, the app borrows for you and you lose {tiesLost} at the end of the
-          game.
+          You're {formatMoney(short)} short. If you can't pay, you will automatically borrow to cover the difference and you lose {tiesLost}{" "}
+          at the end of the game.
         </p>
       )}
     </>

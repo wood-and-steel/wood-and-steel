@@ -178,7 +178,7 @@ describe('RoundReportSheet', () => {
     expect(onAutoOpenChange).toHaveBeenCalledWith(false);
   });
 
-  test('round 0 is the start-of-game report: every railroad with its starting routes, who goes first, no switch', () => {
+  test('round 0 is the start-of-game report: every railroad with its starting routes, who goes first, no debt service, no switch', () => {
     render(
       <RoundReportSheet
         playerID="0"
@@ -199,6 +199,7 @@ describe('RoundReportSheet', () => {
     expect(screen.queryByText(/routes? · \$/)).not.toBeInTheDocument();
     expect(screen.getByText('Going first')).toBeInTheDocument();
     expect(screen.getByText('Ada')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Debt service' })).not.toBeInTheDocument();
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
   });
 });
