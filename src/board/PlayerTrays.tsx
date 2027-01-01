@@ -129,8 +129,7 @@ function EngineRow({
           <p className="boardEngine__stats">
             {distance && (
               <span>
-                <EngineSegments count={distance.total} />
-                {distance.bonus > 0 ? ' (Service Yard)' : ''}
+                <EngineSegments count={distance.base} bonus={distance.bonus} />
               </span>
             )}
             {distance && city && <span aria-hidden="true">·</span>}

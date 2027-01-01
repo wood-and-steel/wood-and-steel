@@ -683,6 +683,7 @@ label.contractRow--selected:hover {
   display: inline-flex;
   align-items: center;
   gap: 0.125rem;
+  white-space: nowrap;
 }
 
 .engineSegments__icon {

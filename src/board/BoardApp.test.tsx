@@ -706,7 +706,7 @@ describe('BoardApp (/board)', () => {
         { ada: { engines: ['consolidation', null] }, ben: { engines: ['consolidation', 'mogul'], upgrades: ['service-yard'] } },
         { engines: { '1': ['Atlanta', null] } }
       );
-      expect(stats("Ben's Light engine")).toBe('5 segments (Service Yard)·Atlanta');
+      expect(stats("Ben's Light engine")).toBe('4 + 1 segments·Atlanta');
       expect(stats("Ben's Dark engine")).toBe('3 segments');
       expect(stats("Ada's Light engine")).toBe('4 segments');
     });

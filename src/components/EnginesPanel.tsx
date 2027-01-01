@@ -75,8 +75,7 @@ export function EnginesPanel({
               )}
               {distance && (
                 <span className="engines__distance">
-                  · <EngineSegments count={distance.total} />
-                  {distance.bonus > 0 ? " (Service Yard)" : ""}
+                  · <EngineSegments count={distance.base} bonus={distance.bonus} />
                 </span>
               )}
             </span>
