@@ -576,7 +576,7 @@ Bonus or penalty | Railroad Ties |
 The loss of Railroad Ties doesn't change when the game ends: only fulfilled Contracts count toward the 40.
 
 The West Coast bonus is awarded only to the first player whose track reaches Vancouver, Seattle, Portland OR, San Francisco,
-Los Angeles, or San Diego. The bonus is not multiplied for connecting to more than one of those cities; it is always just 3 points.
+Los Angeles, or San Diego.
 
 The player with the most Railroad Ties wins. If there is a tie, the player with the most segments wins. If there is still a
 tie, the player with the most upgrades wins. If they are still tied, they share the victory.
@@ -607,6 +607,8 @@ tie, the player with the most upgrades wins. If they are still tied, they share 
 **Limits.** You own at most 2 Engines, hold 1 Private Contract and at most 1 claimed Market Contract, and own each Upgrade once. There's no limit on track, Debt or Independent Railroads.
 
 **Mistakes.** If you make a mistake during your turn, Undo and replay it. If it's noticed later, agree on a fix with the other players and move on.
+
+**West Coast Bonus.** The bonus is not multiplied for connecting to more than one of those cities; it is always just 3 points. It is awarded whether the player built or acqired the track.
 
 ---
 
