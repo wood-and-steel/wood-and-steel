@@ -76,8 +76,8 @@ Phase transitions are triggered by **`checkPhaseTransition(G, ctx)`** in `src/st
 
 - **Purpose:** The game is over; final scores.
 - **Flow:** Entered from `play` at the end of a round in which a player reached `GAME_END_TIES`. Nothing moves on from it (`next` is itself, `endIf` is false).
-- **UI:** Home stays, read-only. No player is shown as current. The end of the game opens on its own when the game ends or a device opens an ended game, and the toolbar's round label (“Game ended”) reopens it. Until someone answers, it asks who reached the West Coast first (`WestCoastSheet.tsx`); then it shows the winner and final scores (`EndOfGameSheet.tsx`, scores from `src/rules/finalScore.ts`), with Change to correct the answer. The turn strip holds only Go to Lobby.
-- **Moves allowed:** Only `setWestCoastFirst`, which any player may make (nobody has a turn). Bots don't play in it (`BOT_PHASES`).
+- **UI:** Home stays, read-only. No player is shown as current. The end of the game opens on its own when the game ends or a device opens an ended game, and the toolbar's round label (“Game ended”) reopens it. It shows the winner and final scores (`EndOfGameSheet.tsx`, scores from `src/rules/finalScore.ts`). The turn strip holds only Go to Lobby.
+- **Moves allowed:** None (nobody has a turn). Bots don't play in it (`BOT_PHASES`).
 
 ---
 

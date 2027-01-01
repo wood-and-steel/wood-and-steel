@@ -1,7 +1,7 @@
 /**
  * End-of-game scoring (the rulebook, End of the Game), from what the app knows: fulfilled
- * contracts, acquired independent railroads, and each player's engines and upgrades. The West Coast bonus goes to the
- * first player to build there, which only the table knows, so the players say who that was. Pure: no stores or React.
+ * contracts, acquired independent railroads, each player's engines and upgrades, and who reached the
+ * West Coast first (westCoast.ts). Pure: no stores or React.
  */
 import { railroadTieValue, type Contract } from '../Contract';
 import { commodities } from '../data';
@@ -51,7 +51,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 /**
  * A player's railroad ties at the end of the game, line by line. `westCoastFirst` is the player who
- * reached the West Coast first, as the table answered (null or absent: nobody).
+ * reached the West Coast first (null or absent: nobody).
  */
 export function finalScore(
   contracts: readonly Contract[],

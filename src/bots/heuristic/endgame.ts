@@ -13,10 +13,11 @@
  *    pairs of actions for the most ties, borrowing as much as it takes.
  */
 import { cities } from '../../data';
+import { reachesWestCoast } from '../../rules/westCoast';
 import { applyAction, type Action } from '../engine/actions';
 import { buildLimit, enginePurchases, indiePurchases, trackCost, upgradePurchases } from '../engine/costs';
 import { roundhouseOptions, runOptions, runnableSlots, type EngineRun } from '../engine/movement';
-import { buildableRoutes, canBuildRoute, networkCities, routeCities } from '../engine/network';
+import { canBuildRoute, networkCities } from '../engine/network';
 import { ENGINE_TYPES } from '../../board/playerBoardData';
 import { AUTOMATIC_LOAN_TIES, CHALLENGER_END_TIES, ENGINE_PRICES, GAME_END_TIES, HUB_ENGINE_SKIP_SURCHARGE, WEST_COAST_END_TIES, tradeInValue } from '../engine/rulesData';
 import { borrowOptions, debtServiceDue, serviceOn } from '../engine/finance';
@@ -97,36 +98,26 @@ export function cashWorth(world: BotWorld): number {
   return Math.min(1, (turnsLeft(world) - 1) / PUSH_TURNS);
 }
 
-const reachesCoast = (route: string) => routeCities(route).some((city) => WEST_COAST.includes(city));
-
-/**
- * No player has built to a West Coast city yet, judging by the board. (The app asks who was first
- * only after the game.) Track that came with an independent railroad wasn't built, so it doesn't count.
- */
+/** No player's track, built or acquired, has reached a West Coast city yet. */
 export function westCoastOpen(world: BotWorld): boolean {
-  const { track, acquiredTrack = {} } = world.board;
-  return !Object.entries(track).some(
-    ([route, owners]) => reachesCoast(route) && owners.some((id) => !acquiredTrack[route]?.includes(id))
-  );
+  return !Object.entries(world.board.track).some(([route, owners]) => owners.length > 0 && reachesWestCoast(route));
+}
+
+/** Ties for reaching the West Coast first, if the action that led from `world` to `after` did. */
+function coastTies(world: BotWorld, after: BotWorld): number {
+  return westCoastOpen(world) && !westCoastOpen(after) ? WEST_COAST_END_TIES : 0;
 }
 
 /** The cheapest track to build for the West Coast bonus, in order, or null if there's no way there. */
 function coastTrack(world: BotWorld): { toBuild: string[]; buildCost: number } | null {
-  const network = networkCities(world);
-  if (!WEST_COAST.some((city) => network.has(city))) return cheapestPath(world, network, WEST_COAST);
-  // Already there on acquired track: any one segment built to a coast city earns it.
-  const [route] = buildableRoutes(world, network)
-    .filter(reachesCoast)
-    .sort((a, b) => trackCost(world, a) - trackCost(world, b));
-  return route ? { toBuild: [route], buildCost: trackCost(world, route) } : null;
+  return cheapestPath(world, networkCities(world), WEST_COAST);
 }
 
-/** Ties a purchase or a build adds to the final score by itself. */
+/** Ties a purchase or a build adds to the final score by itself, the West Coast bonus included. */
 export function endTiesOf(world: BotWorld, action: Action): number {
   const after = applyAction({ ...world, bot: { ...world.bot, cash: Infinity } }, action);
   if (!after.ok) return 0;
-  const coast = action.type === 'buildTrack' && westCoastOpen(world) && action.routes.some(reachesCoast);
-  return tieBreakdown(after.world).total - tieBreakdown(world).total + (coast ? WEST_COAST_END_TIES : 0);
+  return tieBreakdown(after.world).total - tieBreakdown(world).total + coastTies(world, after.world);
 }
 
 /**
@@ -264,10 +255,9 @@ export function finalTurnAction(world: BotWorld, builds: Action[] = []): Action 
     for (const action of [...finalOptions(at, builds, left), ...loans]) {
       const result = applyAction(at, action);
       if (!result.ok) continue;
-      const coast = action.type === 'buildTrack' && westCoastOpen(at) && action.routes.some(reachesCoast) ? WEST_COAST_END_TIES : 0;
       // The private contract a delivery earns can't be delivered this turn in the search's eyes.
       const next = { ...result.world, turnState: { ...result.world.turnState, awaitingOffers: false } };
-      const ties = tieBreakdown(next).total - before + coast + search(next, left - 1).ties;
+      const ties = tieBreakdown(next).total - before + coastTies(at, next) + search(next, left - 1).ties;
       if (ties > best.ties) best = { ties, action };
     }
     return best;

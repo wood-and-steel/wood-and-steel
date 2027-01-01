@@ -44,8 +44,7 @@ export interface PlayerProps extends PlayerBoardFields {
    */
   track?: string[];
   /**
-   * The Segments in `track` that came with a railroad the player acquired. They weren't built, so
-   * they don't count toward the West Coast bonus. Absent when there are none.
+   * The Segments in `track` that came with a railroad the player acquired. Absent when there are none.
    */
   acquiredTrack?: string[];
 }
@@ -124,8 +123,10 @@ export interface GameState {
   /** Set when a round ends with a player at GAME_END_TIES; moves play to the game-end phase. */
   gameEndReached?: boolean;
   /**
-   * At game end, the player the table says reached the West Coast first (the bonus goes only to
-   * them), or null for nobody. Absent until someone answers.
+   * The player whose track reached a West Coast city first, built or acquired (the bonus goes only
+   * to them). Moves that change track set it; absent until someone gets there. Read it at game end
+   * with westCoastFirst() in rules/westCoast. Null (nobody) is only in games that ended when the
+   * app still asked the players.
    */
   westCoastFirst?: string | null;
 }

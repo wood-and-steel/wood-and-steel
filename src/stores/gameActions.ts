@@ -46,6 +46,7 @@ import {
 } from '../rules/engines';
 import { buildStateFor, segmentBetween, suppliersReached, trackPurchase } from '../rules/network';
 import { indiePricePerRoute } from '../rules/railroads';
+import { withWestCoastFirst } from '../rules/westCoast';
 import { withRunTrainsLine, withTurnAction, type TurnActionKind, type TurnActionLine, type TurnActionLog } from '../rules/turnActions';
 import { normalizePlayerProps } from './playerDefaults';
 
@@ -666,21 +667,24 @@ export function acquireIndependentRailroad(railroadName: string): boolean {
     // Remove the acquired railroad from independentRailroads
     const { [railroadName]: _removed, ...restRailroads } = state.G.independentRailroads;
     return {
-      G: withPlayer(
-        { ...withAction(state.G, 'acquireRailroad', { detail: railroad.name, amount: -price }), independentRailroads: restRailroads },
-        ctx.currentPlayer,
-        {
-          ...player,
-          // Add the railroad's cities to the player's active cities, keeping the current city last
-          activeCities: withCitiesActive(player.activeCities, citiesInRailroad),
-          cash: player.cash - price,
-          railroadsAcquired: player.railroadsAcquired + 1,
-          ...(track && gained && {
-            track: [...track, ...gained],
-            acquiredTrack: [...(player.acquiredTrack ?? []), ...gained],
-          }),
-        },
-        [{ label: `Acquired ${railroad.name}`, amount: -price }]
+      G: withWestCoastFirst(
+        state.G,
+        withPlayer(
+          { ...withAction(state.G, 'acquireRailroad', { detail: railroad.name, amount: -price }), independentRailroads: restRailroads },
+          ctx.currentPlayer,
+          {
+            ...player,
+            // Add the railroad's cities to the player's active cities, keeping the current city last
+            activeCities: withCitiesActive(player.activeCities, citiesInRailroad),
+            cash: player.cash - price,
+            railroadsAcquired: player.railroadsAcquired + 1,
+            ...(track && gained && {
+              track: [...track, ...gained],
+              acquiredTrack: [...(player.acquiredTrack ?? []), ...gained],
+            }),
+          },
+          [{ label: `Acquired ${railroad.name}`, amount: -price }]
+        )
       ),
     };
   });
@@ -853,25 +857,6 @@ export function goFirstNextRound(): boolean {
   return true;
 }
 
-/**
- * At game end, record who the table says reached the West Coast first (null: nobody), for the
- * final scores. Any player may answer, and answering again changes it: nobody has a turn now.
- */
-export function setWestCoastFirst(playerID: string | null): boolean {
-  const { G, ctx } = useGameStore.getState();
-  if (!isMoveAllowed('setWestCoastFirst', ctx)) {
-    console.warn('[setWestCoastFirst] Move not allowed in current phase');
-    return false;
-  }
-  if (playerID !== null && !G.players.some(([id]) => id === playerID)) {
-    console.error(`[setWestCoastFirst] Player "${playerID}" not found`);
-    return false;
-  }
-  useGameStore.setState({ G: { ...G, westCoastFirst: playerID } });
-  finishMove();
-  return true;
-}
-
 // --- Money, engines and upgrades (docs/PLAYER_APP_REDESIGN_PLAN.md, Moves) ------------------
 
 /** The smallest unit of money in the game. */
@@ -986,15 +971,18 @@ export function buyTrack(segments: string[]): boolean {
   }
 
   useGameStore.setState({
-    G: withPlayer(
-      withAction(G, 'buildTrack', { amount: -purchase.total }, { used: purchase.segments.length, limit: state.limit }),
-      ctx.currentPlayer,
-      {
-        ...player,
-        cash: player.cash - purchase.total,
-        track: [...state.track, ...purchase.segments.map((segment) => segment.key)],
-      },
-      [{ label: LEDGER_LABELS.paidForTrack, amount: -purchase.total }]
+    G: withWestCoastFirst(
+      G,
+      withPlayer(
+        withAction(G, 'buildTrack', { amount: -purchase.total }, { used: purchase.segments.length, limit: state.limit }),
+        ctx.currentPlayer,
+        {
+          ...player,
+          cash: player.cash - purchase.total,
+          track: [...state.track, ...purchase.segments.map((segment) => segment.key)],
+        },
+        [{ label: LEDGER_LABELS.paidForTrack, amount: -purchase.total }]
+      )
     ),
   });
   finishMove();
@@ -1207,7 +1195,7 @@ export function setPlayerBoard(
   }
 
   const corrected = { ...entry[1], ...board, ...(known && { activeCities: known }) };
-  useGameStore.setState({ G: withPlayer(G, playerID, normalizePlayerProps(corrected)) });
+  useGameStore.setState({ G: withWestCoastFirst(G, withPlayer(G, playerID, normalizePlayerProps(corrected))) });
   finishMove();
   return true;
 }

@@ -8,7 +8,7 @@ export interface SheetProps {
   /**
    * Closes the sheet on the Close button, a backdrop click, Escape, or (on phones) a swipe
    * toward the edge it opened from.
-   * Omit it for a sheet that closes only by answering it (who reached the West Coast first): no
+   * Omit it for a sheet that closes only by answering it (choosing starting cities): no
    * Close button, and none of the others closes it.
    */
   onClose?: () => void;

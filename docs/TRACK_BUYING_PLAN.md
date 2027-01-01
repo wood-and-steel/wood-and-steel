@@ -32,7 +32,7 @@ Two new fields on `PlayerProps` (`src/stores/gameStore.ts`):
 | Field | Type | Notes |
 |---|---|---|
 | `track` | `string[]`, optional | Route keys from `src/data/routes.ts`, in the order gained. Includes the starting segment and acquired railroads' segments. Absent in games started before this. |
-| `acquiredTrack` | `string[]`, optional | The segments in `track` that came with an acquired railroad. Bots use it to tell whether anyone has *built* to the West Coast. Absent when there are none. |
+| `acquiredTrack` | `string[]`, optional | The segments in `track` that came with an acquired railroad. Bots use it to tell who acquired a railroad. Absent when there are none. |
 
 - `newPlayerProps` starts `track` at `[]`. `normalizePlayerProps` drops unknown and repeated keys, and leaves it absent when the save has none. That absence is how the app recognizes an older game, so it must not be defaulted to `[]`.
 - Undo needs no work: it restores all of `G`.

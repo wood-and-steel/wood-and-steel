@@ -53,7 +53,7 @@ Bots play by the same rules, but they have to do the table's job too, so they en
 
 - `generateStartingContract` records the starting Segment.
 - `buyTrack` adds the Segments bought.
-- `acquireIndependentRailroad` adds the railroad's Segments, and also lists them in `acquiredTrack`. They weren't built, so they don't count toward the West Coast bonus. For everyone else they're parallel track, like any other Segment in a player's network, and count toward the limit of 3 tracks on a Segment (`MAX_TRACKS_PER_ROUTE`).
+- `acquireIndependentRailroad` adds the railroad's Segments, and also lists them in `acquiredTrack`. They count toward the West Coast bonus like track the player built. For everyone else they're parallel track, like any other Segment in a player's network, and count toward the limit of 3 tracks on a Segment (`MAX_TRACKS_PER_ROUTE`).
 - `setPlayerBoard` corrects it in playtests.
 
 Network cities, parallel track, prices and routes to a city are worked out from it in `src/rules/network.ts` and `track.ts`, never stored.
@@ -181,7 +181,7 @@ During play the app shows each player's ties from fulfilled contracts (`contract
 
 - Contracts, acquired independent railroads, Monopoly (the Commodities Exchange commodity, checked only when bought), Regional Office and Challenger are scored (2 ties for each Challenger, so 4 with two).
 - Each automatic loan costs 2 ties (`AUTOMATIC_LOAN_TIES`), shown as "Automatic loans". They don't count against the 40 that end the game.
-- The West Coast bonus goes only to the first player to build to a West Coast city, which the app doesn't work out (`track` keeps each player's order, not who was first across players), so it asks: before the final scores, `WestCoastSheet.tsx` asks who reached it first (a button per player, or Nobody). Any player may answer, for everyone, with the `setWestCoastFirst` move (the only move in `game-end`); it's stored in `G.westCoastFirst` and can be changed from the final scores.
+- The West Coast bonus goes only to the first player whose track reaches a West Coast city, built or acquired with an independent railroad (`src/rules/westCoast.ts`). The moves that change track (`buyTrack`, `acquireIndependentRailroad`, and the `setPlayerBoard` fix-up) record them in `G.westCoastFirst` as it happens. They keep it unless a fix-up takes their coast track away; then it goes to a player who still has some. The final scores read it with `westCoastFirst()`, which works it out from `track` for games saved before it was recorded. If several players were already there, it picks the one who got there in the fewest Segments, a guess. Games that don't record track award nobody.
 - Tiebreakers aren't applied (the first one, most Segments, could now be counted from `track`). Equal totals share a rank, and the sheet says to break the tie at the table.
 
 The bots compute their own estimate in `src/bots/engine/scoring.ts`, using the formulas in `rulesData.ts` (`MONOPOLY_TIES`, `REGIONAL_OFFICE_END_TIES`, …). It doesn't score the West Coast bonus.
@@ -197,7 +197,7 @@ Rules the rulebook describes that the code doesn't do, or does differently. Chec
 | What a purchase needs in the player's network: a Hub or Railyard city, the Regional Office's 5 cities, a city of the independent railroad | Not checked, though `track` now makes it possible |
 | Bankruptcy | Not built. A player who can't pay debt service gets an automatic loan, however large their debt. |
 | Tiebreakers | Not applied; equal totals share a rank (see above) |
-| West Coast bonus (+3 at game end for the first player to build to a West Coast city) | The app asks the table who it was; the bots' scorer doesn't score it |
+| West Coast bonus (+3 at game end for the first player whose track reaches a West Coast city) | Built, except in games that don't record track; the bots' scorer doesn't score it |
 | Monopoly contract weighting (40/50/60%) | Built as a chance on the first non-Regional-Office private offer every time, not only "after deliveries near it" (⚑Q13) |
 | Hub destinations: "your Hub City and the Cities next to it show up more often" | Only the Hub city is boosted; its neighbors aren't. |
 | Connection bonuses | Dropped from the rulebook; not built (⚑Q4) |

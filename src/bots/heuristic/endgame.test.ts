@@ -324,16 +324,17 @@ describe('the push', () => {
     expect(after.bot.debt).toBeLessThanOrEqual(limit);
   });
 
-  test('track from an acquired railroad doesn’t claim the West Coast', () => {
+  test('acquiring a railroad that reaches the West Coast first earns the bonus', () => {
     const railroads = { Coastal: railroad('Phoenix-San Diego') } as BotWorld['independentRailroads'];
-    const start = push({ independentRailroads: railroads, board: { track: { 'Phoenix-Santa Fe': ['0'] } }, bot: { cash: 60000 } });
-    const result = applyAction(start, { type: 'acquireRailroad', name: 'Coastal' });
+    const acquire = { type: 'acquireRailroad', name: 'Coastal' } as const;
+    const track = { 'Phoenix-Santa Fe': ['0'] };
+    const start = push({ independentRailroads: railroads, board: { track }, bot: { cash: 60000 } });
+    expect(endTiesOf(start, acquire)).toBe(1 + 3); // the railroad's own tie, and the bonus
+    const result = applyAction(start, acquire);
     if (!result.ok) throw new Error(result.error);
-    expect(westCoastOpen(result.world)).toBe(true);
-    // Already in San Diego, so one more segment to any coast city earns it.
-    const [coast] = tieInvestments(result.world, params(result.world), 60000).filter((i) => i.action.type === 'buildTrack');
-    expect(coast.action.type === 'buildTrack' && coast.action.routes).toHaveLength(1);
-    expect(endTiesOf(result.world, coast.action)).toBe(3);
+    expect(westCoastOpen(result.world)).toBe(false);
+    const claimed = push({ independentRailroads: railroads, board: { track: { ...track, 'Los Angeles-San Diego': ['1'] } }, bot: { cash: 60000 } });
+    expect(endTiesOf(claimed, acquire)).toBe(1);
   });
 
   test('builds for the West Coast bonus only while no one has reached it', () => {
