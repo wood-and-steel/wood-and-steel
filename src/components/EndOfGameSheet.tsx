@@ -59,8 +59,6 @@ export function EndOfGameSheet({ G, playerID, onClose }: EndOfGameSheetProps): R
   const top = winners[0]?.total ?? 0;
   const topTies = `${top} railroad ${top === 1 ? "tie" : "ties"}`;
   const youWin = winners.length === 1 && winners[0].playerID === playerID;
-  // Games from before the app recorded track can't tell who it was, so they don't say "Nobody".
-  const knowsCoast = coastPlayer !== null || G.players.some(([, props]) => props.track);
 
   const avatar = (id: string) => (
     <PlayerAvatar name={nameOf(id)} avatarColor={getPlayerAvatarColor(id, player(id)?.avatarColor)} />
@@ -103,11 +101,6 @@ export function EndOfGameSheet({ G, playerID, onClose }: EndOfGameSheetProps): R
           </li>
         ))}
       </ol>
-      {knowsCoast && (
-        <div className="sheet__label">
-          First to reach the west coast: {coastPlayer === null ? "Nobody" : nameOf(coastPlayer)}
-        </div>
-      )}
 
       {mine && (
         <div>

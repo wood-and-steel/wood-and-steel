@@ -69,21 +69,12 @@ describe('EndOfGameSheet', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Ben wins with 41 railroad ties.');
     expect(within(screen.getByRole('group', { name: "Cy's scoring" })).getByText('West Coast')).toBeInTheDocument();
     expect(within(screen.getByRole('group', { name: "Cy's scoring" })).getByText('25 ties')).toBeInTheDocument();
-    expect(screen.getByText('First to reach the west coast: Cy')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Change' })).toBeNull();
-  });
-
-  test('a game that never recorded track doesn’t claim nobody reached the West Coast', () => {
-    const old = { ...G, players: G.players.map(([id, p]) => [id, { ...p, track: undefined }]) } as GameState;
-    render(<EndOfGameSheet G={old} playerID="0" onClose={() => {}} />);
-    expect(screen.queryByText(/First to reach the west coast/)).toBeNull();
   });
 
   test('a tie for first is reported as one, with the table’s tiebreakers', () => {
     const tied = { ...G, players: [G.players[0], G.players[1], ['2', player({ name: 'Cy', railroadsAcquired: 41 })]] } as GameState;
     render(<EndOfGameSheet G={tied} playerID="0" onClose={() => {}} />);
     expect(screen.getByRole('status')).toHaveTextContent('Ben and Cy tie for the win with 41 railroad ties. Break the tie at the table');
-    expect(screen.getByText('First to reach the west coast: Nobody')).toBeInTheDocument();
   });
 
   test('ranks everyone, then shows this player’s scoring, then the others’ in rank order', () => {
