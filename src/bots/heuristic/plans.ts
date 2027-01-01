@@ -4,10 +4,11 @@
  * Plans are scored by utility per turn so contracts, offers, and engines can be compared.
  */
 import { commodities } from '../../data';
-import { railroadTieValue, type Contract, type PrivateContractSpec } from '../../Contract';
+import type { Contract, PrivateContractSpec } from '../../Contract';
 import type { EngineSlot } from '../../board/boardOps';
 import { buildLimit, trackCost } from '../engine/costs';
 import { deliveryPayment } from '../engine/finance';
+import { tiesFor } from '../engine/scoring';
 import { canClaimMarket, engineReach, suppliedAt } from '../engine/movement';
 import { citiesWithin, independentRouteKeys, mapAdjacency, networkCities } from '../engine/network';
 import { MAX_TRACKS_PER_ROUTE, RAILYARD_RANGE } from '../engine/rulesData';
@@ -194,7 +195,7 @@ export function planDelivery(
 ): DeliveryPlan | null {
   const suppliers = supplyCities(world, target.commodity);
   const contract = target.contract ?? { commodity: target.commodity, destinationKey: target.destination };
-  const ties = railroadTieValue(contract);
+  const ties = tiesFor(world, contract);
   let best: DeliveryPlan | null = null;
   for (const start of engineStarts(world)) {
     if (only !== undefined && start.slot !== only) continue;

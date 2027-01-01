@@ -379,8 +379,8 @@ function BuyUpgradeView({
         {/* Last, so Buy is more often in view without scrolling. */}
         {key === "commodities-exchange" && (
           <p className="sheet__note" id={exchangeNoteId}>
-            Buy it once your track reaches every city that supplies the commodity. Awards railroad ties and offers
-            the commodity more often in private contracts.
+            Buy it once your track reaches every city that supplies the commodity. Awards the ties shown at game
+            end, and 1 extra tie for each contract you fulfill with the commodity. Private contracts offer it more often.
           </p>
         )}
       </Sheet>
@@ -467,7 +467,7 @@ function choiceOptions(G: GameState, playerID: string, player: PlayerProps, upgr
 
 /**
  * The Exchange's commodity: each one that can be monopolized, with its icon, grouped by how many
- * cities supply it, with a bullet for each of those cities, filled for the ones in the player's
+ * ties it earns at the end of the game, most first, with a bullet for each city supplying it, filled for the ones in the player's
  * network (no bullets in a game that doesn't record track). One that another player already has is
  * disabled, with its owner in place of the bullets and no map. The selected one, and the one under the mouse,
  * shows the map icon at the right of its highlight; the map leaves the selection as it was.
@@ -489,16 +489,14 @@ function ExchangeCommodityPicker({
   const { track } = player;
   const mine = playerTrack(playerID, player);
   const owners = new Map(G.players.filter(([id]) => id !== playerID).map(([, p]) => [p.exchangeCommodity, p.name]));
-  // Each heading names both the cities and the ties, so a group shares both.
-  const groups: { key: string; count: number; ties: number; items: string[] }[] = [];
+  const groups: { ties: number; items: string[] }[] = [];
   for (const c of monopolizableCommodities()) {
-    const count = commodities.get(c)?.cities.length ?? 0;
     const ties = MONOPOLY_TIES[c];
-    const group = groups.find((g) => g.count === count && g.ties === ties);
+    const group = groups.find((g) => g.ties === ties);
     if (group) group.items.push(c);
-    else groups.push({ key: `${count}-${ties}`, count, ties, items: [c] });
+    else groups.push({ ties, items: [c] });
   }
-  groups.sort((a, b) => a.count - b.count || a.ties - b.ties);
+  groups.sort((a, b) => b.ties - a.ties);
   return (
     <div className="sheet__field" role="radiogroup" aria-labelledby={`${id}-label`}>
       <span className="sheet__label" id={`${id}-label`}>
@@ -506,26 +504,27 @@ function ExchangeCommodityPicker({
       </span>
       {groups.map((group) => (
         <div
-          key={group.key}
+          key={group.ties}
           className="exchangePicker__group"
           role="group"
-          aria-labelledby={`${id}-${group.key}`}
+          aria-labelledby={`${id}-${group.ties}`}
         >
-          <h3 className="infoSection__heading" id={`${id}-${group.key}`}>
-            In {group.count} cities · {group.ties}
+          <h3 className="infoSection__heading" id={`${id}-${group.ties}`}>
+            {group.ties}
             <img
               className="contractRow__tieIcon exchangePicker__tieIcon"
               src={(contractTieIcons as Record<string, string>)[String(group.ties)]}
               alt=""
             />
-            <span className="visuallyHidden"> ties</span>
+            <span className="visuallyHidden">{group.ties === 1 ? " tie" : " ties"}</span>
           </h3>
           <div className="exchangePicker__items">
             {group.items.map((c) => {
               const owner = owners.get(c);
               const owned = owner !== undefined;
+              const count = commodities.get(c)?.cities.length ?? 0;
               const reached = owned || !track ? null : suppliersReached(track, c).reached;
-              const reachedText = reached === null ? undefined : `${reached} of ${group.count} cities in your network`;
+              const reachedText = reached === null ? undefined : `${reached} of ${count} cities in your network`;
               const reachedId = `${id}-${c.replace(/ /g, "-")}-reached`;
               return (
                 <div
@@ -554,7 +553,7 @@ function ExchangeCommodityPicker({
                       )}
                       {reached !== null && (
                         <span className="exchangePicker__bullets" title={reachedText} aria-hidden="true">
-                          {Array.from({ length: group.count }, (_, index) => (
+                          {Array.from({ length: count }, (_, index) => (
                             <span key={index} className={`actionBullet${index < reached ? " actionBullet--taken" : ""}`} />
                           ))}
                         </span>

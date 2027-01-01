@@ -3,9 +3,9 @@
  * contracts, acquired independent railroads, each player's engines and upgrades, and who reached the
  * West Coast first (westCoast.ts). Pure: no stores or React.
  */
-import { railroadTieValue, type Contract } from '../Contract';
-import { commodities } from '../data';
+import type { Contract } from '../Contract';
 import type { PlayerProps } from '../stores/gameStore';
+import { earnedTies } from './deliveryTies';
 import { formatCommodity } from './playerBoard';
 import {
   ACQUISITION_TIES,
@@ -33,7 +33,7 @@ export type FinalScoreLineKey =
 export interface FinalScoreLine {
   key: FinalScoreLineKey;
   label: string;
-  /** What earned it, e.g. "14 deliveries" or "Coal, 6 cities". */
+  /** What earned it, e.g. "14 deliveries" or "Coal". */
   detail: string;
   ties: number;
 }
@@ -66,7 +66,7 @@ export function finalScore(
       key: 'contracts',
       label: 'Contracts fulfilled',
       detail: plural(delivered.length, 'delivery', 'deliveries'),
-      ties: delivered.reduce((sum, c) => sum + railroadTieValue(c), 0),
+      ties: delivered.reduce((sum, c) => sum + earnedTies(c), 0),
     },
   ];
   const bonus = (line: FinalScoreLine) => {
@@ -80,11 +80,10 @@ export function finalScore(
   });
   const monopoly = player.upgrades.includes('commodities-exchange') ? player.exchangeCommodity : null;
   if (monopoly) {
-    const suppliers = commodities.get(monopoly)?.cities.length ?? 0;
     bonus({
       key: 'monopoly',
       label: 'Monopoly',
-      detail: `${formatCommodity(monopoly)}, ${suppliers} cities`,
+      detail: formatCommodity(monopoly),
       ties: MONOPOLY_TIES[monopoly] ?? 0,
     });
   }

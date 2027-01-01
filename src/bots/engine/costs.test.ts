@@ -152,12 +152,19 @@ describe('upgradePurchases', () => {
     expect(regionalOfficeRegions(makeWorld({ players, board: { track } }))).toEqual([]);
   });
 
-  test('Commodities Exchange for a 4–6 city commodity the network reaches fully', () => {
+  test('Commodities Exchange for an eligible commodity the network reaches fully', () => {
     expect(monopolizableCommodities()).toContain('machinery');
     expect(monopolizableCommodities()).not.toContain('steel');
     const track: Record<string, string[]> = {};
     for (const key of ['Boston-Syracuse', 'Syracuse-Toronto', 'Detroit-Toronto', 'Chicago-Detroit', 'Chicago-Milwaukee']) track[key] = ['0'];
     const exchange = upgradePurchases(makeWorld({ board: { track } })).filter((p) => p.upgrade === 'commodities-exchange');
     expect(exchange.map((p) => p.commodity)).toEqual(['machinery']);
+
+    // Not once another player has the Exchange for it.
+    const players = {
+      '0': { name: 'Avery 🤖', activeCities: ['Boston', 'Portland ME'] },
+      '1': { name: 'Ben', activeCities: ['Norfolk', 'Raleigh'], exchangeCommodity: 'machinery' },
+    };
+    expect(upgradePurchases(makeWorld({ players, board: { track } })).some((p) => p.upgrade === 'commodities-exchange')).toBe(false);
   });
 });

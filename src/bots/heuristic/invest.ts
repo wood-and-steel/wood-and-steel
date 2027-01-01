@@ -20,6 +20,7 @@ import {
 import { mapDistance, networkCities, routeCities } from '../engine/network';
 import {
   ACQUISITION_TIES,
+  EXCHANGE_DELIVERY_TIES,
   GAME_END_TIES,
   MARKET_CONTRACT_MIN_ENGINE,
   MONOPOLY_TIES,
@@ -27,8 +28,9 @@ import {
   UPGRADED_STATIONS_BONUS,
 } from '../engine/rulesData';
 import { gameEndTies } from '../engine/scoring';
-import { engineTypes, fulfilledContracts, hasUpgrade, openMarketContracts, type BotWorld } from '../engine/world';
-import { marketTableauSize, moneyValue, railroadTieValue } from '../../Contract';
+import { deliverableContracts, engineTypes, fulfilledContracts, hasUpgrade, openMarketContracts, type BotWorld } from '../engine/world';
+import { marketTableauSize, moneyValue } from '../../Contract';
+import { earnedTies } from '../../rules/deliveryTies';
 import { engineLevel } from '../engine/world';
 import type { Params } from './params';
 import { affinity, type Affinity } from './strategies';
@@ -48,7 +50,7 @@ export interface Investment {
 
 /** What the bot has earned per turn so far (payments and ties), over at least a few turns. */
 export function historicalRate(world: BotWorld, p: Params): number {
-  const earned = fulfilledContracts(world).reduce((sum, c) => sum + moneyValue(c) + railroadTieValue(c) * p.tieDollars, 0);
+  const earned = fulfilledContracts(world).reduce((sum, c) => sum + moneyValue(c) + earnedTies(c) * p.tieDollars, 0);
   return earned / Math.max(4, world.turn);
 }
 
@@ -149,6 +151,12 @@ function engineValue(world: BotWorld, p: Params, w: BotWorld['bot']['weights'], 
   return value;
 }
 
+/**
+ * Share of a bot's deliveries that come from the offer an Exchange can weight, when it names the
+ * commodity: about half its deliveries are private contracts, and it takes about half of those offers.
+ */
+const EXCHANGE_DELIVERY_SHARE = 0.25;
+
 function upgradeValue(
   world: BotWorld,
   p: Params,
@@ -196,7 +204,11 @@ function upgradeValue(
       // Each round of private offers names the commodity with its monopolyChance, and the bot
       // reaches every supplier, so those offers are easier to fill (like the Hub's extra offer).
       const offers = perTurn * p.horizon * 0.15 * (commodity?.monopolyChance ?? 0);
-      return (MONOPOLY_TIES[purchase.commodity!] ?? 0) * p.tieDollars * (1 + p.competition) + offers;
+      // An extra tie for each delivery of the commodity: the contracts it holds now, and later offers.
+      const held = deliverableContracts(world).filter((c) => c.commodity === purchase.commodity).length;
+      const later = deliveriesPerTurn * Math.min(p.horizon, roundsLeft(world)) * EXCHANGE_DELIVERY_SHARE * (commodity?.monopolyChance ?? 0);
+      const extraTies = EXCHANGE_DELIVERY_TIES * (held + later) * p.tieDollars;
+      return (MONOPOLY_TIES[purchase.commodity!] ?? 0) * p.tieDollars * (1 + p.competition) + extraTies + offers;
     }
   }
 }

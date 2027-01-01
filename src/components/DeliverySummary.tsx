@@ -1,9 +1,11 @@
 import React from "react";
-import { railroadTieValue, type Contract } from "../Contract";
+import type { Contract } from "../Contract";
 import type { PlayerProps } from "../stores/gameStore";
+import { deliveryTies } from "../rules/deliveryTies";
 import type { DeliveryBreakdown } from "../rules/finance";
 import { getEngineType, type EngineTypeId } from "../rules/playerBoard";
 import { formatMoney, formatMoneyChange } from "../utils/money";
+import { ContractTies } from "./ContractTies";
 import { BeforeAfter } from "./Sheet";
 
 export interface DeliverySummaryProps {
@@ -18,10 +20,12 @@ export interface DeliverySummaryProps {
 }
 
 /**
- * What delivering a contract pays, line by line (bonus lines only when there is one), then cash and railroad ties before and after. Shared by the delivery
+ * What delivering a contract pays, line by line (bonus lines only when there is one, the
+ * Commodities Exchange's extra tie included), then cash and railroad ties before and after. Shared by the delivery
  * receipt and the market claim sheet.
  */
 export function DeliverySummary({ contract, player, receipt, engine, ties }: DeliverySummaryProps): React.ReactElement {
+  const { base, bonus } = deliveryTies(contract, player);
   return (
     <>
       <div className="sheet__box receipt">
@@ -48,7 +52,13 @@ export function DeliverySummary({ contract, player, receipt, engine, ties }: Del
       </div>
       <div className="sheet__box">
         <BeforeAfter label="Cash" before={formatMoney(player.cash)} after={formatMoney(player.cash + receipt.total)} />
-        <BeforeAfter label="Railroad ties" before={String(ties)} after={String(ties + railroadTieValue(contract))} />
+        {bonus > 0 && (
+          <div className="sheet__row">
+            <span className="sheet__label">Ties with your Exchange</span>
+            <ContractTies base={base} bonus={bonus} />
+          </div>
+        )}
+        <BeforeAfter label="Railroad ties" before={String(ties)} after={String(ties + base + bonus)} />
       </div>
     </>
   );

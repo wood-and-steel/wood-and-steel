@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { railroadTieValue } from '../../Contract';
-import { gameEndTies, tieBreakdown } from './scoring';
+import { gameEndTies, tieBreakdown, tiesFor } from './scoring';
 import { makeWorld } from './world.testHelper';
 
 describe('tieBreakdown', () => {
@@ -47,7 +47,20 @@ describe('tieBreakdown', () => {
     const track: Record<string, string[]> = {};
     for (const key of ['Boston-Syracuse', 'Syracuse-Toronto', 'Detroit-Toronto', 'Chicago-Detroit', 'Chicago-Milwaukee']) track[key] = ['0'];
     const world = makeWorld({ board: { track }, bot: { exchangeCommodity: 'machinery' } });
-    expect(tieBreakdown(world).monopoly).toBe(4);
+    expect(tieBreakdown(world).monopoly).toBe(1);
     expect(tieBreakdown(makeWorld({ bot: { exchangeCommodity: 'machinery' } })).monopoly).toBe(0);
+  });
+
+  test("a contract for the bot's Exchange commodity is worth an extra tie, which counts toward ending the game once delivered", () => {
+    const coal = { commodity: 'coal', destinationKey: 'Boston' };
+    const wood = { commodity: 'wood', destinationKey: 'Boston' };
+    const world = makeWorld({
+      bot: { exchangeCommodity: 'coal' },
+      board: { upgrades: { '0': ['commodities-exchange'] } },
+      contracts: [{ ...coal, fulfilled: true, exchangeTies: 1 }],
+    });
+    expect(tiesFor(world, coal)).toBe(railroadTieValue(coal) + 1);
+    expect(tiesFor(world, wood)).toBe(railroadTieValue(wood));
+    expect(gameEndTies(world)).toBe(railroadTieValue(coal) + 1);
   });
 });

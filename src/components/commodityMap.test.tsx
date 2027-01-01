@@ -172,6 +172,22 @@ describe('commodity map', () => {
     expect(screen.getByRole('radio', { name: 'Machinery' })).toHaveAccessibleDescription('2 of 6 cities in your network');
   });
 
+  test('the Exchange picker groups commodities by their end-of-game ties, most first', () => {
+    openExchange([]);
+    const groups = screen.getAllByRole('group').map((g) => [
+      g.querySelector('h3')!.textContent,
+      [...g.querySelectorAll('.exchangePicker__name')].map((n) => n.firstChild!.textContent),
+    ]);
+    expect(groups).toEqual([
+      ['6 ties', ['Copper', 'Imports']],
+      ['5 ties', ['Coal', 'Fish', 'Lead', 'Wood']],
+      ['4 ties', ['Fruit']],
+      ['3 ties', ['Iron ore', 'Sheep']],
+      ['2 ties', ['Cattle', 'Grain', 'Wine']],
+      ['1 tie', ['Cotton', 'Machinery', 'Nickel', 'Textiles', 'Tourists']],
+    ]);
+  });
+
   test("the Exchange picker's map shows the player's track, and a white center on each city outside their network", () => {
     openExchange(['Boston-Syracuse']);
     fireEvent.click(screen.getByRole('button', { name: 'Map of where Machinery is available' }));

@@ -8,7 +8,7 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { cleanup, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { moneyValue, type Contract } from '../Contract';
+import { moneyValue, railroadTieValue, type Contract } from '../Contract';
 import { newPlayerProps } from '../stores/playerDefaults';
 import type { PlayerProps } from '../stores/gameStore';
 import type { Moves } from '../stores/moves';
@@ -48,6 +48,20 @@ describe('DeliveryReceipt', () => {
     expect(screen.getByText('To your cash').nextSibling).toHaveTextContent(`+${formatMoney(moneyValue(c))}`);
     expect(screen.getByRole('button', { name: 'Deliver and choose a new contract' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Coal · Available in:' })).toHaveTextContent('Atlanta, Butte, Calgary');
+  });
+
+  test("counts a Commodities Exchange's extra tie, on a line of its own", () => {
+    const c = contract();
+    const base = railroadTieValue(c);
+    const receipt = (holder: PlayerProps) => (
+      <DeliveryReceipt canAct playerID="0" contract={c} player={holder} ties={3} onDeliver={() => true} onClose={() => {}} />
+    );
+    const { rerender } = render(receipt(player()));
+    expect(screen.queryByText('Ties with your Exchange')).toBeNull();
+    expect(screen.getByText('Railroad ties').nextSibling).toHaveTextContent(`3 → ${3 + base}`);
+    rerender(receipt(player({ upgrades: ['commodities-exchange'], exchangeCommodity: 'coal' })));
+    expect(screen.getByText('Ties with your Exchange').nextSibling).toHaveTextContent(`${base} + 1`);
+    expect(screen.getByText('Railroad ties').nextSibling).toHaveTextContent(`3 → ${4 + base}`);
   });
 
   test("off the player's turn, Deliver is disabled but the map still opens; it enables when their turn comes", () => {

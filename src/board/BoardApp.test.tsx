@@ -217,6 +217,21 @@ describe('BoardApp (/board)', () => {
     expect(screen.getByRole('region', { name: "Ben's tray" }).querySelector('.boardTray__ties')).toHaveTextContent('0');
   });
 
+  it("shows a Commodities Exchange's extra tie on its owner's contracts", async () => {
+    const contract = { creationTime: 0, turnsHeld: 0, fulfilled: false, type: 'private', commodity: 'coal', destinationKey: 'Boston' };
+    const contracts = [{ ...contract, id: 'a', playerID: '0' }, { ...contract, id: 'b', playerID: '1' }];
+    const players = (state.G.players as [string, PlayerProps][]).map(([id, props]) =>
+      id === '0' ? [id, { ...props, upgrades: ['commodities-exchange'], exchangeCommodity: 'coal' }] : [id, props]
+    );
+    await adapter.putGame('BCDFG', { ...state, G: { ...state.G, contracts, players } } as unknown as SerializedState, { gameMode: 'byod' });
+    await renderAt('/board?game=BCDFG');
+    const base = railroadTieValue(contract);
+    const ada = await screen.findByRole('region', { name: "Ada's contracts" });
+    expect(ada.querySelector('.boardContracts__tieSum')).toHaveTextContent(`${base} + 1`);
+    expect(ada.querySelector('.boardContracts__ties')).toHaveAttribute('alt', `${base + 1} railroad ties`);
+    expect(screen.getByRole('region', { name: "Ben's contracts" }).querySelector('.boardContracts__tieSum')).toBeNull();
+  });
+
   it('shows a board error without hiding the game when board state fails to load', async () => {
     boardAdapter.load = () => Promise.reject(new Error('The board_states table does not exist.'));
     const { container } = await renderAt('/board?game=BCDFG');

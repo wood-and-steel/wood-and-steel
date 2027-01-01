@@ -87,6 +87,6 @@ export const UPGRADE_COVERAGE: Record<string, Coverage> = {
   },
   'Commodities Exchange': {
     status: 'used',
-    where: 'engine/costs.ts connectedToAllSuppliers, engine/scoring.ts monopoly, heuristic/invest.ts offer weighting (offers come from the app)',
+    where: 'engine/costs.ts connectedToAllSuppliers, engine/scoring.ts monopoly and tiesFor (the extra tie per delivery), heuristic/invest.ts upgradeValue (offers come from the app)',
   },
 };

@@ -83,7 +83,7 @@ Contract generation uses it to pick commodities and destinations near the player
 | Segment | A route key such as `"Boston-New York"` in `src/data/routes.ts`; the code calls a Segment a **route**, and they mean the same thing. A route's `length` (1–5) only sets its build price; movement, build limits and Hub/Railyard ranges count routes. |
 | Mountain Segment | `mountainous` on the route |
 | Region | `RegionCode`: `NW NC NE SW SC SE`. Central = `NC SC` (only the bots use it), Western = `NW SW` (`CENTRAL_REGIONS`, `WESTERN_REGIONS`). `cityRegion()` in `src/rules/regions.ts`. |
-| Railroad Ties | "ties". Per contract: `railroadTieValue()`; per acquisition: `ACQUISITION_TIES` × `railroadsAcquired`. |
+| Railroad Ties | "ties". Per contract: `railroadTieValue()`, plus the Commodities Exchange's extra tie (`deliveryTies()`, `earnedTies()` in `src/rules/deliveryTies.ts`; recorded as `exchangeTies` when it's fulfilled); per acquisition: `ACQUISITION_TIES` × `railroadsAcquired`. |
 | Engine, light / dark token | `EngineSlot` `0` (light) / `1` (dark). `engines: [EngineTypeId \| null, EngineTypeId \| null]`, `cargo` likewise. |
 | Engine level | `engineLevel()`; John Bull = 0, Challenger = 8 |
 | Private Contract | `Contract` with `type: 'private'` |
@@ -140,7 +140,7 @@ The app records each upgrade and its cash; most effects happen on the table.
 | Employment Office | 3 Segments per `buyTrack` (`buildLimit`) | — |
 | Railyard | — (no city recorded; contract generation ignores Railyards) | Supplies nearby commodities |
 | Regional Office | +1 private offer naming a commodity from its region; +2 ties on the final scores | — |
-| Commodities Exchange | Records the commodity and keeps it exclusive; the first non-Regional-Office private offer uses it with its `monopolyChance` (40/50/60% for 4/5/6 supplying cities) when it can; monopoly ties on the final scores; requires connecting to every supplier, in games that record track | — |
+| Commodities Exchange | Records the commodity and keeps it exclusive; the first non-Regional-Office private offer uses it with its `monopolyChance` (40/50/60% for up to 4/5/6 supplying cities) when it can; 1 extra tie for each delivery of the commodity, shown as "2 + 1"; monopoly ties on the final scores (`MONOPOLY_TIES`, set for each commodity); requires connecting to every supplier, in games that record track | — |
 
 The Mountain and Challenger 1⅓× bonus is in `deliveryBreakdown`. When the player's two engines would pay differently, the delivery receipt asks which engine delivered (`deliveringEngineMatters`).
 

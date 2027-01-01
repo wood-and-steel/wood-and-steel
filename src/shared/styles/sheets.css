@@ -605,7 +605,7 @@
   font-weight: 600;
 }
 
-/* Commodities Exchange: the commodity picker, one section per supplying-city count */
+/* Commodities Exchange: the commodity picker, one section per number of end-of-game ties */
 .exchangePicker__group {
   display: flex;
   flex-direction: column;

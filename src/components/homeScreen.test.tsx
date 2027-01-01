@@ -7,7 +7,7 @@
 import React from 'react';
 import { describe, expect, test, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { moneyValue, type Contract } from '../Contract';
+import { moneyValue, railroadTieValue, type Contract } from '../Contract';
 import { newPlayerProps } from '../stores/playerDefaults';
 import type { GameContext, GameState, PlayerProps } from '../stores/gameStore';
 import { formatMoney, formatMoneyChange } from '../utils/money';
@@ -41,6 +41,25 @@ describe('ContractRows', () => {
     const row = within(screen.getByRole('list')).getByRole('listitem');
     expect(within(row).getByText(formatMoney(moneyValue(central)), { selector: 'strong' })).toBeInTheDocument();
     expect(row).not.toHaveTextContent(/debt service/i);
+  });
+
+  test("shows a Commodities Exchange's extra tie apart from the contract's own", () => {
+    const exchange = player({ upgrades: ['commodities-exchange'], exchangeCommodity: 'coal' });
+    const coal = contract({ id: 'a' });
+    const base = railroadTieValue(coal);
+    const ties = (contracts: Contract[], holder?: PlayerProps) => {
+      const { container, unmount } = render(<ContractRows contracts={contracts} player={holder} emptyText="" keepOrder />);
+      const shown = [...container.querySelectorAll('.contractRow__ties')].map((e) => e.textContent);
+      unmount();
+      return shown;
+    };
+    const word = (n: number) => (n === 1 ? 'tie' : 'ties');
+    expect(ties([coal, contract({ id: 'b', commodity: 'wood' })], exchange)[0]).toBe(`${base} + 1 ties`);
+    expect(ties([contract({ id: 'b', commodity: 'wood' })], exchange)[0]).not.toContain('+');
+    expect(ties([coal], player())).toEqual([`${base} ${word(base)}`]);
+    // A delivered contract shows what it earned then, whatever the player owns now.
+    expect(ties([{ ...coal, fulfilled: true, exchangeTies: 1 }])).toEqual([`${base} + 1 ties`]);
+    expect(ties([{ ...coal, fulfilled: true }], exchange)).toEqual([`${base} ${word(base)}`]);
   });
 
   test('marks a claimed market contract and an expiring open one', () => {

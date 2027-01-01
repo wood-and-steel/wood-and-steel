@@ -1,5 +1,6 @@
 import { describe, test, expect } from 'vitest';
 import { cities, commodities } from '.';
+import { MONOPOLY_TIES } from '../rules/rulesData';
 
 describe('commodity data', () => {
   test.each([...commodities.keys()])('%s regions are exactly the regions of its cities', (key) => {
@@ -13,9 +14,9 @@ describe('commodity data', () => {
     expect(commodity.regions.length, `${key}: duplicate regions`).toBe(new Set(commodity.regions).size);
   });
 
-  test.each([...commodities.keys()])('%s monopolyChance matches its number of cities', (key) => {
+  test.each([...commodities.keys()])('%s monopolyChance matches its number of cities, if it can have an Exchange', (key) => {
     const commodity = commodities.get(key)!;
-    const expected: Record<number, number> = { 4: 0.4, 5: 0.5, 6: 0.6 };
-    expect(commodity.monopolyChance).toBe(expected[commodity.cities.length]);
+    const expected = key in MONOPOLY_TIES ? Math.max(4, commodity.cities.length) / 10 : undefined;
+    expect(commodity.monopolyChance).toBe(expected);
   });
 });

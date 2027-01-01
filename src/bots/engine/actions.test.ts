@@ -353,6 +353,13 @@ describe('running trains and contracts', () => {
     expect(types(listActions(chosen.world))).toContain('endTurn');
   });
 
+  test("delivering the bot's Exchange commodity records the extra tie, as the move does", () => {
+    const before = deliverWorld({ exchangeCommodity: 'machinery' });
+    expect(apply(before, delivery).world.contracts.find((c) => c.id === 'k1')).not.toHaveProperty('exchangeTies');
+    before.board.upgrades['0'] = ['commodities-exchange'];
+    expect(apply(before, delivery).world.contracts.find((c) => c.id === 'k1')).toMatchObject({ fulfilled: true, exchangeTies: 1 });
+  });
+
   test('a delivery pays in full whatever the bot owes, as debt service is charged at the end of the round', () => {
     const world = { ...deliverWorld({ cash: 0, debt: 200000 }), round: 9 };
     expect(listActions(world)).toContainEqual(delivery);
