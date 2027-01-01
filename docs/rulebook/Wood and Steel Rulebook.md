@@ -576,7 +576,7 @@ Bonus or penalty | Railroad Ties |
 The loss of Railroad Ties doesn't change when the game ends: only fulfilled Contracts count toward the 40.
 
 The West Coast bonus is awarded only to the first player whose track reaches Vancouver, Seattle, Portland OR, San Francisco,
-Los Angeles, or San Diego, whether they built it or acquired it with an Independent Railroad. The bonus is not multiplied for connecting to more than one of those cities; it is always just 3 points.
+Los Angeles, or San Diego. The bonus is not multiplied for connecting to more than one of those cities; it is always just 3 points.
 
 The player with the most Railroad Ties wins. If there is a tie, the player with the most segments wins. If there is still a
 tie, the player with the most upgrades wins. If they are still tied, they share the victory.
@@ -589,7 +589,7 @@ tie, the player with the most upgrades wins. If they are still tied, they share 
 > 2 Independent Railroads acquired | 2 |
 > Monopoly in Coal (6 cities) | 4 |
 > Regional Office | 2 |
-> The app borrowed once for Debt Service | −2 |
+> Borrowed once for Debt Service | −2 |
 > **Total** | **46** |
 
 > 📲 When the round ends, the app shows the winner and the final scores, highest first, with each player's bonuses and penalties. It knows who reached the West Coast first. Break any tie for first at the table. **Game ended** in the top bar reopens the final scores.
