@@ -691,6 +691,7 @@ label.contractRow--selected:hover {
   display: inline-flex;
   width: 1.1875em;
   height: 1em;
+  margin-left: var(--spacing-xs);
 }
 
 .engineSegments__icon svg {
