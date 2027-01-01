@@ -536,7 +536,7 @@ After the last player in order ends their turn, the round ends and the app repor
 
 Every player pays Debt Service from their Cash at the end of round 5, and then at the end of every round from round 9 on, including the last round of the game.
 
-Debt Service is 10% of your Debt, rounded down to $1,000. If you have any Debt, you pay at least $1,000.
+Debt Service is 10% of your Debt, rounded down to the nearest $1,000. If you have any Debt, you pay at least $1,000.
 
 Your Debt | Debt Service |
 --- | --- |
@@ -548,13 +548,11 @@ Each $10,000 more | $1,000 more |
 
 ![Fig. 15 — The rounds that end with Debt Service](illustrations/fig-15-debt-service.svg)
 
-**If you can't pay,** the app borrows for you: the smallest multiple of $5,000 that covers what you're short. This isn't an Action. Each time it happens, you lose 2 Railroad Ties at the [end of the game](#end-of-the-game), however small the loan and even if you repay it later.
+**If you can't pay,** you will automatically borrow the smallest multiple of $5,000 that covers what you're short. This does not take an Action. Each time it happens, you lose 2 Railroad Ties at the [end of the game](#end-of-the-game).
 
-> **EXAMPLE.** Round 9 ends. Orange has $25,000 Debt and $1,000 Cash. Debt Service is $2,000, so Orange is $1,000 short. The app borrows $5,000 and pays, leaving Orange with $4,000 Cash and $30,000 Debt. Orange will lose 2 Railroad Ties at the end of the game, and owes $3,000 at the end of round 10.
+> **EXAMPLE.** Round 9 ends. Orange has $25,000 Debt and $1,000 Cash. Debt Service is $2,000, so Orange is $1,000 short. Orange automatically takes a $5,000 loan and pays, leaving Orange with $4,000 Cash and $30,000 Debt. Orange will lose 2 Railroad Ties at the end of the game, and will owe $3,000 at the end of round 10 if they do not pay down their debt.
 
-> **TIP.** Money you [borrow](#borrow-money) yourself never costs you Railroad Ties. If you'll be short when the round ends, borrow on your turn.
-
-> 📲 Every Round Report starts with Debt Service: what each player just paid, when it's next due, and what you'd pay. It stands out when the round you're starting ends with a payment.
+> 📲 The Round Report starts with Debt Service: what each player just paid, when it's next due, and what you'd pay.
 
 ---
 
@@ -570,10 +568,8 @@ Bonus or penalty | Railroad Ties |
 **Monopoly** ([Commodities Exchange](#commodities-exchange)) | 2, 3 or 4 |
 **[Regional Office](#regional-office)** | 2 |
 **West Coast** | 3 for the first player whose track reaches a west coast city (see below) |
-**4-6-6-4 Challenger** | 2 |
-**[Debt Service](#debt-service)** the app borrowed for | −2 each time |
-
-The loss of Railroad Ties doesn't change when the game ends: only fulfilled Contracts count toward the 40.
+**4-6-6-4 Challenger** | 2 for each Engine |
+**Borrowing to cover [Debt Service](#debt-service)** | −2 each time |
 
 The West Coast bonus is awarded only to the first player whose track reaches Vancouver, Seattle, Portland OR, San Francisco,
 Los Angeles, or San Diego, whether they built it or acquired it with an Independent Railroad. The bonus is not multiplied for connecting to more than one of those cities; it is always just 3 points.
