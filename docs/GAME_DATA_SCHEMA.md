@@ -188,6 +188,8 @@ Example:
 export interface Commodity {
   regions: string[];   // RegionCode values where this commodity can be sourced (used for regional-office contract generation)
   cities: string[];     // producing city keys (denormalized — keep in sync with each City.commodities)
+  monopolyChance?: number;  // chance a Commodities Exchange holder's private offer uses it; absent if it can't have an Exchange
+  exchangeName: string;     // its Exchange's name on the Buy button, e.g. "Tourism Exchange"; given for every commodity
 }
 
 export const commodities = new Map<string, Commodity>([...]);

@@ -14,6 +14,18 @@ describe('commodity data', () => {
     expect(commodity.regions.length, `${key}: duplicate regions`).toBe(new Set(commodity.regions).size);
   });
 
+  test('every commodity names its Exchange, a few not after the commodity itself', () => {
+    const names = [...commodities].map(([key, c]) => [key, c.exchangeName]);
+    const plain = (key: string) => `${key[0].toUpperCase()}${key.slice(1)} Exchange`;
+    expect(names.filter(([key, name]) => name !== plain(key))).toEqual([
+      ['imports', 'Import Exchange'],
+      ['iron ore', 'Iron Ore Exchange'],
+      ['precious metals', 'Precious Metal Exchange'],
+      ['textiles', 'Textile Exchange'],
+      ['tourists', 'Tourism Exchange'],
+    ]);
+  });
+
   test.each([...commodities.keys()])('%s monopolyChance matches its number of cities, if it can have an Exchange', (key) => {
     const commodity = commodities.get(key)!;
     const expected = key in MONOPOLY_TIES ? Math.max(4, commodity.cities.length) / 10 : undefined;

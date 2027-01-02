@@ -307,7 +307,7 @@ function BuyUpgradeView({
     const price = UPGRADE_PRICES[key];
     const options = choiceOptions(G, playerID, player, key);
     const refusal = upgradeRefusal(G, playerID, player, key, choice || undefined);
-    // The Exchange's picker already says to choose a commodity and shows the cities still to reach,
+    // The Exchange's picker is itself the prompt to choose a commodity, and shows the cities still to reach,
     // so only another player taking the chosen one meanwhile needs saying.
     const showRefusal =
       refusal !== null &&
@@ -379,7 +379,7 @@ function BuyUpgradeView({
               }}
             >
               Buy{" "}
-              {key === "commodities-exchange" && choice ? `${formatCommodity(choice)} Exchange` : UPGRADE_NAMES[key]} for{" "}
+              {(key === "commodities-exchange" && commodities.get(choice)?.exchangeName) || UPGRADE_NAMES[key]} for{" "}
               {formatMoney(price)}
             </button>
           </>
@@ -387,8 +387,8 @@ function BuyUpgradeView({
         {/* Last, so Buy is more often in view without scrolling. */}
         {key === "commodities-exchange" && (
           <p className="sheet__note" id={exchangeNoteId}>
-            Buy it once your track reaches every city that supplies the commodity. Awards the ties shown at game
-            end, and 1 extra tie for each contract you fulfill with the commodity. Private contracts offer it more often.
+            Available once your network includes every city that supplies the commodity. Awards an extra railroad
+            tie for that commodity's contracts and you will get it more often in private contract offers.
           </p>
         )}
       </Sheet>
@@ -509,10 +509,7 @@ function ExchangeCommodityPicker({
   // Stable, so those with the same ties stay in alphabetical order.
   for (const { items } of groups) items.sort((a, b) => MONOPOLY_TIES[b] - MONOPOLY_TIES[a]);
   return (
-    <div className="sheet__field" role="radiogroup" aria-labelledby={`${id}-label`}>
-      <span className="sheet__label" id={`${id}-label`}>
-        Choose a commodity to monopolize:
-      </span>
+    <div className="sheet__field" role="radiogroup" aria-label="Commodity">
       {groups.map((group) => (
         <div
           key={group.count}

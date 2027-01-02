@@ -102,7 +102,7 @@ describe('commodity map', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: new RegExp(UPGRADE_NAMES['commodities-exchange']) }));
     const [first, second] = monopolizableCommodities().map(formatCommodity);
-    const picker = screen.getByRole('radiogroup', { name: 'Choose a commodity to monopolize:' });
+    const picker = screen.getByRole('radiogroup', { name: 'Commodity' });
     fireEvent.click(within(picker).getByRole('radio', { name: first }));
     expect(within(picker).getByRole('radio', { name: first })).toBeChecked();
 
@@ -215,14 +215,15 @@ describe('commodity map', () => {
     expect(centers).toEqual(['Chicago', 'Detroit', 'Milwaukee', 'Toronto'].map((city) => CITY_POINTS[city].x));
   });
 
-  test("the Exchange picker's map leaves out a section with no cities", () => {
+  test("the Exchange picker's map says when no city is in the network, and leaves out Not connected when all are", () => {
     openExchange(['Kansas City-Omaha', 'Thunder Bay-Winnipeg']);
     fireEvent.click(screen.getByRole('button', { name: 'Map of where Cattle is available' }));
     expect(screen.getByRole('group', { name: 'In your network' })).toHaveTextContent('Kansas City, Omaha, Thunder Bay, Winnipeg');
     expect(screen.queryByRole('group', { name: 'Not connected' })).toBeNull();
     fireEvent.click(within(screen.getByRole('dialog', { name: /Available in/ })).getByRole('button', { name: 'Close' }));
     fireEvent.click(screen.getByRole('button', { name: 'Map of where Copper is available' }));
-    expect(screen.queryByRole('group', { name: 'In your network' })).toBeNull();
+    const none = within(screen.getByRole('group', { name: 'In your network' })).getByText('No cities');
+    expect(none.tagName).toBe('EM');
     expect(screen.getByRole('group', { name: 'Not connected' })).toHaveTextContent('Boise, Calgary, Flagstaff, Phoenix');
   });
 
@@ -252,14 +253,15 @@ describe('commodity map', () => {
   test('the Exchange Buy button names the chosen commodity, and is enabled once the network has every supplying city', () => {
     openExchange(['Kansas City-Omaha', 'Thunder Bay-Winnipeg', 'Boston-Syracuse']);
     expect(screen.getByRole('button', { name: 'Buy Commodities Exchange for $20K' })).toBeDisabled();
-    // The prompt is at the top only, not repeated above the button.
-    expect(screen.getAllByText(/^Choose a commodity/)).toHaveLength(1);
+    expect(screen.queryByText(/^Choose a commodity/)).toBeNull();
     fireEvent.click(screen.getByRole('radio', { name: 'Cattle' }));
     expect(screen.getByRole('button', { name: 'Buy Cattle Exchange for $20K' })).toBeEnabled();
     fireEvent.click(screen.getByRole('radio', { name: 'Machinery' }));
     const buy = screen.getByRole('button', { name: 'Buy Machinery Exchange for $20K' });
     expect(buy).toBeDisabled();
-    expect(buy).toHaveAccessibleDescription(/^Buy it once your track reaches every city/);
+    expect(buy).toHaveAccessibleDescription(/^Available once your network includes every city/);
+    fireEvent.click(screen.getByRole('radio', { name: 'Tourists' }));
+    expect(screen.getByRole('button', { name: 'Buy Tourism Exchange for $20K' })).toBeInTheDocument();
   });
 
   test("every commodity's labels stay on the board, clear of each other and of the other cities' dots", () => {
