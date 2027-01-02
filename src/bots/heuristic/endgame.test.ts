@@ -130,6 +130,20 @@ describe('the final turn', () => {
     expect(at(4000, [])).not.toBeNull();
   });
 
+  test('a bankruptcy costs more than the West Coast bonus', () => {
+    const coast = (debt: number) =>
+      finalTurnAction(
+        late(enough, {
+          independentRailroads: {},
+          board: { track: { 'Boise-Salt Lake City': ['0'] } },
+          bot: { cash: 8000, debt },
+          turnState: { actions: ['borrow'] } as WorldSpec['turnState'],
+        })
+      );
+    expect(coast(0)).toMatchObject({ type: 'buildTrack', routes: ['Boise-Portland OR'] });
+    expect(coast(80000)).toBeNull();
+  });
+
   test('builds the track one loaded engine needs, even if a better plan needs track too', () => {
     const start = late(enough, {
       independentRailroads: {},

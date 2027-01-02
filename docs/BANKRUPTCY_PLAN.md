@@ -1,6 +1,6 @@
 # Bankruptcy plan
 
-**Status: waiting for Jeff's review. Nothing here is built yet.**
+**Status: approved and built, 2027-01-02.** How it works now is in [RULES_AGENT_GUIDE.md](RULES_AGENT_GUIDE.md#bankruptcy); this records the decisions behind it.
 
 Bankruptcy replaces the automatic loan. A player who can't pay debt service loses 5 railroad ties and sells track until the shortfall is covered.
 
@@ -8,7 +8,7 @@ This also adds a Railyard city to the app, because a bankrupt player may not cut
 
 ## Please check these
 
-The spec doesn't settle these. Each one says what I'll build unless you change it.
+The spec doesn't settle these. Each one says what was built; Jeff approved them with the plan.
 
 1. **A player always keeps at least one segment.** Selling the last one would leave no network for their engines.
 2. **Some chosen segments can't be crossed out.** You asked for the least valuable ones to be crossed out when they aren't needed. Sometimes keeping one would leave it cut off from the rest of the network. That one stays in the sale, and the app tries the next least valuable. See the [second example](#examples).

@@ -983,6 +983,20 @@ describe('EditPlaytestDialog player board', () => {
     fireEvent.change(screen.getByLabelText('Player board:'), { target: { value: '0' } });
     expect(screen.getByLabelText('Cash ($K):')).toHaveValue('4');
   });
+
+  test('can skip the sale of a bankrupt player, and only of one', () => {
+    const debtService = { '0': { paid: 1000, borrowed: 0, shortfall: 3000 }, '1': { paid: 1000, borrowed: 0 } };
+    const G = { contracts: [], players: [['0', player()], ['1', player()]], independentRailroads: {}, roundReport: { debtService } } as never;
+    const ctx = { phase: 'bankruptcy', currentPlayer: '0' } as never;
+    const setPlayerBoard = vi.fn(() => true);
+    render(<EditPlaytestDialog isOpen onClose={() => {}} G={G} ctx={ctx} moves={{ setPlayerBoard } as unknown as Moves} />);
+    fireEvent.change(screen.getByLabelText('Player board:'), { target: { value: '1' } });
+    expect(screen.queryByRole('checkbox', { name: /Skip selling/ })).toBeNull();
+    fireEvent.change(screen.getByLabelText('Player board:'), { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Skip selling track and add $5K to their debt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save Player Board' }));
+    expect(setPlayerBoard).toHaveBeenCalledWith('0', { skipSale: true });
+  });
 });
 
 describe('EditPlaytestDialog cities', () => {

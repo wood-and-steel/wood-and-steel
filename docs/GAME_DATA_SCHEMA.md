@@ -40,7 +40,7 @@ export interface GameState {
   turnStart?: TurnStartSnapshot;      // G and ctx as this turn started, for Undo after a reload; absent until the turn's first move, cleared at end of turn
   roundReport?: RoundReport;          // what changed at the last round end; replaced at each round end
   gameEndReached?: boolean;           // set at a round end with a player at GAME_END_TIES (play → game-end)
-  westCoastFirst?: string | null;     // the player whose track reached the West Coast first, set by the move that did it; absent until then; null (nobody) only in older ended games
+  westCoastFirst?: string | null;     // the player whose track reached the West Coast first, set by the move that did it; absent until then; null (nobody, for good) once a bankrupt player sells their last connection, and in older ended games
 }
 ```
 
@@ -50,10 +50,11 @@ export interface GameState {
 | `players` | Array of `[playerID, PlayerProps]` tuples — **not** a plain object; find with `G.players.find(([id]) => id === playerID)` |
 | `players[].activeCities` | Cities the player has expanded into; last entry is the "current city" for private contract generation: the latest delivery city (any contract), or a starting city before any delivery |
 | `players[].hubCity` / `.regionalOffice` | Optional player upgrades; `regionalOffice` gates commodity region in contract generation |
-| `players[].automaticLoans` | Times debt service made the app borrow for the player; each costs 2 ties in the final score. Only goes up |
+| `players[].railyardCity` | The Railyard's city. Absent without a Railyard, and for one bought before the app recorded it |
+| `players[].bankruptcies` | Times the player couldn't pay debt service; each costs 5 ties at once. Only goes up. (Saves from before 2027-01-02 have `automaticLoans` instead, which is dropped on load) |
 | `players[].track` / `.acquiredTrack` | The player's exact network, unlike `activeCities`. Includes the starting segment and acquired railroads' segments. Never default a missing `track` to `[]`: absence marks an older game. See [RULES_AGENT_GUIDE.md](RULES_AGENT_GUIDE.md#recorded-track) |
 | `marketRoundsWithoutExpirationStart` | Set to 0 at the first round-end with any open market contract; reset to 0 when a countdown starts, else +1. At 2 or more, the next round-end always starts one. See `src/stores/marketExpiration.ts` |
-| `roundReport` | Written by the end-of-round hook (`src/stores/roundReport.ts`): `round` (the round that ended, counted from 0 like `ctx.round`), `routesAdded` (railroad name → route keys it gained), `marketExpired` / `marketAdded` (copies of `{id, commodity, destinationKey}`, since expired contracts leave `contracts`), and `marketLastRound` (open market contracts that entered their last round, so the report counts that as news). `debtService` (player ID → `{paid, borrowed}`) is there only when that round end charged debt service. Round 0's report, written when setup ends, is shown as the start-of-game report: every independent railroad with its starting routes, and who goes first; it always opens and the round label reopens it during round 1. Whether a device has seen it is in that device's `localStorage`, never in `G` |
+| `roundReport` | Written by the end-of-round hook (`src/stores/roundReport.ts`): `round` (the round that ended, counted from 0 like `ctx.round`), `routesAdded` (railroad name → route keys it gained), `marketExpired` / `marketAdded` (copies of `{id, commodity, destinationKey}`, since expired contracts leave `contracts`), and `marketLastRound` (open market contracts that entered their last round, so the report counts that as news). `debtService` (player ID → `{paid, borrowed}`) is there only when that round end charged debt service. A bankrupt player's entry also has `shortfall`, then, once they've sold track, `sold` (`{key, value}[]`; empty if they had none to sell), any `cutOff` cities with where an engine there goes, and `westCoastLost`; `borrowed` is what went on their debt. An entry with `shortfall` and no `sold` is what keeps the game in the `bankruptcy` phase. Round 0's report, written when setup ends, is shown as the start-of-game report: every independent railroad with its starting routes, and who goes first; it always opens and the round label reopens it during round 1. Whether a device has seen it is in that device's `localStorage`, never in `G` |
 | `independentRailroads` | Keyed by generated company name; grown over time by `growIndependentRailroads` (see `src/independentRailroads.ts`) |
 
 ### `Contract` (in `G.contracts`)

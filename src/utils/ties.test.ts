@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { railroadTieValue, type Contract } from '../Contract';
-import { tiesSoFar } from './ties';
+import { formatTies, tiesSoFar } from './ties';
 
 const contract = (c: Partial<Contract>): Contract =>
   ({ id: 'c', type: 'private', commodity: 'coal', destinationKey: 'Boston', playerID: '0', fulfilled: true, ...c }) as Contract;
@@ -18,4 +18,8 @@ describe('tiesSoFar', () => {
     expect(tiesSoFar({ contracts, players: players(2) }, '0')).toBe(railroadTieValue(contracts[0]) - 10);
     expect(tiesSoFar({ contracts: [], players: players(2) }, '1')).toBe(0);
   });
+});
+
+test('formatTies puts a real minus sign on a negative number', () => {
+  expect([3, 0, -5].map(formatTies)).toEqual(['3', '0', '−5']);
 });

@@ -15,7 +15,7 @@ In playtest builds (`__INCLUDE_BOARD__`: `npm run dev`, and `npm run deploy -- -
 
 Track and engine moves happen on the table, so the log doesn't have them; track spending and deliveries stand in for them.
 
-Debt service is charged after the round's last snapshot is taken, so a player's next row is the first to show it (less cash, and maybe more debt), and the final round's isn't in the log. The money log doesn't list it.
+Debt service is charged after the round's last snapshot is taken, so a player's next row is the first to show it (less cash, and for a player who went bankrupt, fewer ties and less track, and maybe more debt), and the final round's isn't in the log: a bankruptcy then shows only in the final scores. The money log doesn't list it.
 
 It is a write-only record. Nothing reads it back into the game, and a failed write (say, the table doesn't exist yet) is logged once in the console and never blocks a turn. Production builds contain none of it (`npm run check:board-build` checks for the table name).
 
