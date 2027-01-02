@@ -78,6 +78,15 @@
   gap: var(--spacing-xs);
 }
 
+/* Can't be opened while a bankrupt player has track to sell */
+.moneyStrip__content:disabled {
+  color: inherit;
+}
+
+.moneyStrip__content:disabled .moneyStrip__loans {
+  opacity: var(--opacity-disabled);
+}
+
 /* Points down while Loans is closed, up while it's open */
 .moneyStrip__chevron {
   width: 0.75rem;

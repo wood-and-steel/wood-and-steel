@@ -35,7 +35,7 @@ describe('state serialization', () => {
       cargo: ['wine', null],
       upgrades: ['upgraded-stations'],
       exchangeCommodity: 'grain',
-      automaticLoans: 2,
+      bankruptcies: 2,
     };
     const G = {
       contracts: [],
@@ -50,7 +50,16 @@ describe('state serialization', () => {
         marketExpired: [{ id: 'c1', commodity: 'cattle', destinationKey: 'Boston' }],
         marketAdded: [{ id: 'c2', commodity: 'wine', destinationKey: 'Denver' }],
         marketLastRound: [{ id: 'c3', commodity: 'coal', destinationKey: 'Atlanta' }],
-        debtService: { '0': { paid: 1000, borrowed: 0 }, '1': { paid: 3000, borrowed: 5000 } },
+        debtService: { '0': { paid: 1000, borrowed: 0 }, '1': {
+            paid: 3000,
+            borrowed: 5000,
+            shortfall: 3000,
+            sold: [{ key: 'Boise-Portland', value: 4000 }],
+            cutOff: [{ city: 'Portland', nearest: ['Seattle'] }],
+            westCoastLost: true,
+          },
+          '2': { paid: 2000, borrowed: 0, shortfall: 2000 },
+        },
       },
     };
     const { G: loaded } = deserializeStateFromJSON(serializeStateToJSON(G, ctx));

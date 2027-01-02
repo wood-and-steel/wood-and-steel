@@ -1,5 +1,6 @@
 import React from "react";
-import { contractTies } from "../utils/ties";
+import { sellerNames } from "../rules/bankruptcy";
+import { formatTies, tiesSoFar } from "../utils/ties";
 import { getPlayerAvatarColor } from "../utils/playerAvatar";
 import { ACTIONS_PER_TURN } from "../rules/rulesData";
 import { isCounted } from "../rules/turnActions";
@@ -9,7 +10,7 @@ import type { GameState, GameContext } from "../stores/gameStore";
 import { useGameStore } from "../stores/gameStore";
 import { displayRound } from "../utils/rounds";
 
-export type GamePhase = "setup" | "play" | "game-end";
+export type GamePhase = "setup" | "play" | "bankruptcy" | "game-end";
 
 export interface PlayerToolbarProps {
   G: GameState;
@@ -32,7 +33,7 @@ export interface PlayerToolbarProps {
   onGoToLobby?: () => void;
 }
 
-const tiesLabel = (ties: number) => `${ties} ${ties === 1 ? "tie" : "ties"}`;
+const tiesLabel = (ties: number) => `${formatTies(ties)} ${ties === 1 ? "tie" : "ties"}`;
 
 /**
  * Sticky toolbar below the money strip (MoneyStrip), in two strips that keep their shape whatever
@@ -43,6 +44,7 @@ const tiesLabel = (ties: number) => `${ties} ${ties === 1 ? "tie" : "ties"}`;
  * - Turn: on the player's turn in play, Undo, Actions (with a bullet for each action, filled once
  *   taken) and End Turn; otherwise whose turn it is,
  *   with Plan track in play.
+ * While bankrupt players sell track nobody is current, and the turn strip says who everyone waits for.
  * At game end nobody is current, the round label reads "Game ended" and reopens the final scores,
  * and the turn strip holds Go to Lobby.
  */
@@ -64,7 +66,10 @@ export function PlayerToolbar({
   const me = G.players.find(([id]) => id === myID);
   const isPlay = currentPhase === "play";
   const isGameEnd = currentPhase === "game-end";
-  const isMyTurn = !isGameEnd && playerID === ctx.currentPlayer;
+  const isBankruptcy = currentPhase === "bankruptcy";
+  // Nobody has a turn at game end, or while bankrupt players sell track.
+  const hasTurn = !isGameEnd && !isBankruptcy;
+  const isMyTurn = hasTurn && playerID === ctx.currentPlayer;
 
   const hasMovedThisTurn = useGameStore((s) => s.hasMovedThisTurn);
   const turnStartSnapshot = useGameStore((s) => s.turnStartSnapshot);
@@ -85,19 +90,19 @@ export function PlayerToolbar({
           {seatIds.map((id) => {
             const [, seatProps] = G.players.find(([pid]) => pid === id)!;
             const { name: seatName, avatarColor: seatColor } = seatProps;
-            const ties = contractTies(G.contracts, id);
+            const ties = tiesSoFar(G, id);
             // The pulsing avatar shows whose turn it is; the name says so too.
-            const turn = !isGameEnd && id === ctx.currentPlayer ? ", current turn" : "";
+            const turn = hasTurn && id === ctx.currentPlayer ? ", current turn" : "";
             const avatar = (
               <PlayerAvatar
                 name={seatName}
                 avatarColor={getPlayerAvatarColor(id, seatColor)}
-                isCurrentTurn={!isGameEnd && id === ctx.currentPlayer}
+                isCurrentTurn={hasTurn && id === ctx.currentPlayer}
               />
             );
             const tiesCount = (
               <span className="playerToolbar__ties" aria-hidden="true">
-                {ties}
+                {formatTies(ties)}
               </span>
             );
             return id === myID ? (
@@ -119,7 +124,7 @@ export function PlayerToolbar({
             );
           })}
         </span>
-        {isPlay && (
+        {(isPlay || isBankruptcy) && (
           <button
             type="button"
             className="plainButton playerToolbar__round"
@@ -204,7 +209,9 @@ export function PlayerToolbar({
           </>
         ) : (
           <>
-            <span className="playerToolbar__whoseTurn">{isMyTurn ? "Your turn" : `${currentName}'s turn`}</span>
+            <span className="playerToolbar__whoseTurn">
+              {isBankruptcy ? `Waiting for ${sellerNames(G)} to sell track` : isMyTurn ? "Your turn" : `${currentName}'s turn`}
+            </span>
             {isPlay && onPlanTrack && (
               <span className="playerToolbar__turnButtons">
                 <button

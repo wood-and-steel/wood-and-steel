@@ -30,7 +30,8 @@ export const fastClock: Clock = {
 };
 
 export interface HostGameSpec {
-  phase: 'setup' | 'play';
+  phase: 'setup' | 'play' | 'bankruptcy';
+  roundReport?: GameState['roundReport'];
   currentPlayer?: string;
   players?: Record<string, Partial<PlayerProps>>;
   contracts?: Contract[];
@@ -70,6 +71,7 @@ export async function setUpHostGame(spec: HostGameSpec): Promise<HostGame> {
     ]),
     independentRailroads: {},
     byodGameStarted: true,
+    ...(spec.roundReport && { roundReport: spec.roundReport }),
   };
   const ctx: GameContext = {
     phase: spec.phase,

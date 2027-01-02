@@ -23,6 +23,7 @@ import {
   setCargo,
   setPlayerBoard,
   goFirstNextRound,
+  sellTrack,
 } from './gameActions';
 import type { EngineSlot, EngineTypeId } from '../rules/playerBoard';
 import type { UpgradeKey } from '../rules/rulesData';
@@ -54,6 +55,7 @@ export interface Moves {
   buyUpgrade: (upgrade: UpgradeKey, choice?: string) => boolean;
   setCargo: (slot: EngineSlot, commodity: string | null) => boolean;
   goFirstNextRound: () => boolean;
+  sellTrack: (playerID: string, segments: string[]) => boolean;
   setPlayerBoard: (
     playerID: string,
     board: PlayerBoardEdit
@@ -117,6 +119,7 @@ export function createMoves(
 
     goFirstNextRound: () => goFirstNextRound(),
 
+    sellTrack: (playerID, segments) => sellTrack(playerID, segments),
 
     setPlayerBoard: (playerID, board) => setPlayerBoard(playerID, board),
   };

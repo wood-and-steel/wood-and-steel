@@ -14,6 +14,7 @@ export function formatGameStatus(phase: string | undefined, round: number | unde
     case 'setup':
       return 'Setting up';
     case 'play':
+    case 'bankruptcy':
       return round !== undefined ? `Round ${displayRound(round)}` : 'Playing';
     case 'game-end':
       return 'Game over';

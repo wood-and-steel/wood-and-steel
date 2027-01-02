@@ -37,6 +37,7 @@ import {
   type UpgradeKey,
 } from '../rules/rulesData';
 import { exchangeTies } from '../rules/deliveryTies';
+import { checkSale, pendingShortfall, shortfallLoan } from '../rules/bankruptcy';
 import { LEDGER_LABELS, borrowOptions, defaultDeliveringEngine, deliveryBreakdown, repayOptions } from '../rules/finance';
 import {
   bestEngineLevel,
@@ -49,6 +50,7 @@ import { buildStateFor, segmentBetween, suppliersReached, trackPurchase } from '
 import { indiePricePerRoute } from '../rules/railroads';
 import { withWestCoastFirst } from '../rules/westCoast';
 import { withRunTrainsLine, withTurnAction, type TurnActionKind, type TurnActionLine, type TurnActionLog } from '../rules/turnActions';
+import { withSaleSettled } from './bankruptcies';
 import { normalizePlayerProps } from './playerDefaults';
 
 /** Save game state to storage after moves. Fire-and-forget: does not block UI; errors are logged, not thrown. */
@@ -124,6 +126,12 @@ function isAmount(value: unknown, step: number): value is number {
 /** After a move changes G: check for a phase transition, enable Undo, and save. */
 function finishMove(): void {
   const updatedState = useGameStore.getState();
+  if (updatedState.ctx.phase === 'bankruptcy') {
+    // Nobody's turn: the next player's Undo starts after this, so it isn't a move of theirs.
+    checkPhaseTransition(updatedState.G, updatedState.ctx, { persist: false });
+    saveCurrentGameState();
+    return;
+  }
   checkPhaseTransition(updatedState.G, updatedState.ctx);
   markMovedThisTurn();
   saveCurrentGameState();
@@ -1143,6 +1151,37 @@ export function upgradeRefusal(
   }
 }
 
+/**
+ * A bankrupt player sells track to cover what debt service left them short: the whole sale at once,
+ * checked against the rules (checkSale). The one move in play made by someone other than the
+ * current player. Play goes on once every bankrupt player has sold.
+ */
+export function sellTrack(playerID: string, segments: string[]): boolean {
+  const { G, ctx } = useGameStore.getState();
+  if (!isMoveAllowed('sellTrack', ctx)) {
+    console.warn('[sellTrack] Move not allowed in current phase');
+    return false;
+  }
+  const player = G.players.find(([id]) => id === playerID)?.[1];
+  const shortfall = pendingShortfall(G, playerID);
+  if (!player || shortfall === null) {
+    console.warn(`[sellTrack] Player "${playerID}" has no track to sell`);
+    return false;
+  }
+  if (!Array.isArray(segments)) {
+    console.error('[sellTrack] segments must be an array of route keys');
+    return false;
+  }
+  const sale = checkSale(player, shortfall, segments);
+  if (!sale.ok) {
+    console.warn(`[sellTrack] ${sale.reason}`);
+    return false;
+  }
+  useGameStore.setState({ G: withSaleSettled(G, playerID, sale) });
+  finishMove();
+  return true;
+}
+
 /** Record or clear what an engine carries. Optional bookkeeping: free, and not an action. */
 export function setCargo(slot: EngineSlot, commodity: string | null): boolean {
   const { G, ctx } = useGameStore.getState();
@@ -1168,7 +1207,11 @@ export function setCargo(slot: EngineSlot, commodity: string | null): boolean {
 
 /** What the playtest edit dialog can correct on a player's board. */
 export type PlayerBoardEdit = Partial<
-  Pick<PlayerProps, 'cash' | 'debt' | 'engines' | 'cargo' | 'upgrades' | 'exchangeCommodity' | 'activeCities' | 'track'> & { railyardCity: string | null }
+  Pick<PlayerProps, 'cash' | 'debt' | 'engines' | 'cargo' | 'upgrades' | 'exchangeCommodity' | 'activeCities' | 'track'> & {
+    railyardCity: string | null;
+    /** For a bankrupt player who can't choose track to sell (they've left): the shortfall goes on their debt instead. */
+    skipSale: boolean;
+  }
 >;
 
 /**
@@ -1179,7 +1222,7 @@ export type PlayerBoardEdit = Partial<
  */
 export function setPlayerBoard(
   playerID: string,
-  { activeCities, ...board }: PlayerBoardEdit
+  { activeCities, skipSale, ...board }: PlayerBoardEdit
 ): boolean {
   const { G, ctx } = useGameStore.getState();
   if (!isMoveAllowed('setPlayerBoard', ctx)) {
@@ -1204,7 +1247,11 @@ export function setPlayerBoard(
   }
 
   const corrected = { ...entry[1], ...board, ...(known && { activeCities: known }) };
-  useGameStore.setState({ G: withWestCoastFirst(G, withPlayer(G, playerID, normalizePlayerProps(corrected))) });
+  const edited = withWestCoastFirst(G, withPlayer(G, playerID, normalizePlayerProps(corrected)));
+  const shortfall = skipSale ? pendingShortfall(G, playerID) : null;
+  useGameStore.setState({
+    G: shortfall === null ? edited : withSaleSettled(edited, playerID, { sold: [], total: 0, borrowed: shortfallLoan(shortfall, 0) }),
+  });
   finishMove();
   return true;
 }

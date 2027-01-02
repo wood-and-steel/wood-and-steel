@@ -1,6 +1,5 @@
 import React from "react";
 import { moneyValue, type Contract } from "../Contract";
-import { routes as ROUTES } from "../data/routes";
 import type { GameContext, GameState, ReportedContract, RoundReport } from "../stores/gameStore";
 import { independentRailroadPrice } from "../stores/gameActions";
 import { isOpenMarketContract } from "../stores/marketExpiration";
@@ -10,6 +9,7 @@ import mapArtUrl from "../map/assets/map-plain.webp";
 import { MapRoutes } from "../map/MapRoutes";
 import { miniMapsFor, type MiniMap } from "../map/miniMap";
 import { displayRound } from "../utils/rounds";
+import { segmentName as routeName } from "../utils/segmentName";
 import { DebtServiceBox } from "./DebtServiceBox";
 import { Sheet } from "./Sheet";
 
@@ -22,10 +22,6 @@ export interface RoundReportSheetProps {
   autoOpen: boolean;
   onAutoOpenChange: (on: boolean) => void;
   onClose: () => void;
-}
-
-function routeName(key: string): string {
-  return ROUTES.get(key)?.cities.join(" – ") ?? key;
 }
 
 function contractName(c: Pick<Contract, "commodity" | "destinationKey">): string {

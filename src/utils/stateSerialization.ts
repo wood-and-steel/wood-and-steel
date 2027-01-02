@@ -3,6 +3,7 @@
  * Serialize and deserialize game state (G) and context (ctx) for localStorage, server sync, etc.
  */
 
+import type { CutOffCity, SoldSegment } from '../rules/bankruptcy';
 import type { DebtServiceCharge } from '../rules/finance';
 import type { LedgerEntry, ReportedContract, RoundReport, TurnLedger } from '../stores/gameStore';
 import { FREE_TURN_ACTIONS, TURN_ACTIONS, type TurnAction, type TurnActionLine } from '../rules/turnActions';
@@ -226,10 +227,25 @@ function debtServiceCharges(raw: Record<string, unknown>): Record<string, DebtSe
   const charges: Record<string, DebtServiceCharge> = {};
   for (const [id, charge] of Object.entries(raw)) {
     if (isRecord(charge) && typeof charge.paid === 'number' && typeof charge.borrowed === 'number') {
-      charges[id] = { paid: charge.paid, borrowed: charge.borrowed };
+      charges[id] = {
+        paid: charge.paid,
+        borrowed: charge.borrowed,
+        ...(typeof charge.shortfall === 'number' && { shortfall: charge.shortfall }),
+        ...(Array.isArray(charge.sold) && { sold: charge.sold.filter(isSoldSegment) }),
+        ...(Array.isArray(charge.cutOff) && { cutOff: charge.cutOff.filter(isCutOffCity) }),
+        ...(charge.westCoastLost === true && { westCoastLost: true }),
+      };
     }
   }
   return charges;
+}
+
+function isSoldSegment(raw: unknown): raw is SoldSegment {
+  return isRecord(raw) && typeof raw.key === 'string' && typeof raw.value === 'number';
+}
+
+function isCutOffCity(raw: unknown): raw is CutOffCity {
+  return isRecord(raw) && typeof raw.city === 'string' && Array.isArray(raw.nearest) && raw.nearest.every((c) => typeof c === 'string');
 }
 
 function deepClone(value: unknown): unknown {

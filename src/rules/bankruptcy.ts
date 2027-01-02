@@ -8,6 +8,7 @@
  * if that's allowed, there's always an order that is too, one Segment at a time.
  */
 import { cities, commodities, routes } from '../data';
+import type { DebtServiceCharge } from './finance';
 import { networkCities } from './network';
 import { BORROW_STEP, REGIONAL_OFFICE_MIN_CITIES } from './rulesData';
 import { printedTrackPrice } from './track';
@@ -221,4 +222,30 @@ export function citiesCutOff(track: readonly string[], sold: readonly string[]):
     .filter((city) => !left.has(city))
     .sort(byKey)
     .map((city) => ({ city, nearest: nearestNetworkCities(city, left) }));
+}
+
+/**
+ * The parts of the game that say who it's waiting for: the round report's debt service holds the
+ * bankruptcies, and nothing else records them.
+ */
+interface BankruptcyGame {
+  players: readonly (readonly [string, { name: string }])[];
+  roundReport?: { debtService?: Record<string, DebtServiceCharge> };
+}
+
+/** What `playerID` must still cover by selling track, or null if they have no sale to make. */
+export function pendingShortfall(G: Pick<BankruptcyGame, 'roundReport'>, playerID: string | null | undefined): number | null {
+  const charge = playerID == null ? undefined : G.roundReport?.debtService?.[playerID];
+  return charge?.shortfall !== undefined && charge.sold === undefined ? charge.shortfall : null;
+}
+
+/** The players the game is waiting for to sell track, in player order. */
+export function playersSelling(G: BankruptcyGame): string[] {
+  return G.players.map(([id]) => id).filter((id) => pendingShortfall(G, id) !== null);
+}
+
+/** "Ben", "Ben and Cy": the players the game is waiting for. */
+export function sellerNames(G: BankruptcyGame): string {
+  const names = playersSelling(G).map((id) => G.players.find(([pid]) => pid === id)![1].name);
+  return names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }

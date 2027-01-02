@@ -2,7 +2,7 @@ import React from "react";
 import type { PlayerProps } from "../stores/gameStore";
 import { nextDebtServiceRound, repayOptions, serviceOn } from "../rules/finance";
 import {
-  AUTOMATIC_LOAN_TIES,
+  BANKRUPTCY_TIES,
   BORROW_STEP,
   DEBT_FLOOR,
   DEBT_SERVICE_EVERY_ROUND_FROM,
@@ -27,7 +27,7 @@ export interface LoansSheetProps {
 type Tab = "borrow" | "repay";
 const TABS: Tab[] = ["borrow", "repay"];
 
-/** When debt service is due, the same for every player, and what a loan it forces costs. */
+/** When debt service is due, the same for every player, and what happens to one who can't pay. */
 function DebtServiceSchedule({ round }: { round: number }): React.ReactElement {
   return (
     <div className="loans__schedule">
@@ -37,8 +37,8 @@ function DebtServiceSchedule({ round }: { round: number }): React.ReactElement {
         <strong>Next: end of round {displayRound(nextDebtServiceRound(round))}.</strong>
       </p>
       <p className="sheet__note">
-        If you can't pay, you automatically borrow to cover the difference and you lose{" "}
-        {-AUTOMATIC_LOAN_TIES} railroad ties at the end of the game.
+        If you can't pay, you go bankrupt: you lose {-BANKRUPTCY_TIES} railroad ties and must sell track to cover the
+        difference.
       </p>
     </div>
   );

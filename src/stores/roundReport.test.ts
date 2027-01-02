@@ -156,23 +156,28 @@ describe('debt service at the end of a round', () => {
     expect(charged).toEqual([5, 9, 10, 11]);
   });
 
-  test('takes cash from every player, and borrows only for those short of it', () => {
+  test('takes cash from every player, and bankrupts those short of it, who owe the rest until they sell track', () => {
     const { G, player } = endRound(9, { cash: 3000, debt: 30000 }, { cash: 2000, debt: 30000 }, { cash: 0, debt: 60000 }, { cash: 4000, debt: 0 });
-    expect(player(0)).toMatchObject({ cash: 0, debt: 30000, automaticLoans: 0 });
-    expect(player(1)).toMatchObject({ cash: 4000, debt: 35000, automaticLoans: 1 });
-    // One loan however large, so one penalty.
-    expect(player(2)).toMatchObject({ cash: 4000, debt: 70000, automaticLoans: 1 });
-    expect(player(3)).toMatchObject({ cash: 4000, debt: 0, automaticLoans: 0 });
+    expect(player(0)).toMatchObject({ cash: 0, debt: 30000, bankruptcies: 0 });
+    expect(player(1)).toMatchObject({ cash: 0, debt: 30000, bankruptcies: 1 });
+    expect(player(2)).toMatchObject({ cash: 0, debt: 60000, bankruptcies: 1 });
+    expect(player(3)).toMatchObject({ cash: 4000, debt: 0, bankruptcies: 0 });
     expect(G.roundReport!.debtService).toEqual({
       '0': { paid: 3000, borrowed: 0 },
-      '1': { paid: 3000, borrowed: 5000 },
-      '2': { paid: 6000, borrowed: 10000 },
+      '1': { paid: 3000, borrowed: 0, shortfall: 1000 },
+      '2': { paid: 6000, borrowed: 0, shortfall: 6000 },
       '3': { paid: 0, borrowed: 0 },
     });
   });
 
-  test('counts each loan it forces', () => {
-    expect(endRound(10, { cash: 0, debt: 30000, automaticLoans: 2 }).player(0).automaticLoans).toBe(3);
+  test('counts each bankruptcy', () => {
+    expect(endRound(10, { cash: 0, debt: 30000, bankruptcies: 2 }).player(0).bankruptcies).toBe(3);
+  });
+
+  test("puts the shortfall on the debt at once in a game that doesn't record track", () => {
+    const { G, player } = endRound(9, { cash: 2000, debt: 60000, track: undefined });
+    expect(player(0)).toMatchObject({ cash: 1000, debt: 65000, bankruptcies: 1 });
+    expect(G.roundReport!.debtService!['0']).toEqual({ paid: 6000, borrowed: 5000, shortfall: 4000, sold: [] });
   });
 
   test('isn’t charged when a turn ends mid-round', () => {

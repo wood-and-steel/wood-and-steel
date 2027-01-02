@@ -131,7 +131,7 @@ describe('LoansSheet', () => {
   ])('in round %i, says debt service is next due at the end of round %i', (round, next) => {
     render(<LoansSheet round={round} player={player()} isMyTurn={false} onBorrow={() => true} onRepay={() => true} onClose={() => {}} />);
     expect(screen.getByText(/^Debt service is due at the end of round 5, then round 9 and every following round\./)).toHaveTextContent(`Next: end of round ${next}.`);
-    expect(screen.getByText(/you automatically borrow to cover the difference and you lose 2 railroad ties at the end/)).toBeInTheDocument();
+    expect(screen.getByText(/you go bankrupt: you lose 5 railroad ties and must sell track to cover the difference/)).toBeInTheDocument();
     expect(screen.queryByText(/Central|Western/)).toBeNull();
   });
 

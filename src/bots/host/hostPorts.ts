@@ -9,6 +9,7 @@ import { saveBoardOp } from '../../board/boardRowOps';
 import { getBoardStateAdapter } from '../../board/boardStateAdapter';
 import * as gameActions from '../../stores/gameActions';
 import { useGameStore, type GameContext, type GameState } from '../../stores/gameStore';
+import { pendingShortfall } from '../../rules/bankruptcy';
 import { getCurrentGameCode, saveGameState } from '../../utils/gameManager';
 import { serializeState } from '../../utils/stateSerialization';
 import { getStorageAdapter } from '../../utils/storage';
@@ -117,6 +118,23 @@ export async function settleOnStoredGame(code: string, clock: Clock, intervalMs 
   }
 }
 
+/**
+ * Sell a bankrupt player's track and wait until the stored game has the sale. Only this player's sale
+ * counts, not the whole state as in waitForSavedGame: other bankrupt players sell at the same time,
+ * and saving over the stored game again could undo theirs. If one of theirs was saved first, this
+ * device's save was refused and its store now has their sale and not this one, so sell again.
+ */
+export async function sellAndWait(code: string, playerID: string, segments: string[], { clock, intervalMs = 150, timeoutMs = 15000 }: WaitForSaveOptions): Promise<void> {
+  for (let waited = 0; ; waited += intervalMs) {
+    const pending = pendingShortfall(useGameStore.getState().G, playerID) !== null;
+    if (pending && !gameActions.sellTrack(playerID, segments)) throw new Error(`Player ${playerID} can't make this sale.`);
+    const stored = (await getStorageAdapter().loadGame(code)) as unknown as GameSnapshot | null;
+    if (stored?.G && pendingShortfall(stored.G, playerID) === null) return;
+    if (waited >= timeoutMs) throw new Error(`Game ${code} did not save within ${timeoutMs / 1000} seconds.`);
+    await clock.sleep(intervalMs);
+  }
+}
+
 /** Call an app move by name, exactly as the UI would. */
 export function callMove(move: GameMove): void {
   switch (move.name) {
@@ -190,6 +208,11 @@ export function createHostPorts(code: string, clock: Clock = browserClock): BotP
       const expected = storeState();
       await waitForSavedGame(code, expected, { clock });
       await settleStore(expected, clock);
+    },
+    async sellTrack(playerID, segments) {
+      if (getCurrentGameCode() !== code) throw new Error(`Game ${code} is no longer the open game.`);
+      await sellAndWait(code, playerID, segments, { clock });
+      await settleOnStoredGame(code, clock);
     },
     settle: () => settleOnStoredGame(code, clock),
     privateContractOffers: () => {

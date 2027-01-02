@@ -169,7 +169,8 @@ function BoardView({ rawCode }: { rawCode: string }): React.ReactElement {
         {ready && (
           <PlayerTrays
             players={players}
-            currentPlayer={ctx.currentPlayer}
+            // Nobody has a turn while bankrupt players sell track.
+            currentPlayer={ctx.phase === 'bankruptcy' ? null : ctx.currentPlayer}
             board={shownBoard}
             dragging={drag?.token ?? null}
             dropTarget={drag?.target.kind === 'tray'}

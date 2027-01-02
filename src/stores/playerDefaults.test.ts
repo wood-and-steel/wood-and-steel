@@ -10,7 +10,7 @@ describe('startingPlayerBoard', () => {
       cargo: [null, null],
       upgrades: [],
       exchangeCommodity: null,
-      automaticLoans: 0,
+      bankruptcies: 0,
       railroadsAcquired: 0,
     });
   });
@@ -86,7 +86,7 @@ describe('normalizePlayerProps', () => {
       cargo: ['coal', null],
       upgrades: ['railyard', 'timetable'],
       exchangeCommodity: 'grain',
-      automaticLoans: 3,
+      bankruptcies: 3,
       railroadsAcquired: 2,
     };
     expect(normalizePlayerProps(saved)).toEqual(saved);
@@ -102,7 +102,7 @@ describe('normalizePlayerProps', () => {
       upgrades: ['hub', 'timetable', 'timetable', 7],
       exchangeCommodity: 'gold',
       regionalOffice: 'XX',
-      automaticLoans: -1,
+      bankruptcies: -1,
       railroadsAcquired: 1.5,
     });
     expect(player).toMatchObject({
@@ -113,11 +113,17 @@ describe('normalizePlayerProps', () => {
       upgrades: ['timetable'],
       exchangeCommodity: null,
       regionalOffice: null,
-      automaticLoans: 0,
+      bankruptcies: 0,
       railroadsAcquired: 0,
       activeCities: [],
       hubCity: null,
     });
+  });
+
+  it('drops the loans older saves recorded for debt service', () => {
+    const player = normalizePlayerProps({ ...newPlayerProps('Ada'), automaticLoans: 2 });
+    expect(player).not.toHaveProperty('automaticLoans');
+    expect(player.bankruptcies).toBe(0);
   });
 
   it('drops what older saves recorded about Central and Western deliveries', () => {

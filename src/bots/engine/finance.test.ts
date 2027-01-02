@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { moneyValue } from '../../Contract';
-import { borrowOptions, debtServiceCharge, debtServiceDue, debtServicesWithin, deliveryPayment, nextDebtServiceRound, repayOptions, serviceOn } from './finance';
+import { borrowOptions, debtServiceDue, debtServicesWithin, deliveryPayment, nextDebtServiceRound, repayOptions, serviceOn, serviceShortfall } from './finance';
 
 describe('debt service', () => {
   test('10% of debt, rounded down to $1,000, except that $500 rounds up', () => {
@@ -17,14 +17,11 @@ describe('debt service', () => {
     expect(debtServicesWithin(6, 3)).toBe(0);
   });
 
-  test('a player without the cash gets the smallest loan that covers it, charged on the debt before that loan', () => {
-    expect(debtServiceCharge({ cash: 0, debt: 0 })).toEqual({ paid: 0, borrowed: 0 });
-    expect(debtServiceCharge({ cash: 3000, debt: 30000 })).toEqual({ paid: 3000, borrowed: 0 });
-    expect(debtServiceCharge({ cash: 2000, debt: 30000 })).toEqual({ paid: 3000, borrowed: 5000 });
-    expect(debtServiceCharge({ cash: 0, debt: 50000 })).toEqual({ paid: 5000, borrowed: 5000 });
-    expect(debtServiceCharge({ cash: 0, debt: 60000 })).toEqual({ paid: 6000, borrowed: 10000 });
-    // Not an action, so not held to one action's $25,000.
-    expect(debtServiceCharge({ cash: 0, debt: 300000 })).toEqual({ paid: 30000, borrowed: 30000 });
+  test('a player is short by what their cash doesn’t cover', () => {
+    expect(serviceShortfall({ cash: 0, debt: 0 })).toBe(0);
+    expect(serviceShortfall({ cash: 3000, debt: 30000 })).toBe(0);
+    expect(serviceShortfall({ cash: 2000, debt: 30000 })).toBe(1000);
+    expect(serviceShortfall({ cash: 0, debt: 60000 })).toBe(6000);
   });
 });
 

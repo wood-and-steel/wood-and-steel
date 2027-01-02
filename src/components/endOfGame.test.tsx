@@ -49,14 +49,14 @@ describe('PlayerToolbar at game end', () => {
 
 describe('EndOfGameSheet', () => {
   test('shows the final round’s debt service, with nothing about what’s next', () => {
-    const roundReport = { round: 12, routesAdded: {}, marketExpired: [], marketAdded: [], marketLastRound: [], debtService: { '0': { paid: 3000, borrowed: 5000 } } };
-    const game = { ...G, roundReport, players: [['0', player({ automaticLoans: 1, railroadsAcquired: 12 })], ...G.players.slice(1)] } as GameState;
+    const roundReport = { round: 12, routesAdded: {}, marketExpired: [], marketAdded: [], marketLastRound: [], debtService: { '0': { paid: 3000, borrowed: 5000, shortfall: 3000, sold: [] } } };
+    const game = { ...G, roundReport, players: [['0', player({ bankruptcies: 1, railroadsAcquired: 12 })], ...G.players.slice(1)] } as GameState;
     render(<EndOfGameSheet G={game} playerID="0" onClose={() => {}} />);
     const box = screen.getByRole('region', { name: 'Debt service' });
     expect(box).toHaveTextContent('Charged at the end of round 12');
-    expect(box).toHaveTextContent('The app borrowed $5K');
+    expect(box).toHaveTextContent('$5K went on');
     expect(box).not.toHaveTextContent(/due/i);
-    expect(within(screen.getByRole('group', { name: 'Your scoring' })).getByText('Automatic loans')).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'Your scoring' })).getByText('Bankruptcy')).toBeInTheDocument();
   });
 
   test('has no debt service box when the final round charged none', () => {

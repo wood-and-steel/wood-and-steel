@@ -27,7 +27,7 @@ import { undoStateFor, useGameStore, type PlayerProps } from './gameStore';
 import { endTurn } from './events';
 import { hasActionFor } from '../rules/turnActions';
 import { deserializeState, serializeState } from '../utils/stateSerialization';
-import { contractTies } from '../utils/ties';
+import { tiesSoFar } from '../utils/ties';
 import type { GameContext, GameState } from './gameStore';
 
 const me = (): PlayerProps => useGameStore.getState().G.players.find(([id]) => id === '0')![1];
@@ -388,7 +388,7 @@ describe('fulfilling a contract', () => {
     const { contracts } = useGameStore.getState().G;
     expect(contracts.find((c) => c.id === coal.id)).toMatchObject({ fulfilled: true, exchangeTies: 1 });
     expect(contracts.find((c) => c.id === wood.id)).not.toHaveProperty('exchangeTies');
-    expect(contractTies(contracts, '0')).toBe(railroadTieValue(coal) + 1 + railroadTieValue(wood));
+    expect(tiesSoFar(useGameStore.getState().G, '0')).toBe(railroadTieValue(coal) + 1 + railroadTieValue(wood));
   });
 
   test("a delivery made before buying the Exchange doesn't gain a tie", () => {
@@ -396,7 +396,7 @@ describe('fulfilling a contract', () => {
     const coal = holdContract({ commodity: 'coal', destinationKey: 'Boston' });
     toggleContractFulfilled(coal.id);
     expect(buyUpgrade('commodities-exchange', 'coal')).toBe(true);
-    expect(contractTies(useGameStore.getState().G.contracts, '0')).toBe(railroadTieValue(coal));
+    expect(tiesSoFar(useGameStore.getState().G, '0')).toBe(railroadTieValue(coal));
   });
 
   test('takes no debt service, wherever it goes and whatever the player owes', () => {
@@ -406,7 +406,7 @@ describe('fulfilling a contract', () => {
       const c = holdContract({ id: `k${i}`, commodity: 'coal', destinationKey });
       expect(toggleContractFulfilled(c.id)).toBe(true);
       cash += moneyValue(c);
-      expect(me()).toMatchObject({ cash, debt: 200000, automaticLoans: 0 });
+      expect(me()).toMatchObject({ cash, debt: 200000, bankruptcies: 0 });
     }
     expect(ledger()?.entries.map((e) => e.label)).toEqual(['Delivered coal to Chicago', 'Delivered coal to Boise', 'Delivered coal to Boston']);
   });

@@ -53,6 +53,7 @@ export const MOVE_COVERAGE: Record<string, Coverage> = {
   buyUpgrade: { status: 'used', where: 'engine/actions.ts buyUpgrade' },
   setCargo: { status: 'used', where: 'engine/actions.ts pickUp, runOne (final load), Roundhouse hand-over' },
   goFirstNextRound: { status: 'used', where: 'engine/actions.ts goFirstNextRound' },
+  sellTrack: { status: 'used', where: 'runner/runSale.ts; heuristic/bankruptcy.ts chooses the track' },
   setPlayerBoard: {
     status: 'ignored',
     reason: 'A playtest fix-up of what the app has recorded; bots read the corrected board.',

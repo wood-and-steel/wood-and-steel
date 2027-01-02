@@ -1,7 +1,7 @@
 /**
  * The end-of-game push. Cash and debt count for nothing in the final score, so as the game runs
- * out the bot turns both into railroad ties (keeping back this round's debt service, since the app
- * borrowing for it costs ties): independent railroads, a Regional Office, a
+ * out the bot turns both into railroad ties (keeping back this round's debt service, since
+ * going bankrupt costs ties): independent railroads, a Regional Office, a
  * Commodities Exchange, Challengers, and the West Coast bonus.
  *
  * Two stages:
@@ -19,7 +19,7 @@ import { buildLimit, enginePurchases, indiePurchases, trackCost, upgradePurchase
 import { roundhouseOptions, runOptions, runnableSlots, type EngineRun } from '../engine/movement';
 import { canBuildRoute, networkCities } from '../engine/network';
 import { ENGINE_TYPES } from '../../board/playerBoardData';
-import { AUTOMATIC_LOAN_TIES, CHALLENGER_END_TIES, ENGINE_PRICES, GAME_END_TIES, HUB_ENGINE_SKIP_SURCHARGE, WEST_COAST_END_TIES, tradeInValue } from '../engine/rulesData';
+import { BANKRUPTCY_TIES, CHALLENGER_END_TIES, ENGINE_PRICES, GAME_END_TIES, HUB_ENGINE_SKIP_SURCHARGE, WEST_COAST_END_TIES, tradeInValue } from '../engine/rulesData';
 import { borrowOptions, debtServiceDue, serviceOn } from '../engine/finance';
 import { gameEndTies, tieBreakdown } from '../engine/scoring';
 import { actionsLeft, bestEngineLevel, emptyTurnState, engineLevel, engineTypes, playerProps, type BotWorld } from '../engine/world';
@@ -248,7 +248,7 @@ export function finalTurnAction(world: BotWorld, builds: Action[] = []): Action 
   const search = (at: BotWorld, left: number): { ties: number; action: Action | null } => {
     // Stopping here: nothing more to gain, but ties to lose if debt service can't be paid.
     const short = debtServiceDue(at.round) && serviceOn(at.bot.debt) > at.bot.cash;
-    let best: { ties: number; action: Action | null } = { ties: short ? AUTOMATIC_LOAN_TIES : 0, action: null };
+    let best: { ties: number; action: Action | null } = { ties: short ? BANKRUPTCY_TIES : 0, action: null };
     if (left <= 0) return best;
     const before = tieBreakdown(at).total;
     const loans: Action[] = (left > 1 || short) && !at.turnState.actions.includes('borrow') ? borrowOptions().map((amount) => ({ type: 'borrow', amount })) : [];

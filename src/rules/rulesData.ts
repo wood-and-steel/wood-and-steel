@@ -117,8 +117,8 @@ export const DEBT_SERVICE_PERCENT = 10;
 export const DEBT_SERVICE_ONCE_ROUND = 5;
 /** ...then at the end of this round and every one after it, the last included. */
 export const DEBT_SERVICE_EVERY_ROUND_FROM = 9;
-/** Railroad ties lost at the end of the game each time debt service made the app borrow for a player. */
-export const AUTOMATIC_LOAN_TIES = -2;
+/** Railroad ties lost at once each time a player can't pay debt service. They count against the ties that end the game. */
+export const BANKRUPTCY_TIES = -5;
 export const UPGRADED_STATIONS_BONUS = 3000;
 
 export const CENTRAL_REGIONS: readonly RegionCode[] = ['NC', 'SC'];

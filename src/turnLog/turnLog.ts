@@ -5,7 +5,7 @@
  *
  * Pure: builds entries from G/ctx. Saving is in turnLogAdapter.ts, the report in turnLogReport.ts.
  */
-import { earnedTies } from '../rules/deliveryTies';
+import { tiesSoFar } from '../utils/ties';
 import type { GameContext, GameState, LedgerEntry } from '../stores/gameStore';
 
 export interface TurnLogEntry {
@@ -25,7 +25,7 @@ export interface TurnLogEntry {
   regionalOffice: string | null;
   exchangeCommodity: string | null;
   activeCities: number;
-  /** Railroad ties from fulfilled contracts (what ends the game). */
+  /** Railroad ties from fulfilled contracts, less 5 for each bankruptcy so far (what ends the game). */
   contractTies: number;
   deliveries: number;
   marketDeliveries: number;
@@ -54,7 +54,7 @@ export function turnLogEntry(G: GameState, ctx: GameContext, playerID: string): 
     regionalOffice: props.regionalOffice ?? null,
     exchangeCommodity: props.exchangeCommodity ?? null,
     activeCities: props.activeCities.length,
-    contractTies: fulfilled.reduce((sum, c) => sum + earnedTies(c), 0),
+    contractTies: tiesSoFar(G, playerID),
     deliveries: fulfilled.length,
     marketDeliveries: fulfilled.filter((c) => c.type === 'market').length,
     ledger: G.turnLedger?.playerID === playerID ? structuredClone(G.turnLedger.entries) : [],

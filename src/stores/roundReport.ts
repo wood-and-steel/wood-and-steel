@@ -58,6 +58,15 @@ export function setupReport(G: GameState): RoundReport | undefined {
 }
 
 /**
+ * Orders the versions of reports a device can see: a later round's is higher, and so is the same
+ * round's each time a bankrupt player sells track, so the report opens again with the sale in it.
+ */
+export function reportVersion(report: RoundReport): number {
+  const sales = Object.values(report.debtService ?? {}).filter((charge) => charge.sold !== undefined).length;
+  return report.round + sales / 10;
+}
+
+/**
  * Whether a report has any news: railroads that grew, market contracts that came or went, market
  * contracts that entered their last round, debt service paid, or debt service due when the round
  * now starting ends.

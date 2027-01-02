@@ -469,8 +469,16 @@
   font-weight: 600;
 }
 
-.debtService__loan {
-  color: var(--color-danger);
+.debtService__bankruptcy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.debtService__sold {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 /* Route count and price: one line, level with the foot of a railroad name that wraps */
@@ -796,4 +804,94 @@
   align-items: center;
   gap: var(--spacing-sm);
   font-size: var(--font-size-h2);
+}
+
+/* Bankruptcy: what's being sold, the button, then what else can be. Only the two lists give way
+   when the sheet is as tall as the screen allows, and each scrolls by itself. */
+.sheet > .bankruptcy {
+  flex-shrink: 1;
+  min-height: 0;
+}
+
+.bankruptcy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.bankruptcy > * {
+  flex-shrink: 0;
+}
+
+.bankruptcy__tally,
+.bankruptcy__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: var(--border-width-md) solid var(--color-border-light);
+  border-radius: var(--radius-sm);
+}
+
+.bankruptcy__tally:focus,
+.bankruptcy__list:focus {
+  outline: none;
+}
+
+/* Four rows and part of a fifth, which shows there's more */
+.bankruptcy__tally {
+  max-height: 11.25rem;
+}
+
+.bankruptcy > .bankruptcy__list {
+  flex-shrink: 1;
+  min-height: 7.5rem;
+}
+
+.bankruptcy__list--off {
+  opacity: var(--opacity-disabled);
+}
+
+/* Where engines go: a line or two, close together */
+.bankruptcy__engines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+/* Every row is one line, the same height */
+.bankruptcy__row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  box-sizing: border-box;
+  width: 100%;
+  height: 2.5rem;
+  padding: 0 var(--spacing-md);
+}
+
+.bankruptcy__row--button {
+  text-align: left;
+}
+
+.bankruptcy__row--button:hover:enabled {
+  background-color: var(--color-bg-hover);
+}
+
+.bankruptcy__row--button:disabled {
+  cursor: default;
+}
+
+/* The name gives way to the value: "Salt Lake City – San Fr…" */
+.bankruptcy__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bankruptcy__name--unneeded {
+  color: var(--color-text-muted);
 }

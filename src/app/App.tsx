@@ -256,7 +256,9 @@ const AppContent = (): React.ReactElement => {
           const turnChanged =
             newCtx.currentPlayer !== current.ctx.currentPlayer ||
             newCtx.turn !== current.ctx.turn ||
-            newCtx.playOrderPos !== current.ctx.playOrderPos;
+            newCtx.playOrderPos !== current.ctx.playOrderPos ||
+            // The turn after a bankruptcy starts once the track is sold, so Undo mustn't go back past that.
+            newCtx.phase !== current.ctx.phase;
           return {
             G: newG,
             ctx: newCtx,

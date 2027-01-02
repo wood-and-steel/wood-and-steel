@@ -115,7 +115,7 @@ describe('the final turn', () => {
     expect(actions.slice(0, 2)).toMatchObject([{ type: 'buyUpgrade', upgrade: 'hub' }, { type: 'buyEngine', engine: 'challenger', slot: 0 }]);
   });
 
-  test('borrows for the debt service it can’t pay, rather than lose ties to the app’s loan', () => {
+  test('borrows for the debt service it can’t pay, rather than go bankrupt', () => {
     const broke = (cash: number) => finalTurnAction(late(enough, { independentRailroads: {}, bot: { cash, debt: 35000 } }));
     // $3,000 is due, or $4,000 after the loan.
     expect(broke(0)).toEqual({ type: 'borrow', amount: 5000 });

@@ -8,7 +8,7 @@ import type { Contract } from '../../Contract';
 import { deliveryTies, earnedTies } from '../../rules/deliveryTies';
 import {
   ACQUISITION_TIES,
-  AUTOMATIC_LOAN_TIES,
+  BANKRUPTCY_TIES,
   CHALLENGER_END_TIES,
   MONOPOLY_TIES,
   REGIONAL_OFFICE_END_TIES,
@@ -25,8 +25,8 @@ export interface TieBreakdown {
   /** End of game: acquisitions (above), Regional Office, and Challenger. */
   regionalOffice: number;
   challenger: number;
-  /** Lost for loans the app took to pay debt service (0 or less). */
-  automaticLoans: number;
+  /** Lost for bankruptcies (0 or less). */
+  bankruptcies: number;
   total: number;
 }
 
@@ -40,9 +40,13 @@ export function tiesFor(world: BotWorld, contract: Pick<Contract, 'commodity' | 
   return base + bonus;
 }
 
-/** Ties that count toward ending the game: from fulfilled contracts only. */
+function bankruptcyTies(world: BotWorld, playerID: string): number {
+  return (playerProps(world, playerID)?.bankruptcies ?? 0) * BANKRUPTCY_TIES;
+}
+
+/** Ties that count toward ending the game: from fulfilled contracts, less those lost to bankruptcies. */
 export function gameEndTies(world: BotWorld, playerID: string = world.playerID): number {
-  return fulfillmentTies(world, playerID);
+  return fulfillmentTies(world, playerID) + bankruptcyTies(world, playerID);
 }
 
 /** The bot's ties. Monopoly ties count only for the bot's own Commodities Exchange commodity. */
@@ -57,14 +61,14 @@ export function tieBreakdown(world: BotWorld, playerID: string = world.playerID)
   const regionalOffice = playerProps(world, playerID)?.regionalOffice ? REGIONAL_OFFICE_END_TIES : 0;
   const challenger =
     engineTypes(world, playerID).filter((e) => e === 'challenger').length * CHALLENGER_END_TIES;
-  const automaticLoans = (playerProps(world, playerID)?.automaticLoans ?? 0) * AUTOMATIC_LOAN_TIES;
+  const bankruptcies = bankruptcyTies(world, playerID);
   return {
     fulfillment,
     monopoly,
     acquisitions,
     regionalOffice,
     challenger,
-    automaticLoans,
-    total: fulfillment + monopoly + acquisitions + regionalOffice + challenger + automaticLoans,
+    bankruptcies,
+    total: fulfillment + monopoly + acquisitions + regionalOffice + challenger + bankruptcies,
   };
 }

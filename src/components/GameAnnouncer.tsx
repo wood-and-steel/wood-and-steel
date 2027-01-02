@@ -3,6 +3,7 @@ import ReactDOM from "react-dom";
 import type { Contract } from "../Contract";
 import { formatCommodity } from "../rules/playerBoard";
 import { useGameStore, type GameContext, type GameState } from "../stores/gameStore";
+import { pendingShortfall, sellerNames } from "../rules/bankruptcy";
 import { formatMoney, formatMoneyChange } from "../utils/money";
 
 export interface GameAnnouncerProps {
@@ -35,6 +36,11 @@ function contractName(c: Contract): string {
 /** Whose turn it is, said when a turn starts. */
 function turnMessage(G: GameState, ctx: GameContext, playerID: string | null): string {
   if (ctx.phase === "game-end") return "The game has ended.";
+  if (ctx.phase === "bankruptcy") {
+    return pendingShortfall(G, playerID) !== null
+      ? "You're bankrupt. Choose segments to sell."
+      : `Waiting for ${sellerNames(G)} to sell track.`;
+  }
   if (ctx.currentPlayer === playerID) {
     return ctx.phase === "setup" ? "Your turn. Choose your starting cities." : "Your turn.";
   }
@@ -56,7 +62,8 @@ export function GameAnnouncer({ G, ctx, playerID }: GameAnnouncerProps): React.R
   const [message, setMessage] = React.useState<{ text: string; count: number }>({ text: "", count: 0 });
   const seen = React.useRef<Seen | null>(null);
 
-  const turnKey = `${ctx.phase}:${ctx.turn}:${ctx.playOrderPos}`;
+  // While bankrupt players sell track, each sale changes who everyone waits for.
+  const turnKey = `${ctx.phase}:${ctx.turn}:${ctx.playOrderPos}:${ctx.phase === "bankruptcy" ? sellerNames(G) : ""}`;
   React.useEffect(() => {
     const ledger = myLedger(G, playerID);
     const contracts = myOpenContracts(G, playerID);

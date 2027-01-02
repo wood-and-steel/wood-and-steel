@@ -27,8 +27,8 @@ export interface PlayerBoardFields {
   exchangeCommodity: string | null;
   /** Independent railroads acquired; each is worth ACQUISITION_TIES at the end of the game. */
   railroadsAcquired: number;
-  /** Times debt service made the app borrow for them; each costs ties (AUTOMATIC_LOAN_TIES) at the end of the game. */
-  automaticLoans: number;
+  /** Times they couldn't pay debt service; each costs ties (BANKRUPTCY_TIES) at once. */
+  bankruptcies: number;
 }
 
 export interface PlayerProps extends PlayerBoardFields {
@@ -86,7 +86,10 @@ export interface RoundReport {
   marketLastRound: ReportedContract[];
   /** The player who took Go first next round during the round, and so starts the next one. */
   goFirst?: string;
-  /** What each player (by ID) paid in debt service at this round end. Absent if the round didn't charge it. */
+  /**
+   * What each player (by ID) paid in debt service at this round end, and any bankruptcy. Absent if
+   * the round didn't charge it. Play waits for a bankrupt player here who hasn't sold (bankruptcies.ts).
+   */
   debtService?: Record<string, DebtServiceCharge>;
 }
 
@@ -130,8 +133,8 @@ export interface GameState {
   /**
    * The player whose track reached a West Coast city first, built or acquired (the bonus goes only
    * to them). Moves that change track set it; absent until someone gets there. Read it at game end
-   * with westCoastFirst() in rules/westCoast. Null (nobody) is only in games that ended when the
-   * app still asked the players.
+   * with westCoastFirst() in rules/westCoast. Null is nobody, for good: a bankrupt player held it
+   * and sold their last connection (or the game ended when the app still asked the players).
    */
   westCoastFirst?: string | null;
 }

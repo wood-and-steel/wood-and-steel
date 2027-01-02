@@ -32,7 +32,8 @@ export function checkPhaseTransition(
     return false;
   }
 
-  const nextPhase = currentPhaseConfig.next;
+  const { next } = currentPhaseConfig;
+  const nextPhase = typeof next === 'function' ? next({ G, ctx }) : next;
 
   if (!nextPhase) {
     console.warn(
@@ -44,7 +45,8 @@ export function checkPhaseTransition(
   // Run current phase's onEnd hook before switching phase
   executePhaseOnEnd(ctx.phase, G, ctx);
 
-  // Update store: next phase; set turn-start snapshot when entering play so first player can undo
+  // Update store: next phase; set turn-start snapshot when entering play so the
+  // first player can undo, and so nobody can undo a bankrupt player's sale before their turn
   useGameStore.setState((currentState) => {
     const newG = { ...currentState.G };
     const newCtx = { ...currentState.ctx, phase: nextPhase };

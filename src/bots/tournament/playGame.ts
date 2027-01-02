@@ -18,7 +18,10 @@ import { heuristicPolicy } from '../heuristic/policy';
 import type { StrategyId } from '../heuristic/strategies';
 import type { Policy } from '../policy';
 import { createRng } from '../rng';
+import { runBotSale } from '../runner/runSale';
 import { runBotTurn } from '../runner/runTurn';
+import { playersSelling } from '../../rules/bankruptcy';
+import { tiesSoFar } from '../../utils/ties';
 import { createBotRecord, emptyBotStates, type BotStates } from '../state/botStates';
 import { BOT_NAMES } from '../names';
 import { STARTING_CITY_PAIRS } from '../../data/startingRoutes';
@@ -78,6 +81,8 @@ export interface SeatResult {
   routes: number;
   acquisitions: number;
   borrows: number;
+  /** Times the seat couldn't pay debt service. */
+  bankruptcies: number;
   redraws: number;
   /** Turns in which the bot did nothing. */
   idleTurns: number;
@@ -125,11 +130,6 @@ function startingPairOf(activeCities: string[]): string {
 
 function fulfillmentTiesOf(G: GameState, playerID: string): number {
   return G.contracts.filter((c) => c.playerID === playerID && c.fulfilled).reduce((s, c) => s + earnedTies(c), 0);
-}
-
-/** Ties that count toward ending the game: from fulfilled contracts only. */
-function gameEndTiesOf(G: GameState, playerID: string): number {
-  return fulfillmentTiesOf(G, playerID);
 }
 
 export async function playGame({ strategies, seed, maxRounds = 80, markets, policy = heuristicPolicy, fixedOrder = false, startingPairs, startingCashBonus }: GameOptions): Promise<GameResult> {
@@ -211,7 +211,7 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets, poli
     const reached: Record<number, Record<string, number>> = { 20: {}, 40: {} };
     const notePace = (G: GameState, round: number) => {
       for (const id of ids) {
-        const ties = gameEndTiesOf(G, id);
+        const ties = tiesSoFar(G, id);
         for (const mark of [20, 40]) if (ties >= mark && reached[mark][id] === undefined) reached[mark][id] = round;
       }
     };
@@ -247,6 +247,12 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets, poli
         if (startingCashBonus) useGameStore.setState({ G: withStartingCashBonus(G, startingPairNames, startingCashBonus) });
         for (let m = 0; m < (markets ?? marketTableauSize(n)); m++) generateMarketContract();
         marketsPlaced = true;
+      }
+      // Between rounds: every bankrupt bot sells track, then play goes on (or the game ends).
+      if (ctx.phase === 'bankruptcy') {
+        for (const id of playersSelling(G)) await runBotSale(ports, id);
+        t -= 1; // Not a turn
+        continue;
       }
       // The rulebook's game end: once a seat has 40 ties, the round is played out, then play stops.
       if (ctx.phase === 'game-end') break;
@@ -285,7 +291,7 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets, poli
     const { G, ctx } = useGameStore.getState();
     // Rounds played: once the last seat has ended a round, ctx is already on the next, unplayed one.
     const roundsPlayed = Math.max(0, (ctx.round ?? 0) - (ctx.playOrderPos === 0 ? 1 : 0));
-    const finished = ids.some((id) => gameEndTiesOf(G, id) >= GAME_END_TIES);
+    const finished = ids.some((id) => tiesSoFar(G, id) >= GAME_END_TIES);
     const board = ports.boardState();
     const records = ports.botStates().bots;
     const seats: SeatResult[] = ids.map((id, i) => {
@@ -325,6 +331,7 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets, poli
         routes: Object.values(board?.track ?? {}).filter((o) => o.includes(id)).length,
         acquisitions: tally[id].acquireRailroad ?? 0,
         borrows: tally[id].borrow ?? 0,
+        bankruptcies: props.bankruptcies,
         redraws: tally[id].redrawPrivateContract ?? 0,
         idleTurns: idle[id] ?? 0,
         errors: errors[id] ?? 0,

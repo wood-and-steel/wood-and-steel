@@ -6,6 +6,8 @@ export interface MoneyStripProps {
   player: PlayerProps;
   /** Cash, debt and Loans show in play; in setup, before there's money, the player's name instead. */
   showMoney: boolean;
+  /** Loans can't be opened: a bankrupt player sells track first. */
+  isLoansBlocked?: boolean;
   isLoansOpen: boolean;
   onToggleLoans: () => void;
 }
@@ -19,6 +21,7 @@ export interface MoneyStripProps {
 export function MoneyStrip({
   player,
   showMoney,
+  isLoansBlocked = false,
   isLoansOpen,
   onToggleLoans,
 }: MoneyStripProps): React.ReactElement {
@@ -32,6 +35,7 @@ export function MoneyStrip({
           className="plainButton moneyStrip__content"
           aria-haspopup="dialog"
           aria-expanded={isLoansOpen}
+          disabled={isLoansBlocked}
           onClick={onToggleLoans}
         >
           <span className="moneyStrip__cash">

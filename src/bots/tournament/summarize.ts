@@ -23,6 +23,7 @@ export interface StrategySummary {
   exchange: number;
   acquisitions: number;
   borrows: number;
+  bankruptcies: number;
   redraws: number;
   upgrades: number;
   idleTurns: number;
@@ -72,6 +73,7 @@ export function summarize(games: GameResult[]): StrategySummary[] {
       exchange: avg((s) => (s.exchange ? 1 : 0)),
       acquisitions: avg((s) => s.acquisitions),
       borrows: avg((s) => s.borrows),
+      bankruptcies: avg((s) => s.bankruptcies),
       redraws: avg((s) => s.redraws),
       upgrades: avg((s) => s.upgrades.length),
       idleTurns: avg((s) => s.idleTurns),
@@ -175,12 +177,12 @@ export function markdownReport(games: GameResult[], options: ReportOptions): str
       `${options.markets} market contracts at the start. ${finished.length} games reached 40 ties from contracts, ` +
       `in ${n1(mean(finished.map((g) => g.rounds)))} rounds on average. A fair win rate is ${pct(1 / options.players)}.`,
     '',
-    '| Strategy | Seats | Win rate | Ties | Fulfillment ties | Deliveries | Routes | Debt | Cash | Borrows | Redraws | Idle turns | Errors |',
-    '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+    '| Strategy | Seats | Win rate | Ties | Fulfillment ties | Deliveries | Routes | Debt | Cash | Borrows | Bankruptcies | Redraws | Idle turns | Errors |',
+    '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
     ...rows.map(
       (r) =>
         `| ${r.strategy} | ${r.seats} | ${pct(r.winRate)} | ${n1(r.ties)} | ${n1(r.fulfillmentTies)} | ${n1(r.deliveries)} | ${n1(r.routes)} | ` +
-        `${k(r.debt)} | ${k(r.cash)} | ${n1(r.borrows)} | ${n1(r.redraws)} | ${n1(r.idleTurns)} | ${n1(r.errors)} |`
+        `${k(r.debt)} | ${k(r.cash)} | ${n1(r.borrows)} | ${n1(r.bankruptcies)} | ${n1(r.redraws)} | ${n1(r.idleTurns)} | ${n1(r.errors)} |`
     ),
     '',
     '## Pace',
@@ -238,7 +240,7 @@ const CSV_HEADER = [
   'redraws', 'idle_turns', 'errors', 'market_deliveries', 'market_access', 'market_access_gap',
   'ties_per_round', 'round_to_20', 'round_to_40', 'second_engine_round', 'run_actions', 'run_both', 'relays',
   'starting_pair', 'turn_position', 'starting_contract_ties', 'starting_contract', 'starting_contract_round',
-  'west_coast', 'exchange_commodity', 'exchange_round', 'exchange_deliveries',
+  'west_coast', 'exchange_commodity', 'exchange_round', 'exchange_deliveries', 'bankruptcies',
 ];
 
 export function csvReport(games: GameResult[]): string {
@@ -251,7 +253,7 @@ export function csvReport(games: GameResult[]): string {
         g.marketAccessGap.toFixed(2),
         s.tiesPerRound.toFixed(2), s.roundTo20 ?? '', s.roundTo40 ?? '', s.secondEngineRound ?? '', s.runActions, s.runBoth,
         s.relays, s.startingPair, s.turnPosition, s.startingContractTies ?? '', s.startingContract, s.startingContractRound ?? '',
-        s.westCoast, s.exchangeCommodity ?? '', s.exchangeRound ?? '', s.exchangeDeliveries,
+        s.westCoast, s.exchangeCommodity ?? '', s.exchangeRound ?? '', s.exchangeDeliveries, s.bankruptcies,
       ].join(',')
     )
   );

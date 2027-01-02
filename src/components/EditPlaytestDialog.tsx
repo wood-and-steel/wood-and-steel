@@ -5,6 +5,9 @@ import type { Moves } from "../stores/moves";
 import { ENGINE_TYPES, UPGRADES, type EngineTypeId, type PlayerUpgradeId } from "../rules/playerBoard";
 import { monopolizableCommodities } from "../rules/engines";
 import { EngineSlotIcon } from "./EngineIcon";
+import { pendingShortfall, shortfallLoan } from "../rules/bankruptcy";
+import { formatMoney } from "../utils/money";
+import { segmentName } from "../utils/segmentName";
 import { Sheet } from "./Sheet";
 
 export interface EditPlaytestDialogProps {
@@ -20,8 +23,6 @@ const BOARD_UPGRADES: { id: PlayerUpgradeId; name: string }[] = [
   ...UPGRADES.map((u) => ({ id: u.id as PlayerUpgradeId, name: u.name })),
   { id: "railyard", name: "Railyard" },
 ];
-
-const segmentName = (key: string): string => routes.get(key)?.cities.join(" – ") ?? key;
 
 /** What to add to and remove from a list, rather than the whole list, so changes made meanwhile are kept. */
 interface ListEdits {
@@ -135,6 +136,7 @@ export function EditPlaytestDialog({
   const [owned, setOwned] = React.useState<string[]>([]);
   const [exchange, setExchange] = React.useState("");
   const [railyardCity, setRailyardCity] = React.useState("");
+  const [skipSale, setSkipSale] = React.useState(false);
   const [cityEdits, setCityEdits] = React.useState(NO_EDITS);
   const [trackEdits, setTrackEdits] = React.useState(NO_EDITS);
   /** Field ids, unique on the page. */
@@ -158,6 +160,7 @@ export function EditPlaytestDialog({
   /** Load a player's current board into the fix-up fields. */
   const selectBoardPlayer = (id: string) => {
     setBoardPlayer(id);
+    setSkipSale(false);
     setCityEdits(NO_EDITS);
     setTrackEdits(NO_EDITS);
     const props = G.players.find(([pid]) => pid === id)?.[1];
@@ -184,6 +187,8 @@ export function EditPlaytestDialog({
   if (!isOpen) return null;
 
   const saved = G.players.find(([pid]) => pid === boardPlayer)?.[1];
+  /** What a bankrupt player still has to sell track for. */
+  const shortfall = pendingShortfall(G, boardPlayer);
   const activeCities = applyEdits(saved?.activeCities ?? [], cityEdits);
   // Undefined in games that don't record track, which can't be corrected.
   const track = saved?.track && applyEdits(saved.track, trackEdits);
@@ -209,6 +214,7 @@ export function EditPlaytestDialog({
     if (railyardCity !== loaded.railyardCity) board.railyardCity = railyardCity || null;
     if (saved && activeCities.join() !== saved.activeCities.join()) board.activeCities = activeCities;
     if (saved?.track && track && track.join() !== saved.track.join()) board.track = track;
+    if (skipSale && shortfall !== null) board.skipSale = true;
     if (Object.keys(board).length > 0) moves.setPlayerBoard(boardPlayer, board);
     onClose();
   };
@@ -373,6 +379,19 @@ export function EditPlaytestDialog({
                 edits={trackEdits}
                 onEdit={setTrackEdits}
               />
+            )}
+            {shortfall !== null && (
+              <div className="editPlaytestDialog__row">
+                <span className="editPlaytestDialog__label" id={`${id}-bankruptcy`}>
+                  <b>Bankruptcy:</b>
+                </span>
+                <div className="editPlaytestDialog__checks" role="group" aria-labelledby={`${id}-bankruptcy`}>
+                  <label>
+                    <input type="checkbox" checked={skipSale} onChange={(e) => setSkipSale(e.target.checked)} /> Skip selling
+                    track and add {formatMoney(shortfallLoan(shortfall, 0))} to their debt
+                  </label>
+                </div>
+              </div>
             )}
             <p className="editPlaytestDialog__note">
               {track && "Cities and track are corrected separately, and neither changes cash. "}

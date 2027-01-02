@@ -9,7 +9,7 @@
 import React from 'react';
 import { moneyValue, type Contract } from '../Contract';
 import { deliveryTies, type DeliveryTies } from '../rules/deliveryTies';
-import { contractTies } from '../utils/ties';
+import { formatTies, tiesSoFar } from '../utils/ties';
 import { contractTieIcons } from '../shared/assets/icons';
 import { useGameStore, type PlayerProps } from '../stores/gameStore';
 import { commodityIcons } from '../shared/assets/icons';
@@ -33,7 +33,8 @@ type TokenPointerDown = (token: TokenRef, event: React.PointerEvent<Element>) =>
 
 interface PlayerTraysProps {
   players: BoardPlayer[];
-  currentPlayer: string;
+  /** Highlighted; null when nobody has a turn. */
+  currentPlayer: string | null;
   /** Null until board state loads; every token is then shown in its tray. */
   board: BoardState | null;
   /** Token being dragged, shown dimmed in place */
@@ -164,10 +165,10 @@ function activeContracts(contracts: readonly Contract[], playerID: string): Cont
 }
 
 function TieCount({ ties }: { ties: number }): React.ReactElement {
-  const label = `${ties} railroad ${ties === 1 ? 'tie' : 'ties'}`;
+  const label = `${formatTies(ties)} railroad ${ties === 1 ? 'tie' : 'ties'}`;
   return (
     <span className="boardTray__ties" title={label} aria-label={label}>
-      {ties} RR ties
+      {formatTies(ties)} RR ties
     </span>
   );
 }
@@ -278,7 +279,7 @@ export function PlayerTrays({
               <header className="boardTray__header">
                 <span className="boardTray__name">
                   <Swatch color={player.color} /> {player.name}
-                  <TieCount ties={contractTies(contracts, player.id)} />
+                  <TieCount ties={tiesSoFar({ contracts, players: gamePlayers }, player.id)} />
                   {props && (
                     <>
                       <span className="boardTray__separator" aria-hidden="true">·</span>

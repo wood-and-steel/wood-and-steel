@@ -23,7 +23,7 @@ export function startingPlayerBoard(): PlayerBoardFields {
     upgrades: [],
     exchangeCommodity: null,
     railroadsAcquired: 0,
-    automaticLoans: 0,
+    bankruptcies: 0,
   };
 }
 
@@ -89,6 +89,8 @@ export function normalizePlayerProps(raw: unknown): PlayerProps {
     // From when debt service depended on where the player had delivered; dropped.
     centralDebtServicePaid: _central,
     westernDeliveryMade: _western,
+    // From when the app borrowed for a player who couldn't pay it, at a cost in ties; dropped.
+    automaticLoans: _loans,
     ...p
   } = isRecord(raw) ? raw : {};
   const start = startingPlayerBoard();
@@ -116,7 +118,7 @@ export function normalizePlayerProps(raw: unknown): PlayerProps {
     upgrades,
     exchangeCommodity: commodityOrNull(p.exchangeCommodity),
     railroadsAcquired: count(p.railroadsAcquired, start.railroadsAcquired),
-    automaticLoans: count(p.automaticLoans, start.automaticLoans),
+    bankruptcies: count(p.bankruptcies, start.bankruptcies),
   };
 }
 

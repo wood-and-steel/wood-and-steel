@@ -3,7 +3,8 @@
  * while a game is open. It does nothing unless this device is the host and the game has bots.
  *
  * Once the game leaves waiting_for_players it creates the bot_states row, then plays each bot's
- * turn when the bot becomes the current player, one turn at a time. While mounted it updates
+ * turn when the bot becomes the current player, one turn at a time, and sells track for bots that
+ * go bankrupt. While mounted it updates
  * each bot's heartbeat so board screens can tell when the host's app isn't running.
  */
 import React from 'react';
@@ -11,6 +12,8 @@ import { useStorage } from '../../providers/StorageProvider';
 import { useGameStore } from '../../stores/gameStore';
 import type { PlayerSeat } from '../../utils/gameManager';
 import type { Policy } from '../policy';
+import { playersSelling } from '../../rules/bankruptcy';
+import { runBotSale } from '../runner/runSale';
 import { runBotTurn } from '../runner/runTurn';
 import type { BotPorts } from '../ports';
 import { botSeatsByPlayerID, type BotStates } from '../state/botStates';
@@ -44,6 +47,8 @@ export function BotRunner({
   const storage = useStorage();
   const phase = useGameStore((state) => state.ctx?.phase);
   const currentPlayer = useGameStore((state) => state.ctx?.currentPlayer);
+  /** Bankrupt players still to sell track, as a string so it changes only when they do. */
+  const selling = useGameStore((state) => (state.ctx?.phase === 'bankruptcy' ? playersSelling(state.G).join(' ') : ''));
   const [botIDs, setBotIDs] = React.useState<string[] | null>(null);
   const [tick, setTick] = React.useState(0);
   const running = React.useRef(false);
@@ -91,15 +96,19 @@ export function BotRunner({
     };
   }, [gameCode, started, storage, botIDs, setupAttempt, retryMs]);
 
-  // Play the current bot's turn.
+  // Sell track for a bankrupt bot, or play the current bot's turn.
   React.useEffect(() => {
-    if (!botIDs || !phase || !BOT_PHASES.has(phase) || !currentPlayer || !botIDs.includes(currentPlayer)) return;
+    if (!botIDs || !phase) return;
+    const seller = selling.split(' ').find((id: string) => botIDs.includes(id));
+    const player = BOT_PHASES.has(phase) && currentPlayer && botIDs.includes(currentPlayer) ? currentPlayer : undefined;
+    if (!seller && !player) return;
     if (running.current) return;
     running.current = true;
     void (async () => {
       let retry = false;
       try {
-        await runBotTurn({ playerID: currentPlayer, ports, policy, paceMs, shouldStop: () => unmounted.current });
+        if (seller) await runBotSale(ports, seller);
+        else if (player) await runBotTurn({ playerID: player, ports, policy, paceMs, shouldStop: () => unmounted.current });
         if (!unmounted.current) setError(null);
       } catch (e) {
         console.error('[BotRunner] Bot turn failed; retrying shortly:', e);
@@ -113,7 +122,7 @@ export function BotRunner({
       // Re-check: the next player may be a bot too, and the store may have changed while we ran.
       if (!unmounted.current) setTick((t: number) => t + 1);
     })();
-  }, [botIDs, phase, currentPlayer, tick, ports, policy, paceMs, retryMs]);
+  }, [botIDs, phase, currentPlayer, selling, tick, ports, policy, paceMs, retryMs]);
 
   // Heartbeat, so board screens can show when the host's app isn't running the bots.
   React.useEffect(() => {
