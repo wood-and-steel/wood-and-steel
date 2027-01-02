@@ -639,7 +639,7 @@ describe('BoardApp (/board)', () => {
 
   describe('player board from G (read-only)', () => {
     type Board = Partial<
-      Pick<PlayerProps, 'cash' | 'debt' | 'engines' | 'cargo' | 'upgrades' | 'hubCity' | 'regionalOffice' | 'exchangeCommodity'>
+      Pick<PlayerProps, 'cash' | 'debt' | 'engines' | 'cargo' | 'upgrades' | 'hubCity' | 'regionalOffice' | 'railyardCity' | 'exchangeCommodity'>
     >;
 
     /** Saves the game with Ada's and Ben's boards changed, then opens the board app. */
@@ -707,6 +707,16 @@ describe('BoardApp (/board)', () => {
         'Regional Office · Southeast',
       ]);
       expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+    });
+
+    it("draws a Railyard on the city the game records, where it can't be dragged", async () => {
+      await openWith({ ben: { upgrades: ['railyard'], railyardCity: 'Chicago' } }, { railyards: { '0': 'Denver', '1': 'Omaha' } });
+      const yard = (id: string) => document.querySelector(`.boardMap [data-token="railyard-${id}"]`)!;
+      expect(yard('1')).toHaveAttribute('data-city', 'Chicago');
+      expect(yard('1')).not.toHaveClass('boardMap__token--movable');
+      expect(yard('0')).toHaveAttribute('data-city', 'Denver');
+      expect(yard('0')).toHaveClass('boardMap__token--movable');
+      expect(within(upgradeTags('Ben')!).getByText('Railyard · Chicago')).toBeInTheDocument();
     });
 
     it('shows no upgrades area for a player with none', async () => {

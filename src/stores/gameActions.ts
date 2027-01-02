@@ -1042,9 +1042,9 @@ export function buyEngine(slot: EngineSlot, engineType: EngineTypeId): boolean {
 }
 
 /**
- * Buy an upgrade. `choice` is the Hub city, the Regional Office region, or the Commodities
+ * Buy an upgrade. `choice` is the Hub or Railyard city, the Regional Office region, or the Commodities
  * Exchange commodity; other upgrades take none. Each upgrade can be bought once; the Service
- * Yard opens once anyone owns a Consolidation; a Hub city, region, or monopoly commodity can't
+ * Yard opens once anyone owns a Consolidation; a Hub city, Railyard city, region, or monopoly commodity can't
  * be one another player already holds.
  */
 export function buyUpgrade(upgrade: UpgradeKey, choice?: string): boolean {
@@ -1081,6 +1081,8 @@ export function buyUpgrade(upgrade: UpgradeKey, choice?: string): boolean {
     };
   } else if (upgrade === 'regional-office') {
     updated = { ...updated, regionalOffice: choice as RegionCode };
+  } else if (upgrade === 'railyard') {
+    updated = { ...updated, upgrades: [...player.upgrades, upgrade], railyardCity: choice as string };
   } else {
     updated = { ...updated, upgrades: [...player.upgrades, upgrade] };
     if (upgrade === 'commodities-exchange') updated = { ...updated, exchangeCommodity: choice as string };
@@ -1111,6 +1113,11 @@ export function upgradeRefusal(
       if (player.hubCity !== null) return 'Already has a Hub';
       if (!choice || !cities.get(choice)) return 'Choose a city for the Hub';
       if (others.some((p) => p.hubCity === choice)) return `${choice} is already another player's Hub`;
+      return null;
+    case 'railyard':
+      if (player.upgrades.includes(upgrade)) return 'Already has a Railyard';
+      if (!choice || !cities.get(choice)) return 'Choose a city for the Railyard';
+      if (others.some((p) => p.railyardCity === choice)) return `${choice} already has another player's Railyard`;
       return null;
     case 'regional-office':
       if (player.regionalOffice !== null) return 'Already has a Regional Office';
@@ -1161,7 +1168,7 @@ export function setCargo(slot: EngineSlot, commodity: string | null): boolean {
 
 /** What the playtest edit dialog can correct on a player's board. */
 export type PlayerBoardEdit = Partial<
-  Pick<PlayerProps, 'cash' | 'debt' | 'engines' | 'cargo' | 'upgrades' | 'exchangeCommodity' | 'activeCities' | 'track'>
+  Pick<PlayerProps, 'cash' | 'debt' | 'engines' | 'cargo' | 'upgrades' | 'exchangeCommodity' | 'activeCities' | 'track'> & { railyardCity: string | null }
 >;
 
 /**

@@ -36,6 +36,11 @@ export interface PlayerProps extends PlayerBoardFields {
   activeCities: string[];
   hubCity: string | null;
   regionalOffice: RegionCode | null;
+  /**
+   * The city of the player's Railyard. Absent without one, and for a Railyard (in `upgrades`) bought
+   * before the app recorded its city, until a playtest edit adds it.
+   */
+  railyardCity?: string;
   avatarColor?: string;
   /**
    * The Segments in the player's network, as route keys in the order gained: their starting one,

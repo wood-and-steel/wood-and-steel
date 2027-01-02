@@ -19,7 +19,7 @@ import { BoardTopBar } from './BoardChrome';
 import { PlayerTrays } from './PlayerTrays';
 import { formatPhase, getBoardPlayers, type BoardPlayer } from './boardPlayers';
 import { useBoardStore } from './boardStore';
-import { recordsTrack, shownTrack } from './recordedTrack';
+import { recordedRailyards, recordsTrack, shownTrack, withRecordedRailyards } from './recordedTrack';
 import { useBoardGameSync } from './useBoardGameSync';
 import { useBoardStateSync } from './useBoardStateSync';
 import { useZoomPan } from './useZoomPan';
@@ -60,6 +60,8 @@ function BoardView({ rawCode }: { rawCode: string }): React.ReactElement {
   const board = useBoardStore((s) => s.board);
   const trackRecorded = recordsTrack(G);
   const track = React.useMemo(() => shownTrack(board?.track ?? EMPTY_TRACK, G), [board, G]);
+  const fixedRailyards = React.useMemo(() => recordedRailyards(G), [G]);
+  const shownBoard = React.useMemo(() => withRecordedRailyards(board, G), [board, G]);
   const pendingCount = useBoardStore((s) => s.pending.length);
   const { states: botStates, now } = useBotNarration(code ?? null, status === 'live');
   const bots = React.useMemo(() => botTrayInfo(botStates, ctx, now), [botStates, ctx, now]);
@@ -93,8 +95,8 @@ function BoardView({ rawCode }: { rawCode: string }): React.ReactElement {
   };
   const { drag, startDrag } = useTokenDrag(viewportRef, handleTokenDrop);
   const placedTokens = React.useMemo(
-    () => layoutTokens(board, players.map((p: BoardPlayer) => p.id)),
-    [board, players]
+    () => layoutTokens(shownBoard, players.map((p: BoardPlayer) => p.id)),
+    [shownBoard, players]
   );
   const startTokenDrag = canEditBoard
     ? (token: TokenRef, event: React.PointerEvent<Element>) => {
@@ -153,6 +155,7 @@ function BoardView({ rawCode }: { rawCode: string }): React.ReactElement {
                 zoomPan={zoomPan}
                 onRouteClick={trackRecorded ? null : handleRouteClick}
                 tokens={placedTokens}
+                fixedRailyards={fixedRailyards}
                 dragging={drag?.token ?? null}
                 snapCity={drag?.target.kind === 'city' ? drag.target.city : null}
                 onTokenPointerDown={startTokenDrag}
@@ -167,7 +170,7 @@ function BoardView({ rawCode }: { rawCode: string }): React.ReactElement {
           <PlayerTrays
             players={players}
             currentPlayer={ctx.currentPlayer}
-            board={board}
+            board={shownBoard}
             dragging={drag?.token ?? null}
             dropTarget={drag?.target.kind === 'tray'}
             onTokenPointerDown={startTokenDrag}

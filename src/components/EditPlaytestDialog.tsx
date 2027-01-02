@@ -134,12 +134,13 @@ export function EditPlaytestDialog({
   const [dark, setDark] = React.useState("");
   const [owned, setOwned] = React.useState<string[]>([]);
   const [exchange, setExchange] = React.useState("");
+  const [railyardCity, setRailyardCity] = React.useState("");
   const [cityEdits, setCityEdits] = React.useState(NO_EDITS);
   const [trackEdits, setTrackEdits] = React.useState(NO_EDITS);
   /** Field ids, unique on the page. */
   const id = React.useId();
   /** The board as loaded when the player was chosen, so Save sends only the fields changed since. */
-  const loadedBoard = React.useRef<{ cashK: string; debtK: string; light: string; dark: string; owned: string[]; exchange: string } | null>(null);
+  const loadedBoard = React.useRef<{ cashK: string; debtK: string; light: string; dark: string; owned: string[]; exchange: string; railyardCity: string } | null>(null);
 
   const commodityNames = Array.from(commodities.keys()).sort();
   const cityNames = Array.from(cities.keys()).sort();
@@ -168,6 +169,7 @@ export function EditPlaytestDialog({
       dark: props.engines[1] ?? "",
       owned: [...props.upgrades],
       exchange: props.exchangeCommodity ?? "",
+      railyardCity: props.railyardCity ?? "",
     };
     loadedBoard.current = board;
     setCashK(board.cashK);
@@ -176,6 +178,7 @@ export function EditPlaytestDialog({
     setDark(board.dark);
     setOwned(board.owned);
     setExchange(board.exchange);
+    setRailyardCity(board.railyardCity);
   };
 
   if (!isOpen) return null;
@@ -203,6 +206,7 @@ export function EditPlaytestDialog({
       board.upgrades = owned as PlayerUpgradeId[];
       board.exchangeCommodity = exchangeNow || null;
     }
+    if (railyardCity !== loaded.railyardCity) board.railyardCity = railyardCity || null;
     if (saved && activeCities.join() !== saved.activeCities.join()) board.activeCities = activeCities;
     if (saved?.track && track && track.join() !== saved.track.join()) board.track = track;
     if (Object.keys(board).length > 0) moves.setPlayerBoard(boardPlayer, board);
@@ -322,6 +326,26 @@ export function EditPlaytestDialog({
                   {monopolizableCommodities().map((c) => (
                     <option key={c} value={c}>
                       {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            {owned.includes("railyard") && (
+              <div className="editPlaytestDialog__row">
+                <label htmlFor={`${id}-boardRailyard`} className="editPlaytestDialog__label">
+                  <b>Railyard city:</b>
+                </label>
+                <select
+                  id={`${id}-boardRailyard`}
+                  value={railyardCity}
+                  onChange={(e) => setRailyardCity(e.target.value)}
+                  className="editPlaytestDialog__select"
+                >
+                  <option value="">-- Select a city --</option>
+                  {cityNames.map((city) => (
+                    <option key={city} value={city}>
+                      {city}
                     </option>
                   ))}
                 </select>

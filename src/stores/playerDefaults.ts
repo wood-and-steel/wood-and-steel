@@ -4,6 +4,7 @@
  */
 import { DEFAULT_ENGINE_TYPES, isEngineTypeId, isPlayerUpgradeId } from '../rules/playerBoard';
 import { BORROW_STEP, STARTING_CASH } from '../rules/rulesData';
+import { cities } from '../data/cities';
 import { commodities } from '../data/commodities';
 import { routes } from '../data/routes';
 import { STARTING_CITY_PAIRS } from '../data/startingRoutes';
@@ -84,6 +85,7 @@ export function normalizePlayerProps(raw: unknown): PlayerProps {
   const {
     track: rawTrack,
     acquiredTrack: rawAcquired,
+    railyardCity: rawRailyard,
     // From when debt service depended on where the player had delivered; dropped.
     centralDebtServicePaid: _central,
     westernDeliveryMade: _western,
@@ -102,6 +104,7 @@ export function normalizePlayerProps(raw: unknown): PlayerProps {
     activeCities,
     hubCity: typeof p.hubCity === 'string' ? p.hubCity : null,
     regionalOffice: REGION_CODES.includes(p.regionalOffice as RegionCode) ? (p.regionalOffice as RegionCode) : null,
+    ...(typeof rawRailyard === 'string' && cities.has(rawRailyard) && upgrades.includes('railyard') && { railyardCity: rawRailyard }),
     ...(typeof p.avatarColor === 'string' && { avatarColor: p.avatarColor }),
     ...(track && { track }),
     ...(acquiredTrack && acquiredTrack.length > 0 && { acquiredTrack }),

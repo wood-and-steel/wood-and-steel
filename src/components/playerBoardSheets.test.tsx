@@ -1110,6 +1110,31 @@ describe('Buy upgrade', () => {
     expect(buy).not.toHaveAttribute('title');
     expect(buy).toHaveAccessibleDescription('Choose a city for the Hub.');
   });
+
+  test("a Railyard asks for a city, leaving out other players'", () => {
+    const buyUpgrade = vi.fn(() => true);
+    const me = player({ cash: 100000, activeCities: ['Boston', 'Chicago'] });
+    const other = player({ upgrades: ['railyard'], railyardCity: 'Chicago' });
+    const G = { contracts: [], players: [['0', me], ['1', other]], independentRailroads: {} } as never;
+    render(
+      <ActionsSheet
+        trackPlan={noPlan}
+        G={G}
+        playerID="0"
+        player={me}
+        moves={{ buyUpgrade } as unknown as Moves}
+        initialView="upgrade"
+        onNewPrivateContract={() => {}}
+        onClose={() => {}}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(UPGRADE_NAMES.railyard) }));
+    const city = screen.getByLabelText('City for your Railyard');
+    expect(within(city).queryByRole('option', { name: 'Chicago' })).toBeNull();
+    fireEvent.change(city, { target: { value: 'Boston' } });
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^Buy ${UPGRADE_NAMES.railyard} for`) }));
+    expect(buyUpgrade).toHaveBeenCalledWith('railyard', 'Boston');
+  });
 });
 
 describe('Buy independent railroad', () => {

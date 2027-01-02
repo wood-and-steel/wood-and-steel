@@ -288,10 +288,25 @@ describe('buying an upgrade', () => {
     expect(ledger()?.entries).toEqual([{ label: 'Bought Timetable', amount: -15000 }]);
   });
 
-  test('a Railyard needs no city', () => {
-    setUp({ cash: 10000 });
-    expect(buyUpgrade('railyard')).toBe(true);
-    expect(me()).toMatchObject({ upgrades: ['railyard'], cash: 0 });
+  test('a Railyard needs a city without another player\'s', () => {
+    setUp({ cash: 10000 }, { upgrades: ['railyard'], railyardCity: 'Chicago' });
+    expect(buyUpgrade('railyard')).toBe(false);
+    expect(buyUpgrade('railyard', 'Atlantis')).toBe(false);
+    expect(buyUpgrade('railyard', 'Chicago')).toBe(false);
+    expect(buyUpgrade('railyard', 'Boston')).toBe(true);
+    expect(me()).toMatchObject({ upgrades: ['railyard'], railyardCity: 'Boston', cash: 0 });
+  });
+
+  test('a playtest edit sets, changes and removes the Railyard city, which goes with the Railyard', () => {
+    setUp({ upgrades: ['railyard'] });
+    expect(me().railyardCity).toBeUndefined();
+    setPlayerBoard('0', { railyardCity: 'Boston' });
+    expect(me().railyardCity).toBe('Boston');
+    setPlayerBoard('0', { railyardCity: null });
+    expect(me().railyardCity).toBeUndefined();
+    setPlayerBoard('0', { railyardCity: 'Boston' });
+    setPlayerBoard('0', { upgrades: [] });
+    expect(me().railyardCity).toBeUndefined();
   });
 
   test('refused without the cash', () => {

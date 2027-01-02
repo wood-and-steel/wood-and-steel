@@ -312,7 +312,7 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets, poli
         bestEngine: best,
         upgrades: props.upgrades.filter((u) => u !== 'railyard'),
         hub: props.hubCity !== null,
-        railyard: !!board?.railyards[id],
+        railyard: props.upgrades.includes('railyard'),
         regionalOffice: props.regionalOffice !== null,
         exchange: props.exchangeCommodity !== null,
         exchangeCommodity: props.exchangeCommodity,
