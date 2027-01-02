@@ -169,23 +169,32 @@ describe('commodity map', () => {
     };
     expect(bullets('Machinery')).toEqual([2, 6]);
     expect(bullets('Cattle')).toEqual([0, 4]);
-    expect(screen.getByRole('radio', { name: 'Machinery' })).toHaveAccessibleDescription('2 of 6 cities in your network');
+    expect(screen.getByRole('radio', { name: 'Machinery' })).toHaveAccessibleDescription('1 tie at game end, 2 of 6 cities in your network');
   });
 
-  test('the Exchange picker groups commodities by their end-of-game ties, most first', () => {
+  test('the Exchange picker groups commodities by their number of cities, with the most end-of-game ties first', () => {
     openExchange([]);
     const groups = screen.getAllByRole('group').map((g) => [
       g.querySelector('h3')!.textContent,
-      [...g.querySelectorAll('.exchangePicker__name')].map((n) => n.firstChild!.textContent),
+      [...g.querySelectorAll('.exchangePicker__choose')].map(
+        (row) => `${row.querySelector('.exchangePicker__name')!.firstChild!.textContent} ${row.querySelector('.contractRow__ties')!.textContent}`
+      ),
     ]);
     expect(groups).toEqual([
-      ['6 ties', ['Copper', 'Imports']],
-      ['5 ties', ['Coal', 'Fish', 'Lead', 'Wood']],
-      ['4 ties', ['Fruit']],
-      ['3 ties', ['Iron ore', 'Sheep']],
-      ['2 ties', ['Cattle', 'Grain', 'Wine']],
-      ['1 tie', ['Cotton', 'Machinery', 'Nickel', 'Textiles', 'Tourists']],
+      ['In 2 cities', ['Nickel 1 tie']],
+      ['In 3 cities', ['Fish 5 ties', 'Fruit 4 ties', 'Sheep 3 ties', 'Wine 2 ties', 'Cotton 1 tie', 'Tourists 1 tie']],
+      ['In 4 cities', ['Copper 6 ties', 'Lead 5 ties', 'Iron ore 3 ties', 'Cattle 2 ties', 'Textiles 1 tie']],
+      ['In 5 cities', ['Imports 6 ties', 'Grain 2 ties']],
+      ['In 6 cities', ['Coal 5 ties', 'Wood 5 ties', 'Machinery 1 tie']],
     ]);
+  });
+
+  test("the cost box shows the chosen Exchange's end-of-game ties, and a dash before a choice", () => {
+    openExchange([]);
+    const ties = () => screen.getByText('Ties at game end').nextSibling;
+    expect(ties()).toHaveTextContent('–');
+    fireEvent.click(screen.getByRole('radio', { name: 'Fish' }));
+    expect(ties()).toHaveTextContent('5 ties');
   });
 
   test("the Exchange picker's map shows the player's track, and a white center on each city outside their network", () => {
