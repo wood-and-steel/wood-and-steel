@@ -20,7 +20,7 @@ import type { Contract } from '../Contract';
 import { endTurn as endTurnEvent } from './events';
 import { checkPhaseTransition } from './phaseManager';
 import { routes, cities, commodities } from '../data';
-import { getCurrentGameCode, saveGameState } from '../utils/gameManager';
+import { getCachedLastModified, getCurrentGameCode, saveGameState } from '../utils/gameManager';
 import {
   formatCommodity,
   getEngineType,
@@ -37,6 +37,7 @@ import {
   type UpgradeKey,
 } from '../rules/rulesData';
 import { exchangeTies } from '../rules/deliveryTies';
+import { checkSale, pendingShortfall, playersSelling, shortfallLoan } from '../rules/bankruptcy';
 import { LEDGER_LABELS, borrowOptions, defaultDeliveringEngine, deliveryBreakdown, repayOptions } from '../rules/finance';
 import {
   bestEngineLevel,
@@ -49,6 +50,7 @@ import { buildStateFor, segmentBetween, suppliersReached, trackPurchase } from '
 import { indiePricePerRoute } from '../rules/railroads';
 import { withWestCoastFirst } from '../rules/westCoast';
 import { withRunTrainsLine, withTurnAction, type TurnActionKind, type TurnActionLine, type TurnActionLog } from '../rules/turnActions';
+import { withSaleSettled } from './bankruptcies';
 import { normalizePlayerProps } from './playerDefaults';
 
 /** Save game state to storage after moves. Fire-and-forget: does not block UI; errors are logged, not thrown. */
@@ -62,6 +64,29 @@ function saveCurrentGameState(): void {
         error instanceof Error ? error.message : String(error)
       );
     });
+  }
+}
+
+/** How long to wait before saving a sale again (ms). */
+const SALE_RESAVE_MS = 5000;
+
+/**
+ * Save the game after a bankrupt player's sale, and again until it's stored. Every other device waits
+ * for the sale, and the seller may have no move to make after it whose save would include it.
+ * Stops once this device's state is another one: a newer save, or the stored game after a refused
+ * save (the sale is then made again, and saved by that move).
+ */
+async function saveSale(): Promise<void> {
+  const code = getCurrentGameCode();
+  if (!code) return;
+  const waitingFor = playersSelling(useGameStore.getState().G);
+  for (;;) {
+    const { G, ctx } = useGameStore.getState();
+    if (await saveGameState(code, G, ctx)) return;
+    const version = getCachedLastModified(code);
+    if (playersSelling(useGameStore.getState().G).some((id) => !waitingFor.includes(id))) return;
+    await new Promise((resolve) => setTimeout(resolve, SALE_RESAVE_MS));
+    if (getCurrentGameCode() !== code || getCachedLastModified(code) !== version) return;
   }
 }
 
@@ -124,6 +149,12 @@ function isAmount(value: unknown, step: number): value is number {
 /** After a move changes G: check for a phase transition, enable Undo, and save. */
 function finishMove(): void {
   const updatedState = useGameStore.getState();
+  if (updatedState.ctx.phase === 'bankruptcy') {
+    // Nobody's turn: the next player's Undo starts after this, so it isn't a move of theirs.
+    checkPhaseTransition(updatedState.G, updatedState.ctx, { persist: false });
+    void saveSale();
+    return;
+  }
   checkPhaseTransition(updatedState.G, updatedState.ctx);
   markMovedThisTurn();
   saveCurrentGameState();
@@ -1042,9 +1073,9 @@ export function buyEngine(slot: EngineSlot, engineType: EngineTypeId): boolean {
 }
 
 /**
- * Buy an upgrade. `choice` is the Hub city, the Regional Office region, or the Commodities
+ * Buy an upgrade. `choice` is the Hub or Railyard city, the Regional Office region, or the Commodities
  * Exchange commodity; other upgrades take none. Each upgrade can be bought once; the Service
- * Yard opens once anyone owns a Consolidation; a Hub city, region, or monopoly commodity can't
+ * Yard opens once anyone owns a Consolidation; a Hub city, Railyard city, region, or monopoly commodity can't
  * be one another player already holds.
  */
 export function buyUpgrade(upgrade: UpgradeKey, choice?: string): boolean {
@@ -1081,6 +1112,8 @@ export function buyUpgrade(upgrade: UpgradeKey, choice?: string): boolean {
     };
   } else if (upgrade === 'regional-office') {
     updated = { ...updated, regionalOffice: choice as RegionCode };
+  } else if (upgrade === 'railyard') {
+    updated = { ...updated, upgrades: [...player.upgrades, upgrade], railyardCity: choice as string };
   } else {
     updated = { ...updated, upgrades: [...player.upgrades, upgrade] };
     if (upgrade === 'commodities-exchange') updated = { ...updated, exchangeCommodity: choice as string };
@@ -1112,6 +1145,11 @@ export function upgradeRefusal(
       if (!choice || !cities.get(choice)) return 'Choose a city for the Hub';
       if (others.some((p) => p.hubCity === choice)) return `${choice} is already another player's Hub`;
       return null;
+    case 'railyard':
+      if (player.upgrades.includes(upgrade)) return 'Already has a Railyard';
+      if (!choice || !cities.get(choice)) return 'Choose a city for the Railyard';
+      if (others.some((p) => p.railyardCity === choice)) return `${choice} already has another player's Railyard`;
+      return null;
     case 'regional-office':
       if (player.regionalOffice !== null) return 'Already has a Regional Office';
       if (!choice || !(VALID_REGION_CODES as readonly string[]).includes(choice)) return 'Choose a region for the Regional Office';
@@ -1134,6 +1172,37 @@ export function upgradeRefusal(
     default:
       return player.upgrades.includes(upgrade) ? `Already has a ${UPGRADE_NAMES[upgrade]}` : null;
   }
+}
+
+/**
+ * A bankrupt player sells track to cover what debt service left them short: the whole sale at once,
+ * checked against the rules (checkSale). The one move in play made by someone other than the
+ * current player. Play goes on once every bankrupt player has sold.
+ */
+export function sellTrack(playerID: string, segments: string[]): boolean {
+  const { G, ctx } = useGameStore.getState();
+  if (!isMoveAllowed('sellTrack', ctx)) {
+    console.warn('[sellTrack] Move not allowed in current phase');
+    return false;
+  }
+  const player = G.players.find(([id]) => id === playerID)?.[1];
+  const shortfall = pendingShortfall(G, playerID);
+  if (!player || shortfall === null) {
+    console.warn(`[sellTrack] Player "${playerID}" has no track to sell`);
+    return false;
+  }
+  if (!Array.isArray(segments)) {
+    console.error('[sellTrack] segments must be an array of route keys');
+    return false;
+  }
+  const sale = checkSale(player, shortfall, segments);
+  if (!sale.ok) {
+    console.warn(`[sellTrack] ${sale.reason}`);
+    return false;
+  }
+  useGameStore.setState({ G: withSaleSettled(G, playerID, sale) });
+  finishMove();
+  return true;
 }
 
 /** Record or clear what an engine carries. Optional bookkeeping: free, and not an action. */
@@ -1161,7 +1230,11 @@ export function setCargo(slot: EngineSlot, commodity: string | null): boolean {
 
 /** What the playtest edit dialog can correct on a player's board. */
 export type PlayerBoardEdit = Partial<
-  Pick<PlayerProps, 'cash' | 'debt' | 'engines' | 'cargo' | 'upgrades' | 'exchangeCommodity' | 'activeCities' | 'track'>
+  Pick<PlayerProps, 'cash' | 'debt' | 'engines' | 'cargo' | 'upgrades' | 'exchangeCommodity' | 'activeCities' | 'track'> & {
+    railyardCity: string | null;
+    /** For a bankrupt player who can't choose track to sell (they've left): the shortfall goes on their debt instead. */
+    skipSale: boolean;
+  }
 >;
 
 /**
@@ -1172,7 +1245,7 @@ export type PlayerBoardEdit = Partial<
  */
 export function setPlayerBoard(
   playerID: string,
-  { activeCities, ...board }: PlayerBoardEdit
+  { activeCities, skipSale, ...board }: PlayerBoardEdit
 ): boolean {
   const { G, ctx } = useGameStore.getState();
   if (!isMoveAllowed('setPlayerBoard', ctx)) {
@@ -1197,7 +1270,11 @@ export function setPlayerBoard(
   }
 
   const corrected = { ...entry[1], ...board, ...(known && { activeCities: known }) };
-  useGameStore.setState({ G: withWestCoastFirst(G, withPlayer(G, playerID, normalizePlayerProps(corrected))) });
+  const edited = withWestCoastFirst(G, withPlayer(G, playerID, normalizePlayerProps(corrected)));
+  const shortfall = skipSale ? pendingShortfall(G, playerID) : null;
+  useGameStore.setState({
+    G: shortfall === null ? edited : withSaleSettled(edited, playerID, { sold: [], total: 0, borrowed: shortfallLoan(shortfall, 0) }),
+  });
   finishMove();
   return true;
 }

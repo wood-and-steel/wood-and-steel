@@ -27,8 +27,8 @@ export interface PlayerBoardFields {
   exchangeCommodity: string | null;
   /** Independent railroads acquired; each is worth ACQUISITION_TIES at the end of the game. */
   railroadsAcquired: number;
-  /** Times debt service made the app borrow for them; each costs ties (AUTOMATIC_LOAN_TIES) at the end of the game. */
-  automaticLoans: number;
+  /** Times they couldn't pay debt service; each costs ties (BANKRUPTCY_TIES) at once. */
+  bankruptcies: number;
 }
 
 export interface PlayerProps extends PlayerBoardFields {
@@ -36,6 +36,11 @@ export interface PlayerProps extends PlayerBoardFields {
   activeCities: string[];
   hubCity: string | null;
   regionalOffice: RegionCode | null;
+  /**
+   * The city of the player's Railyard. Absent without one, and for a Railyard (in `upgrades`) bought
+   * before the app recorded its city, until a playtest edit adds it.
+   */
+  railyardCity?: string;
   avatarColor?: string;
   /**
    * The Segments in the player's network, as route keys in the order gained: their starting one,
@@ -81,7 +86,10 @@ export interface RoundReport {
   marketLastRound: ReportedContract[];
   /** The player who took Go first next round during the round, and so starts the next one. */
   goFirst?: string;
-  /** What each player (by ID) paid in debt service at this round end. Absent if the round didn't charge it. */
+  /**
+   * What each player (by ID) paid in debt service at this round end, and any bankruptcy. Absent if
+   * the round didn't charge it. Play waits for a bankrupt player here who hasn't sold (bankruptcies.ts).
+   */
   debtService?: Record<string, DebtServiceCharge>;
 }
 
@@ -125,8 +133,8 @@ export interface GameState {
   /**
    * The player whose track reached a West Coast city first, built or acquired (the bonus goes only
    * to them). Moves that change track set it; absent until someone gets there. Read it at game end
-   * with westCoastFirst() in rules/westCoast. Null (nobody) is only in games that ended when the
-   * app still asked the players.
+   * with westCoastFirst() in rules/westCoast. Null is nobody, for good: a bankrupt player held it
+   * and sold their last connection (or the game ended when the app still asked the players).
    */
   westCoastFirst?: string | null;
 }
@@ -160,6 +168,26 @@ export function undoStateFor(G: GameState, ctx: GameContext): Pick<GameStoreStat
     turnStartSnapshot: structuredClone(isThisTurn ? turnStart : { G: rest, ctx }),
     hasMovedThisTurn: isThisTurn,
   };
+}
+
+/**
+ * What to put in the store for a stored state that replaces `current`: the state, and Undo's fields
+ * if it's another turn. On the same turn they're kept, so Undo stays enabled. The turn after a
+ * bankruptcy starts once the track is sold, so a new phase counts too: Undo mustn't go back past it.
+ */
+export function replacingState(
+  current: { ctx: GameContext },
+  G: GameState,
+  ctx: GameContext
+): Pick<GameStoreState, 'G' | 'ctx'> & Partial<Pick<GameStoreState, 'turnStartSnapshot' | 'hasMovedThisTurn'>> {
+  // A player who goes first next round right after ending the round keeps currentPlayer, so compare
+  // the turn and play-order position too.
+  const turnChanged =
+    ctx.currentPlayer !== current.ctx.currentPlayer ||
+    ctx.turn !== current.ctx.turn ||
+    ctx.playOrderPos !== current.ctx.playOrderPos ||
+    ctx.phase !== current.ctx.phase;
+  return { G, ctx, ...(turnChanged && undoStateFor(G, ctx)) };
 }
 
 /** Full store state: G, ctx, and methods. */

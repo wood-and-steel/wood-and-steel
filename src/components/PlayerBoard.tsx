@@ -8,7 +8,7 @@ import { upgradeLabels } from "../rules/upgradeLabels";
 import { bestEngineLevel, engineLevel } from "../rules/engines";
 import type { GameState, GameContext, PlayerProps } from "../stores/gameStore";
 
-export type GamePhase = "setup" | "play" | "game-end";
+export type GamePhase = "setup" | "play" | "bankruptcy" | "game-end";
 
 export interface PlayerBoardProps {
   G: GameState;
@@ -45,8 +45,8 @@ export function PlayerBoard({
 }: PlayerBoardProps): React.ReactElement | null {
   const effectivePlayerID = playerID ?? ctx.currentPlayer;
   const activePlayer = G.players.find(([key]) => key === effectivePlayerID);
-  // At game end nobody has a turn, so Home is read-only.
-  const isPlayerTurn = currentPhase !== "game-end" && playerID === ctx.currentPlayer;
+  // At game end and while bankrupt players sell track nobody has a turn, so Home is read-only.
+  const isPlayerTurn = currentPhase !== "game-end" && currentPhase !== "bankruptcy" && playerID === ctx.currentPlayer;
   /** Each section is named by its heading. */
   const headingId = React.useId();
 
@@ -86,7 +86,7 @@ export function PlayerBoard({
         {currentPhase === "setup" && setupStatus() && (
           <p className="playerBoard__setupStatus">{setupStatus()}</p>
         )}
-        {(currentPhase === "play" || currentPhase === "game-end") && (
+        {currentPhase !== "setup" && (
           <div className="home">
             {/* What the player acts on each turn, set apart from the market and their history. */}
             <div className="infoCard">

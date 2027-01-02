@@ -62,6 +62,8 @@ export interface BotWorld {
   contracts: Contract[];
   players: [string, PlayerProps][];
   independentRailroads: GameState['independentRailroads'];
+  /** The West Coast bonus is gone for good: a bankrupt player sold their way out of it. */
+  westCoastLost?: boolean;
   /** Whole board (every player), so costs and competition can be judged. Its track comes from G. */
   board: BoardState;
   bot: BotView;
@@ -109,12 +111,14 @@ function withOwner(owners: Record<string, string[]>, id: string, keys: readonly 
 
 export function buildWorld({ G, ctx, board, bot, playerID, turnState }: BuildWorldInput): BotWorld {
   const boardState = board == null ? seedBoardState(G, { ...ctx, phase: 'play' }) : normalizeBoardState(board);
-  // Track, engine types, cargo and upgrades live in G; the board keeps only positions.
+  // Track, engine types, cargo, upgrades and Railyard cities live in G; the board keeps only positions.
   applyRecordedTrack(boardState, G);
   for (const [id, p] of G.players ?? []) {
     boardState.engineTypes[id] = [p.engines[0], p.engines[1]];
     boardState.cargo[id] = [p.cargo[0], p.cargo[1]];
     boardState.upgrades[id] = p.upgrades.filter(isUpgradeId);
+    // One bought before its city was recorded is only on the board.
+    if (p.railyardCity) boardState.railyards[id] = p.railyardCity;
   }
   const me = G.players?.find(([id]) => id === playerID)?.[1];
   return {
@@ -128,6 +132,7 @@ export function buildWorld({ G, ctx, board, bot, playerID, turnState }: BuildWor
     contracts: structuredClone(G.contracts ?? []),
     players: structuredClone(G.players ?? []),
     independentRailroads: structuredClone(G.independentRailroads ?? {}),
+    westCoastLost: G.westCoastFirst === null,
     board: structuredClone(boardState),
     bot: {
       ...structuredClone(bot),

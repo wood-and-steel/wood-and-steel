@@ -4,7 +4,7 @@
  */
 
 /** Phase names. */
-export type PhaseName = 'waiting_for_players' | 'setup' | 'play' | 'game-end';
+export type PhaseName = 'waiting_for_players' | 'setup' | 'play' | 'bankruptcy' | 'game-end';
 
 /** Map of moves allowed in each phase. */
 const MOVES_BY_PHASE: Record<PhaseName, readonly string[]> = {
@@ -33,6 +33,8 @@ const MOVES_BY_PHASE: Record<PhaseName, readonly string[]> = {
     'goFirstNextRound',
     'setPlayerBoard',
   ],
+  // Between rounds, while bankrupt players choose track to sell. Nobody has a turn.
+  bankruptcy: ['sellTrack', 'setPlayerBoard'],
   'game-end': [],
 };
 

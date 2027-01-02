@@ -1,9 +1,11 @@
 import React from "react";
-import { nextDebtServiceRound, serviceOn } from "../rules/finance";
-import { AUTOMATIC_LOAN_TIES, DEBT_SERVICE_EVERY_ROUND_FROM } from "../rules/rulesData";
+import { nextDebtServiceRound, serviceOn, serviceShortfall, type DebtServiceCharge } from "../rules/finance";
+import { BANKRUPTCY_TIES, DEBT_SERVICE_EVERY_ROUND_FROM } from "../rules/rulesData";
 import type { GameState, RoundReport } from "../stores/gameStore";
 import { formatMoney } from "../utils/money";
 import { displayRound } from "../utils/rounds";
+import { segmentName } from "../utils/segmentName";
+import { EngineMoves } from "./EngineMoves";
 
 export interface DebtServiceBoxProps {
   report: RoundReport;
@@ -14,28 +16,54 @@ export interface DebtServiceBoxProps {
   isFinal?: boolean;
 }
 
-const tiesLost = `${-AUTOMATIC_LOAN_TIES} railroad ties`;
+/** A bankrupt player's news: that they are, then what they sold once they have. `isFinal`: the map no longer matters. */
+function Bankruptcy({ name, charge, isFinal }: { name: string; charge: DebtServiceCharge; isFinal: boolean }): React.ReactElement {
+  const { sold, borrowed, cutOff, westCoastLost } = charge;
+  return (
+    <div className="debtService__bankruptcy">
+      <p className="sheet__warning">
+        {name} is bankrupt: −{-BANKRUPTCY_TIES} railroad ties.{sold === undefined && " Choosing segments to sell."}
+      </p>
+      {sold && sold.length > 0 && (
+        <ul className="debtService__sold" aria-label={`Segments ${name} sold`}>
+          {sold.map(({ key, value }) => (
+            <li key={key} className="sheet__row">
+              <span>Sold {segmentName(key)}</span>
+              <span>{formatMoney(value)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {sold && sold.length > 0 && !isFinal && (
+        <p className="sheet__note">Erase {sold.length === 1 ? "it" : "them"} from the map.</p>
+      )}
+      {cutOff && !isFinal && <EngineMoves cutOff={cutOff} />}
+      {borrowed > 0 && <p className="sheet__note">{formatMoney(borrowed)} went on {name}’s debt.</p>}
+      {westCoastLost && <p className="sheet__note">{name} lost the West Coast bonus. Nobody will score it.</p>}
+    </div>
+  );
+}
 
-/** What every player paid at the round end just past, and any loan the app took for them. */
-function Charges({ report, G }: { report: RoundReport; G: GameState }): React.ReactElement | null {
+/** What every player paid at the round end just past, and who went bankrupt. */
+function Charges({ report, G, isFinal }: { report: RoundReport; G: GameState; isFinal: boolean }): React.ReactElement | null {
   if (!report.debtService) return null;
   const charges = G.players.flatMap(([id, props]) => {
     const charge = report.debtService?.[id];
-    return charge ? [{ id, name: props.name, ...charge }] : [];
+    return charge ? [{ id, name: props.name, charge }] : [];
   });
   return (
     <>
       <strong>Charged at the end of round {displayRound(report.round)}</strong>
-      {charges.map(({ id, name, paid, borrowed }) => (
+      {charges.map(({ id, name, charge }) => (
         <div key={id}>
           <div className="sheet__row">
             <span>{name}</span>
-            <span>{formatMoney(paid)}</span>
+            <span>{formatMoney(charge.paid)}</span>
           </div>
-          {borrowed > 0 && (
-            <p className="sheet__note debtService__loan">
-              The app borrowed {formatMoney(borrowed)}: lose {tiesLost} at the end of the game.
-            </p>
+          {charge.shortfall !== undefined && <Bankruptcy name={name} charge={charge} isFinal={isFinal} />}
+          {/* From before bankruptcies, when the app borrowed for a player who was short */}
+          {charge.shortfall === undefined && charge.borrowed > 0 && (
+            <p className="sheet__note">Borrowed {formatMoney(charge.borrowed)} to pay it.</p>
           )}
         </div>
       ))}
@@ -50,7 +78,7 @@ function NextCharge({ report, G, playerID }: { report: RoundReport; G: GameState
   const isDue = next === current;
   const me = G.players.find(([id]) => id === playerID)?.[1];
   const owed = me ? serviceOn(me.debt) : 0;
-  const short = me ? owed - me.cash : 0;
+  const short = me ? serviceShortfall(me) : 0;
   const round = `the end of round ${displayRound(next)}`;
   // Said once, when the charges start coming every round.
   const everyRound = next === DEBT_SERVICE_EVERY_ROUND_FROM ? ", and every round after" : "";
@@ -66,8 +94,8 @@ function NextCharge({ report, G, playerID }: { report: RoundReport; G: GameState
       )}
       {isDue && short > 0 && (
         <p className="sheet__warning">
-          You're {formatMoney(short)} short. If you can't pay, you will automatically borrow to cover the difference and you lose {tiesLost}{" "}
-          at the end of the game.
+          You're {formatMoney(short)} short. If you can't pay, you go bankrupt: you lose {-BANKRUPTCY_TIES} railroad ties and must
+          sell track to cover the difference.
         </p>
       )}
     </>
@@ -87,7 +115,7 @@ export function DebtServiceBox({ report, G, playerID, isFinal = false }: DebtSer
         Debt service
       </h3>
       <div className={`sheet__box debtService${isDue ? " debtService--due" : ""}`}>
-        <Charges report={report} G={G} />
+        <Charges report={report} G={G} isFinal={isFinal} />
         {!isFinal && <NextCharge report={report} G={G} playerID={playerID} />}
       </div>
     </section>

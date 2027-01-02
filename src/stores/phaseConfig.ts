@@ -1,8 +1,10 @@
 import { growIndependentRailroads } from '../independentRailroads';
 import { advanceMarketExpirations } from './marketExpiration';
-import { debtServiceCharge, debtServiceDue, type DebtServiceCharge } from '../rules/finance';
+import { playersSelling, shortfallLoan } from '../rules/bankruptcy';
+import { debtServiceDue, serviceOn, serviceShortfall, type DebtServiceCharge } from '../rules/finance';
 import { GAME_END_TIES } from '../rules/rulesData';
-import { contractTies } from '../utils/ties';
+import { tiesSoFar } from '../utils/ties';
+import { withSaleSettled } from './bankruptcies';
 import type { PhaseName } from './moveValidation';
 import { roundReportFrom, snapshotForReport } from './roundReport';
 import type { GameState, GameContext } from './gameStore';
@@ -14,25 +16,30 @@ export function rotatedToStart(playOrder: string[], first: string): string[] {
 }
 
 /**
- * Every player pays debt service; the app borrows for a player who doesn't have the cash, which costs
- * them ties at the end of the game (automaticLoans). Returns what each paid, for the round report.
+ * Every player pays debt service. One without the cash pays what they have, is bankrupt (which costs
+ * ties at once), and owes the shortfall: the `bankruptcy` phase waits for them to sell track for
+ * it. In a game that doesn't record track they can't, so it goes on their debt here. Writes each
+ * player's charge to the round report.
  */
-function chargeDebtService(G: GameState): Record<string, DebtServiceCharge> {
+function chargeDebtService(G: GameState): void {
   const charges: Record<string, DebtServiceCharge> = {};
+  const untracked: string[] = [];
   G.players = G.players.map(([id, player]) => {
-    const { paid, borrowed } = debtServiceCharge(player);
-    charges[id] = { paid, borrowed };
-    return [
-      id,
-      {
-        ...player,
-        cash: player.cash + borrowed - paid,
-        debt: player.debt + borrowed,
-        automaticLoans: player.automaticLoans + (borrowed > 0 ? 1 : 0),
-      },
-    ];
+    const paid = serviceOn(player.debt);
+    const shortfall = serviceShortfall(player);
+    if (shortfall === 0) {
+      charges[id] = { paid, borrowed: 0 };
+      return [id, { ...player, cash: player.cash - paid }];
+    }
+    charges[id] = { paid, borrowed: 0, shortfall };
+    if (!player.track) untracked.push(id);
+    return [id, { ...player, cash: 0, bankruptcies: player.bankruptcies + 1 }];
   });
-  return charges;
+  G.roundReport!.debtService = charges;
+  for (const id of untracked) {
+    const borrowed = shortfallLoan(charges[id].shortfall!, 0);
+    Object.assign(G, withSaleSettled(G, id, { sold: [], total: 0, borrowed }));
+  }
 }
 
 /**
@@ -53,7 +60,8 @@ interface PhaseTurnConfig {
 
 /** Single phase config: next phase, endIf, onEnd, turn. */
 interface PhaseConfigEntry {
-  next: string;
+  /** The phase that follows, or how to choose it from the game as this phase ends. */
+  next: string | ((params: PhaseParams) => string);
   endIf?: (params: PhaseParams) => boolean;
   onEnd?: ((params: PhaseParams) => void) | null;
   turn: PhaseTurnConfig;
@@ -92,9 +100,9 @@ export const phaseConfig: Record<PhaseName, PhaseConfigEntry> = {
 
   // Phase 2: Play. Main game with all normal actions
   play: {
-    next: 'game-end',
-    // Set by the round-end hook below: the game ends only when a round does.
-    endIf: ({ G }) => G.gameEndReached === true,
+    // Both set by the round-end hook below: the game ends, or stops for a bankruptcy, only when a round does.
+    next: ({ G }) => (playersSelling(G).length > 0 ? 'bankruptcy' : 'game-end'),
+    endIf: ({ G }) => G.gameEndReached === true || playersSelling(G).length > 0,
     onEnd: null,
     turn: {
       // Increment turnsHeld for unfulfilled market contracts held by current player
@@ -118,13 +126,13 @@ export const phaseConfig: Record<PhaseName, PhaseConfigEntry> = {
           }
           G.roundReport = roundReportFrom(before, G, endedRound);
           // The round that ends the game charges it too.
-          if (debtServiceDue(endedRound)) G.roundReport.debtService = chargeDebtService(G);
+          if (debtServiceDue(endedRound)) chargeDebtService(G);
           if (G.goFirstNextRound !== undefined) {
             G.roundReport.goFirst = G.goFirstNextRound;
             ctx.playOrder = rotatedToStart(ctx.playOrder, G.goFirstNextRound);
             delete G.goFirstNextRound;
           }
-          if (G.players.some(([id]) => contractTies(G.contracts, id) >= GAME_END_TIES)) {
+          if (G.players.some(([id]) => tiesSoFar(G, id) >= GAME_END_TIES)) {
             G.gameEndReached = true;
           }
         }
@@ -132,7 +140,16 @@ export const phaseConfig: Record<PhaseName, PhaseConfigEntry> = {
     },
   },
 
-  // Phase 3: Game end. Entered after a round ends with a player at GAME_END_TIES; nothing moves on from it.
+  // Phase 3: Bankruptcy. Entered when a round ends with players who couldn't pay debt service. Each
+  // chooses track to sell, at the same time; ctx is already on the next turn, which starts after.
+  bankruptcy: {
+    next: ({ G }) => (G.gameEndReached === true ? 'game-end' : 'play'),
+    endIf: ({ G }) => playersSelling(G).length === 0,
+    onEnd: null,
+    turn: { onEnd: null },
+  },
+
+  // Phase 4: Game end. Entered after a round ends with a player at GAME_END_TIES; nothing moves on from it.
   'game-end': {
     next: 'game-end',
     endIf: () => false,
@@ -144,7 +161,7 @@ export const phaseConfig: Record<PhaseName, PhaseConfigEntry> = {
 /**
  * Get phase configuration for a phase name.
  *
- * @param phaseName - Phase name ('waiting_for_players', 'setup', 'play', 'game-end')
+ * @param phaseName - Phase name ('waiting_for_players', 'setup', 'play', 'bankruptcy', 'game-end')
  * @returns Phase config or undefined
  */
 export function getPhaseConfig(phaseName: PhaseName | string): PhaseConfigEntry | undefined {

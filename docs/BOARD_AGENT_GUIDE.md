@@ -15,7 +15,7 @@ The board is a shared, playtest-only digital copy of the physical map board and 
 | **Read-only toward the game** | The board never calls moves (`stores/gameActions`, `stores/moves`) or `saveGameState`. It reads `G`/`ctx` and hydrates the existing `useGameStore`; only the app changes `G`/`ctx`. Enforced by `boardIsolation.test.ts`. |
 | **Isolated** | All board-only code lives in `src/board/`; map drawing shared with the player app lives in `src/map/` (see Shared map code). The main app imports nothing from it except two lazy imports in `src/app/App.tsx`: `BoardApp` behind `__INCLUDE_BOARD__`, and the dev-only `/board/edit-paths` page behind `import.meta.env.DEV`. Deleting `src/board/` and those branches leaves the app working. Enforced by `boardIsolation.test.ts`. |
 | **Not in production builds** | `__INCLUDE_BOARD__` is true only in `development`, `test`, and `board` modes. `npm run build` must contain no board code; `npm run check:board-build` verifies it. |
-| **Board-only state is separate** | Engine positions, Railyard cities, the independent-railroad snapshot, and hand-drawn track live in `boardStore` and the `board_states` table, never in `G`/`ctx`. `board_states` still has `engineTypes`, `cargo`, and `upgrades` fields from before they moved to `G`; nothing writes them, and the bots' `buildWorld` overwrites them from `G`. |
+| **Board-only state is separate** | Engine positions, the independent-railroad snapshot, hand-drawn track, and the city of a Railyard bought before `G` recorded it live in `boardStore` and the `board_states` table, never in `G`/`ctx`. `board_states` still has `engineTypes`, `cargo`, and `upgrades` fields from before they moved to `G`; nothing writes them, and the bots' `buildWorld` overwrites them from `G`. |
 | **Recorded track comes from `G`** | When players have `PlayerProps.track`, the board draws it straight from `G` and nobody draws by hand. `BoardState.track` is never shown for those players and never used to correct `G`. See [Track](#track). |
 | **Every edit is an op** | Edits are serializable `BoardOp`s applied by pure functions in `boardOps.ts`. Ops must stay **re-appliable**: after a save conflict the same op is applied to fresh state from another screen. |
 | **Silent rules** | No rule enforcement or rule warnings. Rules only inform defaults (e.g. the current player claims). The route popover does guard against slips: a claimed route's owner is locked, and removing all tracks takes a second click to confirm. |
@@ -126,7 +126,8 @@ upgrades: Record<string, UpgradeId[]>;                                   // upgr
 - **Ops set absolute values and touch one slot or one upgrade.** A toggle would flip back when re-applied after a conflict, and writing a whole pair would overwrite another screen's edit to the other slot.
 - **Clearing an engine clears that slot's cargo.** Changing to another engine type keeps it.
 - **Service Yard is display only.** `engineDistance` adds 1 for a Consolidation or later, and nothing limits how far a token moves.
-- Hub, Railyard, and Regional Office purchases are not tracked here. The printed board has no Regional Office spaces, so the board app doesn't show Regional Offices; the player app tracks them.
+- Hub, Railyard, and Regional Office purchases are not tracked here. A Railyard whose city is in `G` is drawn there and can't be dragged (`recordedRailyards`).
+- A bankrupt player's sold track disappears by itself, since track is drawn from `G`. An engine in a city it cut off has to be moved by hand, except a bot's. The printed board has no Regional Office spaces, so the board app doesn't show Regional Offices; the player app tracks them.
 
 ---
 

@@ -27,7 +27,7 @@ import { debtServiceDue, debtServicesWithin, repayOptions, serviceOn } from '../
 import { engineReach, roundhouseOptions, runOptions, runnableSlots, suppliedAt, type EngineRun } from '../engine/movement';
 import type { EngineSlot } from '../../board/boardOps';
 import { bfs, canBuildRoute, networkCities, routeCities, trackAdjacency } from '../engine/network';
-import { AUTOMATIC_LOAN_TIES, BORROW_STEP, LOAN_ACTION_MAX } from '../engine/rulesData';
+import { BANKRUPTCY_TIES, BORROW_STEP, LOAN_ACTION_MAX } from '../engine/rulesData';
 import { trackCost } from '../engine/costs';
 import {
   actionsLeft,
@@ -74,8 +74,8 @@ export function emergencyDebt(world: BotWorld, p: Params = params(world)): numbe
 
 /**
  * The world with this round's debt service already taken from the bot's cash, if the round charges it
- * (cash below zero: that much short), so nothing the bot does spends it. The app borrows for a bot
- * that can't pay, which costs ties at the end of the game.
+ * (cash below zero: that much short), so nothing the bot does spends it. A bot that
+ * can't pay goes bankrupt, which costs ties and track.
  */
 export function setAsideService(world: BotWorld): BotWorld {
   if (!debtServiceDue(world.round)) return world;
@@ -417,12 +417,14 @@ function deliverNow(world: BotWorld, assigned: DeliveryPlan[], idle: EngineRun[]
 }
 
 /**
- * For a bot without the cash for this round's debt service (`world` has it set aside): a loan, if the
- * ties the app's own loan would cost are worth more than the action. It covers the track the plans
- * need too, when the usual limit allows. The debt limit doesn't stop it, since the app would borrow anyway.
+ * For a bot without the cash for this round's debt service (`world` has it set aside): a loan, if what
+ * bankruptcy costs is worth more than the action: its ties, and track worth the shortfall. It covers the track the plans
+ * need too, when the usual limit allows. The debt limit doesn't stop it: a loan costs far less.
  */
 function borrowForService(world: BotWorld, p: Params, best: DeliveryPlan | null, assigned: DeliveryPlan[]): PolicyDecision | null {
-  if (world.bot.cash >= 0 || -AUTOMATIC_LOAN_TIES * p.tieDollars <= (best ? best.rate / 2 : 0)) return null;
+  if (world.bot.cash >= 0) return null;
+  const bankruptcy = -BANKRUPTCY_TIES * p.tieDollars - world.bot.cash;
+  if (bankruptcy <= (best ? best.rate / 2 : 0)) return null;
   return borrowForTrack(world, p, assigned) ?? borrowFor(world, { ...p, maxDebt: Infinity }, 0, 0, 1);
 }
 
@@ -833,7 +835,7 @@ export const heuristicPolicy: Policy = (actual, rng) => {
   const delivery = deliverNow(world, assigned, idle);
   if (delivery) return delivery;
 
-  // The last chance to pay this round's debt service without the app borrowing for it.
+  // The last chance to pay this round's debt service without going bankrupt.
   const serviceLoan = actionsLeft(world) === 1 ? borrowForService(world, p, best, assigned) : null;
   if (serviceLoan) return { plan: record, ...serviceLoan };
 

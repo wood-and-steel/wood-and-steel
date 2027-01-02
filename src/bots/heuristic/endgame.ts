@@ -1,7 +1,7 @@
 /**
  * The end-of-game push. Cash and debt count for nothing in the final score, so as the game runs
- * out the bot turns both into railroad ties (keeping back this round's debt service, since the app
- * borrowing for it costs ties): independent railroads, a Regional Office, a
+ * out the bot turns both into railroad ties (keeping back this round's debt service, since
+ * going bankrupt costs ties): independent railroads, a Regional Office, a
  * Commodities Exchange, Challengers, and the West Coast bonus.
  *
  * Two stages:
@@ -19,7 +19,7 @@ import { buildLimit, enginePurchases, indiePurchases, trackCost, upgradePurchase
 import { roundhouseOptions, runOptions, runnableSlots, type EngineRun } from '../engine/movement';
 import { canBuildRoute, networkCities } from '../engine/network';
 import { ENGINE_TYPES } from '../../board/playerBoardData';
-import { AUTOMATIC_LOAN_TIES, CHALLENGER_END_TIES, ENGINE_PRICES, GAME_END_TIES, HUB_ENGINE_SKIP_SURCHARGE, WEST_COAST_END_TIES, tradeInValue } from '../engine/rulesData';
+import { BANKRUPTCY_TIES, CHALLENGER_END_TIES, ENGINE_PRICES, GAME_END_TIES, HUB_ENGINE_SKIP_SURCHARGE, WEST_COAST_END_TIES, tradeInValue } from '../engine/rulesData';
 import { borrowOptions, debtServiceDue, serviceOn } from '../engine/finance';
 import { gameEndTies, tieBreakdown } from '../engine/scoring';
 import { actionsLeft, bestEngineLevel, emptyTurnState, engineLevel, engineTypes, playerProps, type BotWorld } from '../engine/world';
@@ -81,11 +81,24 @@ function endsAfterThisTurn(world: BotWorld): boolean {
 }
 
 /**
+ * A player has the ties that end the game and will still have them at the round's end: not if they
+ * have taken their turn and can't pay the debt service it charges.
+ */
+function endsGame(world: BotWorld, playerID: string): boolean {
+  const ties = gameEndTies(world, playerID);
+  const player = playerProps(world, playerID);
+  const place = world.playOrder.indexOf(playerID);
+  const played = place !== -1 && place < world.playOrder.indexOf(world.playerID);
+  const bankrupt = played && player !== undefined && debtServiceDue(world.round) && serviceOn(player.debt) > player.cash;
+  return ties + (bankrupt ? BANKRUPTCY_TIES : 0) >= GAME_END_TIES;
+}
+
+/**
  * This turn is the bot's last: someone has the ties that end the game, or a player still to play
  * this round is ready to reach them.
  */
 export function isFinalTurn(world: BotWorld): boolean {
-  return world.players.some(([id]) => gameEndTies(world, id) >= GAME_END_TIES) || endsAfterThisTurn(world);
+  return world.players.some(([id]) => endsGame(world, id)) || endsAfterThisTurn(world);
 }
 
 /** Turns the bot likely has left, counting this one. */
@@ -98,8 +111,9 @@ export function cashWorth(world: BotWorld): number {
   return Math.min(1, (turnsLeft(world) - 1) / PUSH_TURNS);
 }
 
-/** No player's track, built or acquired, has reached a West Coast city yet. */
+/** The West Coast bonus can still be won: no player's track, built or acquired, has reached it yet, and nobody has lost it. */
 export function westCoastOpen(world: BotWorld): boolean {
+  if (world.westCoastLost) return false;
   return !Object.entries(world.board.track).some(([route, owners]) => owners.length > 0 && reachesWestCoast(route));
 }
 
@@ -248,7 +262,7 @@ export function finalTurnAction(world: BotWorld, builds: Action[] = []): Action 
   const search = (at: BotWorld, left: number): { ties: number; action: Action | null } => {
     // Stopping here: nothing more to gain, but ties to lose if debt service can't be paid.
     const short = debtServiceDue(at.round) && serviceOn(at.bot.debt) > at.bot.cash;
-    let best: { ties: number; action: Action | null } = { ties: short ? AUTOMATIC_LOAN_TIES : 0, action: null };
+    let best: { ties: number; action: Action | null } = { ties: short ? BANKRUPTCY_TIES : 0, action: null };
     if (left <= 0) return best;
     const before = tieBreakdown(at).total;
     const loans: Action[] = (left > 1 || short) && !at.turnState.actions.includes('borrow') ? borrowOptions().map((amount) => ({ type: 'borrow', amount })) : [];

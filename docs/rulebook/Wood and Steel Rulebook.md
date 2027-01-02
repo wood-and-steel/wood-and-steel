@@ -17,8 +17,7 @@
 9. [End of the Round](#end-of-the-round)
 10. [End of the Game](#end-of-the-game)
 11. [Fine Print](#fine-print)
-12. [Rules in Development](#rules-in-development)
-13. [Glossary](#glossary)
+12. [Glossary](#glossary)
 
 ---
 
@@ -466,7 +465,7 @@ Each Build Track Action, you may build 3 Segments instead of 2.
 
 Your Railyard city supplies you with every Commodity supplied within 2 Segments of it, regardless of whether any tracks—player or independent—are built there or not.
 
-On the board, draw an R on a city in your Network. A city can have only one Railyard.
+On the board, draw an R on a city in your Network, and tell the app which city it is. A city can have only one Railyard.
 
 > **EXAMPLE.** Orange's Railyard is in Kansas City. For Orange, in addition to cattle and grain, Kansas City also supplies bauxite, coal, copper, cotton, fish, iron ore, lead, machinery, oil, pork, rice, sheep, steel, and tourists.
 
@@ -539,7 +538,7 @@ After the last player in order ends their turn, the round ends and the app repor
 
 1. **The Market ages.** Any Market Contracts that have expired leaves the Market, and a new one replaces it. Another unclaimed Market Contract may start expiring, counting down 5 rounds.
 2. **Independent Railroads grow.** From the end of round 2 on, each Independent Railroad has a chance to add new Segments. Draw the new segments on the map using the black marker.
-3. **Debt Service is charged,** after round 5 and after every round from round 9 on. See below.
+3. **Debt Service is charged,** after round 5 and after every round from round 9 on. See below. A player who can't pay is [bankrupt](#bankruptcy).
 
 ![Fig. 14 — The Round Report](illustrations/fig-xx-round-report.webp)
 
@@ -561,31 +560,50 @@ Each $10,000 more | $1,000 more |
 
 ![Fig. 15 — The rounds that end with Debt Service](illustrations/fig-15-debt-service.svg)
 
-**If you can't pay,** you will automatically borrow the smallest multiple of $5,000 that covers what you're short. This does not take an Action. Each time it happens, you lose 2 Railroad Ties at the [end of the game](#end-of-the-game).
+If you can't pay all of it, you are bankrupt. See below.
 
-> **EXAMPLE.** Round 9 ends. Orange has $25,000 Debt and $1,000 Cash. Debt Service is $2,000, so Orange is $1,000 short. Orange automatically takes a $5,000 loan and pays, leaving Orange with $4,000 Cash and $30,000 Debt. Orange will lose 2 Railroad Ties at the end of the game, and will owe $3,000 at the end of round 10 if they do not pay down their debt.
+> 📲 The Round Report starts with Debt Service: what each player just paid, who went bankrupt, when it's next due, and what you'd pay.
 
-> 📲 The Round Report starts with Debt Service: what each player just paid, when it's next due, and what you'd pay.
+### Bankruptcy
+
+When Debt Service is more than your Cash, you pay the Cash you have and you are bankrupt:
+
+1. **Lose 5 Railroad Ties,** right away and every time you go bankrupt. This counts against the 40 that [end the game](#end-of-the-game). Your Railroad Ties can go below zero.
+2. **Sell Segments** until you have covered what you're short. Each Segment pays its printed price (doubled for a Mountain Segment), whether you built it, built it as Parallel track, or acquired it with an Independent Railroad. Choose one Segment at a time. You can't sell one that:
+   - would split your Network in two,
+   - is the only connection to your Hub or Railyard city,
+   - is the only connection to a city that supplies the Commodity of your Commodities Exchange,
+   - would leave your Regional Office with fewer than 5 cities in its Region, or
+   - is your last Segment.
+3. **Stop when you've covered it.** You may not sell a Segment you don't need to. If you end up with more than you were short, keep the difference.
+4. **Erase the Segments you sold** from the map. If one of your Engines is in a city that is no longer in your Network, move it to the nearest city that is, counting Segments on the map whether or not anyone has track there. If several are equally near, you choose.
+
+If you have sold everything you can and are still short, the rest is added to your Debt, rounded up to a multiple of $5,000. Keep the difference.
+
+Nobody takes a turn until every bankrupt player has sold.
+
+> **EXAMPLE.** Round 9 ends. Orange has $40,000 Debt and $1,000 Cash. Debt Service is $4,000, so Orange is $3,000 short. Orange loses 5 Railroad Ties. One end of Orange's Network runs Chicago – Des Moines – Omaha. Orange can't sell Chicago – Des Moines yet, because that would cut Omaha off. Orange sells Des Moines – Omaha for $2,000, then Chicago – Des Moines for $4,000. Orange pays the $3,000 and keeps the other $3,000.
+
+> 📲 The app lists the Segments you can sell and adds them up as you choose. If one you chose isn't needed after all, the app crosses it out and you keep it. The other players see what you sold in the Round Report.
 
 ---
 
 ## End of the Game
 
-The game ends when a player has 40 or more Railroad Ties from fulfilled Contracts. When that happens, any players who have not yet played during the round take their turn.
+The game ends when a player has 40 or more Railroad Ties from fulfilled Contracts, less 5 for each time they went [bankrupt](#bankruptcy). When that happens, any players who have not yet played during the round take their turn. If that round ends with Debt Service and a bankruptcy takes the player back below 40, the game goes on.
 
-Then every player adds these end-of-game bonuses and penalties to the Railroad Ties they earned during play:
+Then every player adds these end-of-game bonuses to the Railroad Ties they have:
 
-Bonus or penalty | Railroad Ties |
+Bonus | Railroad Ties |
 --- | --- |
 **[Independent Railroads](#acquire-an-independent-railroad)** you acquired | 1 each |
 **Monopoly** ([Commodities Exchange](#commodities-exchange)) | 1 to 6, depending on the Commodity |
 **[Regional Office](#regional-office)** | 2 |
 **West Coast** | 3 for the first player whose track reaches a west coast city (see below) |
 **4-6-6-4 Challenger** | 2 for each Engine |
-**Borrowing to cover [Debt Service](#debt-service)** | −2 each time |
 
 The West Coast bonus is awarded only to the first player whose track reaches Vancouver, Seattle, Portland OR, San Francisco,
-Los Angeles, or San Diego.
+Los Angeles, or San Diego. If that player goes bankrupt and sells their last connection to those cities, they lose the bonus and nobody gets it.
 
 The player with the most Railroad Ties wins. If there is a tie, the player with the most segments wins. If there is still a
 tie, the player with the most upgrades wins. If they are still tied, they share the victory.
@@ -594,14 +612,14 @@ tie, the player with the most upgrades wins. If they are still tied, they share 
 >
 > Scoring actions | Railroad Ties |
 > --- | --- |
-> Contracts fulfilled (18 deliveries) | 40 |
+> Contracts fulfilled (20 deliveries) | 45 |
+> Bankrupt once | −5 |
 > 2 Independent Railroads acquired | 2 |
 > Monopoly in Coal | 5 |
 > Regional Office | 2 |
-> Borrowed once for Debt Service | −2 |
-> **Total** | **47** |
+> **Total** | **49** |
 
-> 📲 When the round ends, the app shows the winner and the final scores, highest first, with each player's bonuses and penalties. It knows who reached the West Coast first. Break any tie for first at the table. **Game ended** in the top bar reopens the final scores.
+> 📲 When the round ends, the app shows the winner and the final scores, highest first, with each player's bonuses and any bankruptcies. It knows who reached the West Coast first. Break any tie for first at the table. **Game ended** in the top bar reopens the final scores.
 
 ---
 
@@ -617,15 +635,9 @@ tie, the player with the most upgrades wins. If they are still tied, they share 
 
 **Mistakes.** If you make a mistake during your turn, Undo and replay it. If it's noticed later, agree on a fix with the other players and move on.
 
-**West Coast Bonus.** The bonus is not multiplied for connecting to more than one of those cities; it is always just 3 points. It is awarded whether the player built or acquired the track.
+**West Coast Bonus.** The bonus is not multiplied for connecting to more than one of those cities; it is always just 3 points. It is awarded whether the player built or acquired the track. Once it's lost to a [bankruptcy](#bankruptcy), nobody can earn it again, including the player who lost it.
 
----
-
-## Rules in Development
-
-These are planned but not in the playtest yet. Don't play them unless the designer asks you to.
-
-- **Bankruptcy:** what happens when you can't pay [Debt Service](#debt-service). For now, the app borrows for you, however large your Debt.
+**Independent Railroads and bankruptcy.** Selling Segments you acquired with an Independent Railroad doesn't lose its Railroad Tie at the end of the game. The Segments you sell don't go back to the Independent Railroad.
 
 ---
 
@@ -634,6 +646,7 @@ These are planned but not in the playtest yet. Don't play them unless the design
 Term | Meaning | See |
 --- | --- | --- |
 **Action** | One of the 8 things you do on your turn; you take up to 2. | [Your Turn](#your-turn) |
+**Bankrupt** | Unable to pay all your Debt Service: you lose 5 Railroad Ties and sell Segments. | [Bankruptcy](#bankruptcy) |
 **Cargo** | The Commodity an Engine is carrying (at most 1). | [Core Concepts](#commodities-and-cargo) |
 **Cash** | Money you have. Never below $0. | [Money](#money) |
 **Claim** | Reserve a Market Contract for yourself. | [Claiming a Market Contract](#claiming-a-market-contract) |

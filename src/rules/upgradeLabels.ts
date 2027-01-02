@@ -15,16 +15,18 @@ const REGION_NAMES: Record<RegionCode, string> = {
   SE: 'Southeast',
 };
 
-type UpgradeFields = Pick<PlayerProps, 'upgrades' | 'hubCity' | 'exchangeCommodity' | 'regionalOffice'>;
+type UpgradeFields = Pick<PlayerProps, 'upgrades' | 'hubCity' | 'railyardCity' | 'exchangeCommodity' | 'regionalOffice'>;
 
-/** The Hub (with its city), the bought upgrades in order (Exchange with its commodity), then the Regional Office (with its region). */
+/** The Hub (with its city), the bought upgrades in order (Exchange with its commodity, Railyard with its city), then the Regional Office (with its region). */
 export function upgradeLabels(player: UpgradeFields): string[] {
   return [
     ...(player.hubCity ? [`Hub · ${player.hubCity}`] : []),
     ...player.upgrades.map((u) =>
       u === 'commodities-exchange' && player.exchangeCommodity
         ? `${UPGRADE_NAMES[u]} · ${formatCommodity(player.exchangeCommodity)}`
-        : UPGRADE_NAMES[u as UpgradeKey]
+        : u === 'railyard' && player.railyardCity
+          ? `${UPGRADE_NAMES[u]} · ${player.railyardCity}`
+          : UPGRADE_NAMES[u as UpgradeKey]
     ),
     ...(player.regionalOffice ? [`Regional Office · ${REGION_NAMES[player.regionalOffice]}`] : []),
   ];

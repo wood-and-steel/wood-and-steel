@@ -116,18 +116,21 @@ describe('buildWorld', () => {
             engines: ['mogul', 'american'],
             cargo: ['coal', null],
             upgrades: ['timetable', 'railyard'],
+            railyardCity: 'Boston',
             exchangeCommodity: 'grain',
           },
         ],
         G.players[1],
       ],
     } as GameState;
-    const board = { version: 2, seeded: true, engineTypes: { '0': ['prairie', null] }, upgrades: { '0': ['roundhouse'] } };
+    const board = { version: 2, seeded: true, engineTypes: { '0': ['prairie', null] }, upgrades: { '0': ['roundhouse'] }, railyards: { '0': 'Denver', '1': 'Omaha' } };
     const world = buildWorld({ G: withBoard, ctx, board, bot, playerID: '0' });
     expect(world.bot).toMatchObject({ cash: 4000, debt: 15000, exchangeCommodity: 'grain' });
     expect(world.board.engineTypes['0']).toEqual(['mogul', 'american']);
     expect(world.board.cargo['0']).toEqual(['coal', null]);
-    // The Railyard's ownership is in G, its city on the board; board.upgrades keeps the six checkbox upgrades.
+    // The Railyard is in G with its city; one without a recorded city stays where the board has it.
+    expect(world.board.railyards).toMatchObject({ '0': 'Boston', '1': 'Omaha' });
+    // board.upgrades keeps the six checkbox upgrades.
     expect(world.board.upgrades['0']).toEqual(['timetable']);
     expect(world.board.engineTypes['1']).toEqual(['john-bull', null]);
   });

@@ -1,7 +1,7 @@
 import React from "react";
 import { fulfilledContractsNewestFirst } from "../Contract";
 import { getPlayerAvatarColor } from "../utils/playerAvatar";
-import { contractTies } from "../utils/ties";
+import { formatTies, tiesSoFar } from "../utils/ties";
 import type { GameState } from "../stores/gameStore";
 import { formatMoney } from "../utils/money";
 import { ContractRows } from "./ContractRows";
@@ -33,7 +33,7 @@ export function PlayerSheet({ G, playerID, showMoney = true, onClose }: PlayerSh
   const deliveries = fulfilled.length;
   const upgrades = upgradeLabels(props);
   const stats: { label: string; value: React.ReactNode; className?: string }[] = [
-    { label: "Ties", value: contractTies(G.contracts, playerID) },
+    { label: "Ties", value: formatTies(tiesSoFar(G, playerID)) },
     ...(showMoney
       ? [
           { label: "Cash", value: formatMoney(props.cash) },

@@ -2,7 +2,7 @@ import React from 'react';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { StorageProvider } from '../../providers/StorageProvider';
-import { useGameStore } from '../../stores/gameStore';
+import { useGameStore, type GameState } from '../../stores/gameStore';
 import { addBotSeat, assignPlayerSeat, assignPlayerIDs, createNewGame } from '../../utils/gameManager';
 import { setStorageAdapter } from '../../utils/storage';
 import { MemoryStorageAdapter } from '../../utils/storage/memoryStorageAdapter.testHelper';
@@ -128,6 +128,28 @@ describe('BotRunner: playing turns', () => {
     expect(me.activeCities).toHaveLength(2);
     await settle();
     expect(useGameStore.getState().ctx.currentPlayer).toBe('1');
+  });
+
+  test('sells track for a bankrupt bot, and waits for a bankrupt human', async () => {
+    const game = await setUpHostGame({
+      phase: 'bankruptcy',
+      players: {
+        '0': { activeCities: ['Boston', 'Portland ME'], cash: 0, debt: 30000, track: ['Boston-Portland ME', 'Boston-New York', 'New York-Philadelphia'] },
+        '1': { activeCities: ['Norfolk', 'Raleigh'], cash: 0, debt: 30000, track: ['Norfolk-Raleigh'] },
+      },
+      roundReport: {
+        round: 9, routesAdded: {}, marketExpired: [], marketAdded: [], marketLastRound: [],
+        debtService: { '0': { paid: 3000, borrowed: 0, shortfall: 3000 }, '1': { paid: 3000, borrowed: 0, shortfall: 3000 } },
+      },
+    });
+    await renderFor(game);
+    const charges = () => useGameStore.getState().G.roundReport!.debtService!;
+    await waitFor(() => expect(charges()['0'].sold?.length).toBeGreaterThan(0));
+    await settle();
+    expect(charges()['1'].sold).toBeUndefined();
+    expect(useGameStore.getState().ctx.phase).toBe('bankruptcy');
+    const stored = await game.storage.loadGame(game.code);
+    expect((stored!.G as unknown as GameState).roundReport!.debtService!['0'].sold).toEqual(charges()['0'].sold);
   });
 
   test('keeps a heartbeat on each bot', async () => {

@@ -21,7 +21,7 @@ The [rulebook](rulebook/Wood%20and%20Steel%20Rulebook.md) says what players see:
 | `newContract` | `src/Contract.ts` | All of the above; `addContract` and `replacePrivateContract` (`gameActions.ts`) | Validates and builds a `Contract` with a unique id |
 | `valueOfCity` | `src/Contract.ts` | `weightedRandomCity` | [City value](#city-value-valueofcity), for weighting destinations |
 | `moneyValue` | `src/Contract.ts` | `deliveryBreakdown` (`src/rules/finance.ts`), UI, bots | [Dollar value](#dollar-value-moneyvalue) |
-| `railroadTieValue` | `src/Contract.ts` | `deliveryTies` (`src/rules/deliveryTies.ts`), which the UI, `contractTies` (`src/utils/ties.ts`), final score and bots use | [Railroad ties](#railroad-tie-value-railroadtievalue) |
+| `railroadTieValue` | `src/Contract.ts` | `deliveryTies` (`src/rules/deliveryTies.ts`), which the UI, `tiesSoFar` (`src/utils/ties.ts`), final score and bots use | [Railroad ties](#railroad-tie-value-railroadtievalue) |
 | `marketTableauSize` | `src/Contract.ts` | Market fill, bots, tournament | Open market size: players + 1 |
 | `STARTING_BONUS_DISTANCE`, `STARTING_BONUS_VALUE` | `src/Contract.ts` | `moneyValue` | The starting contract's $6,000 minimum (3 segments) |
 | `cheapestTrackCost` | `src/rules/track.ts` | `moneyValue` | The starting contract's track cost floor |

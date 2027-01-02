@@ -599,8 +599,10 @@ function checkAndApply(world: BotWorld, action: Action): ApplyResult {
           break;
         case 'railyard':
           next.board.railyards[world.playerID] = action.city!;
-          move({ name: 'buyUpgrade', args: ['railyard'] });
-          boardOp({ type: 'moveRailyard', playerID: world.playerID, city: action.city! });
+          setPlayer(next, (p) => {
+            p.railyardCity = action.city!;
+          });
+          move({ name: 'buyUpgrade', args: ['railyard', action.city!] });
           narrate(`bought ${label} in ${action.city} for ${money(price)}`);
           break;
         case 'regional-office':

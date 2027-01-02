@@ -14,6 +14,11 @@ export interface GamePort {
   getState(): { G: GameState; ctx: GameContext };
   /** Make an app move as the current player; resolves once it is saved. */
   applyMove(move: GameMove): Promise<void>;
+  /**
+   * Sell a bankrupt player's track; resolves once the sale is saved. Apart from applyMove because
+   * it's made between turns, when other bankrupt players may be saving sales of their own.
+   */
+  sellTrack(playerID: string, segments: string[]): Promise<void>;
   /** Private contract offers for the current player, as the offer dialog generates them. */
   privateContractOffers(): PrivateContractSpec[];
   /**

@@ -2,9 +2,10 @@
  * Players' track as the game records it (PlayerProps.track). In games that record track the board
  * draws it straight from G, so buying, acquiring a railroad, Undo and playtest corrections all
  * show without a board edit. Games started before that have no recorded track, and there the
- * board's own hand-drawn track (BoardState.track) is all there is.
+ * board's own hand-drawn track (BoardState.track) is all there is. Railyard cities are the same.
  */
 import type { GameState } from '../stores/gameStore';
+import type { BoardState } from './boardOps';
 
 type Players = Pick<GameState, 'players'>;
 
@@ -30,4 +31,19 @@ export function shownTrack(drawn: Record<string, string[]>, G: Players): Record<
     for (const key of track ?? []) shown[key] = [...(shown[key] ?? []), id];
   }
   return shown;
+}
+
+/** Players whose Railyard city is in G: the board draws it from there, so their token can't be moved. */
+export function recordedRailyards({ players }: Players): Set<string> {
+  return new Set((players ?? []).filter(([, { railyardCity }]) => railyardCity).map(([id]) => id));
+}
+
+/**
+ * The board with each recorded Railyard on its city in G. One bought before the app recorded its
+ * city stays where the board has it.
+ */
+export function withRecordedRailyards(board: BoardState | null, { players }: Players): BoardState | null {
+  if (!board) return board;
+  const recorded = Object.fromEntries((players ?? []).flatMap(([id, { railyardCity }]) => (railyardCity ? [[id, railyardCity]] : [])));
+  return { ...board, railyards: { ...board.railyards, ...recorded } };
 }

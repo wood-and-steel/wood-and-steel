@@ -54,6 +54,8 @@ interface BoardMapProps {
   /** Engines and Railyards on cities */
   tokens: PlacedToken[];
   /** Token being dragged (drawn dimmed in place) */
+  /** Players whose Railyard can't be moved here, since the game records its city. */
+  fixedRailyards: ReadonlySet<string>;
   dragging: TokenRef | null;
   /** City a dragged token would snap to */
   snapCity: string | null;
@@ -85,6 +87,7 @@ export function BoardMap({
   zoomPan,
   onRouteClick,
   tokens,
+  fixedRailyards,
   dragging,
   snapCity,
   onTokenPointerDown,
@@ -201,7 +204,8 @@ export function BoardMap({
           if (!player) return null;
           const fill = tokenFill(token, player);
           const classes = ['boardMap__token'];
-          if (onTokenPointerDown) classes.push('boardMap__token--movable');
+          const onPointerDown = token.kind === 'railyard' && fixedRailyards.has(token.playerID) ? null : onTokenPointerDown;
+          if (onPointerDown) classes.push('boardMap__token--movable');
           if (sameToken(dragging, token)) classes.push('boardMap__token--dragging');
           return (
             <g
@@ -209,7 +213,7 @@ export function BoardMap({
               className={classes.join(' ')}
               data-token={tokenId(token)}
               data-city={city}
-              onPointerDown={onTokenPointerDown ? (event) => onTokenPointerDown(token, event) : undefined}
+              onPointerDown={onPointerDown ? (event) => onPointerDown(token, event) : undefined}
             >
               <title>{`${player.name}'s ${tokenLabel(token)}: ${city}`}</title>
               {token.kind === 'engine' ? (

@@ -10,7 +10,7 @@
 |--------|------|----------------|
 | Phase definitions, `endIf`, `onEnd`, `next`, turn hooks | `src/stores/phaseConfig.ts` | Add/edit phase entries; `PhaseConfigEntry` |
 | Phase transition (when to run `endIf`, persist) | `src/stores/phaseManager.ts` | Rarely; uses `phaseConfig` |
-| Turn end (e.g. grow indies) | `src/stores/events.ts` | Calls `executeTurnOnEnd(ctx.phase, G, ctx)`, then `checkPhaseTransition` (play → game-end) |
+| Turn end (e.g. grow indies) | `src/stores/events.ts` | Calls `executeTurnOnEnd(ctx.phase, G, ctx)`, then `checkPhaseTransition` (play → bankruptcy or game-end) |
 | Which moves are allowed in which phase | `src/stores/moveValidation.js` | `MOVES_BY_PHASE` |
 | Move implementation + phase checks + `checkPhaseTransition` | `src/stores/gameActions.js` | Per-move `ctx.phase` checks; call `checkPhaseTransition` after state-changing moves |
 | Moves wiring consumed by UI | `src/stores/moves.js` | Ensure new/changed moves are exposed via `createMoves` |
@@ -29,7 +29,7 @@
 
 Phases are defined in `src/stores/phaseConfig.ts`. Each phase has:
 
-- **`next`**: Phase ID to transition to when `endIf` is true.
+- **`next`**: Phase ID to transition to when `endIf` is true, or a function of `{G, ctx}` that returns it (`play` and `bankruptcy` each have two ways on).
 - **`endIf`**: `(params) => boolean`. When true, phase ends and transition to `next` runs.
 - **`onEnd`**: Optional hook run when the phase ends (before switching to `next`).
 - **`turn.onEnd`**: Optional hook run at the end of each turn (e.g. end-of-round logic).
@@ -68,14 +68,22 @@ Phase transitions are triggered by **`checkPhaseTransition(G, ctx)`** in `src/st
 ### 3. Play phase (`play`)
 
 - **Purpose:** Main game; all normal actions.
-- **Flow:** Turn-based play; after the last player’s turn, `turn.onEnd` ends the round (e.g. `growIndependentRailroads`). If a player then has `GAME_END_TIES` (40) or more ties from contracts (`contractTies`), it sets `G.gameEndReached`, `endIf` becomes true, and `events.endTurn` moves the game to `game-end`.
+- **Flow:** Turn-based play; after the last player’s turn, `turn.onEnd` ends the round (e.g. `growIndependentRailroads`). If debt service left anyone bankrupt with track to sell (`playersSelling`), the game moves to `bankruptcy`. Otherwise, if a player has `GAME_END_TIES` (40) or more ties so far (`tiesSoFar`: from contracts, less 5 for each bankruptcy), it has set `G.gameEndReached`, `endIf` becomes true, and `events.endTurn` moves the game to `game-end`.
 - **UI:** “Phase: Play”; full UI including “End Turn”, market contracts, independent railroads, manual contract input.
 - **Moves allowed:** Listed in `MOVES_BY_PHASE.play` in `moveValidation.js` (e.g. `generatePrivateContract`, `generateMarketContract`, `fillMarketTableau`, `addContract`, `toggleContractFulfilled`, `deleteContract`, `acquireIndependentRailroad`, `endTurn`).
 
-### 4. Game end (`game-end`)
+### 4. Bankruptcy (`bankruptcy`)
+
+- **Purpose:** Players who couldn't pay debt service choose track to sell, between rounds. See [RULES_AGENT_GUIDE.md](RULES_AGENT_GUIDE.md#bankruptcy).
+- **Flow:** Entered from `play` when a round ends with a player whose charge in `G.roundReport.debtService` has a `shortfall` and no `sold`. `ctx` is already on the next round and its first player, but their turn hasn't started: the Undo snapshot is taken when play resumes, and nothing here sets `hasMovedThisTurn`. Several players can sell at the same time. When the last one has, it goes on to `game-end` if `G.gameEndReached`, else back to `play`.
+- **UI:** The bankrupt player gets `BankruptcySheet.tsx`, which can't be closed, and the Round Report after it. Everyone else has the Round Report, and a turn strip that says who the game is waiting for. Nobody is shown as current.
+- **Moves allowed:** `sellTrack` and `setPlayerBoard` (Edit playtest can skip the sale of a player who has left). `sellTrack` is the only move made by someone other than the current player.
+- **Bots:** `BotRunner` sells for bankrupt bots on the host's device (`runner/runSale.ts`).
+
+### 5. Game end (`game-end`)
 
 - **Purpose:** The game is over; final scores.
-- **Flow:** Entered from `play` at the end of a round in which a player reached `GAME_END_TIES`. Nothing moves on from it (`next` is itself, `endIf` is false).
+- **Flow:** Entered from `play`, or from `bankruptcy`, at the end of a round in which a player reached `GAME_END_TIES`. Nothing moves on from it (`next` is itself, `endIf` is false).
 - **UI:** Home stays, read-only. No player is shown as current. The end of the game opens on its own when the game ends or a device opens an ended game, and the toolbar's round label (“Game ended”) reopens it. It shows the winner and final scores (`EndOfGameSheet.tsx`, scores from `src/rules/finalScore.ts`). The turn strip holds only Go to Lobby.
 - **Moves allowed:** None (nobody has a turn). Bots don't play in it (`BOT_PHASES`).
 
@@ -107,7 +115,7 @@ Use this when adding phases, changing transitions, or updating phase-specific lo
    - **Starting cities / setup-only UI:** `src/components/PlayerBoard.js` — use `currentPhase === 'setup'` and `STARTING_CITY_PAIRS`; current behavior disables chosen pairs (does not remove them).
 
 5. **New phase in types**
-   - If you add a new phase ID, update any TypeScript or JSDoc types that enumerate phases (e.g. `'play' | 'setup' | 'game-end'` in `Board.tsx` and `GamePhase` in `PlayerToolbar.tsx` / `PlayerBoard.tsx`) to include the new phase where applicable.
+   - If you add a new phase ID, update any TypeScript or JSDoc types that enumerate phases (e.g. `'play' | 'setup' | 'bankruptcy' | 'game-end'` in `Board.tsx` and `GamePhase` in `PlayerToolbar.tsx` / `PlayerBoard.tsx`) to include the new phase where applicable.
 
 6. **Tests**
    - In `src/utils/gameManager.test.js`: adjust or add tests for phase transitions and for `ctx.phase` in saved state when you change transition logic or add phases.
@@ -124,4 +132,4 @@ Use this when adding phases, changing transitions, or updating phase-specific lo
 - **Transitions:** `phaseManager.checkPhaseTransition`; called from `gameActions.js` after relevant moves.
 - **Moves per phase:** `moveValidation.js` → `MOVES_BY_PHASE`; enforce in `gameActions.js`.
 - **UI:** `Board.tsx` (phase branching, end-of-game sheet), `PlayerToolbar.tsx` (round label, turn strip), `NavBar.tsx` (game menu), `PlayerBoard.tsx` (setup city pairs and setup-only controls).
-- When in doubt, search for `ctx.phase`, `currentPhase`, and phase names (`'setup'`, `'play'`, `'game-end'`, `'waiting_for_players'`) to find all call sites.
+- When in doubt, search for `ctx.phase`, `currentPhase`, and phase names (`'setup'`, `'play'`, `'bankruptcy'`, `'game-end'`, `'waiting_for_players'`) to find all call sites.

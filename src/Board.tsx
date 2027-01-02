@@ -13,15 +13,17 @@ import { ClaimSheet } from './components/ClaimSheet';
 import { DiscardSheet } from './components/DiscardSheet';
 import { PlayerSheet } from './components/PlayerSheet';
 import { RoundReportSheet } from './components/RoundReportSheet';
+import { BankruptcySale } from './components/BankruptcySheet';
 import { EndOfGameSheet } from './components/EndOfGameSheet';
 import { StartingCitiesSheet } from './components/StartingCitiesSheet';
 import { GameAnnouncer } from './components/GameAnnouncer';
 import { useRoundReport } from './hooks/useRoundReport';
 import { usePageTitle } from './hooks/usePageTitle';
 import { useTrackPlan } from './hooks/useTrackPlan';
+import { pendingShortfall, sellerNames } from './rules/bankruptcy';
 import { setupReport } from './stores/roundReport';
 import type { Contract } from './Contract';
-import { contractTies } from './utils/ties';
+import { tiesSoFar } from './utils/ties';
 import { bestEngineLevel, engineLevel } from './rules/engines';
 import { MARKET_CONTRACT_MIN_ENGINE } from './rules/rulesData';
 import { useGame } from './hooks/useGame';
@@ -69,7 +71,7 @@ export function WoodAndSteelState({
 
   const startingContractExists =
     G.contracts.filter((contract: Contract) => contract.playerID === playerID).length > 0;
-  const currentPhase = ctx.phase as 'play' | 'setup' | 'game-end';
+  const currentPhase = ctx.phase as 'play' | 'setup' | 'bankruptcy' | 'game-end';
   const isGameEnd = currentPhase === 'game-end';
   // The end of the game opens when the game ends (or opens already ended); "Game ended" reopens it.
   const [isEndOfGameOpen, setIsEndOfGameOpen] = React.useState(isGameEnd);
@@ -89,7 +91,12 @@ export function WoodAndSteelState({
   const handleToggleFulfilled = React.useCallback((contractId: string) => setReceiptContractId(contractId), []);
   const myProps = G.players.find(([id]) => id === playerID)?.[1];
   // In setup the start-of-game report opens on every device, before the starting cities sheet.
-  const report = currentPhase === 'setup' ? setupReport(G) : currentPhase === 'play' ? G.roundReport : undefined;
+  const isBankruptcy = currentPhase === 'bankruptcy';
+  const mustSellTrack = isBankruptcy && pendingShortfall(G, playerID) !== null;
+  // A bankrupt player sees the round's report once they've sold track. After the last round there's
+  // no report: the final scores follow the sale and show it.
+  const hasReport = currentPhase === 'play' || (isBankruptcy && !mustSellTrack && !G.gameEndReached);
+  const report = currentPhase === 'setup' ? setupReport(G) : hasReport ? G.roundReport : undefined;
   const roundReport = useRoundReport(report, gameManager?.currentGameCode ?? '');
   // Identifies a turn, by play-order position too: a player who goes first next round after
   // ending the round has two turns in a row and stays the current player.
@@ -98,18 +105,19 @@ export function WoodAndSteelState({
   // The report opens over Loans by itself. Close Loans then, or the money strip would close it out
   // of sight. Opening Loans over an open report still works.
   React.useEffect(() => {
-    if (roundReport.isOpen) setIsLoansOpen(false);
-  }, [roundReport.isOpen]);
-  // Nobody has a turn once the game has ended.
-  const isMyTurn = !isGameEnd && playerID === ctx.currentPlayer;
+    if (roundReport.isOpen || mustSellTrack) setIsLoansOpen(false);
+  }, [roundReport.isOpen, mustSellTrack]);
+  // Nobody has a turn once the game has ended, or while bankrupt players sell track.
+  const isMyTurn = !isGameEnd && !isBankruptcy && playerID === ctx.currentPlayer;
   // The tab says whose turn it is, for a player who switched away to wait.
   const currentName = G.players.find(([id]) => id === ctx.currentPlayer)?.[1].name ?? `Player ${ctx.currentPlayer}`;
-  usePageTitle(`${isGameEnd ? 'Game over' : isMyTurn ? 'Your turn' : `${currentName}'s turn`} · Wood & Steel`);
+  const status = mustSellTrack ? 'Sell track' : isBankruptcy ? `Waiting for ${sellerNames(G)}` : null;
+  usePageTitle(`${status ?? (isGameEnd ? 'Game over' : isMyTurn ? 'Your turn' : `${currentName}'s turn`)} · Wood & Steel`);
   // Only contracts the sheets still apply to: the player's own unfulfilled one, an open market one.
   const receiptContract = receiptContractId
     ? G.contracts.find((c: Contract) => c.id === receiptContractId && c.playerID === playerID && !c.fulfilled)
     : undefined;
-  const myTies = playerID ? contractTies(G.contracts, playerID) : 0;
+  const myTies = playerID ? tiesSoFar(G, playerID) : 0;
   const claimContract = claimContractId
     ? G.contracts.find(
         (c: Contract) => c.id === claimContractId && c.type === 'market' && c.playerID === null && !c.fulfilled
@@ -220,7 +228,8 @@ export function WoodAndSteelState({
           {myProps && (
             <MoneyStrip
               player={myProps}
-              showMoney={currentPhase === 'play'}
+              showMoney={currentPhase === 'play' || isBankruptcy}
+              isLoansBlocked={mustSellTrack}
               isLoansOpen={isLoansOpen}
               onToggleLoans={toggleLoans}
             />
@@ -235,7 +244,7 @@ export function WoodAndSteelState({
             onOpenActions={() => setOpenSheet('actions')}
             onPlanTrack={myProps?.track ? () => setOpenSheet('planTrack') : undefined}
             onOpenPlayer={setViewPlayerId}
-            onOpenRoundReport={G.roundReport ? roundReport.open : undefined}
+            onOpenRoundReport={report ? roundReport.open : undefined}
             roundReportUnseen={roundReport.unseen}
             onOpenEndOfGame={() => setIsEndOfGameOpen(true)}
             onGoToLobby={handleNavigateToLobby}
@@ -260,6 +269,7 @@ export function WoodAndSteelState({
               onClose={roundReport.close}
             />
           )}
+          <BankruptcySale G={G} playerID={playerID} onSell={moves.sellTrack} />
           {viewPlayerId && (
             <PlayerSheet
               G={G}

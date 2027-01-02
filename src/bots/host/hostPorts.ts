@@ -8,7 +8,8 @@ import { seedBoardState, canSeedBoard } from '../../board/boardSeed';
 import { saveBoardOp } from '../../board/boardRowOps';
 import { getBoardStateAdapter } from '../../board/boardStateAdapter';
 import * as gameActions from '../../stores/gameActions';
-import { useGameStore, type GameContext, type GameState } from '../../stores/gameStore';
+import { replacingState, useGameStore, type GameContext, type GameState } from '../../stores/gameStore';
+import { pendingShortfall } from '../../rules/bankruptcy';
 import { getCurrentGameCode, saveGameState } from '../../utils/gameManager';
 import { serializeState } from '../../utils/stateSerialization';
 import { getStorageAdapter } from '../../utils/storage';
@@ -40,9 +41,9 @@ function storeState(): GameSnapshot {
   return structuredClone({ G, ctx });
 }
 
-/** Put a known-good state back in the store (keeping its other fields). */
+/** Put a known-good state in the store. */
 function restoreStore(state: GameSnapshot): void {
-  useGameStore.setState({ G: structuredClone(state.G), ctx: structuredClone(state.ctx) });
+  useGameStore.setState((current) => replacingState(current, structuredClone(state.G), structuredClone(state.ctx)));
 }
 
 export interface WaitForSaveOptions {
@@ -103,16 +104,36 @@ export async function settleStore(expected: GameSnapshot, clock: Clock, interval
  * realtime echo can rewind the store, and the host's own last move (e.g. ending the turn) may
  * still be saving. So re-read the row while waiting, and if they still differ, restore the store
  * to the newest row (never the first one read, which may predate the host's move).
+ * Does nothing once another game is open: the store is that game's.
  */
 export async function settleOnStoredGame(code: string, clock: Clock, intervalMs = 150, restoreAfterMs = 2000): Promise<void> {
   for (let waited = 0; ; waited += intervalMs) {
     const stored = (await getStorageAdapter().loadGame(code)) as unknown as GameSnapshot | null;
-    if (!stored?.G || !stored.ctx) return;
+    if (!stored?.G || !stored.ctx || getCurrentGameCode() !== code) return;
     if (snapshotKey(stored) === snapshotKey(useGameStore.getState())) return;
     if (waited >= restoreAfterMs) {
       restoreStore(stored);
       return;
     }
+    await clock.sleep(intervalMs);
+  }
+}
+
+/**
+ * Sell a bankrupt player's track and wait until the stored game has the sale. Only this player's sale
+ * counts, not the whole state as in waitForSavedGame: other bankrupt players sell at the same time,
+ * and saving over the stored game again could undo theirs. If one of theirs was saved first, this
+ * device's save was refused and its store now has their sale and not this one, so sell again.
+ */
+export async function sellAndWait(code: string, playerID: string, segments: string[], { clock, intervalMs = 150, timeoutMs = 15000 }: WaitForSaveOptions): Promise<void> {
+  for (let waited = 0; ; waited += intervalMs) {
+    // Checked every time: the host may open another game while this waits.
+    if (getCurrentGameCode() !== code) throw new Error(`Game ${code} is no longer the open game.`);
+    const pending = pendingShortfall(useGameStore.getState().G, playerID) !== null;
+    if (pending && !gameActions.sellTrack(playerID, segments)) throw new Error(`Player ${playerID} can't make this sale.`);
+    const stored = (await getStorageAdapter().loadGame(code)) as unknown as GameSnapshot | null;
+    if (stored?.G && pendingShortfall(stored.G, playerID) === null) return;
+    if (waited >= timeoutMs) throw new Error(`Game ${code} did not save within ${timeoutMs / 1000} seconds.`);
     await clock.sleep(intervalMs);
   }
 }
@@ -190,6 +211,10 @@ export function createHostPorts(code: string, clock: Clock = browserClock): BotP
       const expected = storeState();
       await waitForSavedGame(code, expected, { clock });
       await settleStore(expected, clock);
+    },
+    async sellTrack(playerID, segments) {
+      await sellAndWait(code, playerID, segments, { clock });
+      await settleOnStoredGame(code, clock);
     },
     settle: () => settleOnStoredGame(code, clock),
     privateContractOffers: () => {

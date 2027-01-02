@@ -4,6 +4,7 @@
  */
 import { DEFAULT_ENGINE_TYPES, isEngineTypeId, isPlayerUpgradeId } from '../rules/playerBoard';
 import { BORROW_STEP, STARTING_CASH } from '../rules/rulesData';
+import { cities } from '../data/cities';
 import { commodities } from '../data/commodities';
 import { routes } from '../data/routes';
 import { STARTING_CITY_PAIRS } from '../data/startingRoutes';
@@ -22,7 +23,7 @@ export function startingPlayerBoard(): PlayerBoardFields {
     upgrades: [],
     exchangeCommodity: null,
     railroadsAcquired: 0,
-    automaticLoans: 0,
+    bankruptcies: 0,
   };
 }
 
@@ -84,9 +85,12 @@ export function normalizePlayerProps(raw: unknown): PlayerProps {
   const {
     track: rawTrack,
     acquiredTrack: rawAcquired,
+    railyardCity: rawRailyard,
     // From when debt service depended on where the player had delivered; dropped.
     centralDebtServicePaid: _central,
     westernDeliveryMade: _western,
+    // From when the app borrowed for a player who couldn't pay it, at a cost in ties; dropped.
+    automaticLoans: _loans,
     ...p
   } = isRecord(raw) ? raw : {};
   const start = startingPlayerBoard();
@@ -102,6 +106,7 @@ export function normalizePlayerProps(raw: unknown): PlayerProps {
     activeCities,
     hubCity: typeof p.hubCity === 'string' ? p.hubCity : null,
     regionalOffice: REGION_CODES.includes(p.regionalOffice as RegionCode) ? (p.regionalOffice as RegionCode) : null,
+    ...(typeof rawRailyard === 'string' && cities.has(rawRailyard) && upgrades.includes('railyard') && { railyardCity: rawRailyard }),
     ...(typeof p.avatarColor === 'string' && { avatarColor: p.avatarColor }),
     ...(track && { track }),
     ...(acquiredTrack && acquiredTrack.length > 0 && { acquiredTrack }),
@@ -113,7 +118,7 @@ export function normalizePlayerProps(raw: unknown): PlayerProps {
     upgrades,
     exchangeCommodity: commodityOrNull(p.exchangeCommodity),
     railroadsAcquired: count(p.railroadsAcquired, start.railroadsAcquired),
-    automaticLoans: count(p.automaticLoans, start.automaticLoans),
+    bankruptcies: count(p.bankruptcies, start.bankruptcies),
   };
 }
 

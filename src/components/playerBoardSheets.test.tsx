@@ -131,7 +131,7 @@ describe('LoansSheet', () => {
   ])('in round %i, says debt service is next due at the end of round %i', (round, next) => {
     render(<LoansSheet round={round} player={player()} isMyTurn={false} onBorrow={() => true} onRepay={() => true} onClose={() => {}} />);
     expect(screen.getByText(/^Debt service is due at the end of round 5, then round 9 and every following round\./)).toHaveTextContent(`Next: end of round ${next}.`);
-    expect(screen.getByText(/you automatically borrow to cover the difference and you lose 2 railroad ties at the end/)).toBeInTheDocument();
+    expect(screen.getByText(/you go bankrupt: you lose 5 railroad ties and must sell track to cover the difference/)).toBeInTheDocument();
     expect(screen.queryByText(/Central|Western/)).toBeNull();
   });
 
@@ -983,6 +983,20 @@ describe('EditPlaytestDialog player board', () => {
     fireEvent.change(screen.getByLabelText('Player board:'), { target: { value: '0' } });
     expect(screen.getByLabelText('Cash ($K):')).toHaveValue('4');
   });
+
+  test('can skip the sale of a bankrupt player, and only of one', () => {
+    const debtService = { '0': { paid: 1000, borrowed: 0, shortfall: 3000 }, '1': { paid: 1000, borrowed: 0 } };
+    const G = { contracts: [], players: [['0', player()], ['1', player()]], independentRailroads: {}, roundReport: { debtService } } as never;
+    const ctx = { phase: 'bankruptcy', currentPlayer: '0' } as never;
+    const setPlayerBoard = vi.fn(() => true);
+    render(<EditPlaytestDialog isOpen onClose={() => {}} G={G} ctx={ctx} moves={{ setPlayerBoard } as unknown as Moves} />);
+    fireEvent.change(screen.getByLabelText('Player board:'), { target: { value: '1' } });
+    expect(screen.queryByRole('checkbox', { name: /Skip selling/ })).toBeNull();
+    fireEvent.change(screen.getByLabelText('Player board:'), { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Skip selling track and add $5K to their debt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save Player Board' }));
+    expect(setPlayerBoard).toHaveBeenCalledWith('0', { skipSale: true });
+  });
 });
 
 describe('EditPlaytestDialog cities', () => {
@@ -1109,6 +1123,31 @@ describe('Buy upgrade', () => {
     expect(buy).toBeDisabled();
     expect(buy).not.toHaveAttribute('title');
     expect(buy).toHaveAccessibleDescription('Choose a city for the Hub.');
+  });
+
+  test("a Railyard asks for a city, leaving out other players'", () => {
+    const buyUpgrade = vi.fn(() => true);
+    const me = player({ cash: 100000, activeCities: ['Boston', 'Chicago'] });
+    const other = player({ upgrades: ['railyard'], railyardCity: 'Chicago' });
+    const G = { contracts: [], players: [['0', me], ['1', other]], independentRailroads: {} } as never;
+    render(
+      <ActionsSheet
+        trackPlan={noPlan}
+        G={G}
+        playerID="0"
+        player={me}
+        moves={{ buyUpgrade } as unknown as Moves}
+        initialView="upgrade"
+        onNewPrivateContract={() => {}}
+        onClose={() => {}}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(UPGRADE_NAMES.railyard) }));
+    const city = screen.getByLabelText('City for your Railyard');
+    expect(within(city).queryByRole('option', { name: 'Chicago' })).toBeNull();
+    fireEvent.change(city, { target: { value: 'Boston' } });
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^Buy ${UPGRADE_NAMES.railyard} for`) }));
+    expect(buyUpgrade).toHaveBeenCalledWith('railyard', 'Boston');
   });
 });
 

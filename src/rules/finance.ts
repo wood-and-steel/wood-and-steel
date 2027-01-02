@@ -3,6 +3,7 @@
  * contract, Debt service, Borrow money, Repay debt). Amounts are in dollars. Shared by the player app and the bots.
  */
 import { moneyValue, type Contract } from '../Contract';
+import type { CutOffCity, SoldSegment } from './bankruptcy';
 import type { EngineTypeId } from './playerBoard';
 import {
   BONUS_VALUE_ENGINES,
@@ -39,19 +40,24 @@ export function debtServicesWithin(round: number, rounds: number): number {
   return count;
 }
 
-/** What a player paid at a round end, and what the app borrowed for them to pay it (0 if they had the cash). */
+/** A player's debt service at a round end. The fields after `borrowed` are for a bankrupt player. */
 export interface DebtServiceCharge {
   paid: number;
+  /** What went on their debt because selling track didn't cover it; in old games, the loan the app took. */
   borrowed: number;
+  /** What their cash didn't cover. Present only if they went bankrupt. */
+  shortfall?: number;
+  /** The Segments they sold for it. Absent until they have, and play waits; empty if they had none to sell. */
+  sold?: SoldSegment[];
+  /** The cities the sale cut off, and where an engine in each goes. */
+  cutOff?: CutOffCity[];
+  /** The sale lost them the West Coast bonus, which then goes to nobody. */
+  westCoastLost?: boolean;
 }
 
-/**
- * A player's debt service at the end of a round, on their debt before any loan it makes the app take
- * for them: just enough, in $5,000 steps, to pay what their cash doesn't cover.
- */
-export function debtServiceCharge(player: { cash: number; debt: number }): DebtServiceCharge {
-  const paid = serviceOn(player.debt);
-  return { paid, borrowed: Math.ceil(Math.max(0, paid - player.cash) / BORROW_STEP) * BORROW_STEP };
+/** What a player's cash doesn't cover of their debt service; above 0, they're bankrupt. */
+export function serviceShortfall(player: { cash: number; debt: number }): number {
+  return Math.max(0, serviceOn(player.debt) - player.cash);
 }
 
 /** Gross payment for a contract: its value (x1 1/3 for a Mountain or Challenger) plus Upgraded Stations. */

@@ -9,7 +9,7 @@ import { earnedTies } from './deliveryTies';
 import { formatCommodity } from './playerBoard';
 import {
   ACQUISITION_TIES,
-  AUTOMATIC_LOAN_TIES,
+  BANKRUPTCY_TIES,
   CHALLENGER_END_TIES,
   MONOPOLY_TIES,
   REGIONAL_OFFICE_END_TIES,
@@ -18,7 +18,7 @@ import {
 
 type ScoredPlayer = Pick<
   PlayerProps,
-  'engines' | 'upgrades' | 'exchangeCommodity' | 'regionalOffice' | 'hubCity' | 'railroadsAcquired' | 'automaticLoans'
+  'engines' | 'upgrades' | 'exchangeCommodity' | 'regionalOffice' | 'hubCity' | 'railroadsAcquired' | 'bankruptcies'
 >;
 
 export type FinalScoreLineKey =
@@ -28,7 +28,7 @@ export type FinalScoreLineKey =
   | 'regionalOffice'
   | 'challenger'
   | 'westCoast'
-  | 'automaticLoans';
+  | 'bankruptcies';
 
 export interface FinalScoreLine {
   key: FinalScoreLineKey;
@@ -102,12 +102,12 @@ export function finalScore(
   if (westCoastFirst === playerID) {
     bonus({ key: 'westCoast', label: 'West Coast', detail: 'first to reach it', ties: WEST_COAST_END_TIES });
   }
-  if (player.automaticLoans > 0) {
+  if (player.bankruptcies > 0) {
     lines.push({
-      key: 'automaticLoans',
-      label: 'Automatic loans',
-      detail: `${plural(player.automaticLoans, 'loan', 'loans')} to pay debt service`,
-      ties: player.automaticLoans * AUTOMATIC_LOAN_TIES,
+      key: 'bankruptcies',
+      label: 'Bankruptcy',
+      detail: player.bankruptcies > 1 ? `${player.bankruptcies} times` : '',
+      ties: player.bankruptcies * BANKRUPTCY_TIES,
     });
   }
 

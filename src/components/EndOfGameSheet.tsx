@@ -6,6 +6,7 @@ import { getPlayerAvatarColor } from "../utils/playerAvatar";
 import { DebtServiceBox } from "./DebtServiceBox";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { Sheet } from "./Sheet";
+import { formatTies } from "../utils/ties";
 
 export interface EndOfGameSheetProps {
   G: GameState;
@@ -14,7 +15,7 @@ export interface EndOfGameSheetProps {
   onClose: () => void;
 }
 
-const tiesLabel = (ties: number) => `${ties} ${ties === 1 ? "tie" : "ties"}`;
+const tiesLabel = (ties: number) => `${formatTies(ties)} ${ties === 1 ? "tie" : "ties"}`;
 
 function ScoreBreakdown({ score, label }: { score: RankedScore; label: string }): React.ReactElement {
   return (
@@ -25,7 +26,7 @@ function ScoreBreakdown({ score, label }: { score: RankedScore; label: string })
             {line.label}
             {line.detail && <span className="sheet__label"> · {line.detail}</span>}
           </span>
-          <span>{line.ties}</span>
+          <span>{formatTies(line.ties)}</span>
         </div>
       ))}
       <div className="sheet__row receipt__total">

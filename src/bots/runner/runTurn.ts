@@ -11,6 +11,7 @@ import { MAX_LOG_TURNS, type BotRecord, type BotStates, type TurnInProgress } fr
 import type { BotPorts } from '../ports';
 import { heuristicPolicy } from '../heuristic/policy';
 import type { Policy } from '../policy';
+import { moveCutOffEngines } from './runSale';
 import { isMoveDone, stepKey, turnStateFromSteps } from './steps';
 
 export type TurnOutcome =
@@ -120,6 +121,9 @@ export async function runBotTurn({
   await ports.game.settle();
   const id = currentTurn(ports, playerID);
   if (!id) return 'not-my-turn';
+
+  // Normally done with the sale; here in case a reload came between them.
+  await moveCutOffEngines(ports, playerID);
 
   const stored = await ports.bots.load();
   let record = stored?.bots[playerID];

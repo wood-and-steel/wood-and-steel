@@ -4,6 +4,8 @@ import { playGame, withStartingCashBonus } from './playGame';
 import { runTournament, seating } from './runTournament';
 import { csvReport, markdownReport, summarize } from './summarize';
 import { clusteredHalfWidth, tCritical95, legalPairSets, pairGames, pairName, pairReport, PAIR_NAMES } from './startingPairs';
+import { heuristicPolicy } from '../heuristic/policy';
+import type { Policy } from '../policy';
 
 describe('tournament seating', () => {
   test('a seeded shuffle of distinct strategies', () => {
@@ -39,6 +41,24 @@ describe('headless games', () => {
     for (const seat of game.seats) expect(recorded.get(seat.playerID)).toBe(seat.routes);
     expect(game.seats.every((s) => s.routes > 3)).toBe(true);
     expect(game.seats.some((s) => s.acquisitions > 0)).toBe(true);
+  }, 60000);
+
+  test('games go on through bankruptcies, and the board keeps matching the track sold', async () => {
+    const { useGameStore } = await import('../../stores/gameStore');
+    // Bots that spend their cash and never borrow for debt service, so they can't pay it.
+    const broke: Policy = (world, rng) => {
+      const decision = heuristicPolicy(world, rng);
+      const { G } = useGameStore.getState();
+      if (decision.action.type === 'endTurn' && world.round >= 9 && world.round % 3 === 0) {
+        useGameStore.setState({ G: { ...G, players: G.players.map(([id, p]) => [id, id === world.playerID ? { ...p, cash: 0 } : p]) } });
+      }
+      return decision;
+    };
+    const game = await playGame({ strategies: ['builder', 'express', 'merchant'], seed: 5, maxRounds: 40, policy: broke });
+    expect(game.seats.reduce((sum, s) => sum + s.bankruptcies, 0)).toBeGreaterThan(5);
+    expect(game.seats.every((s) => s.errors === 0)).toBe(true);
+    const recorded = new Map(useGameStore.getState().G.players.map(([id, p]) => [id, p.track?.length]));
+    for (const seat of game.seats) expect(recorded.get(seat.playerID)).toBe(seat.routes);
   }, 60000);
 
   test('a solo game counts the rounds played, and the round a bot reached 40 ties is the last one', async () => {

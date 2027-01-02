@@ -27,7 +27,7 @@ import { undoStateFor, useGameStore, type PlayerProps } from './gameStore';
 import { endTurn } from './events';
 import { hasActionFor } from '../rules/turnActions';
 import { deserializeState, serializeState } from '../utils/stateSerialization';
-import { contractTies } from '../utils/ties';
+import { tiesSoFar } from '../utils/ties';
 import type { GameContext, GameState } from './gameStore';
 
 const me = (): PlayerProps => useGameStore.getState().G.players.find(([id]) => id === '0')![1];
@@ -288,10 +288,25 @@ describe('buying an upgrade', () => {
     expect(ledger()?.entries).toEqual([{ label: 'Bought Timetable', amount: -15000 }]);
   });
 
-  test('a Railyard needs no city', () => {
-    setUp({ cash: 10000 });
-    expect(buyUpgrade('railyard')).toBe(true);
-    expect(me()).toMatchObject({ upgrades: ['railyard'], cash: 0 });
+  test('a Railyard needs a city without another player\'s', () => {
+    setUp({ cash: 10000 }, { upgrades: ['railyard'], railyardCity: 'Chicago' });
+    expect(buyUpgrade('railyard')).toBe(false);
+    expect(buyUpgrade('railyard', 'Atlantis')).toBe(false);
+    expect(buyUpgrade('railyard', 'Chicago')).toBe(false);
+    expect(buyUpgrade('railyard', 'Boston')).toBe(true);
+    expect(me()).toMatchObject({ upgrades: ['railyard'], railyardCity: 'Boston', cash: 0 });
+  });
+
+  test('a playtest edit sets, changes and removes the Railyard city, which goes with the Railyard', () => {
+    setUp({ upgrades: ['railyard'] });
+    expect(me().railyardCity).toBeUndefined();
+    setPlayerBoard('0', { railyardCity: 'Boston' });
+    expect(me().railyardCity).toBe('Boston');
+    setPlayerBoard('0', { railyardCity: null });
+    expect(me().railyardCity).toBeUndefined();
+    setPlayerBoard('0', { railyardCity: 'Boston' });
+    setPlayerBoard('0', { upgrades: [] });
+    expect(me().railyardCity).toBeUndefined();
   });
 
   test('refused without the cash', () => {
@@ -373,7 +388,7 @@ describe('fulfilling a contract', () => {
     const { contracts } = useGameStore.getState().G;
     expect(contracts.find((c) => c.id === coal.id)).toMatchObject({ fulfilled: true, exchangeTies: 1 });
     expect(contracts.find((c) => c.id === wood.id)).not.toHaveProperty('exchangeTies');
-    expect(contractTies(contracts, '0')).toBe(railroadTieValue(coal) + 1 + railroadTieValue(wood));
+    expect(tiesSoFar(useGameStore.getState().G, '0')).toBe(railroadTieValue(coal) + 1 + railroadTieValue(wood));
   });
 
   test("a delivery made before buying the Exchange doesn't gain a tie", () => {
@@ -381,7 +396,7 @@ describe('fulfilling a contract', () => {
     const coal = holdContract({ commodity: 'coal', destinationKey: 'Boston' });
     toggleContractFulfilled(coal.id);
     expect(buyUpgrade('commodities-exchange', 'coal')).toBe(true);
-    expect(contractTies(useGameStore.getState().G.contracts, '0')).toBe(railroadTieValue(coal));
+    expect(tiesSoFar(useGameStore.getState().G, '0')).toBe(railroadTieValue(coal));
   });
 
   test('takes no debt service, wherever it goes and whatever the player owes', () => {
@@ -391,7 +406,7 @@ describe('fulfilling a contract', () => {
       const c = holdContract({ id: `k${i}`, commodity: 'coal', destinationKey });
       expect(toggleContractFulfilled(c.id)).toBe(true);
       cash += moneyValue(c);
-      expect(me()).toMatchObject({ cash, debt: 200000, automaticLoans: 0 });
+      expect(me()).toMatchObject({ cash, debt: 200000, bankruptcies: 0 });
     }
     expect(ledger()?.entries.map((e) => e.label)).toEqual(['Delivered coal to Chicago', 'Delivered coal to Boise', 'Delivered coal to Boston']);
   });

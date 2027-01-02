@@ -1,10 +1,10 @@
 import React from "react";
 import type { RoundReport } from "../stores/gameStore";
-import { reportHasNews } from "../stores/roundReport";
+import { reportHasNews, reportVersion } from "../stores/roundReport";
 
 /**
  * The round report's per-device state: whether it opens by itself after each round, and the
- * last round whose report this device has seen, per game. Both live in localStorage, never in
+ * last report this device has seen (reportVersion), per game. Both live in localStorage, never in
  * the game, and the app works without them (private windows, blocked storage).
  */
 const AUTO_OPEN_KEY = "woodAndSteel.roundReport.autoOpen";
@@ -44,7 +44,7 @@ export interface RoundReportState {
 }
 
 /**
- * Opens the latest round report when a new one arrives (if it has news and the player hasn't
+ * Opens the latest round report when a new one arrives, or a bankrupt player's sale is added to it (if it has news and the player hasn't
  * switched that off; the start-of-game report, round 0's, always opens), marks it seen when opened, and otherwise leaves it unseen for the round
  * label's dot. A report with no news is marked seen without opening.
  */
@@ -55,24 +55,24 @@ export function useRoundReport(report: RoundReport | undefined, gameCode: string
 
   React.useEffect(() => setSeen(readSeen(gameCode)), [gameCode]);
 
-  const latest = report?.round ?? null;
+  const latest = report ? reportVersion(report) : null;
   const unseen = latest !== null && (seen === null || latest > seen);
 
   const markSeen = React.useCallback(
-    (round: number) => {
-      setSeen(round);
-      writeStorage(seenKey(gameCode), String(round));
+    (version: number) => {
+      setSeen(version);
+      writeStorage(seenKey(gameCode), String(version));
     },
     [gameCode]
   );
 
   React.useEffect(() => {
-    if (!unseen || !report) return;
+    if (latest === null || !unseen || !report) return;
     // Round 0's report is the start-of-game report, which always opens; the switch is for round ends.
     if (report.round === 0 || (autoOpen && reportHasNews(report))) {
       setIsOpen(true);
-      markSeen(report.round);
-    } else if (!reportHasNews(report)) markSeen(report.round);
+      markSeen(latest);
+    } else if (!reportHasNews(report)) markSeen(latest);
     // Only a new report should open the sheet, not a change to the setting.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [latest, unseen]);

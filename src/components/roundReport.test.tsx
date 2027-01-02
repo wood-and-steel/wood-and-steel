@@ -147,13 +147,34 @@ describe('RoundReportSheet', () => {
       expect(show(4, { cash: 0 })).toHaveTextContent("You have no debt, so you'd pay nothing.");
     });
 
+    test('says a player is bankrupt and choosing, then what they sold and what it changed', () => {
+      const bankrupt = { paid: 3000, borrowed: 0, shortfall: 2000 };
+      expect(show(9, {}, { '1': bankrupt })).toHaveTextContent('Bo is bankrupt: −5 railroad ties. Choosing segments to sell.');
+      cleanup();
+      const box = show(9, {}, {
+        '1': {
+          ...bankrupt,
+          borrowed: 5000,
+          sold: [{ key: 'Boise-Portland', value: 4000 }],
+          cutOff: [{ city: 'Milwaukee', nearest: ['Chicago', 'Des Moines'] }],
+          westCoastLost: true,
+        },
+      });
+      expect(box).not.toHaveTextContent('Choosing');
+      expect(within(box).getByRole('list', { name: 'Segments Bo sold' })).toHaveTextContent('$4K');
+      expect(box).toHaveTextContent('Erase it from the map.');
+      expect(box).toHaveTextContent('An engine in Milwaukee must move to Chicago or Des Moines.');
+      expect(box).toHaveTextContent('$5K went on Bo’s debt.');
+      expect(box).toHaveTextContent('Bo lost the West Coast bonus. Nobody will score it.');
+    });
+
     test('after round 5, lists what everyone paid, and says the next is after round 9', () => {
       const box = show(5, {}, { '0': { paid: 0, borrowed: 0 }, '1': { paid: 3000, borrowed: 5000 } });
       expect(box).toHaveTextContent('Charged at the end of round 5');
       expect(within(box).getByText('Ada').parentElement).toHaveTextContent('Ada$0');
       expect(within(box).getByText('Bo').parentElement).toHaveTextContent('Bo$3K');
-      expect(within(box).getAllByText(/The app borrowed/)).toHaveLength(1);
-      expect(box).toHaveTextContent('The app borrowed $5K: lose 2 railroad ties at the end of the game.');
+      expect(within(box).getAllByText(/Borrowed/)).toHaveLength(1);
+      expect(box).toHaveTextContent('Borrowed $5K to pay it.');
       expect(box).toHaveTextContent('Next due: the end of round 9, and every round after.');
       expect(isHighlighted(box)).toBe(false);
     });
@@ -219,6 +240,16 @@ describe('useRoundReport', () => {
     act(() => result.current.close());
     rerender({ r: report() });
     expect(result.current.isOpen).toBe(false);
+  });
+
+  test('opens again when a bankrupt player sells track', () => {
+    const charge = { paid: 3000, borrowed: 0, shortfall: 2000 };
+    const { result, rerender } = renderHook(({ r }) => useRoundReport(r, 'ABCDE'), {
+      initialProps: { r: report({ debtService: { '0': charge } }) },
+    });
+    act(() => result.current.close());
+    rerender({ r: report({ debtService: { '0': { ...charge, sold: [] } } }) });
+    expect(result.current.isOpen).toBe(true);
   });
 
   test('opening by itself closes Loans, so the money strip can open Loans over the report', () => {

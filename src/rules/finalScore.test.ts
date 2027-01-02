@@ -37,11 +37,11 @@ describe('finalScore', () => {
     expect(score.total).toBe(contractTies + 2);
   });
 
-  test('takes 2 ties for each automatic loan, and none for other debt', () => {
+  test('takes 5 ties for each bankruptcy, and none for other debt', () => {
     expect(finalScore([], '0', player({ debt: 50000 })).total).toBe(0);
-    const score = finalScore([], '0', player({ railroadsAcquired: 5, automaticLoans: 2 }));
-    expect(score.lines[score.lines.length - 1]).toEqual({ key: 'automaticLoans', label: 'Automatic loans', detail: '2 loans to pay debt service', ties: -4 });
-    expect(score.total).toBe(1);
+    const score = finalScore([], '0', player({ railroadsAcquired: 5, bankruptcies: 2 }));
+    expect(score.lines[score.lines.length - 1]).toEqual({ key: 'bankruptcies', label: 'Bankruptcy', detail: '2 times', ties: -10 });
+    expect(score.total).toBe(-5);
   });
 
   test('adds Monopoly, Regional Office and Challenger only when earned', () => {

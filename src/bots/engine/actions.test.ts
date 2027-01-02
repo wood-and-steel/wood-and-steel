@@ -282,10 +282,11 @@ describe('upgrades', () => {
     expect(lines(effects)).toEqual(['→ Bought Hub in New York for $15,000']);
   });
 
-  test('a Railyard is bought in the app and placed on the board', () => {
-    const { effects } = apply(makeWorld(rich), { type: 'buyUpgrade', upgrade: 'railyard', city: 'Boston' });
-    expect(moves(effects)).toEqual([{ name: 'buyUpgrade', args: ['railyard'] }]);
-    expect(ops(effects)).toEqual([{ type: 'moveRailyard', playerID: '0', city: 'Boston' }]);
+  test('a Railyard is bought in the app with its city, which the board reads from there', () => {
+    const { effects, world } = apply(makeWorld(rich), { type: 'buyUpgrade', upgrade: 'railyard', city: 'Boston' });
+    expect(moves(effects)).toEqual([{ name: 'buyUpgrade', args: ['railyard', 'Boston'] }]);
+    expect(ops(effects)).toEqual([]);
+    expect(world.board.railyards['0']).toBe('Boston');
   });
 
   test('other upgrades are bought in the app', () => {

@@ -1,6 +1,8 @@
-import { beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { useGameStore, type GameContext, type GameState } from '../../stores/gameStore';
-import { saveGameState } from '../../utils/gameManager';
+import { pendingShortfall } from '../../rules/bankruptcy';
+import { sellTrack } from '../../stores/gameActions';
+import { clearCurrentGameCode, saveGameState } from '../../utils/gameManager';
 import { runBotTurn } from '../runner/runTurn';
 import { fastClock, setUpHostGame, type HostGame } from '../runner/hostGame.testHelper';
 import { simplePolicy } from '../runner/simplePolicy.testHelper';
@@ -69,5 +71,86 @@ describe('settling before a turn', () => {
     };
     await game.ports.game.settle();
     expect(useGameStore.getState().ctx.currentPlayer).toBe('0');
+  });
+});
+
+describe('a bankrupt player’s sale', () => {
+  const TRACK = ['Boston-Portland ME', 'Boston-New York', 'New York-Philadelphia'];
+  const SALE = ['Boston-Portland ME'];
+  const pending = (G: unknown) => pendingShortfall(G as GameState, '0');
+  const stored = async () => {
+    const loading = game.storage.loadGame(game.code);
+    if (vi.isFakeTimers()) await vi.advanceTimersByTimeAsync(0); // loadGame waits a tick
+    return (await loading)!;
+  };
+
+  beforeEach(async () => {
+    useGameStore.getState().resetState(2);
+    game = await setUpHostGame({
+      phase: 'bankruptcy',
+      currentPlayer: '1',
+      players: { '0': { activeCities: ['Boston'], cash: 0, debt: 30000, track: TRACK } },
+      roundReport: {
+        round: 9, routesAdded: {}, marketExpired: [], marketAdded: [], marketLastRound: [],
+        debtService: { '0': { paid: 1000, borrowed: 0, shortfall: 1000 } },
+      },
+    });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  test('is saved again after a save that failed, until the stored game has it', async () => {
+    vi.useFakeTimers();
+    const save = game.storage.saveGame.bind(game.storage);
+    let failures = 2;
+    const saveGame = vi.fn(async (...args: Parameters<typeof save>) => (failures-- > 0 ? { success: false } : save(...args)));
+    game.storage.saveGame = saveGame as typeof save;
+    expect(sellTrack('0', SALE)).toBe(true);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(pending((await stored()).G)).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(pending((await stored()).G)).toBeNull();
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(saveGame).toHaveBeenCalledTimes(3);
+  });
+
+  test('is not saved again once this device has a newer stored game', async () => {
+    vi.useFakeTimers();
+    const save = game.storage.saveGame.bind(game.storage);
+    let failures = 1;
+    const saveGame = vi.fn(async (...args: Parameters<typeof save>) => (failures-- > 0 ? { success: false } : save(...args)));
+    game.storage.saveGame = saveGame as typeof save;
+    sellTrack('0', SALE);
+    await vi.advanceTimersByTimeAsync(1000);
+    const { G, ctx } = snapshot();
+    await saveGameState(game.code, G, ctx);
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(saveGame).toHaveBeenCalledTimes(2);
+  });
+
+  test('is never made in another game opened meanwhile', async () => {
+    const before = snapshot();
+    game.storage.loadGame = async () => {
+      // The host leaves for a game whose player 0 is bankrupt too.
+      clearCurrentGameCode();
+      useGameStore.setState(before);
+      return before as never;
+    };
+    await expect(game.ports.game.sellTrack('0', SALE)).rejects.toThrow('no longer the open game');
+    expect(useGameStore.getState().G.players[0][1].track).toEqual(TRACK);
+  });
+
+  test('can’t be undone by the next player when the host catches up from the stored game', async () => {
+    const before = snapshot();
+    sellTrack('0', SALE);
+    const after = snapshot();
+    expect(after.ctx.phase).toBe('play');
+    await saveGameState(game.code, after.G, after.ctx);
+    // This device still shows the bankruptcy: the sale was another device's, and its update is late.
+    useGameStore.setState({ ...before, turnStartSnapshot: before, hasMovedThisTurn: false });
+    await game.ports.game.settle();
+    expect(useGameStore.getState().ctx.phase).toBe('play');
+    useGameStore.getState().undoCurrentTurn();
+    expect(useGameStore.getState().ctx.phase).toBe('play');
+    expect(pending(useGameStore.getState().G)).toBeNull();
   });
 });

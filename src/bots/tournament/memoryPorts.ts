@@ -7,6 +7,7 @@ import { generatePrivateContractOffers } from '../../Contract';
 import { applyBoardOp, type BoardState } from '../../board/boardOps';
 import { canSeedBoard, seedBoardState } from '../../board/boardSeed';
 import { useGameStore } from '../../stores/gameStore';
+import { sellTrack } from '../../stores/gameActions';
 import { callMove } from '../host/hostPorts';
 import type { BotPorts } from '../ports';
 import type { BotStates } from '../state/botStates';
@@ -27,6 +28,9 @@ export function createMemoryPorts(initial: BotStates): MemoryPorts {
         return { G, ctx };
       },
       applyMove: async (move) => callMove(move),
+      sellTrack: async (playerID, segments) => {
+        if (!sellTrack(playerID, segments)) throw new Error(`Player ${playerID} can't make this sale.`);
+      },
       privateContractOffers: () => {
         const { G, ctx } = useGameStore.getState();
         return generatePrivateContractOffers(G, ctx);

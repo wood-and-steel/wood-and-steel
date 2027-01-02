@@ -7,6 +7,7 @@ import { getEngineType, type EngineTypeId } from "../rules/playerBoard";
 import { formatMoney, formatMoneyChange } from "../utils/money";
 import { ContractTies } from "./ContractTies";
 import { BeforeAfter } from "./Sheet";
+import { formatTies } from "../utils/ties";
 
 export interface DeliverySummaryProps {
   contract: Contract;
@@ -58,7 +59,7 @@ export function DeliverySummary({ contract, player, receipt, engine, ties }: Del
             <ContractTies base={base} bonus={bonus} />
           </div>
         )}
-        <BeforeAfter label="Railroad ties" before={String(ties)} after={String(ties + base + bonus)} />
+        <BeforeAfter label="Railroad ties" before={formatTies(ties)} after={formatTies(ties + base + bonus)} />
       </div>
     </>
   );

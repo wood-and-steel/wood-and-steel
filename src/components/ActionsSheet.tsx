@@ -440,16 +440,16 @@ interface ChoiceOptions {
   groups: { label: string; items: { value: string; label: string }[] }[];
 }
 
-/** What an upgrade asks for in a select: the Hub's city or the Regional Office's region. */
+/** What an upgrade asks for in a select: the Hub's or Railyard's city, or the Regional Office's region. */
 function choiceOptions(G: GameState, playerID: string, player: PlayerProps, upgrade: UpgradeKey): ChoiceOptions | null {
   const others = G.players.filter(([id]) => id !== playerID).map(([, p]) => p);
-  if (upgrade === "hub") {
-    const taken = new Set(others.map((p) => p.hubCity));
+  if (upgrade === "hub" || upgrade === "railyard") {
+    const taken = new Set<string | null | undefined>(others.map((p) => (upgrade === "hub" ? p.hubCity : p.railyardCity)));
     const mine = player.activeCities.filter((c) => !taken.has(c)).sort();
     const rest = [...cities.keys()].filter((c) => !taken.has(c) && !mine.includes(c)).sort();
     const item = (c: string) => ({ value: c, label: cities.get(c)?.label ?? c });
     return {
-      label: "City for your Hub",
+      label: `City for your ${UPGRADE_NAMES[upgrade]}`,
       groups: [
         { label: "Your cities", items: mine.map(item) },
         { label: "Other cities", items: rest.map(item) },
