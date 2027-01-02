@@ -184,6 +184,7 @@ The designer's decisions and the reasons for them are in [BANKRUPTCY_PLAN.md](BA
 - Selling the last connection to the West Coast sets `G.westCoastFirst` to null for good. Later track, and Edit playtest giving the track back, don't restore the bonus.
 - Sold Segments also leave `acquiredTrack`. `railroadsAcquired` doesn't change. Cities that leave the network leave `activeCities`, so they stop attracting contracts.
 - The app doesn't know where engines are, so it only tells the player where an engine in a cut-off city must go (`cutOff`): the nearest network cities, counting every Segment on the map.
+- The sale is saved again every few seconds until the stored game has it (`saveSale`), since every other device waits for it.
 - If the player has left, Edit playtest can skip the sale and put the whole shortfall on their debt.
 
 ---

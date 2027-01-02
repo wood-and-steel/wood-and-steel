@@ -20,7 +20,7 @@ import type { Contract } from '../Contract';
 import { endTurn as endTurnEvent } from './events';
 import { checkPhaseTransition } from './phaseManager';
 import { routes, cities, commodities } from '../data';
-import { getCurrentGameCode, saveGameState } from '../utils/gameManager';
+import { getCachedLastModified, getCurrentGameCode, saveGameState } from '../utils/gameManager';
 import {
   formatCommodity,
   getEngineType,
@@ -37,7 +37,7 @@ import {
   type UpgradeKey,
 } from '../rules/rulesData';
 import { exchangeTies } from '../rules/deliveryTies';
-import { checkSale, pendingShortfall, shortfallLoan } from '../rules/bankruptcy';
+import { checkSale, pendingShortfall, playersSelling, shortfallLoan } from '../rules/bankruptcy';
 import { LEDGER_LABELS, borrowOptions, defaultDeliveringEngine, deliveryBreakdown, repayOptions } from '../rules/finance';
 import {
   bestEngineLevel,
@@ -64,6 +64,29 @@ function saveCurrentGameState(): void {
         error instanceof Error ? error.message : String(error)
       );
     });
+  }
+}
+
+/** How long to wait before saving a sale again (ms). */
+const SALE_RESAVE_MS = 5000;
+
+/**
+ * Save the game after a bankrupt player's sale, and again until it's stored. Every other device waits
+ * for the sale, and the seller may have no move to make after it whose save would include it.
+ * Stops once this device's state is another one: a newer save, or the stored game after a refused
+ * save (the sale is then made again, and saved by that move).
+ */
+async function saveSale(): Promise<void> {
+  const code = getCurrentGameCode();
+  if (!code) return;
+  const waitingFor = playersSelling(useGameStore.getState().G);
+  for (;;) {
+    const { G, ctx } = useGameStore.getState();
+    if (await saveGameState(code, G, ctx)) return;
+    const version = getCachedLastModified(code);
+    if (playersSelling(useGameStore.getState().G).some((id) => !waitingFor.includes(id))) return;
+    await new Promise((resolve) => setTimeout(resolve, SALE_RESAVE_MS));
+    if (getCurrentGameCode() !== code || getCachedLastModified(code) !== version) return;
   }
 }
 
@@ -129,7 +152,7 @@ function finishMove(): void {
   if (updatedState.ctx.phase === 'bankruptcy') {
     // Nobody's turn: the next player's Undo starts after this, so it isn't a move of theirs.
     checkPhaseTransition(updatedState.G, updatedState.ctx, { persist: false });
-    saveCurrentGameState();
+    void saveSale();
     return;
   }
   checkPhaseTransition(updatedState.G, updatedState.ctx);

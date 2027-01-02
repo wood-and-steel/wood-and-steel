@@ -209,6 +209,13 @@ describe('the West Coast bonus', () => {
     expect(westCoastFirst(withWestCoastSold(before, { ...before, ...game(['Boise-Butte', inland], [coast]) }, '0'))).toBe('0');
     expect(westCoastFirst(withWestCoastSold(before, { ...before, ...game(before.players[0][1].track, ['Boise-Butte']) }, '1'))).toBe('0');
   });
+
+  test('stays with the same player in a game that never recorded them, whatever inland track is sold', () => {
+    const track = ['Boise-Butte', 'Boise-Salt Lake City', inland];
+    const before = game(['Boise-Butte', inland], track);
+    expect(westCoastFirst(before)).toBe('0');
+    expect(westCoastFirst(withWestCoastSold(before, { ...before, ...game(before.players[0][1].track, [inland]) }, '1'))).toBe('0');
+  });
 });
 
 describe('every sale the sheet allows', () => {

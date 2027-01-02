@@ -81,11 +81,24 @@ function endsAfterThisTurn(world: BotWorld): boolean {
 }
 
 /**
+ * A player has the ties that end the game and will still have them at the round's end: not if they
+ * have taken their turn and can't pay the debt service it charges.
+ */
+function endsGame(world: BotWorld, playerID: string): boolean {
+  const ties = gameEndTies(world, playerID);
+  const player = playerProps(world, playerID);
+  const place = world.playOrder.indexOf(playerID);
+  const played = place !== -1 && place < world.playOrder.indexOf(world.playerID);
+  const bankrupt = played && player !== undefined && debtServiceDue(world.round) && serviceOn(player.debt) > player.cash;
+  return ties + (bankrupt ? BANKRUPTCY_TIES : 0) >= GAME_END_TIES;
+}
+
+/**
  * This turn is the bot's last: someone has the ties that end the game, or a player still to play
  * this round is ready to reach them.
  */
 export function isFinalTurn(world: BotWorld): boolean {
-  return world.players.some(([id]) => gameEndTies(world, id) >= GAME_END_TIES) || endsAfterThisTurn(world);
+  return world.players.some(([id]) => endsGame(world, id)) || endsAfterThisTurn(world);
 }
 
 /** Turns the bot likely has left, counting this one. */
@@ -98,8 +111,9 @@ export function cashWorth(world: BotWorld): number {
   return Math.min(1, (turnsLeft(world) - 1) / PUSH_TURNS);
 }
 
-/** No player's track, built or acquired, has reached a West Coast city yet. */
+/** The West Coast bonus can still be won: no player's track, built or acquired, has reached it yet, and nobody has lost it. */
 export function westCoastOpen(world: BotWorld): boolean {
+  if (world.westCoastLost) return false;
   return !Object.entries(world.board.track).some(([route, owners]) => owners.length > 0 && reachesWestCoast(route));
 }
 

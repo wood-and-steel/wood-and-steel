@@ -140,7 +140,8 @@ export function upgradePurchases(world: BotWorld): UpgradePurchase[] {
     const otherHubs = new Set(world.players.filter(([id]) => id !== world.playerID).map(([, p]) => p.hubCity));
     for (const city of network) if (!otherHubs.has(city)) add('hub', { city });
   }
-  if (!world.board.railyards[world.playerID]) {
+  // One bought before the app recorded its city may have none on the board either.
+  if (!world.board.railyards[world.playerID] && !props?.upgrades.includes('railyard')) {
     const otherYards = new Set(
       Object.entries(world.board.railyards).filter(([id]) => id !== world.playerID).map(([, c]) => c)
     );

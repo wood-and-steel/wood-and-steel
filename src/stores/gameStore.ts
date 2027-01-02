@@ -170,6 +170,26 @@ export function undoStateFor(G: GameState, ctx: GameContext): Pick<GameStoreStat
   };
 }
 
+/**
+ * What to put in the store for a stored state that replaces `current`: the state, and Undo's fields
+ * if it's another turn. On the same turn they're kept, so Undo stays enabled. The turn after a
+ * bankruptcy starts once the track is sold, so a new phase counts too: Undo mustn't go back past it.
+ */
+export function replacingState(
+  current: { ctx: GameContext },
+  G: GameState,
+  ctx: GameContext
+): Pick<GameStoreState, 'G' | 'ctx'> & Partial<Pick<GameStoreState, 'turnStartSnapshot' | 'hasMovedThisTurn'>> {
+  // A player who goes first next round right after ending the round keeps currentPlayer, so compare
+  // the turn and play-order position too.
+  const turnChanged =
+    ctx.currentPlayer !== current.ctx.currentPlayer ||
+    ctx.turn !== current.ctx.turn ||
+    ctx.playOrderPos !== current.ctx.playOrderPos ||
+    ctx.phase !== current.ctx.phase;
+  return { G, ctx, ...(turnChanged && undoStateFor(G, ctx)) };
+}
+
 /** Full store state: G, ctx, and methods. */
 export interface GameStoreState {
   G: GameState;

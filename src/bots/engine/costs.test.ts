@@ -128,6 +128,11 @@ describe('upgradePurchases', () => {
     expect(yards).toEqual(['Boston', 'Philadelphia', 'Portland ME']);
   });
 
+  test('no second Railyard for one whose city was never recorded', () => {
+    expect(kinds(makeWorld({ players: { '0': { activeCities: ['Boston'] } } }))).toContain('railyard');
+    expect(kinds(makeWorld({ players: { '0': { activeCities: ['Boston'], upgrades: ['railyard'] } } }))).not.toContain('railyard');
+  });
+
   test('nothing already owned', () => {
     const world = makeWorld({ board: { upgrades: { '0': ['timetable'] } } });
     expect(kinds(world)).not.toContain('timetable');

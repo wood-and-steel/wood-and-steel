@@ -62,6 +62,34 @@ describe('what cash is worth', () => {
   });
 });
 
+describe('bankruptcy near the end', () => {
+  test('a player who has played and can’t pay debt service won’t end the game', () => {
+    const at = (round: number, cash: number, playOrder: string[]) => {
+      const world = late(Math.ceil(40 / perContract));
+      return isFinalTurn({
+        ...world,
+        round,
+        playOrder,
+        players: world.players.map(([id, p]) => [id, id === '1' ? { ...p, cash, debt: 30000 } : p]),
+      });
+    };
+    expect(at(28, 0, ['1', '0'])).toBe(false);
+    expect(at(28, 3000, ['1', '0'])).toBe(true);
+    // No debt service is due after round 6.
+    expect(at(6, 0, ['1', '0'])).toBe(true);
+    // Still to play: they can borrow.
+    expect(at(28, 0, ['0', '1'])).toBe(true);
+  });
+
+  test('the West Coast bonus isn’t worth track once it’s lost for good', () => {
+    const world = late(1, { board: { track: { 'Boise-Salt Lake City': ['0'] } } });
+    const build: Action = { type: 'buildTrack', routes: ['Boise-Portland OR'] };
+    expect(endTiesOf(world, build)).toBe(3);
+    expect(westCoastOpen({ ...world, westCoastLost: true })).toBe(false);
+    expect(endTiesOf({ ...world, westCoastLost: true }, build)).toBe(0);
+  });
+});
+
 describe('the final turn', () => {
   test('borrows for ties, only as much as they cost, and takes the most there are', () => {
     const { actions, world } = playTurn(late(enough));

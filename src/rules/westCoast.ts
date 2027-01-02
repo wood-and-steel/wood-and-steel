@@ -41,12 +41,14 @@ export function withWestCoastFirst<T extends WestCoastGame>(before: WestCoastGam
 
 /**
  * `after`, a bankrupt player's sale, with the bonus gone for good if they held it and sold their
- * last connection to the coast. Nobody else gets it, now or later.
+ * last connection to the coast. Nobody else gets it, now or later. Otherwise the holder is recorded:
+ * without that, holder() could pick someone else once track has gone from the seller's list.
  */
 export function withWestCoastSold<T extends WestCoastGame>(before: WestCoastGame, after: T, sellerID: string): T {
-  if (westCoastFirst(before) !== sellerID) return after;
+  const first = westCoastFirst(before);
+  if (first === null) return after;
   const track = after.players.find(([id]) => id === sellerID)?.[1].track ?? [];
-  return track.some(reachesWestCoast) ? after : { ...after, westCoastFirst: null };
+  return { ...after, westCoastFirst: first !== sellerID || track.some(reachesWestCoast) ? first : null };
 }
 
 /**

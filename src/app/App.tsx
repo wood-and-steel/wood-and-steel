@@ -5,7 +5,7 @@ import { StorageProvider, useStorage } from '../providers/StorageProvider';
 import { WoodAndSteelState } from '../Board';
 import { LobbyScreen } from '../components/LobbyScreen';
 import { WaitingForPlayersScreen } from '../components/WaitingForPlayersScreen';
-import { undoStateFor, useGameStore } from '../stores/gameStore';
+import { replacingState, undoStateFor, useGameStore } from '../stores/gameStore';
 import { useLobbyStore } from '../stores/lobbyStore';
 import type { GameState, GameContext } from '../stores/gameStore';
 import {
@@ -247,24 +247,7 @@ const AppContent = (): React.ReactElement => {
         }
 
         // Update Zustand store with remote state.
-        // Preserve hasMovedThisTurn when the update is for the same turn (e.g. our own save echoed back), so Undo stays enabled.
-        useGameStore.setState((current) => {
-          const newG = state.G as GameState;
-          const newCtx = state.ctx as GameContext;
-          // A player who goes first next round right after ending the round keeps currentPlayer,
-          // so compare the turn and play-order position too.
-          const turnChanged =
-            newCtx.currentPlayer !== current.ctx.currentPlayer ||
-            newCtx.turn !== current.ctx.turn ||
-            newCtx.playOrderPos !== current.ctx.playOrderPos ||
-            // The turn after a bankruptcy starts once the track is sold, so Undo mustn't go back past that.
-            newCtx.phase !== current.ctx.phase;
-          return {
-            G: newG,
-            ctx: newCtx,
-            ...(turnChanged && undoStateFor(newG, newCtx)),
-          };
-        });
+        useGameStore.setState((current) => replacingState(current, state.G as GameState, state.ctx as GameContext));
 
         // Update last_modified cache and our tracking ref
         if (lastModified) {

@@ -62,6 +62,8 @@ export interface BotWorld {
   contracts: Contract[];
   players: [string, PlayerProps][];
   independentRailroads: GameState['independentRailroads'];
+  /** The West Coast bonus is gone for good: a bankrupt player sold their way out of it. */
+  westCoastLost?: boolean;
   /** Whole board (every player), so costs and competition can be judged. Its track comes from G. */
   board: BoardState;
   bot: BotView;
@@ -130,6 +132,7 @@ export function buildWorld({ G, ctx, board, bot, playerID, turnState }: BuildWor
     contracts: structuredClone(G.contracts ?? []),
     players: structuredClone(G.players ?? []),
     independentRailroads: structuredClone(G.independentRailroads ?? {}),
+    westCoastLost: G.westCoastFirst === null,
     board: structuredClone(boardState),
     bot: {
       ...structuredClone(bot),
