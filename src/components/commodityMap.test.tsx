@@ -235,13 +235,14 @@ describe('commodity map', () => {
     expect(screen.getByRole('button', { name: 'Buy Machinery Exchange for $20K' })).toBeEnabled();
   });
 
-  test("another player's Exchange stays in the picker, disabled, with its owner in place of the bullets", () => {
+  test("another player's Exchange stays in the picker, disabled, with its owner in place of the bullets and no ties", () => {
     openExchange(['Boston-Syracuse'], [['1', { ...newPlayerProps('Ben'), exchangeCommodity: 'machinery' }]]);
     const machinery = screen.getByRole('radio', { name: 'Machinery Owner: Ben' });
     expect(machinery).toBeDisabled();
     const row = machinery.closest('label')!;
     expect(row).toHaveTextContent('Owner: Ben');
     expect(row.querySelector('.actionBullet')).toBeNull();
+    expect(row.querySelector('.contractRow__ties')).toBeNull();
     expect(screen.getByTitle('Ben')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Map of where Machinery is available' })).toBeNull();
     expect(screen.getByRole('radio', { name: 'Coal' })).toBeEnabled();

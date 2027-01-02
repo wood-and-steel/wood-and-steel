@@ -478,7 +478,7 @@ function choiceOptions(G: GameState, playerID: string, player: PlayerProps, upgr
  * cities supply it, with a bullet for each of those cities, filled for the ones in the player's
  * network (no bullets in a game that doesn't record track), and its end-of-game ties at the right,
  * most first in each group. One that another player already has is disabled, with its owner in place
- * of the bullets and no map. The selected one, and the one under the mouse, shows the map icon in
+ * of the bullets, and no ties or map, which leaves their width for the owner's name. The selected one, and the one under the mouse, shows the map icon in
  * place of its ties; the map leaves the selection as it was.
  */
 function ExchangeCommodityPicker({
@@ -544,7 +544,7 @@ function ExchangeCommodityPicker({
                       name={`${id}-commodity`}
                       checked={value === c}
                       disabled={owned}
-                      aria-describedby={aboutId}
+                      aria-describedby={owned ? undefined : aboutId}
                       onChange={() => onChange(c)}
                     />
                     <CommodityIcon commodity={c} />
@@ -565,14 +565,18 @@ function ExchangeCommodityPicker({
                       )}
                     </span>
                     {/* Hidden here so the radio's name is just the commodity; its description has them. */}
-                    <span className="exchangePicker__ties" aria-hidden="true">
-                      <ContractTies base={ties} bonus={0} />
-                    </span>
+                    {!owned && (
+                      <span className="exchangePicker__ties" aria-hidden="true">
+                        <ContractTies base={ties} bonus={0} />
+                      </span>
+                    )}
                   </label>
-                  <span className="visuallyHidden" id={aboutId}>
-                    {`${ties} ${ties === 1 ? "tie" : "ties"} at game end`}
-                    {reachedText && `, ${reachedText}`}
-                  </span>
+                  {!owned && (
+                    <span className="visuallyHidden" id={aboutId}>
+                      {`${ties} ${ties === 1 ? "tie" : "ties"} at game end`}
+                      {reachedText && `, ${reachedText}`}
+                    </span>
+                  )}
                   {!owned && <CommodityMapButton commodity={c} mine={mine} className="exchangePicker__map" />}
                 </div>
               );

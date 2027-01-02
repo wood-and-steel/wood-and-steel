@@ -628,10 +628,6 @@
   height: var(--font-size-sm);
 }
 
-.exchangePicker__item--owned .exchangePicker__ties {
-  opacity: var(--opacity-disabled);
-}
-
 .exchangePicker__item--selected .exchangePicker__ties,
 .exchangePicker__item:focus-within .exchangePicker__ties {
   visibility: hidden;
@@ -751,7 +747,7 @@
     visibility: visible;
   }
 
-  .exchangePicker__item:not(.exchangePicker__item--owned):hover .exchangePicker__ties {
+  .exchangePicker__item:hover .exchangePicker__ties {
     visibility: hidden;
   }
 }
