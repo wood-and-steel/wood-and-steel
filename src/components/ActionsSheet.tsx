@@ -388,7 +388,7 @@ function BuyUpgradeView({
         {key === "commodities-exchange" && (
           <p className="sheet__note" id={exchangeNoteId}>
             Available once your network includes every city that supplies the commodity. Awards an extra railroad
-            tie for that commodity's contracts and you will get it more often in private contract offers.
+            tie for that commodity's contracts. The commodity will appear more often in private contract offers.
           </p>
         )}
       </Sheet>
