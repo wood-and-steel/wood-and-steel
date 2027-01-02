@@ -4,7 +4,7 @@
  * and Undo and End turn behave.
  */
 import { beforeEach, describe, expect, test } from 'vitest';
-import { generatePrivateContractOffers, moneyValue, type Contract } from '../Contract';
+import { generatePrivateContractOffers, moneyValue, railroadTieValue, type Contract } from '../Contract';
 import {
   acquireIndependentRailroad,
   borrow,
@@ -27,6 +27,7 @@ import { undoStateFor, useGameStore, type PlayerProps } from './gameStore';
 import { endTurn } from './events';
 import { hasActionFor } from '../rules/turnActions';
 import { deserializeState, serializeState } from '../utils/stateSerialization';
+import { contractTies } from '../utils/ties';
 import type { GameContext, GameState } from './gameStore';
 
 const me = (): PlayerProps => useGameStore.getState().G.players.find(([id]) => id === '0')![1];
@@ -326,7 +327,7 @@ describe('buying an upgrade', () => {
   test('a Commodities Exchange needs a monopolizable commodity no one else holds', () => {
     const track = ['Des Moines-Kansas City', 'Des Moines-Minneapolis', 'Des Moines-Omaha', 'Fargo-Winnipeg'];
     setUp({ cash: 30000, track }, { exchangeCommodity: 'coal', upgrades: ['commodities-exchange'] });
-    expect(buyUpgrade('commodities-exchange', 'wine')).toBe(false);
+    expect(buyUpgrade('commodities-exchange', 'steel')).toBe(false);
     expect(buyUpgrade('commodities-exchange', 'coal')).toBe(false);
     expect(buyUpgrade('commodities-exchange', 'grain')).toBe(true);
     expect(me()).toMatchObject({ exchangeCommodity: 'grain', upgrades: ['commodities-exchange'], cash: 10000 });
@@ -361,6 +362,26 @@ describe('fulfilling a contract', () => {
     const value = moneyValue(c);
     expect(me().cash).toBe(10000 + value);
     expect(ledger()?.entries).toEqual([{ label: 'Delivered coal to Boston', amount: value }]);
+  });
+
+  test("records an extra tie for the player's Commodities Exchange commodity, and for no other", () => {
+    setUp({ upgrades: ['commodities-exchange'], exchangeCommodity: 'coal' });
+    const coal = holdContract({ commodity: 'coal', destinationKey: 'Boston' });
+    const wood = holdContract({ id: 'wood', commodity: 'wood', destinationKey: 'Chicago' });
+    toggleContractFulfilled(coal.id);
+    toggleContractFulfilled(wood.id);
+    const { contracts } = useGameStore.getState().G;
+    expect(contracts.find((c) => c.id === coal.id)).toMatchObject({ fulfilled: true, exchangeTies: 1 });
+    expect(contracts.find((c) => c.id === wood.id)).not.toHaveProperty('exchangeTies');
+    expect(contractTies(contracts, '0')).toBe(railroadTieValue(coal) + 1 + railroadTieValue(wood));
+  });
+
+  test("a delivery made before buying the Exchange doesn't gain a tie", () => {
+    setUp({ cash: 30000, track: undefined });
+    const coal = holdContract({ commodity: 'coal', destinationKey: 'Boston' });
+    toggleContractFulfilled(coal.id);
+    expect(buyUpgrade('commodities-exchange', 'coal')).toBe(true);
+    expect(contractTies(useGameStore.getState().G.contracts, '0')).toBe(railroadTieValue(coal));
   });
 
   test('takes no debt service, wherever it goes and whatever the player owes', () => {

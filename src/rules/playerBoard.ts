@@ -130,7 +130,7 @@ export const UPGRADES: readonly Upgrade[] = [
     id: 'commodities-exchange',
     name: 'Commodities Exchange',
     price: 20000,
-    effect: 'Buy once your railway network connects to all the cities providing a commodity that can be monopolized. Gain the monopoly in it: its railroad ties and its benefits.',
+    effect: 'Buy once your railway network connects to all the cities providing a commodity that can be monopolized. Gain the monopoly in it: its railroad ties at the end of the game, 1 extra tie for each contract for it you fulfill, and more private contracts for it.',
   },
 ];
 

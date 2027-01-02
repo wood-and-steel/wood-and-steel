@@ -1019,7 +1019,7 @@ describe('signature purchases', () => {
     });
   });
 
-  test('a Commodities Exchange is worth its monopoly ties plus its weighted private offers', () => {
+  test('a Commodities Exchange is worth its monopoly ties, its extra ties on deliveries, and its weighted private offers', () => {
     const track: Record<string, string[]> = {};
     for (const key of ['Boston-Syracuse', 'Syracuse-Toronto', 'Detroit-Toronto', 'Chicago-Detroit', 'Chicago-Milwaukee']) track[key] = ['0'];
     const world = makeWorld({
@@ -1030,12 +1030,14 @@ describe('signature purchases', () => {
     const p = params(world);
     const best = rankPlans(world, p)[0];
     const exchange = investments(world, p, best).find((i) => i.label === 'upgrade commodities-exchange')!;
-    const { perTurn } = incomeEstimate(world, p, best);
+    const { perTurn, deliveriesPerTurn } = incomeEstimate(world, p, best);
     expect(affinity('builder', 'exchange')).toBe(1);
     expect(perTurn).toBeGreaterThan(0);
-    // Machinery has 6 suppliers: 4 monopoly ties, and a 0.6 monopolyChance on private offers.
+    // Machinery: 1 monopoly tie, and with 6 suppliers a 0.6 monopolyChance on private offers.
     const ties = MONOPOLY_TIES.machinery * p.tieDollars * (1 + p.competition);
-    expect(exchange.value).toBeCloseTo(ties + perTurn * p.horizon * 0.15 * 0.6);
+    // An extra tie for the machinery contract it holds, and for a quarter of its deliveries, at that chance.
+    const extraTies = (1 + deliveriesPerTurn * Math.min(p.horizon, roundsLeft(world)) * 0.25 * 0.6) * p.tieDollars;
+    expect(exchange.value).toBeCloseTo(ties + extraTies + perTurn * p.horizon * 0.15 * 0.6);
   });
 
   test('a Regional Office is worth its end-of-game ties plus its extra private offer, with no race premium', () => {

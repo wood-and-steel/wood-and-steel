@@ -7,7 +7,8 @@
  * when on the map: it is the key to which token is which engine type.
  */
 import React from 'react';
-import { moneyValue, railroadTieValue, type Contract } from '../Contract';
+import { moneyValue, type Contract } from '../Contract';
+import { deliveryTies, type DeliveryTies } from '../rules/deliveryTies';
 import { contractTies } from '../utils/ties';
 import { contractTieIcons } from '../shared/assets/icons';
 import { useGameStore, type PlayerProps } from '../stores/gameStore';
@@ -171,21 +172,29 @@ function TieCount({ ties }: { ties: number }): React.ReactElement {
   );
 }
 
-/** A contract's tie value, as the app's 1–4 tie icon. */
-function ContractTies({ ties }: { ties: number }): React.ReactElement {
+/** A contract's tie value, as the app's tie icon, after "2 + 1" when a Commodities Exchange adds one. */
+function ContractTies({ base, bonus }: DeliveryTies): React.ReactElement {
+  const ties = base + bonus;
   const label = `${ties} railroad ${ties === 1 ? 'tie' : 'ties'}`;
   return (
-    <img
-      className="boardContracts__ties"
-      src={(contractTieIcons as Record<string, string>)[String(ties)]}
-      alt={label}
-      title={label}
-    />
+    <>
+      {bonus > 0 && (
+        <span className="boardContracts__tieSum" aria-hidden="true">
+          {base} + {bonus}
+        </span>
+      )}
+      <img
+        className="boardContracts__ties"
+        src={(contractTieIcons as Record<string, string>)[String(ties)]}
+        alt={label}
+        title={label}
+      />
+    </>
   );
 }
 
 /** The player's unfulfilled private and claimed market contracts, read from G. */
-function ContractList({ player, contracts }: { player: BoardPlayer; contracts: Contract[] }): React.ReactElement {
+function ContractList({ player, props, contracts }: { player: BoardPlayer; props?: PlayerProps; contracts: Contract[] }): React.ReactElement {
   return (
     <section className="boardContracts" aria-label={`${player.name}'s contracts`}>
       {contracts.length > 0 ? (
@@ -198,7 +207,7 @@ function ContractList({ player, contracts }: { player: BoardPlayer; contracts: C
                 {contract.type === 'market' && ' (M)'}
               </span>
               <span className="boardContracts__value">${moneyValue(contract) / 1000}K</span>
-              <ContractTies ties={railroadTieValue(contract)} />
+              <ContractTies {...deliveryTies(contract, props)} />
             </li>
           ))}
         </ul>
@@ -303,7 +312,7 @@ export function PlayerTrays({
                   />
                 );
               })}
-              <ContractList player={player} contracts={activeContracts(contracts, player.id)} />
+              <ContractList player={player} props={props} contracts={activeContracts(contracts, player.id)} />
               {props && <UpgradeTags player={player} labels={upgradeLabels(props)} />}
             </section>
           );

@@ -135,6 +135,35 @@ export function marketFairness(games: GameResult[]): MarketFairness {
   };
 }
 
+export interface ExchangeSummary {
+  commodity: string;
+  /** Seats that bought it. */
+  bought: number;
+  /** Average round bought. */
+  round: number;
+  /** Average deliveries of the commodity after the turn it was bought. */
+  deliveries: number;
+  /** Share of the seats that bought it that won. */
+  winRate: number;
+}
+
+/** Commodities Exchanges by commodity, most bought first. */
+export function summarizeExchanges(games: GameResult[]): ExchangeSummary[] {
+  const byCommodity = new Map<string, SeatResult[]>();
+  for (const s of games.flatMap((g) => g.seats)) {
+    if (s.exchangeCommodity) byCommodity.set(s.exchangeCommodity, [...(byCommodity.get(s.exchangeCommodity) ?? []), s]);
+  }
+  return [...byCommodity]
+    .map(([commodity, seats]) => ({
+      commodity,
+      bought: seats.length,
+      round: meanOf(seats.map((s) => s.exchangeRound)),
+      deliveries: mean(seats.map((s) => s.exchangeDeliveries)),
+      winRate: mean(seats.map((s) => (s.won ? 1 : 0))),
+    }))
+    .sort((a, b) => b.bought - a.bought || a.commodity.localeCompare(b.commodity));
+}
+
 export function markdownReport(games: GameResult[], options: ReportOptions): string {
   const rows = summarize(games);
   const finished = games.filter((g) => g.finished);
@@ -180,6 +209,16 @@ export function markdownReport(games: GameResult[], options: ReportOptions): str
       return `| ${r.strategy} | ${n1(r.upgrades)} | ${pct(r.hub)} | ${pct(r.railyard)} | ${pct(r.regionalOffice)} | ${pct(r.exchange)} | ${n1(r.acquisitions)} | ${common} |`;
     }),
     '',
+    '## Commodities Exchanges',
+    '',
+    'Deliveries are of the Exchange\'s commodity, after the turn it was bought. Win rate is among the seats that bought it.',
+    '',
+    '| Commodity | Bought | Share of games | Round bought | Deliveries after | Win rate |',
+    '|---|---|---|---|---|---|',
+    ...summarizeExchanges(games).map(
+      (e) => `| ${e.commodity} | ${e.bought} | ${pct(e.bought / games.length)} | ${n1(e.round)} | ${n1(e.deliveries)} | ${pct(e.winRate)} |`
+    ),
+    '',
     '## Market fairness',
     '',
     'Access is the number of segments from a seat\'s active cities to the nearest source of an open market ' +
@@ -199,7 +238,7 @@ const CSV_HEADER = [
   'redraws', 'idle_turns', 'errors', 'market_deliveries', 'market_access', 'market_access_gap',
   'ties_per_round', 'round_to_20', 'round_to_40', 'second_engine_round', 'run_actions', 'run_both', 'relays',
   'starting_pair', 'turn_position', 'starting_contract_ties', 'starting_contract', 'starting_contract_round',
-  'west_coast',
+  'west_coast', 'exchange_commodity', 'exchange_round', 'exchange_deliveries',
 ];
 
 export function csvReport(games: GameResult[]): string {
@@ -212,7 +251,7 @@ export function csvReport(games: GameResult[]): string {
         g.marketAccessGap.toFixed(2),
         s.tiesPerRound.toFixed(2), s.roundTo20 ?? '', s.roundTo40 ?? '', s.secondEngineRound ?? '', s.runActions, s.runBoth,
         s.relays, s.startingPair, s.turnPosition, s.startingContractTies ?? '', s.startingContract, s.startingContractRound ?? '',
-        s.westCoast,
+        s.westCoast, s.exchangeCommodity ?? '', s.exchangeRound ?? '', s.exchangeDeliveries,
       ].join(',')
     )
   );

@@ -141,25 +141,32 @@ describe('serviceYardOpen', () => {
 });
 
 describe('monopolizableCommodities', () => {
-  it('are those supplied by 4, 5, or 6 cities, for 2, 3, or 4 ties', () => {
-    const tiesByCities: Record<number, number> = { 4: 2, 5: 3, 6: 4 };
-    const expected = [...commodities]
-      .filter(([, c]) => tiesByCities[c.cities.length] !== undefined)
-      .map(([key, c]) => [key, tiesByCities[c.cities.length]]);
-    expect(MONOPOLY_TIES).toEqual(Object.fromEntries(expected));
+  it('are all commodities on the map, for 1 to 6 ties', () => {
+    for (const [commodity, ties] of Object.entries(MONOPOLY_TIES)) {
+      expect(commodities.has(commodity), commodity).toBe(true);
+      expect(ties).toBeGreaterThanOrEqual(1);
+      expect(ties).toBeLessThanOrEqual(6);
+    }
   });
 
-  it('lists the ten commodities in order', () => {
+  it('lists the seventeen commodities in order', () => {
     expect(monopolizableCommodities()).toEqual([
       'cattle',
       'coal',
       'copper',
+      'cotton',
+      'fish',
+      'fruit',
       'grain',
       'imports',
       'iron ore',
       'lead',
       'machinery',
+      'nickel',
+      'sheep',
       'textiles',
+      'tourists',
+      'wine',
       'wood',
     ]);
   });

@@ -1,11 +1,12 @@
 import React from "react";
-import { moneyValue, railroadTieValue, type Contract } from "../Contract";
+import { moneyValue, type Contract } from "../Contract";
 import type { PlayerProps } from "../stores/gameStore";
+import { deliveryTies } from "../rules/deliveryTies";
 import { deliveryRange } from "../rules/finance";
-import { contractTieIcons } from "../shared/assets/icons";
 import type { MapTrackOwner } from "../map/MapTrack";
 import { CommodityIcon } from "./CommodityIcon";
 import { CommodityMapButton } from "./CommodityMap";
+import { ContractTies } from "./ContractTies";
 import { formatMoney } from "../utils/money";
 export interface ContractRowsProps {
   contracts: Contract[];
@@ -107,18 +108,6 @@ interface ContractRowProps {
   onSelect?: () => void;
 }
 
-/** A contract's railroad ties: the number, then the ties picture, which a screen reader reads as the word. */
-function ContractTies({ contract }: { contract: Contract }): React.ReactElement {
-  const ties = railroadTieValue(contract);
-  return (
-    <span className="contractRow__ties">
-      {ties}
-      <img className="contractRow__tieIcon" src={(contractTieIcons as Record<string, string>)[String(ties)]} alt="" />
-      <span className="visuallyHidden">{ties === 1 ? " tie" : " ties"}</span>
-    </span>
-  );
-}
-
 function ContractRow({ contract, player, selected, radioName, onSelect }: ContractRowProps): React.ReactElement {
   const claimed = contract.type === "market" && contract.playerID !== null;
   const { text: payout, byEngine } = payoutFor(contract, contract.fulfilled ? undefined : player);
@@ -171,7 +160,7 @@ function ContractRow({ contract, player, selected, radioName, onSelect }: Contra
               </span>
             </>
           )}
-          <ContractTies contract={contract} />
+          <ContractTies {...deliveryTies(contract, player)} />
         </span>
       )}
     </>

@@ -70,6 +70,7 @@ export interface Contract {
   playerID: string | null;       // null only for unclaimed market contracts
   creationTime: number;          // Date.now() at creation
   fulfilledTime?: number;        // Date.now() when fulfilled; absent before (and on older saves)
+  exchangeTies?: number;         // extra ties from the player's Commodities Exchange, set when fulfilled; absent without any
   turnsHeld: number | null;      // null iff playerID is null; else non-negative integer
   roundsLeft?: number;           // open market contracts only: rounds before it expires; absent when not expiring
 }
@@ -187,6 +188,8 @@ Example:
 export interface Commodity {
   regions: string[];   // RegionCode values where this commodity can be sourced (used for regional-office contract generation)
   cities: string[];     // producing city keys (denormalized — keep in sync with each City.commodities)
+  monopolyChance?: number;  // chance a Commodities Exchange holder's private offer uses it; absent if it can't have an Exchange
+  exchangeName: string;     // its Exchange's name on the Buy button, e.g. "Tourism Exchange"; given for every commodity
 }
 
 export const commodities = new Map<string, Commodity>([...]);

@@ -102,7 +102,7 @@ describe('commodity map', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: new RegExp(UPGRADE_NAMES['commodities-exchange']) }));
     const [first, second] = monopolizableCommodities().map(formatCommodity);
-    const picker = screen.getByRole('radiogroup', { name: 'Choose a commodity to monopolize:' });
+    const picker = screen.getByRole('radiogroup', { name: 'Commodity' });
     fireEvent.click(within(picker).getByRole('radio', { name: first }));
     expect(within(picker).getByRole('radio', { name: first })).toBeChecked();
 
@@ -169,7 +169,32 @@ describe('commodity map', () => {
     };
     expect(bullets('Machinery')).toEqual([2, 6]);
     expect(bullets('Cattle')).toEqual([0, 4]);
-    expect(screen.getByRole('radio', { name: 'Machinery' })).toHaveAccessibleDescription('2 of 6 cities in your network');
+    expect(screen.getByRole('radio', { name: 'Machinery' })).toHaveAccessibleDescription('1 tie at game end, 2 of 6 cities in your network');
+  });
+
+  test('the Exchange picker groups commodities by their number of cities, with the most end-of-game ties first', () => {
+    openExchange([]);
+    const groups = screen.getAllByRole('group').map((g) => [
+      g.querySelector('h3')!.textContent,
+      [...g.querySelectorAll('.exchangePicker__choose')].map(
+        (row) => `${row.querySelector('.exchangePicker__name')!.firstChild!.textContent} ${row.querySelector('.contractRow__ties')!.textContent}`
+      ),
+    ]);
+    expect(groups).toEqual([
+      ['In 2 cities', ['Nickel 1 tie']],
+      ['In 3 cities', ['Fish 5 ties', 'Fruit 4 ties', 'Sheep 3 ties', 'Wine 2 ties', 'Cotton 1 tie', 'Tourists 1 tie']],
+      ['In 4 cities', ['Copper 6 ties', 'Lead 5 ties', 'Iron ore 3 ties', 'Cattle 2 ties', 'Textiles 1 tie']],
+      ['In 5 cities', ['Imports 6 ties', 'Grain 2 ties']],
+      ['In 6 cities', ['Coal 5 ties', 'Wood 5 ties', 'Machinery 1 tie']],
+    ]);
+  });
+
+  test("the cost box shows the chosen Exchange's end-of-game ties, and a dash before a choice", () => {
+    openExchange([]);
+    const ties = () => screen.getByText('Ties at game end').nextSibling;
+    expect(ties()).toHaveTextContent('–');
+    fireEvent.click(screen.getByRole('radio', { name: 'Fish' }));
+    expect(ties()).toHaveTextContent('5 ties');
   });
 
   test("the Exchange picker's map shows the player's track, and a white center on each city outside their network", () => {
@@ -190,14 +215,15 @@ describe('commodity map', () => {
     expect(centers).toEqual(['Chicago', 'Detroit', 'Milwaukee', 'Toronto'].map((city) => CITY_POINTS[city].x));
   });
 
-  test("the Exchange picker's map leaves out a section with no cities", () => {
+  test("the Exchange picker's map says when no city is in the network, and leaves out Not connected when all are", () => {
     openExchange(['Kansas City-Omaha', 'Thunder Bay-Winnipeg']);
     fireEvent.click(screen.getByRole('button', { name: 'Map of where Cattle is available' }));
     expect(screen.getByRole('group', { name: 'In your network' })).toHaveTextContent('Kansas City, Omaha, Thunder Bay, Winnipeg');
     expect(screen.queryByRole('group', { name: 'Not connected' })).toBeNull();
     fireEvent.click(within(screen.getByRole('dialog', { name: /Available in/ })).getByRole('button', { name: 'Close' }));
     fireEvent.click(screen.getByRole('button', { name: 'Map of where Copper is available' }));
-    expect(screen.queryByRole('group', { name: 'In your network' })).toBeNull();
+    const none = within(screen.getByRole('group', { name: 'In your network' })).getByText('No cities');
+    expect(none.tagName).toBe('EM');
     expect(screen.getByRole('group', { name: 'Not connected' })).toHaveTextContent('Boise, Calgary, Flagstaff, Phoenix');
   });
 
@@ -210,13 +236,14 @@ describe('commodity map', () => {
     expect(screen.getByRole('button', { name: 'Buy Machinery Exchange for $20K' })).toBeEnabled();
   });
 
-  test("another player's Exchange stays in the picker, disabled, with its owner in place of the bullets", () => {
+  test("another player's Exchange stays in the picker, disabled, with its owner in place of the bullets and no ties", () => {
     openExchange(['Boston-Syracuse'], [['1', { ...newPlayerProps('Ben'), exchangeCommodity: 'machinery' }]]);
     const machinery = screen.getByRole('radio', { name: 'Machinery Owner: Ben' });
     expect(machinery).toBeDisabled();
     const row = machinery.closest('label')!;
     expect(row).toHaveTextContent('Owner: Ben');
     expect(row.querySelector('.actionBullet')).toBeNull();
+    expect(row.querySelector('.contractRow__ties')).toBeNull();
     expect(screen.getByTitle('Ben')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Map of where Machinery is available' })).toBeNull();
     expect(screen.getByRole('radio', { name: 'Coal' })).toBeEnabled();
@@ -226,14 +253,15 @@ describe('commodity map', () => {
   test('the Exchange Buy button names the chosen commodity, and is enabled once the network has every supplying city', () => {
     openExchange(['Kansas City-Omaha', 'Thunder Bay-Winnipeg', 'Boston-Syracuse']);
     expect(screen.getByRole('button', { name: 'Buy Commodities Exchange for $20K' })).toBeDisabled();
-    // The prompt is at the top only, not repeated above the button.
-    expect(screen.getAllByText(/^Choose a commodity/)).toHaveLength(1);
+    expect(screen.queryByText(/^Choose a commodity/)).toBeNull();
     fireEvent.click(screen.getByRole('radio', { name: 'Cattle' }));
     expect(screen.getByRole('button', { name: 'Buy Cattle Exchange for $20K' })).toBeEnabled();
     fireEvent.click(screen.getByRole('radio', { name: 'Machinery' }));
     const buy = screen.getByRole('button', { name: 'Buy Machinery Exchange for $20K' });
     expect(buy).toBeDisabled();
-    expect(buy).toHaveAccessibleDescription(/^Buy it once your track reaches every city/);
+    expect(buy).toHaveAccessibleDescription(/^Available once your network includes every city/);
+    fireEvent.click(screen.getByRole('radio', { name: 'Tourists' }));
+    expect(screen.getByRole('button', { name: 'Buy Tourism Exchange for $20K' })).toBeInTheDocument();
   });
 
   test("every commodity's labels stay on the board, clear of each other and of the other cities' dots", () => {

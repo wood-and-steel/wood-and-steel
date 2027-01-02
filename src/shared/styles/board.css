@@ -462,6 +462,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* "2 + 1", beside the ties picture when a Commodities Exchange adds one */
+.boardContracts__tieSum {
+  white-space: nowrap;
+}
+
 .boardContracts__ties {
   height: 12px;
   width: auto;

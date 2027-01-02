@@ -152,7 +152,7 @@ Market Contracts age out of the market tableau, reflecting the changing tastes o
 
   Your starting Private Contract may be worth more. It always pays at least the printed price of the cheapest track from your Starting Segment to the destination. And if your starting city that supplies its Commodity is 3 Segments from the destination, it's worth at least $6,000.
 
-- **Railroad Ties:** One, plus 1 for each Region border between the destination and the nearest Region that supplies the Commodity, up to a maximum of 4. See Fig. 5.
+- **Railroad Ties:** One, plus 1 for each Region border between the destination and the nearest Region that supplies the Commodity, up to a maximum of 4. See Fig. 5. A [Commodities Exchange](#commodities-exchange) for the Commodity adds 1 more when you deliver it.
 
 ### Regions
 
@@ -424,7 +424,7 @@ Upgrade | Price | Condition | Marker on the map |
 [Hub](#hub) | $15,000 | A city in your Network that isn't another player's Hub | Hub disc |
 [Timetable](#timetable) | $15,000 | — | — |
 [Regional Office](#regional-office) | $20,000 | 5 cities of a Region in your Network, and no other player has that Region's office | — |
-[Commodities Exchange](#commodities-exchange) | $20,000 | Network reaches all cities supplying an eligible commodity | — |
+[Commodities Exchange](#commodities-exchange) | $20,000 | Network reaches all cities supplying an eligible commodity, and no other player has a Commodities Exchange for it | — |
 
 ### Service Yard
 
@@ -508,15 +508,28 @@ Other players' track and Independent Railroads in the Region don't matter.
 
 The Commodities Exchange gives you a Monopoly in one Commodity.
 
-You may buy it for a Commodity once your Network reaches every city that supplies it, and only if no one else has a Monopoly in it. Only Commodities supplied by 4, 5 or 6 cities can be monopolized:
+You may buy it for a Commodity once your Network reaches every city that supplies it. Each Commodity can have only one player's Commodities Exchange: if another player has already bought one for a Commodity, you can't buy one for that Commodity, but you may still buy one for a different Commodity.
 
-Cities supplying it | Commodities | Railroad Ties at game end |
---- | --- | --- |
-4 | Cattle, Copper, Iron ore, Lead, Textiles | 2 |
-5 | Grain, Imports | 3 |
-6 | Coal, Machinery, Wood | 4 |
+Your Commodities Exchange gives you three things:
 
-Once you have a monopoly on a commodity, you are more likely to be offered Private Contracts that require it.
+1. **End of game:** the Railroad Ties shown in the table below.
+2. **Extra Railroad Tie:** each time you fulfill a Contract for that Commodity, Private or Market, you earn 1 more Railroad Tie than the Contract's value. These count toward the 40 that end the game. Contracts you fulfilled before you bought the Commodities Exchange don't gain one.
+3. **More Contract offers:** you are more likely to be offered Private Contracts for that Commodity.
+
+Railroad Ties at game end | Commodities |
+--- | --- |
+6 | Copper, Imports |
+5 | Coal, Fish, Lead, Wood |
+4 | Fruit |
+3 | Iron ore, Sheep |
+2 | Cattle, Grain, Wine |
+1 | Cotton, Machinery, Nickel, Textiles, Tourists |
+
+The other Commodities can't have a Commodities Exchange.
+
+> **EXAMPLE.** Green's Network reaches New Orleans, Seattle and Vancouver, the three cities that supply Fish, and no other player has a Commodities Exchange for Fish. Green buys one for $20,000. Later, Green fulfills a Contract for Fish worth 3 Railroad Ties and earns 3 + 1 = **4**. At the end of the game, Green gains 5 more.
+
+> 📲 A Contract that earns the extra Railroad Tie shows it separately, such as **3 + 1**.
 
 ---
 
@@ -565,7 +578,7 @@ Then every player adds these end-of-game bonuses and penalties to the Railroad T
 Bonus or penalty | Railroad Ties |
 --- | --- |
 **[Independent Railroads](#acquire-an-independent-railroad)** you acquired | 1 each |
-**Monopoly** ([Commodities Exchange](#commodities-exchange)) | 2, 3 or 4 |
+**Monopoly** ([Commodities Exchange](#commodities-exchange)) | 1 to 6, depending on the Commodity |
 **[Regional Office](#regional-office)** | 2 |
 **West Coast** | 3 for the first player whose track reaches a west coast city (see below) |
 **4-6-6-4 Challenger** | 2 for each Engine |
@@ -583,10 +596,10 @@ tie, the player with the most upgrades wins. If they are still tied, they share 
 > --- | --- |
 > Contracts fulfilled (18 deliveries) | 40 |
 > 2 Independent Railroads acquired | 2 |
-> Monopoly in Coal (6 cities) | 4 |
+> Monopoly in Coal | 5 |
 > Regional Office | 2 |
 > Borrowed once for Debt Service | −2 |
-> **Total** | **46** |
+> **Total** | **47** |
 
 > 📲 When the round ends, the app shows the winner and the final scores, highest first, with each player's bonuses and penalties. It knows who reached the West Coast first. Break any tie for first at the table. **Game ended** in the top bar reopens the final scores.
 
@@ -634,7 +647,7 @@ Term | Meaning | See |
 **Independent Railroad** | A network of Segments run by the app, drawn in black. | [Acquire an Independent Railroad](#acquire-an-independent-railroad) |
 **Market** | The open Market Contracts, one more than the number of players. | [Contracts](#contracts) |
 **Market Contract** | A Contract any player may claim. | [Contracts](#contracts) |
-**Monopoly** | Exclusive ownership of a Commodity, from the Commodities Exchange. | [Commodities Exchange](#commodities-exchange) |
+**Monopoly** | Having the only Commodities Exchange for a Commodity. | [Commodities Exchange](#commodities-exchange) |
 **Mountain Segment** | A Segment with a mountain symbol; its price is doubled. | [Cities and Segments](#cities-and-segments) |
 **Network** | Your track plus your acquired Independent Railroads. | [Your Network](#your-network) |
 **Parallel track** | A Segment you build that is already in another player's Network. A Segment holds 3 tracks at most. | [Build Track](#build-track) |

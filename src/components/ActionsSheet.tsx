@@ -12,7 +12,7 @@ import { MONOPOLY_TIES, UPGRADE_KEYS, UPGRADE_NAMES, UPGRADE_PRICES, type Upgrad
 import { cities, commodities } from "../data";
 import { CommodityIcon } from "./CommodityIcon";
 import { CommodityMapButton, playerTrack } from "./CommodityMap";
-import { contractTieIcons } from "../shared/assets/icons";
+import { ContractTies } from "./ContractTies";
 import { formatMoney } from "../utils/money";
 import { EngineSegments, EngineSlotIcon } from "./EngineIcon";
 import { BeforeAfter, ListRow, Price, RadioOption, Sheet, ShortOfCash } from "./Sheet";
@@ -307,7 +307,7 @@ function BuyUpgradeView({
     const price = UPGRADE_PRICES[key];
     const options = choiceOptions(G, playerID, player, key);
     const refusal = upgradeRefusal(G, playerID, player, key, choice || undefined);
-    // The Exchange's picker already says to choose a commodity and shows the cities still to reach,
+    // The Exchange's picker is itself the prompt to choose a commodity, and shows the cities still to reach,
     // so only another player taking the chosen one meanwhile needs saying.
     const showRefusal =
       refusal !== null &&
@@ -349,6 +349,14 @@ function BuyUpgradeView({
         )}
         <div className="sheet__box">
           <BeforeAfter label="Cash" before={formatMoney(player.cash)} after={formatMoney(player.cash - price)} />
+          {/* Here because the picker's selected row shows its map in place of its ties. There before a
+              choice too, so choosing one doesn't move the sheet. */}
+          {key === "commodities-exchange" && (
+            <div className="sheet__row">
+              <span className="sheet__label">Ties at game end</span>
+              {choice ? <ContractTies base={MONOPOLY_TIES[choice]} bonus={0} /> : <span>–</span>}
+            </div>
+          )}
         </div>
         {short ? (
           <ShortOfCash>{short}</ShortOfCash>
@@ -371,7 +379,7 @@ function BuyUpgradeView({
               }}
             >
               Buy{" "}
-              {key === "commodities-exchange" && choice ? `${formatCommodity(choice)} Exchange` : UPGRADE_NAMES[key]} for{" "}
+              {(key === "commodities-exchange" && commodities.get(choice)?.exchangeName) || UPGRADE_NAMES[key]} for{" "}
               {formatMoney(price)}
             </button>
           </>
@@ -379,8 +387,8 @@ function BuyUpgradeView({
         {/* Last, so Buy is more often in view without scrolling. */}
         {key === "commodities-exchange" && (
           <p className="sheet__note" id={exchangeNoteId}>
-            Buy it once your track reaches every city that supplies the commodity. Awards railroad ties and offers
-            the commodity more often in private contracts.
+            Available once your network includes every city that supplies the commodity. Awards an extra railroad
+            tie for that commodity's contracts. The commodity will appear more often in private contract offers.
           </p>
         )}
       </Sheet>
@@ -468,9 +476,10 @@ function choiceOptions(G: GameState, playerID: string, player: PlayerProps, upgr
 /**
  * The Exchange's commodity: each one that can be monopolized, with its icon, grouped by how many
  * cities supply it, with a bullet for each of those cities, filled for the ones in the player's
- * network (no bullets in a game that doesn't record track). One that another player already has is
- * disabled, with its owner in place of the bullets and no map. The selected one, and the one under the mouse,
- * shows the map icon at the right of its highlight; the map leaves the selection as it was.
+ * network (no bullets in a game that doesn't record track), and its end-of-game ties at the right,
+ * most first in each group. One that another player already has is disabled, with its owner in place
+ * of the bullets, and no ties or map, which leaves their width for the owner's name. The selected one, and the one under the mouse, shows the map icon in
+ * place of its ties; the map leaves the selection as it was.
  */
 function ExchangeCommodityPicker({
   G,
@@ -489,44 +498,36 @@ function ExchangeCommodityPicker({
   const { track } = player;
   const mine = playerTrack(playerID, player);
   const owners = new Map(G.players.filter(([id]) => id !== playerID).map(([, p]) => [p.exchangeCommodity, p.name]));
-  // Each heading names both the cities and the ties, so a group shares both.
-  const groups: { key: string; count: number; ties: number; items: string[] }[] = [];
+  const groups: { count: number; items: string[] }[] = [];
   for (const c of monopolizableCommodities()) {
     const count = commodities.get(c)?.cities.length ?? 0;
-    const ties = MONOPOLY_TIES[c];
-    const group = groups.find((g) => g.count === count && g.ties === ties);
+    const group = groups.find((g) => g.count === count);
     if (group) group.items.push(c);
-    else groups.push({ key: `${count}-${ties}`, count, ties, items: [c] });
+    else groups.push({ count, items: [c] });
   }
-  groups.sort((a, b) => a.count - b.count || a.ties - b.ties);
+  groups.sort((a, b) => a.count - b.count);
+  // Stable, so those with the same ties stay in alphabetical order.
+  for (const { items } of groups) items.sort((a, b) => MONOPOLY_TIES[b] - MONOPOLY_TIES[a]);
   return (
-    <div className="sheet__field" role="radiogroup" aria-labelledby={`${id}-label`}>
-      <span className="sheet__label" id={`${id}-label`}>
-        Choose a commodity to monopolize:
-      </span>
+    <div className="sheet__field" role="radiogroup" aria-label="Commodity">
       {groups.map((group) => (
         <div
-          key={group.key}
+          key={group.count}
           className="exchangePicker__group"
           role="group"
-          aria-labelledby={`${id}-${group.key}`}
+          aria-labelledby={`${id}-${group.count}`}
         >
-          <h3 className="infoSection__heading" id={`${id}-${group.key}`}>
-            In {group.count} cities · {group.ties}
-            <img
-              className="contractRow__tieIcon exchangePicker__tieIcon"
-              src={(contractTieIcons as Record<string, string>)[String(group.ties)]}
-              alt=""
-            />
-            <span className="visuallyHidden"> ties</span>
+          <h3 className="infoSection__heading" id={`${id}-${group.count}`}>
+            In {group.count} cities
           </h3>
           <div className="exchangePicker__items">
             {group.items.map((c) => {
               const owner = owners.get(c);
               const owned = owner !== undefined;
+              const ties = MONOPOLY_TIES[c];
               const reached = owned || !track ? null : suppliersReached(track, c).reached;
               const reachedText = reached === null ? undefined : `${reached} of ${group.count} cities in your network`;
-              const reachedId = `${id}-${c.replace(/ /g, "-")}-reached`;
+              const aboutId = `${id}-${c.replace(/ /g, "-")}-about`;
               return (
                 <div
                   key={c}
@@ -540,7 +541,7 @@ function ExchangeCommodityPicker({
                       name={`${id}-commodity`}
                       checked={value === c}
                       disabled={owned}
-                      aria-describedby={reachedText && reachedId}
+                      aria-describedby={owned ? undefined : aboutId}
                       onChange={() => onChange(c)}
                     />
                     <CommodityIcon commodity={c} />
@@ -560,13 +561,19 @@ function ExchangeCommodityPicker({
                         </span>
                       )}
                     </span>
+                    {/* Hidden here so the radio's name is just the commodity; its description has them. */}
+                    {!owned && (
+                      <span className="exchangePicker__ties" aria-hidden="true">
+                        <ContractTies base={ties} bonus={0} />
+                      </span>
+                    )}
                   </label>
-                  {reachedText && (
-                    <span className="visuallyHidden" id={reachedId}>
-                      {reachedText}
+                  {!owned && (
+                    <span className="visuallyHidden" id={aboutId}>
+                      {`${ties} ${ties === 1 ? "tie" : "ties"} at game end`}
+                      {reachedText && `, ${reachedText}`}
                     </span>
                   )}
-                  {/* An owned row has no map, which leaves its width for the owner's name. */}
                   {!owned && <CommodityMapButton commodity={c} mine={mine} className="exchangePicker__map" />}
                 </div>
               );

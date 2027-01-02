@@ -36,6 +36,7 @@ import {
   startingCash,
   type UpgradeKey,
 } from '../rules/rulesData';
+import { exchangeTies } from '../rules/deliveryTies';
 import { LEDGER_LABELS, borrowOptions, defaultDeliveringEngine, deliveryBreakdown, repayOptions } from '../rules/finance';
 import {
   bestEngineLevel,
@@ -496,6 +497,7 @@ export function toggleContractFulfilled(contractID: string, engineSlot?: EngineS
 
   const engine = engineSlot !== undefined ? player.engines[engineSlot] : defaultDeliveringEngine(player.engines);
   const receipt = deliveryBreakdown(player, contract, engine);
+  const bonusTies = exchangeTies(player, contract.commodity);
 
   // The delivering engine no longer carries the commodity, if that was recorded.
   const cargoSlot =
@@ -525,7 +527,7 @@ export function toggleContractFulfilled(contractID: string, engineSlot?: EngineS
       {
         ...withAction(state.G, 'runTrains', { lines }, { used: 0, limit: 0 }),
         contracts: state.G.contracts.map((c, idx) =>
-          idx === contractIndex ? ({ ...contract, fulfilled: true, fulfilledTime } as Contract) : c
+          idx === contractIndex ? ({ ...contract, fulfilled: true, fulfilledTime, ...(bonusTies > 0 && { exchangeTies: bonusTies }) } as Contract) : c
         ),
       },
       ctx.currentPlayer,
@@ -1118,7 +1120,7 @@ export function upgradeRefusal(
     case 'commodities-exchange':
       if (player.upgrades.includes(upgrade)) return 'Already has a Commodities Exchange';
       if (!choice || !monopolizableCommodities().includes(choice)) return 'Choose a commodity that can be monopolized';
-      if (others.some((p) => p.exchangeCommodity === choice)) return `Another player already has the ${choice} monopoly`;
+      if (others.some((p) => p.exchangeCommodity === choice)) return `Another player already has the Commodities Exchange for ${choice}`;
       // A game that doesn't record track trusts the player.
       if (player.track) {
         const { reached, total } = suppliersReached(player.track, choice);
