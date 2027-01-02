@@ -58,11 +58,16 @@ import contractTie1Icon from './images/railroad-ties/contract-ties-1.svg';
 import contractTie2Icon from './images/railroad-ties/contract-ties-2.svg';
 import contractTie3Icon from './images/railroad-ties/contract-ties-3.svg';
 import contractTie4Icon from './images/railroad-ties/contract-ties-4.svg';
+import contractTie5Icon from './images/railroad-ties/contract-ties-5.svg';
+import contractTie6Icon from './images/railroad-ties/contract-ties-6.svg';
 
-// Map railroad tie names to their icons
+// Map railroad tie names to their icons. 1-4 are all four ties wide, with the unearned ones faded;
+// 5 (a 4-tie contract with a Commodities Exchange) and 6 (an Exchange's end-of-game ties) are wider.
 export const contractTieIcons = {
   '1': contractTie1Icon,
   '2': contractTie2Icon,
   '3': contractTie3Icon,
-  '4': contractTie4Icon
+  '4': contractTie4Icon,
+  '5': contractTie5Icon,
+  '6': contractTie6Icon
 };

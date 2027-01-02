@@ -4,7 +4,8 @@
  * Nor is the West Coast bonus, since the world doesn't record who got there first; the
  * end-of-game push (heuristic/endgame.ts) values it, and the tournament adds it.
  */
-import { railroadTieValue } from '../../Contract';
+import type { Contract } from '../../Contract';
+import { deliveryTies, earnedTies } from '../../rules/deliveryTies';
 import {
   ACQUISITION_TIES,
   AUTOMATIC_LOAN_TIES,
@@ -13,7 +14,7 @@ import {
   REGIONAL_OFFICE_END_TIES,
 } from './rulesData';
 import { connectedToAllSuppliers } from './costs';
-import { engineTypes, fulfilledContracts, playerProps, type BotWorld } from './world';
+import { engineTypes, fulfilledContracts, playerProps, upgrades, type BotWorld } from './world';
 
 export interface TieBreakdown {
   /** From fulfilled contracts; the game ends at 40. */
@@ -30,7 +31,13 @@ export interface TieBreakdown {
 }
 
 export function fulfillmentTies(world: BotWorld, playerID: string = world.playerID): number {
-  return fulfilledContracts(world, playerID).reduce((sum, c) => sum + railroadTieValue(c), 0);
+  return fulfilledContracts(world, playerID).reduce((sum, c) => sum + earnedTies(c), 0);
+}
+
+/** Ties the bot would earn by fulfilling a contract now, its Commodities Exchange's extra tie included. */
+export function tiesFor(world: BotWorld, contract: Pick<Contract, 'commodity' | 'destinationKey'>): number {
+  const { base, bonus } = deliveryTies(contract, { upgrades: upgrades(world), exchangeCommodity: world.bot.exchangeCommodity });
+  return base + bonus;
 }
 
 /** Ties that count toward ending the game: from fulfilled contracts only. */

@@ -21,7 +21,7 @@ The [rulebook](rulebook/Wood%20and%20Steel%20Rulebook.md) says what players see:
 | `newContract` | `src/Contract.ts` | All of the above; `addContract` and `replacePrivateContract` (`gameActions.ts`) | Validates and builds a `Contract` with a unique id |
 | `valueOfCity` | `src/Contract.ts` | `weightedRandomCity` | [City value](#city-value-valueofcity), for weighting destinations |
 | `moneyValue` | `src/Contract.ts` | `deliveryBreakdown` (`src/rules/finance.ts`), UI, bots | [Dollar value](#dollar-value-moneyvalue) |
-| `railroadTieValue` | `src/Contract.ts` | UI, `contractTies` (`src/utils/ties.ts`), final score, bots | [Railroad ties](#railroad-tie-value-railroadtievalue) |
+| `railroadTieValue` | `src/Contract.ts` | `deliveryTies` (`src/rules/deliveryTies.ts`), which the UI, `contractTies` (`src/utils/ties.ts`), final score and bots use | [Railroad ties](#railroad-tie-value-railroadtievalue) |
 | `marketTableauSize` | `src/Contract.ts` | Market fill, bots, tournament | Open market size: players + 1 |
 | `STARTING_BONUS_DISTANCE`, `STARTING_BONUS_VALUE` | `src/Contract.ts` | `moneyValue` | The starting contract's $6,000 minimum (3 segments) |
 | `cheapestTrackCost` | `src/rules/track.ts` | `moneyValue` | The starting contract's track cost floor |
@@ -78,6 +78,8 @@ Ties come from this matrix of destination region (row) by commodity region (colu
 Each value is **1 + rows apart + columns apart** on the grid (NW→NW: 1, NC→SW: 3, NW→SE: 4).
 
 If a commodity is produced in several regions, the **minimum** across them counts: the closest source region. It depends on regions only, not on which city the commodity was actually picked up from.
+
+A player who has the Commodities Exchange for the commodity earns 1 more (`EXCHANGE_DELIVERY_TIES`). That depends on the player at the time, so it isn't in `railroadTieValue`: `deliveryTies()` works it out for an open contract, and `toggleContractFulfilled` records it on the contract as `exchangeTies`. To count what a fulfilled contract earned, use `earnedTies()`.
 
 ---
 
@@ -140,7 +142,7 @@ They agree as long as `cities` and `commodities` in `src/data/` list the same pa
 
 A player with the `commodities-exchange` upgrade has an `exchangeCommodity`. Until one regular (not Regional Office) offer has been added, each draw passes it to `generatePrivateContractSpec` as `monopolyCommodity`. After step 4:
 
-- If the Exchange commodity is in the pool, it is chosen with its `monopolyChance` (0.4, 0.5 or 0.6 for commodities with 4, 5 or 6 producing cities; `commodities.test.ts` checks this).
+- If the Exchange commodity is in the pool, it is chosen with its `monopolyChance` (0.4, 0.5 or 0.6 for commodities with up to 4, 5 or 6 producing cities; only those in `MONOPOLY_TIES` have one; `commodities.test.ts` checks this).
 - If that roll misses, it is taken out of the pool and the commodity is drawn from the rest.
 - If it isn't in the pool, the draw is a normal one.
 

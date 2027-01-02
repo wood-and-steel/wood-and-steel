@@ -37,16 +37,16 @@ export function playerTrack(playerID: string, player: PlayerProps): MapTrackOwne
   return player.track && { id: playerID, color: getPlayerAvatarColor(playerID, player.avatarColor), segments: player.track };
 }
 
-/** A section below the map listing cities; nothing when there are none. */
-function CitySection({ heading, cities }: { heading: string; cities: string[] }): React.ReactElement | null {
+/** A section below the map listing cities. With none, it says `emptyText`, or is left out without one. */
+function CitySection({ heading, cities, emptyText }: { heading: string; cities: string[]; emptyText?: string }): React.ReactElement | null {
   const headingId = React.useId();
-  if (cities.length === 0) return null;
+  if (cities.length === 0 && !emptyText) return null;
   return (
     <div className="infoSection" role="group" aria-labelledby={headingId}>
       <h3 className="infoSection__heading" id={headingId}>
         {heading}
       </h3>
-      <p className="sheet__message">{cities.join(", ")}</p>
+      <p className="sheet__message">{cities.length > 0 ? cities.join(", ") : <em>{emptyText}</em>}</p>
     </div>
   );
 }
@@ -122,7 +122,8 @@ export function CommodityMapSheet({ commodity, mine, onBack }: CommodityMapSheet
           </text>
         ))}
       </svg>
-      <CitySection heading="In your network" cities={reached} />
+      {/* Shown even with none of its cities, except in a game that doesn't record track, where the app can't tell. */}
+      {network && cities.length > 0 && <CitySection heading="In your network" cities={reached} emptyText="No cities" />}
       <CitySection heading="Not connected" cities={unreached} />
       {cities.length === 0 && <p className="sheet__note">No city supplies it.</p>}
     </Sheet>

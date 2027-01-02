@@ -617,10 +617,20 @@
   margin-bottom: var(--spacing-xs);
 }
 
-.exchangePicker__tieIcon {
-  margin-left: var(--spacing-xs);
+/* End-of-game ties, at the right of the row until its map icon takes their place */
+.exchangePicker__ties {
+  margin-left: auto;
+  color: var(--color-text-subtle);
+  font-weight: 400;
+}
+
+.exchangePicker__ties .contractRow__tieIcon {
   height: var(--font-size-sm);
-  vertical-align: top;
+}
+
+.exchangePicker__item--selected .exchangePicker__ties,
+.exchangePicker__item:focus-within .exchangePicker__ties {
+  visibility: hidden;
 }
 
 .exchangePicker__items {
@@ -632,6 +642,7 @@
 /* One commodity: the highlight holds the choice and, at its right edge, the map icon, shown on
    the selected commodity and the one under the mouse (or keyboard focus) */
 .exchangePicker__item {
+  position: relative;
   display: flex;
   align-items: center;
   margin: 0 calc(-1 * var(--spacing-xs));
@@ -718,7 +729,10 @@
   text-overflow: ellipsis;
 }
 
+/* Over the ties, which it replaces */
 .exchangePicker__map {
+  position: absolute;
+  right: 0;
   margin: 0;
   visibility: hidden;
 }
@@ -731,6 +745,10 @@
 @media (hover: hover) {
   .exchangePicker__item:hover .exchangePicker__map {
     visibility: visible;
+  }
+
+  .exchangePicker__item:hover .exchangePicker__ties {
+    visibility: hidden;
   }
 }
 

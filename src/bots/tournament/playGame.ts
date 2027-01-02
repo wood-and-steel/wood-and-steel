@@ -22,6 +22,7 @@ import { runBotTurn } from '../runner/runTurn';
 import { createBotRecord, emptyBotStates, type BotStates } from '../state/botStates';
 import { BOT_NAMES } from '../names';
 import { STARTING_CITY_PAIRS } from '../../data/startingRoutes';
+import { earnedTies } from '../../rules/deliveryTies';
 import { createMemoryPorts } from './memoryPorts';
 
 export interface GameOptions {
@@ -67,6 +68,11 @@ export interface SeatResult {
   railyard: boolean;
   regionalOffice: boolean;
   exchange: boolean;
+  /** The Commodities Exchange's commodity and the round it was bought (null: never). */
+  exchangeCommodity: string | null;
+  exchangeRound: number | null;
+  /** Deliveries of that commodity after the turn it was bought. */
+  exchangeDeliveries: number;
   /** First to reach a West Coast city, by building track or acquiring a railroad. */
   westCoast: boolean;
   routes: number;
@@ -118,7 +124,7 @@ function startingPairOf(activeCities: string[]): string {
 }
 
 function fulfillmentTiesOf(G: GameState, playerID: string): number {
-  return G.contracts.filter((c) => c.playerID === playerID && c.fulfilled).reduce((s, c) => s + railroadTieValue(c), 0);
+  return G.contracts.filter((c) => c.playerID === playerID && c.fulfilled).reduce((s, c) => s + earnedTies(c), 0);
 }
 
 /** Ties that count toward ending the game: from fulfilled contracts only. */
@@ -210,6 +216,15 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets, poli
       }
     };
 
+    // Commodities Exchanges: the round each was bought, and deliveries of its commodity by then.
+    const exchangeBought: Record<string, { round: number; deliveries: number }> = {};
+    const deliveriesOf = (G: GameState, id: string, commodity: string) =>
+      G.contracts.filter((c) => c.playerID === id && c.fulfilled && c.commodity === commodity).length;
+    const noteExchange = (G: GameState, id: string, round: number) => {
+      const commodity = G.players.find(([pid]) => pid === id)![1].exchangeCommodity;
+      if (commodity && !exchangeBought[id]) exchangeBought[id] = { round, deliveries: deliveriesOf(G, id, commodity) };
+    };
+
     let marketsPlaced = false;
     const startingTies: Record<string, number> = {};
     const startingPairNames: Record<string, string> = {};
@@ -257,6 +272,7 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets, poli
       if (turnPhase === 'play') {
         const after = useGameStore.getState().G;
         notePace(after, turnRound);
+        noteExchange(after, player, turnRound);
         for (const id of ids) {
           const start = startingContract[id];
           if (start && startingContractRound[id] === undefined && after.contracts.some((c) => c.id === start.id && c.fulfilled)) {
@@ -299,6 +315,12 @@ export async function playGame({ strategies, seed, maxRounds = 80, markets, poli
         railyard: !!board?.railyards[id],
         regionalOffice: props.regionalOffice !== null,
         exchange: props.exchangeCommodity !== null,
+        exchangeCommodity: props.exchangeCommodity,
+        exchangeRound: exchangeBought[id]?.round ?? null,
+        exchangeDeliveries:
+          props.exchangeCommodity && exchangeBought[id]
+            ? deliveriesOf(G, id, props.exchangeCommodity) - exchangeBought[id].deliveries
+            : 0,
         westCoast: westCoastFirst(G) === id,
         routes: Object.values(board?.track ?? {}).filter((o) => o.includes(id)).length,
         acquisitions: tally[id].acquireRailroad ?? 0,

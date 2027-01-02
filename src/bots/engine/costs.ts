@@ -150,8 +150,9 @@ export function upgradePurchases(world: BotWorld): UpgradePurchase[] {
     for (const region of regionalOfficeRegions(world)) add('regional-office', { region });
   }
   if (!hasUpgrade(world, 'commodities-exchange')) {
+    const taken = new Set(world.players.filter(([id]) => id !== world.playerID).map(([, p]) => p.exchangeCommodity));
     for (const commodity of monopolizableCommodities()) {
-      if (connectedToAllSuppliers(world, commodity)) add('commodities-exchange', { commodity });
+      if (!taken.has(commodity) && connectedToAllSuppliers(world, commodity)) add('commodities-exchange', { commodity });
     }
   }
   return options;

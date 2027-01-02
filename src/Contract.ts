@@ -16,6 +16,8 @@ export interface Contract {
   creationTime: number;
   /** Date.now() when it was fulfilled; absent until then, and on contracts fulfilled before this was recorded. */
   fulfilledTime?: number;
+  /** Extra railroad ties it earned from the player's Commodities Exchange when it was fulfilled; absent without any. */
+  exchangeTies?: number;
   /** Number of turns the current holder has held it, or null if unassigned. Must be null when playerID is null; may be a non-negative integer when playerID is set. */
   turnsHeld: number | null;
   /** Rounds left before this open market contract leaves the tableau; absent when not expiring. */

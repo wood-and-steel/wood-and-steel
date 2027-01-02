@@ -51,12 +51,18 @@ describe('finalScore', () => {
     });
     expect(score.lines.map((l) => [l.key, l.ties])).toEqual([
       ['contracts', 0],
-      ['monopoly', 4],
+      ['monopoly', 5],
       ['regionalOffice', 2],
       ['challenger', 2],
     ]);
-    expect(score.total).toBe(8);
+    expect(score.total).toBe(9);
     expect(score.upgradeCount).toBe(2);
+  });
+
+  test("counts the extra tie recorded on a contract, but doesn't add one for an Exchange bought later", () => {
+    const contracts = [{ ...delivered('coal', 'Boston'), exchangeTies: 1 }, delivered('coal', 'Boston')];
+    const score = finalScore(contracts, '0', player({ upgrades: ['commodities-exchange'], exchangeCommodity: 'coal' }));
+    expect(score.lines[0]).toMatchObject({ key: 'contracts', detail: '2 deliveries', ties: 2 * railroadTieValue(contracts[1]) + 1 });
   });
 
   test('two Challengers earn the Challenger bonus twice', () => {

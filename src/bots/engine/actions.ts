@@ -8,6 +8,7 @@ import { STARTING_CITY_PAIRS } from '../../data/startingRoutes';
 import type { Contract, PrivateContractSpec } from '../../Contract';
 import { claimAcquiredRoute, type BoardOp, type EngineSlot } from '../../board/boardOps';
 import type { EngineTypeId } from '../../board/playerBoardData';
+import { exchangeTies } from '../../rules/deliveryTies';
 import type { RegionCode } from '../../stores/gameStore';
 import {
   buildLimit,
@@ -58,6 +59,7 @@ import {
   openMarketContracts,
   openPrivateContracts,
   playerProps,
+  upgrades,
   type ActionKind,
   type BotWorld,
 } from './world';
@@ -759,6 +761,8 @@ function runOne(from: BotWorld, next: BotWorld, run: EngineRun, effects: Effect[
       next.bot.cash += payment;
       next.bot.deliveries[contract.commodity] = (next.bot.deliveries[contract.commodity] ?? 0) + 1;
       contract.fulfilled = true;
+      const bonusTies = exchangeTies({ upgrades: upgrades(from), exchangeCommodity: from.bot.exchangeCommodity }, contract.commodity);
+      if (bonusTies > 0) contract.exchangeTies = bonusTies;
       addActiveCity(next, city);
       carrying = null;
       if (cargoInG === contract.commodity) cargoInG = null;
