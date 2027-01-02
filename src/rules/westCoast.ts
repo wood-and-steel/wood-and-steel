@@ -31,10 +31,22 @@ function holder({ players, westCoastFirst }: WestCoastGame): string | null {
 
 /** `after`, a move's result, with the West Coast bonus claimed if the move is the first to reach it. */
 export function withWestCoastFirst<T extends WestCoastGame>(before: WestCoastGame, after: T): T {
+  // Lost for good when a bankrupt player sold it (withWestCoastSold).
+  if (before.westCoastFirst === null) return { ...after, westCoastFirst: null };
   const { westCoastFirst: _previous, ...rest } = after;
   // Anyone there before the move was first, even if nothing recorded it.
   const first = holder({ players: after.players, westCoastFirst: holder(before) });
   return { ...rest, ...(first !== null && { westCoastFirst: first }) } as T;
+}
+
+/**
+ * `after`, a bankrupt player's sale, with the bonus gone for good if they held it and sold their
+ * last connection to the coast. Nobody else gets it, now or later.
+ */
+export function withWestCoastSold<T extends WestCoastGame>(before: WestCoastGame, after: T, sellerID: string): T {
+  if (westCoastFirst(before) !== sellerID) return after;
+  const track = after.players.find(([id]) => id === sellerID)?.[1].track ?? [];
+  return track.some(reachesWestCoast) ? after : { ...after, westCoastFirst: null };
 }
 
 /**

@@ -40,6 +40,11 @@ function citiesNear(city: string, steps: number): Set<string> {
   return near;
 }
 
+/** A Segment's printed price: by length, doubled if mountainous. What a bankrupt player sells it for. */
+export function printedTrackPrice(routeKey: string): number {
+  return trackPrice(routeKey, { othersTracks: 0 }).cost;
+}
+
 /** Whether a route gets the Hub discount: either of its cities is the Hub or within range of it. */
 export function nearHub(routeKey: string, hubCity: string | null | undefined): boolean {
   const route = routes.get(routeKey);
@@ -88,7 +93,7 @@ export function cheapestTrackCost(from: readonly string[], to: string): number |
     for (const key of cities.get(at)?.routes ?? []) {
       const next = routes.get(key)?.cities.find((city) => city !== at);
       if (next === undefined) continue;
-      const cost = costs.get(at)! + trackPrice(key, { othersTracks: 0 }).cost;
+      const cost = costs.get(at)! + printedTrackPrice(key);
       if (cost < (costs.get(next) ?? Infinity)) costs.set(next, cost);
     }
   }
