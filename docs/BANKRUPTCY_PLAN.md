@@ -21,10 +21,11 @@ The spec doesn't settle these. Each one says what I'll build unless you change i
 9. **Cities that leave the network stop attracting contracts.** Private contract offers are drawn near a player's cities, so a city they've sold their way out of no longer counts.
 10. **A Railyard bought before this change has no city recorded,** so the app can't protect it. The city can be added in the Edit playtest dialog.
 11. **Older games that don't record track can't sell any.** There, a bankrupt player loses 5 ties and the whole shortfall is added to their debt.
+12. **Moving an engine counts every segment on the map,** whether or not anyone has track on it, since the engine's own track is gone. If two cities are equally near, the player chooses.
 
 ## The rules
 
-Decisions from your spec and your answers on 2027-01-01.
+Decisions from your spec, your answers on 2027-01-01, and your review.
 
 **Going bankrupt.** At the end of a round that charges debt service, a player whose cash doesn't cover it is bankrupt:
 
@@ -44,7 +45,7 @@ Decisions from your spec and your answers on 2027-01-01.
 
 **If that isn't enough.** When nothing more can be sold, the rest is added to their debt, rounded up to the next $5K. They keep the rounding as cash. There's no further penalty.
 
-**Engines.** An engine in a city that's been cut off moves, with its cargo, to any city still in the network. The app doesn't know where engines are, so the sheet reminds the player and the table handles it.
+**Engines.** An engine in a city that's been cut off must move back into the network, with its cargo, by the fewest segments possible. The app doesn't know where engines are, so the player moves it at the table. The app does know which cities a sale cuts off, so it names the nearest network city for each one.
 
 **West Coast.** If the player who reached the coast first sells their last connection to it, the bonus is gone for good. Nobody scores it, even if someone builds there later.
 
@@ -77,7 +78,7 @@ It opens by itself and has no Close button. Escape, swiping and tapping outside 
 - **Long tallies** scroll within their own area, so the list always has room on a phone.
 - **A sale is final.** Undo on the next turn doesn't bring segments back.
 - **Loans** can't be opened from the money strip until the sale is done.
-- **Engine reminder.** One line below the button says to move any engine whose city is cut off.
+- **Engine reminder.** When the chosen sale cuts off a city, a line below the button says where an engine there must go: "An engine in Milwaukee must move to Chicago." If two cities are equally near, it names both. The Round Report repeats it after the sale.
 
 ### Examples
 
@@ -100,7 +101,7 @@ It opens by itself and has no Close button. Escape, swiping and tapping outside 
 ### Rules (`src/rules/`)
 
 - `rulesData.ts`: add `BANKRUPTCY_TIES` (−5) and remove `AUTOMATIC_LOAN_TIES`. Add a printed-price function that `trackPrice` also uses.
-- `bankruptcy.ts` (new, pure): which segments can be sold, the tally with its crossed-out segments, and whether a finished sale is legal. The sheet, the move and the bots all use it.
+- `bankruptcy.ts` (new, pure): which segments can be sold, the tally with its crossed-out segments, whether a finished sale is legal, and the nearest network cities to each city cut off. The sheet, the move and the bots all use it.
 - A legal sale depends only on the network it leaves, not on the order of sale: if the remaining track is connected and keeps every protected city, some legal order always exists. So the move takes the whole set of segments and checks the result.
 - Networks that are already in pieces (possible through a playtest edit or an acquired railroad, which the app doesn't check) are handled piece by piece: no piece may be split further.
 - `finalScore.ts`: a "Bankruptcy" line replaces "Automatic loans".
@@ -129,7 +130,7 @@ It opens by itself and has no Close button. Escape, swiping and tapping outside 
 ### Bots
 
 - A bankrupt bot sells on the host's device. It gives up track its current contracts don't need first, and avoids losing the West Coast bonus if it can.
-- Any of its engines left in a cut-off city moves to the nearest city in its network.
+- Any of its engines left in a cut-off city moves to the nearest city in its network, by the same rule as players.
 - Bots weigh going bankrupt at 5 ties plus the track lost, instead of 2 ties, when deciding whether to borrow. This includes their final-turn search.
 - Bots record their Railyard city through the same move as players.
 - Headless tournament games handle the new phase.
@@ -146,7 +147,7 @@ Each step is its own commit, with tests, and leaves the app working.
 
 ## Testing
 
-- **Rules:** each protection on its own and combined; loops, branches and dead ends; both examples above; ties in value; nothing to sell. A randomized test checks that every sale the sheet allows is accepted by the move, and that every one can be made one segment at a time.
+- **Rules:** each protection on its own and combined; loops, branches and dead ends; both examples above; ties in value; nothing to sell; the nearest city for an engine, including when two are equally near. A randomized test checks that every sale the sheet allows is accepted by the move, and that every one can be made one segment at a time.
 - **Game flow:** one and two bankrupt players; the 41-to-36 case; negative ties; the final round; Undo after a sale; a refused save; reloading mid-sale; older games with and without recorded track.
 - **Screens:** the sheet can't be closed; crossing out and restoring; the button's wording; the list turning off and on. I'll also play through a bankruptcy in the real app at phone size with two players.
 - **Bots:** whole games with forced bankruptcies finish without stalling.
